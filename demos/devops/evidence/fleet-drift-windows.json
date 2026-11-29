@@ -1,0 +1,26 @@
+{
+  "resources_checked": 6,
+  "changes": [
+    {
+      "resource": "apps/Deployment/devops-fleet/collab-service",
+      "field": "/spec/template/metadata/labels/owner",
+      "state": "missing",
+      "desired": "collaboration",
+      "observed": null
+    },
+    {
+      "resource": "apps/Deployment/devops-fleet/collab-service",
+      "field": "/spec/template/spec/containers/collab-service/resources/requests/cpu",
+      "state": "changed",
+      "desired": "100m",
+      "observed": "320m"
+    },
+    {
+      "resource": "apps/Deployment/devops-fleet/collab-service",
+      "field": "/metadata/labels/owner",
+      "state": "missing",
+      "desired": "collaboration",
+      "observed": null
+    }
+  ]
+}

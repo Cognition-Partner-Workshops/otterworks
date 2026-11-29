@@ -15,4 +15,4 @@
 
 CoreDNS and kube-proxy stay at 1.34 this cycle. No shared add-on changes.
 
-[Capture, drift output, and Windows replay commands](fleet-drift.md). Windows comparison pending.
+[Capture, drift output, and Windows replay](fleet-drift.md). Windows exited `1` with the same six Deployments and three `collab-service` differences as Linux; [Windows JSON](fleet-drift-windows.json) matches the Linux result after parsing. The disposable kind cluster was deleted; `kind get clusters` reported `No kind clusters found`.

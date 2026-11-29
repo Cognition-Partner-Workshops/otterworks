@@ -78,6 +78,19 @@ Write-Output 'Windows and Linux JSON results match'
 Get-Content $windows
 ```
 
+The [Windows session](https://partner-workshops.devinenterprise.com/sessions/154276a4d1a24432bc55931096bce451) ran that block verbatim from a fresh clone at `4f50818a2534f2e0ad4b76694226a827f9ab9bf0` with Windows Server 2022 `10.0.20348.5622`, Windows PowerShell `5.1.20348.5622`, Python `3.13.12`, and PyYAML `6.0.3`.
+
+```text
+Windows drift exit: 1
+Windows and Linux JSON results match
+```
+
+The [Windows JSON](fleet-drift-windows.json) matches the [Linux JSON](fleet-drift-linux.json) after parsing: six Deployments, the same three `collab-service` differences, and no differences attributable to OS. The files differ only in line endings. The Windows artifact retains CRLF because no `.gitattributes` rule normalizes it.
+
+## Cleanup
+
+`demos/devops/kind/down.sh` deleted `devops-20261128-1-34`. `kind get clusters` returned empty stdout and printed `No kind clusters found`.
+
 ## Recommendations to the requester
 
 - **collab-service:** Keep RED / HELD. Confirm collaboration ownership, the intended CPU request and restart conditions before authorizing any convergence. If approved later, start with a reversible server-side dry run in dev.
