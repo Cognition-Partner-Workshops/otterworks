@@ -1,7 +1,9 @@
 # Live tenant isolation proof
 
-From the repo root, with Python and PyYAML installed, assume the observer role
-as documented in the [live estate README](../../README.md), then run:
+From the repo root, with Python and PyYAML installed, assume the engineer role
+as documented in the [live estate README](../../README.md), then run. Engineer
+access to the Data API is approved for this run; the PostgreSQL logins are
+still the two ordinary tenants.
 
 ```sh
 python3 demos/cloud-security/live/estate/rls/prove.py

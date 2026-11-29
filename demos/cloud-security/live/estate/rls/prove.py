@@ -53,8 +53,8 @@ def verify_tag(tags):
 
 def connect():
     caller = aws("sts", "get-caller-identity")["Arn"]
-    if not caller.startswith(f"arn:aws:sts::{ACCOUNT}:assumed-role/devin-cw-observer/"):
-        raise ValueError("refusing to run without the AWS observer role")
+    if not caller.startswith(f"arn:aws:sts::{ACCOUNT}:assumed-role/devin-aws-engineer/"):
+        raise ValueError("refusing to run without the approved AWS engineer role")
     cluster, = aws("rds", "describe-db-clusters", "--db-cluster-identifier", CLUSTER)["DBClusters"]
     verify_tag(cluster["TagList"])
     if not cluster["HttpEndpointEnabled"]:
