@@ -1,0 +1,20 @@
+control: rls
+owner: Data Isolation
+source_sha: b382b7a4b76d75ce396f6d457fd3c1db1c246992
+evidence:
+  commit: e4f7248704fde43ce06d0844e5d16fd48ae7f887
+before:
+  result: fail
+  reference: https://partner-workshops.devinenterprise.com/attachments/3527f2fc-be9b-49a3-9b19-96f180bfe6b6/before.txt
+after:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/12a2af98-a753-426e-8ca8-dd1a070fa9d3/after.txt
+approved_path:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/34e38a2b-6ead-410d-9464-159b2598470b/approved_path.txt
+artifacts:
+  refusals:
+    reference: https://partner-workshops.devinenterprise.com/attachments/ec23cc74-df04-4922-8084-463e636ba946/refusals.txt
+  recording:
+    reference: https://partner-workshops.devinenterprise.com/attachments/ad89d2f2-a4b7-4810-812c-b2cfa913a17a/rec-91adfd90-db3a-46cb-8fc6-86954768c111-edited.mp4
+status: closed
