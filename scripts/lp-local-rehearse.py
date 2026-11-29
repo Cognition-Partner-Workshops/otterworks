@@ -130,7 +130,8 @@ def forward_headers(headers):
 def router(route, port):
     class Handler(BaseHTTPRequestHandler):
         def proxy(self):
-            if not self.path.startswith("/") or self.path.startswith("//"):
+            path = self.path
+            if not re.fullmatch(r"/(?!/)(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*", path):
                 self.send_error(400)
                 return
             if self.headers.get("Transfer-Encoding"):
@@ -147,7 +148,7 @@ def router(route, port):
             conn = http.client.HTTPConnection(LOOPBACK, upstream_port, timeout=15)
             try:
                 body = self.rfile.read(length) if length else None
-                conn.putrequest(self.command, self.path, skip_accept_encoding=True)
+                conn.putrequest(self.command, path, skip_accept_encoding=True)
                 for key, value in forward_headers(self.headers.items()):
                     if key.lower() != "host":
                         conn.putheader(key, value)
@@ -166,11 +167,12 @@ def router(route, port):
             try:
                 self.send_response_only(status)
                 for key, value in headers:
-                    self.send_header(key, value)
+                    self.send_header(key.replace("\r", "").replace("\n", ""),
+                                     value.replace("\r", "").replace("\n", ""))
                 self.send_header(TARGET_HEADER, target)
                 if self.command == "HEAD":
-                    if head_length is not None:
-                        self.send_header("Content-Length", head_length)
+                    if head_length is not None and re.fullmatch(r"[0-9]{1,20}", head_length):
+                        self.send_header("Content-Length", str(int(head_length)))
                 elif status not in (204, 304):
                     self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()

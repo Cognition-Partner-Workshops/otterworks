@@ -1,3 +1,4 @@
+import http.client
 import importlib.util
 import json
 import os
@@ -120,6 +121,8 @@ class RehearsalTest(unittest.TestCase):
 
 
 class RouterTest(unittest.TestCase):
+    ENCODED_PATH = "/api/preferences/user%20with%20space?value=%2F"
+
     class Backend(BaseHTTPRequestHandler):
         def do_GET(self):
             body = json.dumps({"backend": self.server.server_port}).encode()
@@ -128,6 +131,13 @@ class RouterTest(unittest.TestCase):
             self.send_header(lp.TARGET_HEADER, "forged-by-upstream")
             self.end_headers()
             self.wfile.write(body)
+
+        def do_HEAD(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "42")
+            self.send_header("X-Upstream-Note", "line one\r\n line two")
+            self.send_header("X-Path-Match", "yes" if self.path == RouterTest.ENCODED_PATH else "no")
+            self.end_headers()
 
         def log_message(self, *_args):
             pass
@@ -145,6 +155,23 @@ class RouterTest(unittest.TestCase):
                 self.assertNotEqual(response, baseline[1])
                 route.select("java")
                 self.assertEqual(lp.probe(port, 1), baseline)
+
+    def test_proxy_preserves_origin_form_path_and_normalizes_upstream_headers(self):
+        with serving(ThreadingHTTPServer((lp.LOOPBACK, 0), self.Backend)) as backend, \
+                serving(lp.router(lp.Route(backend, backend), 0)) as port:
+            conn = http.client.HTTPConnection(lp.LOOPBACK, port, timeout=1)
+            try:
+                conn.request("HEAD", self.ENCODED_PATH)
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("Content-Length"), "42")
+                self.assertEqual(response.getheader("X-Upstream-Note"), "line one line two")
+                self.assertEqual(response.getheader("X-Path-Match"), "yes")
+                self.assertEqual(response.read(), b"")
+                conn.request("HEAD", "http://127.0.0.1/api/announcements")
+                self.assertEqual(conn.getresponse().status, 400)
+            finally:
+                conn.close()
 
     def test_token_teardown_stops_running_router_and_removes_state(self):
         with tempfile.TemporaryDirectory() as home, \
