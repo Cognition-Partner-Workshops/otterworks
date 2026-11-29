@@ -48,9 +48,10 @@ tf_init() {
 tf_vars() {
   local expires_file="${ROOT}/.demo/legacy-portal/${RUN}/expires"
   if [ ! -s "$expires_file" ]; then
-    date -u -d "+${EXPIRES_DAYS:-2} days" +%Y-%m-%d > "$expires_file"
+    printf '%s\n' "${LP_EXPIRES:-$(date -u -d "+${EXPIRES_DAYS:-2} days" +%Y-%m-%d)}" > "$expires_file"
   fi
   TF_VARS=(-var "run_token=${RUN}" -var "expires=$(cat "$expires_file")")
+  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then TF_VARS+=(-var private=true); fi
 }
 
 # Same loader as cloudworker/cw.sh webhook_env, with the org secrets first: LP_WEBHOOK_URL
@@ -97,7 +98,7 @@ load_outputs() {
   local json
   json="$(tf output -json)"
   [ "$(jq 'length' <<<"$json")" -gt 0 ] || die "no Terraform outputs for ${RUN}; run make lp-up RUN=${RUN} first"
-  API_URL="$(jq -r .api_url.value <<<"$json")"
+  API_URL="$(jq -r '.api_url.value // empty' <<<"$json")"
   CLUSTER_ARN="$(jq -r .aurora_cluster_arn.value <<<"$json")"
   SECRET_ARN="$(jq -r .db_secret_arn.value <<<"$json")"
   DB_NAME="$(jq -r .db_name.value <<<"$json")"
@@ -121,6 +122,7 @@ cmd_replay() {
   local ctx="${CTX:-all}" stage="${STAGE:-first}" out rc=0
   case "$stage" in first|full) ;; *) die "STAGE must be first or full" ;; esac
   tf_init >/dev/null; load_outputs
+  [[ -n "$API_URL" ]] || die "stage-less run: use live_parity.py with the live alias outputs"
   out="${ROOT}/.demo/legacy-portal/${RUN}/replay-${stage}-${ctx}-$(date -u +%Y%m%dT%H%M%SZ)"
   echo "target ${API_URL}  context ${ctx}  stage ${stage}"
   (cd "$PARITY" && sha256sum -c SHA256SUMS)
@@ -153,7 +155,11 @@ cmd_status() {
       --query '[FunctionName,Runtime,MemorySize,State,LastModified]'
   done
   echo "health of the API (the placeholder answers 501):"
-  curl -s -o /dev/null -w '  GET /health %{http_code} in %{time_total}s\n' "${API_URL%/}/health" || true
+  if [[ -n "$API_URL" ]]; then
+    curl -s -o /dev/null -w '  GET /health %{http_code} in %{time_total}s\n' "${API_URL%/}/health" || true
+  else
+    echo "stage-less run: no HTTP invoke URL"
+  fi
 }
 
 cmd_reset() {
@@ -357,6 +363,7 @@ rate_now() {
 
 # Light read traffic on one context, so the rate alarm does not depend on the probe alone.
 read_traffic() {
+  if [[ -z "$API_URL" ]]; then echo "stage-less: probe the alias instead"; return; fi
   local path="${READ_PATHS[$1]}" codes=""
   for _ in 1 2 3 4; do codes+="$(curl -s -o /dev/null -w '%{http_code}' "${API_URL%/}${path}") "; done
   echo "${codes% }"
@@ -406,7 +413,7 @@ cmd_deploy() {
     deployment_line "$id"
     [ "$(deployment_status "$id")" = Succeeded ] || rc=1
   done
-  if [ "$rc" = 0 ] && [ "$(aws synthetics get-canary --name "$(out probe_canary)" --query Canary.Status.State --output text)" != RUNNING ]; then
+  if [[ -n "$API_URL" && "$rc" == 0 ]] && [ "$(aws synthetics get-canary --name "$(out probe_canary)" --query Canary.Status.State --output text)" != RUNNING ]; then
     aws synthetics start-canary --name "$(out probe_canary)"
     echo "started probe $(out probe_canary): GET /api/announcements and GET /api/preferences/synthetic-probe every minute"
   fi

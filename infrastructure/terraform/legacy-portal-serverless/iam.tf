@@ -11,6 +11,15 @@ locals {
 }
 
 data "aws_iam_policy_document" "builder" {
+  dynamic "statement" {
+    for_each = var.private ? [1] : []
+    content {
+      sid       = "InvokeRunLiveAliases"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [for alias in aws_lambda_alias.live : alias.arn]
+    }
+  }
+
   statement {
     sid = "LambdaRunFunctions"
     actions = [
@@ -107,7 +116,7 @@ data "aws_iam_policy_document" "builder" {
 
   statement {
     sid       = "RunProbe"
-    actions   = ["synthetics:StartCanary", "synthetics:StopCanary"]
+    actions   = var.private ? ["synthetics:StopCanary"] : ["synthetics:StartCanary", "synthetics:StopCanary"]
     resources = ["${local.arn_scope}:synthetics:${var.region}:${local.account}:canary:${local.probe_name}"]
   }
 

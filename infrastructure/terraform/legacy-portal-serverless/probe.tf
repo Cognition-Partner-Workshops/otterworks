@@ -123,7 +123,7 @@ resource "aws_synthetics_canary" "probe" {
   run_config {
     timeout_in_seconds = 50
     environment_variables = {
-      API_URL = aws_apigatewayv2_stage.default.invoke_url
+      API_URL = try(aws_apigatewayv2_stage.default[0].invoke_url, "https://unused.invalid")
     }
   }
 

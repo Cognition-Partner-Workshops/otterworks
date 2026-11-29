@@ -3,9 +3,25 @@
 # PostgreSQL 15 with the three bounded-context schemas, the fat jar from the
 # run's artifact bucket, a systemd unit, and the CloudWatch agent shipping the
 # application log.
-set -euxo pipefail
+set -euo pipefail
 exec > >(tee /var/log/legacy-portal-bootstrap.log | logger -t lp-bootstrap) 2>&1
 
+DB_USER=legacyportal
+%{ if db_host != "" ~}
+  dnf install -y java-11-amazon-corretto amazon-cloudwatch-agent
+  for attempt in $(seq 1 15); do
+    if secret="$(aws secretsmanager get-secret-value --secret-id "${db_secret}" --region "${region}" \
+      --query SecretString --output text)"; then
+      break
+    fi
+    if [[ "$attempt" == 15 ]]; then exit 1; fi
+    sleep 8
+  done
+  DB_USER="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["username"])' <<<"$secret")"
+  DB_PASS="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["password"])' <<<"$secret")"
+  unset secret
+  DB_URL="jdbc:postgresql://${db_host}:5432/${db_name}?sslmode=require"
+%{ else ~}
 dnf install -y java-11-amazon-corretto postgresql15-server amazon-cloudwatch-agent
 
 # --- PostgreSQL on the instance, deliberately not a managed database ---
@@ -36,6 +52,8 @@ CREATE SCHEMA IF NOT EXISTS announcements AUTHORIZATION legacyportal;
 CREATE SCHEMA IF NOT EXISTS user_preferences AUTHORIZATION legacyportal;
 CREATE SCHEMA IF NOT EXISTS feedback AUTHORIZATION legacyportal;
 SQL
+DB_URL="jdbc:postgresql://127.0.0.1:5432/legacyportal"
+%{ endif ~}
 
 # --- Application jar from the run's artifact bucket ---
 useradd -r -s /usr/sbin/nologin legacyportal || true
@@ -44,13 +62,14 @@ aws s3 cp "s3://${artifact_bucket}/${jar_key}" /opt/legacy-portal/legacy-portal.
 echo "${jar_md5}  /opt/legacy-portal/legacy-portal.jar" | md5sum -c -
 chown legacyportal:legacyportal /opt/legacy-portal/legacy-portal.jar
 
-cat >/etc/legacy-portal.env <<EOF
+(umask 027; cat >/etc/legacy-portal.env <<EOF
 SPRING_PROFILES_ACTIVE=postgres
-SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/legacyportal
-SPRING_DATASOURCE_USERNAME=legacyportal
+SPRING_DATASOURCE_URL=$DB_URL
+SPRING_DATASOURCE_USERNAME=$DB_USER
 SPRING_DATASOURCE_PASSWORD=$DB_PASS
 LOGGING_FILE_NAME=/var/log/legacy-portal/app.log
 EOF
+)
 chmod 640 /etc/legacy-portal.env
 chown root:legacyportal /etc/legacy-portal.env
 

@@ -1,20 +1,18 @@
-# Internet-facing HTTP-only ALB in front of the monolith host, the way the
-# on-prem deployment is reached today. No TLS listener: the "before" state
-# serves plain HTTP.
+# The "before" state serves plain HTTP; the private variant uses a VPC-only listener.
 
 resource "aws_lb" "this" { # nosemgrep: terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled
   name               = local.name
-  internal           = false
+  internal           = var.private
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
-  subnets            = data.aws_subnets.public.ids
+  subnets            = var.private ? local.private_ec2.subnet_ids : data.aws_subnets.public[0].ids
 }
 
 resource "aws_lb_target_group" "app" {
   name     = "${local.name}-app"
   port     = var.app_port
   protocol = "HTTP"
-  vpc_id   = data.aws_vpc.this.id
+  vpc_id   = local.vpc_id
 
   health_check {
     path                = "/health"

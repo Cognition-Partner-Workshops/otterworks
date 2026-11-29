@@ -22,6 +22,41 @@ python3 replay.py --base <api url> --context feedback --stage first --out /tmp/r
 
 `replay.py` is adapted from `run_parity.py` on that branch. The Java side is always the recording. It compares status code, media type and body, replaces wall-clock timestamps with a placeholder naming their format, and writes `<context>.json` per context and a `SUMMARY.md` table. Stage `first` stops each context at its first divergence and prints the diff. Stage `full` runs every case.
 
+## Private live replay
+
+Set `LP_PRIVATE=1` and `LP_EXPIRES` for both stacks. Apply `lp-up` first, then
+`lp-ec2-up` with `LP_SERVERLESS_RUN` set to the matching serverless token.
+The serverless root creates the run-owned VPC, two subnets in distinct AZs,
+SSM, SSMMessages, EC2Messages, Logs, STS and Secrets Manager interface
+endpoints, and an S3 gateway endpoint for AL2023 packages and the jar. There
+is no IGW, NAT or default internet route. The EC2 root reads the serverless
+state outputs for VPC, subnet and Aurora metadata. The instance has no public
+IP; the internal ALB allows HTTP only from the VPC CIDR and the app port
+allows only the ALB security group. Verify the network before replay.
+
+Both paths use the same Aurora database: Java connects by JDBC over TLS from
+the VPC and retrieves the run secret via Secrets Manager; Lambda uses the
+RDS Data API. The replay resets the same database before each path, captures
+state after each write and compares the two trajectories. The paths are
+deployed side by side but their requests are not concurrent, so neither path
+contaminates the other's writes or sequences.
+
+Keep `make lp-ec2-tunnel RUN=<ec2-token>` open under the builder role, with
+the Session Manager plugin installed. Give `http://127.0.0.1:18080` to
+`live_parity.py --java-base`. Install `requirements-aws.txt` from the parity
+directory; export `CLUSTER_ARN`, `SECRET_ARN` (ARN only), `DATABASE`,
+`LP_SERVERLESS_RUN` and `AWS_REGION` from the run metadata. Use
+`--reset-cmd 'python3 shared_db.py reset {context}'` and
+`--state-cmd 'python3 shared_db.py state {context}'` from that directory.
+
+The HTTP API has routes and integrations but no stage and its default
+endpoint is disabled. Pass the Terraform `live_aliases` JSON map via
+`--lambda-aliases` and set `--lambda-aws-region`; the SDK signs Lambda Invoke
+calls that carry API Gateway v2 events. The canary stays off. Rehearse using
+the run's `UpdateAlias` and record the executed version before, during and
+after rollback. Destroy the EC2 stack before the serverless stack using the
+same private mode and run tokens.
+
 ## Terraform root
 
 `infrastructure/terraform/legacy-portal-serverless/` takes `run_token` as its one required variable and keeps one state object per token under `otterworks/legacy-portal-serverless/<token>/terraform.tfstate` in bucket `otterworks-terraform-state`. Every resource carries the tags `demo=legacy-portal-serverless`, `run_token=<token>`, `RunToken=<token>`, `Expires=<date>` and `ManagedBy=terraform`, and every name starts with the token.

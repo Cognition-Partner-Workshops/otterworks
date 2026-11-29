@@ -1,7 +1,8 @@
 resource "aws_apigatewayv2_api" "this" {
-  name          = local.name
-  description   = "legacy-portal routes for ${local.name}"
-  protocol_type = "HTTP"
+  name                         = local.name
+  description                  = "legacy-portal routes for ${local.name}"
+  protocol_type                = "HTTP"
+  disable_execute_api_endpoint = var.private
 }
 
 resource "aws_cloudwatch_log_group" "api" { # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
@@ -10,6 +11,7 @@ resource "aws_cloudwatch_log_group" "api" { # nosemgrep: terraform.aws.security.
 }
 
 resource "aws_apigatewayv2_stage" "default" {
+  count       = var.private ? 0 : 1
   api_id      = aws_apigatewayv2_api.this.id
   name        = "$default"
   auto_deploy = true
@@ -27,6 +29,11 @@ resource "aws_apigatewayv2_stage" "default" {
       error     = "$context.integrationErrorMessage"
     })
   }
+}
+
+moved {
+  from = aws_apigatewayv2_stage.default
+  to   = aws_apigatewayv2_stage.default[0]
 }
 
 resource "aws_apigatewayv2_integration" "context" {
@@ -49,20 +56,22 @@ locals {
 }
 
 resource "aws_apigatewayv2_route" "context" {
-  for_each  = local.routes
-  api_id    = aws_apigatewayv2_api.this.id
-  route_key = each.value.key
-  target    = "integrations/${aws_apigatewayv2_integration.context[each.value.context].id}"
+  for_each           = local.routes
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = each.value.key
+  target             = "integrations/${aws_apigatewayv2_integration.context[each.value.context].id}"
+  authorization_type = var.private ? "AWS_IAM" : "NONE"
 }
 
 resource "aws_apigatewayv2_route" "default" {
-  api_id    = aws_apigatewayv2_api.this.id
-  route_key = "$default"
-  target    = "integrations/${aws_apigatewayv2_integration.context[var.default_route_context].id}"
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = "$default"
+  target             = "integrations/${aws_apigatewayv2_integration.context[var.default_route_context].id}"
+  authorization_type = var.private ? "AWS_IAM" : "NONE"
 }
 
 resource "aws_lambda_permission" "api" {
-  for_each      = aws_lambda_alias.live
+  for_each      = var.private ? {} : aws_lambda_alias.live
   statement_id  = "AllowHttpApi"
   action        = "lambda:InvokeFunction"
   function_name = each.value.function_name

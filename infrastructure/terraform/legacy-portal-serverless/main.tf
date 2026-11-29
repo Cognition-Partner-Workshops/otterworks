@@ -17,13 +17,15 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 data "aws_vpc" "this" {
-  tags = { Name = var.vpc_name }
+  count = var.private ? 0 : 1
+  tags  = { Name = var.vpc_name }
 }
 
 data "aws_subnets" "private" {
+  count = var.private ? 0 : 1
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.this.id]
+    values = [data.aws_vpc.this[0].id]
   }
 
   filter {
