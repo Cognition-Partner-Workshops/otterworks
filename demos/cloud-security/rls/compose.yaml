@@ -11,6 +11,7 @@ services:
       - /var/lib/postgresql/data
     volumes:
       - ./seed.sql:/docker-entrypoint-initdb.d/010-seed.sql:ro
+      - ./020_tenant_isolation.sql:/docker-entrypoint-initdb.d/020-tenant-isolation.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fixture_admin", "-d", "cloud_control"]
       interval: 2s
