@@ -1,0 +1,53 @@
+{
+  "run_tag": "FINOPS_20261128",
+  "anomalies": [
+    {
+      "anomaly_id": "a101-7f4c-4c8b-9001-finops-logs",
+      "group": "logging-and-retention",
+      "services": [
+        "document-service",
+        "audit-service",
+        "notification-service"
+      ],
+      "baseline_usd": 0.341,
+      "observed_usd": 0.7724,
+      "delta_usd": 0.4314
+    },
+    {
+      "anomaly_id": "a202-8e5d-4d9c-9002-finops-storage",
+      "group": "block-and-object-storage",
+      "services": [
+        "tenant-compute",
+        "file-service",
+        "media-worker"
+      ],
+      "baseline_usd": 1.3525,
+      "observed_usd": 2.921,
+      "delta_usd": 1.5685
+    },
+    {
+      "anomaly_id": "a303-9f6e-4eaf-9003-finops-compute",
+      "group": "compute-and-cache",
+      "services": [
+        "auth-service",
+        "collab-service",
+        "billing-service"
+      ],
+      "baseline_usd": 7.284,
+      "observed_usd": 11.1356,
+      "delta_usd": 3.8516
+    },
+    {
+      "anomaly_id": "a404-0a7f-4fb0-9004-finops-search",
+      "group": "search-and-analytics",
+      "services": [
+        "search-service",
+        "analytics-service",
+        "admin-service"
+      ],
+      "baseline_usd": 0.245,
+      "observed_usd": 0.618,
+      "delta_usd": 0.373
+    }
+  ]
+}

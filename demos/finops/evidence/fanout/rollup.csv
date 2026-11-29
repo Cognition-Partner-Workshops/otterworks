@@ -1,0 +1,18 @@
+anomaly_id,service,resource_id,usage_type,baseline_usd,observed_usd,variance_usd,config_change_usd,demand_growth_usd,unexplained_usd,claimable_usd,config_event,source_path,gate
+a101-7f4c-4c8b-9001-finops-logs,document-service,/otterworks/dev/document-service,CloudWatch-TimedStorage,0.0910,0.2184,0.1274,0.1092,0.0182,0.0000,0.1092,PutRetentionPolicy 7d->14d,infrastructure/terraform/main.tf,fixture-eligible
+a101-7f4c-4c8b-9001-finops-logs,audit-service,/otterworks/dev/audit-service,CloudWatch-TimedStorage,0.1800,0.2160,0.0360,0.0000,0.0360,0.0000,0.0000,,,audit-90d-untouched
+a101-7f4c-4c8b-9001-finops-logs,notification-service,/otterworks/dev/notification-service,CloudWatch-TimedStorage,0.0700,0.1680,0.0980,0.0840,0.0140,0.0000,0.0840,PutRetentionPolicy 7d->14d,infrastructure/terraform/main.tf,fixture-eligible
+a101-7f4c-4c8b-9001-finops-logs,,,DataTransfer-Regional-Bytes,0.0000,0.1700,0.1700,0.0000,0.0000,0.1700,0.0000,,,untagged-no-claim
+a202-8e5d-4d9c-9002-finops-storage,tenant-compute,ec2nodeclass/default:/dev/xvda,EBS-VolumeUsage.gp3,0.6825,1.3650,0.6825,0.5460,0.1365,0.0000,0.0000,RunInstances gp3 30->50 GiB (shared fleet),demo-platform/k8s/karpenter/nodepool.yaml,shared-fleet-withheld
+a202-8e5d-4d9c-9002-finops-storage,file-service,s3://otterworks-dev-uploads,S3-TimedStorage-ByteHrs,0.3200,0.5760,0.2560,0.1920,0.0640,0.0000,0.1920,PutBucketLifecycleConfiguration disabled 14d expiry,infrastructure/terraform/modules/storage/main.tf,fixture-eligible
+a202-8e5d-4d9c-9002-finops-storage,media-worker,vol/dev-media-scratch,EBS-VolumeUsage.gp3,0.3500,0.8400,0.4900,0.4200,0.0700,0.0000,0.4200,ModifyVolume 20->40 GiB,infrastructure/terraform/modules/storage/main.tf,fixture-eligible
+a202-8e5d-4d9c-9002-finops-storage,,,DataTransfer-Regional-Bytes,0.0000,0.1400,0.1400,0.0000,0.0000,0.1400,0.0000,,,untagged-no-claim
+a303-9f6e-4eaf-9003-finops-compute,auth-service,/otterworks/dev/auth-service,CloudWatch-TimedStorage,0.0600,0.0720,0.0120,0.0000,0.0120,0.0000,0.0000,,,no-configuration-claim
+a303-9f6e-4eaf-9003-finops-compute,collab-service,redis/otterworks-dev-collab,ElastiCache-NodeUsage,2.8560,5.7120,2.8560,2.2848,0.5712,0.0000,2.2848,ModifyReplicationGroup replicas 1->2,infrastructure/terraform/modules/cache/main.tf,fixture-eligible
+a303-9f6e-4eaf-9003-finops-compute,billing-service,rds/otterworks-dev-billing,RDS-InstanceUsage,4.3680,5.2416,0.8736,0.0000,0.8736,0.0000,0.0000,,,no-configuration-claim
+a303-9f6e-4eaf-9003-finops-compute,,,DataTransfer-Regional-Bytes,0.0000,0.1100,0.1100,0.0000,0.0000,0.1100,0.0000,,,untagged-no-claim
+a404-0a7f-4fb0-9004-finops-search,search-service,/otterworks/dev/search-service,CloudWatch-TimedStorage,0.0850,0.2040,0.1190,0.1020,0.0170,0.0000,0.1020,PutRetentionPolicy 7d->14d,infrastructure/terraform/main.tf,fixture-eligible
+a404-0a7f-4fb0-9004-finops-search,analytics-service,/otterworks/dev/analytics-service,CloudWatch-TimedStorage,0.1100,0.2640,0.1540,0.1320,0.0220,0.0000,0.1320,PutRetentionPolicy 7d->14d,infrastructure/terraform/main.tf,fixture-eligible
+a404-0a7f-4fb0-9004-finops-search,admin-service,/otterworks/dev/admin-service,CloudWatch-TimedStorage,0.0500,0.0600,0.0100,0.0000,0.0100,0.0000,0.0000,,,no-configuration-claim
+a404-0a7f-4fb0-9004-finops-search,,,DataTransfer-Regional-Bytes,0.0000,0.0900,0.0900,0.0000,0.0000,0.0900,0.0000,,,untagged-no-claim
+,Grand total,,,9.2225,15.4470,6.2245,3.8700,1.8445,0.5100,3.3240,,,

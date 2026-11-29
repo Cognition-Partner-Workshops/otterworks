@@ -1,0 +1,102 @@
+{
+  "source": "synthetic CloudTrail fan-out snapshot",
+  "run_tag": "FINOPS_20261128",
+  "Records": [
+    {
+      "anomaly_id": "a101-7f4c-4c8b-9001-finops-logs",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "PutRetentionPolicy",
+      "awsRegion": "us-east-1",
+      "service": "document-service",
+      "changeSummary": "PutRetentionPolicy 7d->14d",
+      "fixtureJoin": {
+        "resource_id": "/otterworks/dev/document-service",
+        "source_path": "infrastructure/terraform/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a101-7f4c-4c8b-9001-finops-logs",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "PutRetentionPolicy",
+      "awsRegion": "us-east-1",
+      "service": "notification-service",
+      "changeSummary": "PutRetentionPolicy 7d->14d",
+      "fixtureJoin": {
+        "resource_id": "/otterworks/dev/notification-service",
+        "source_path": "infrastructure/terraform/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a202-8e5d-4d9c-9002-finops-storage",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "RunInstances",
+      "awsRegion": "us-east-1",
+      "service": "tenant-compute",
+      "changeSummary": "RunInstances gp3 30->50 GiB (shared fleet)",
+      "fixtureJoin": {
+        "resource_id": "ec2nodeclass/default:/dev/xvda",
+        "source_path": "demo-platform/k8s/karpenter/nodepool.yaml"
+      }
+    },
+    {
+      "anomaly_id": "a202-8e5d-4d9c-9002-finops-storage",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "PutBucketLifecycleConfiguration",
+      "awsRegion": "us-east-1",
+      "service": "file-service",
+      "changeSummary": "PutBucketLifecycleConfiguration disabled 14d expiry",
+      "fixtureJoin": {
+        "resource_id": "s3://otterworks-dev-uploads",
+        "source_path": "infrastructure/terraform/modules/storage/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a202-8e5d-4d9c-9002-finops-storage",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "ModifyVolume",
+      "awsRegion": "us-east-1",
+      "service": "media-worker",
+      "changeSummary": "ModifyVolume 20->40 GiB",
+      "fixtureJoin": {
+        "resource_id": "vol/dev-media-scratch",
+        "source_path": "infrastructure/terraform/modules/storage/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a303-9f6e-4eaf-9003-finops-compute",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "ModifyReplicationGroup",
+      "awsRegion": "us-east-1",
+      "service": "collab-service",
+      "changeSummary": "ModifyReplicationGroup replicas 1->2",
+      "fixtureJoin": {
+        "resource_id": "redis/otterworks-dev-collab",
+        "source_path": "infrastructure/terraform/modules/cache/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a404-0a7f-4fb0-9004-finops-search",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "PutRetentionPolicy",
+      "awsRegion": "us-east-1",
+      "service": "search-service",
+      "changeSummary": "PutRetentionPolicy 7d->14d",
+      "fixtureJoin": {
+        "resource_id": "/otterworks/dev/search-service",
+        "source_path": "infrastructure/terraform/main.tf"
+      }
+    },
+    {
+      "anomaly_id": "a404-0a7f-4fb0-9004-finops-search",
+      "eventTime": "2026-11-20T23:55:00Z",
+      "eventName": "PutRetentionPolicy",
+      "awsRegion": "us-east-1",
+      "service": "analytics-service",
+      "changeSummary": "PutRetentionPolicy 7d->14d",
+      "fixtureJoin": {
+        "resource_id": "/otterworks/dev/analytics-service",
+        "source_path": "infrastructure/terraform/main.tf"
+      }
+    }
+  ]
+}
