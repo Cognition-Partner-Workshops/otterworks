@@ -4,11 +4,11 @@ evidence:
   commit: b382b7a4b76d75ce396f6d457fd3c1db1c246992
 before:
   result: fail
-  reference: https://partner-workshops.devinenterprise.com/attachments/af0466f0-d782-49e1-86ce-8d93f3d04328/before-kind.txt
+  reference: https://partner-workshops.devinenterprise.com/attachments/1894a6d7-4931-4c59-97f0-8433c216e6fd/before-kind.txt
 after:
   result: pass
-  reference: https://partner-workshops.devinenterprise.com/attachments/5ac63e59-cb1c-41fe-a3f4-23693c08004d/after-kind.txt
+  reference: https://partner-workshops.devinenterprise.com/attachments/eec6bcb5-6d81-4041-ad89-a5c3a26bd25f/after-kind.txt
 approved_path:
   result: pass
-  reference: https://partner-workshops.devinenterprise.com/attachments/5ac63e59-cb1c-41fe-a3f4-23693c08004d/after-kind.txt
+  reference: https://partner-workshops.devinenterprise.com/attachments/eec6bcb5-6d81-4041-ad89-a5c3a26bd25f/after-kind.txt
 status: closed
