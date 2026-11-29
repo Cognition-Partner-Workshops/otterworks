@@ -4,12 +4,22 @@ Run `CSEC_20261129L` uses synthetic data in AWS account `599083837640`, region `
 
 ## Session access
 
-From the repository root, set `DEVIN_SESSION_ID` if the session environment does not provide the 32-character session ID. Use `cloud-guard` in place of `engineer` for a Cloud Guard session.
+Follow the [AWS engineer skill](../../../.agents/skills/aws-engineer/SKILL.md) from the repository root. Set `DEVIN_SESSION_ID` to the 32-character session ID if the session environment does not provide it.
+
+Use the observer role for reads and the engineer role for applies.
 
 ```bash
-source demos/cloud-security/live/aws-oidc.sh engineer &&
-  aws sts get-caller-identity
-demos/cloud-security/live/console-url.sh --open
+source <(cloudworker/assume.sh observer "devin-$DEVIN_SESSION_ID")
+source <(cloudworker/assume.sh engineer "devin-$DEVIN_SESSION_ID")
+```
+
+For AWS console recordings, sign in as the read-only console user with `AWS_CONSOLE_SIGNIN_URL`, `AWS_CONSOLE_USERNAME`, and `AWS_CONSOLE_PASSWORD`.
+
+Cloud Guard uses OIDC for the Bot identity. Open the console with the Bot role when recording its own AWS view.
+
+```bash
+source demos/cloud-security/live/aws-oidc.sh cloud-guard &&
+  demos/cloud-security/live/console-url.sh --open
 ```
 
 ## Apply order and state

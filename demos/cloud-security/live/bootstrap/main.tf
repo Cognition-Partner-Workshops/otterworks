@@ -142,12 +142,12 @@ resource "aws_iam_role_policy" "engineer" {
       {
         Effect   = "Allow"
         Action   = ["iam:CreatePolicyVersion", "iam:DeletePolicyVersion", "iam:SetDefaultPolicyVersion", "iam:Get*", "iam:List*"]
-        Resource = "arn:aws:iam::${local.account}:policy/${local.prefix}-synthetic-staging"
+        Resource = "arn:aws:iam::${local.account}:policy/otterworks-${local.prefix}-synthetic-staging"
       },
       {
         Effect   = "Allow"
         Action   = ["iam:Get*", "iam:List*"]
-        Resource = "arn:aws:iam::${local.account}:role/${local.prefix}-staging-*"
+        Resource = "arn:aws:iam::${local.account}:role/otterworks-${local.prefix}-staging-*"
       },
       {
         Effect   = "Allow"

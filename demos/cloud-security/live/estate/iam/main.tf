@@ -35,12 +35,12 @@ locals {
 }
 
 resource "aws_iam_policy" "staging" {
-  name   = "csec-20261129l-synthetic-staging"
+  name   = "otterworks-csec-20261129l-synthetic-staging"
   policy = local.policy
 }
 
 resource "aws_iam_role" "staging" {
-  name = "csec-20261129l-staging-sample"
+  name = "otterworks-csec-20261129l-staging-sample"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

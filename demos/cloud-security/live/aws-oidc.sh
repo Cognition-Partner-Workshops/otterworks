@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source with: source aws-oidc.sh engineer|cloud-guard <32-character session ID>.
+# Cloud Guard: source aws-oidc.sh cloud-guard <32-character session ID>.
 
 _csec_install_oidc() (
     set -e
@@ -178,7 +178,7 @@ _csec_assume() {
     case "${1:-}" in
         engineer) role=engineer; keys='org_id requesting_user_id' ;;
         cloud-guard) role=cloud-guard-readonly; keys='org_id service_user_id' ;;
-        *) printf 'Usage: source aws-oidc.sh engineer|cloud-guard <session ID>\n' >&2; return 2 ;;
+        *) printf 'Usage: source aws-oidc.sh cloud-guard <session ID>\n' >&2; return 2 ;;
     esac
     session=${2:-${DEVIN_SESSION_ID:-}}
     session=${session#session-}
