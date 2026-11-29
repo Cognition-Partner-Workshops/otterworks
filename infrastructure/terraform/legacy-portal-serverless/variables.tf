@@ -1,3 +1,9 @@
+variable "private" {
+  description = "Create the isolated run VPC and omit every HTTP API stage. Invoke the Lambda live aliases directly."
+  type        = bool
+  default     = false
+}
+
 variable "run_token" {
   description = "Run token, lp-<yyyymmdd>-<two lowercase letters or digits>. Used in every resource name and in the run_token tag."
   type        = string

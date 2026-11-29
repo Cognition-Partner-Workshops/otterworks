@@ -21,15 +21,23 @@ resource "aws_secretsmanager_secret_version" "db" {
 
 resource "aws_db_subnet_group" "this" {
   name        = local.name
-  description = "Private subnets of ${var.vpc_name} for ${local.name}"
-  subnet_ids  = data.aws_subnets.private.ids
+  description = "Private subnets of ${var.private ? local.name : var.vpc_name} for ${local.name}"
+  subnet_ids  = var.private ? aws_subnet.run[*].id : data.aws_subnets.private[0].ids
 }
 
-# No ingress: the functions reach the cluster through the RDS Data API, so nothing connects on 5432.
 resource "aws_security_group" "aurora" {
   name        = "${local.name}-aurora"
-  description = "Aurora cluster of ${local.name}; Data API only, no inbound rules"
-  vpc_id      = data.aws_vpc.this.id
+  description = var.private ? "Aurora JDBC from the run VPC" : "Aurora cluster of ${local.name}; Data API only, no inbound rules"
+  vpc_id      = var.private ? aws_vpc.run[0].id : data.aws_vpc.this[0].id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "jdbc" {
+  count             = var.private ? 1 : 0
+  security_group_id = aws_security_group.aurora.id
+  cidr_ipv4         = aws_vpc.run[0].cidr_block
+  ip_protocol       = "tcp"
+  from_port         = 5432
+  to_port           = 5432
 }
 
 resource "aws_rds_cluster" "this" {

@@ -12,18 +12,22 @@ locals {
   jar_key         = "legacy-portal.jar"
   artifact_bucket = "${local.name}-artifacts"
   log_group_name  = "/otterworks/legacy-portal-ec2/${var.run_token}/app"
+  private_ec2     = var.private ? data.terraform_remote_state.portal[0].outputs.private_ec2 : null
+  vpc_id          = var.private ? local.private_ec2.vpc_id : data.aws_vpc.this[0].id
 }
 
 data "aws_partition" "current" {}
 
 data "aws_vpc" "this" {
-  tags = { Name = var.vpc_name }
+  count = var.private ? 0 : 1
+  tags  = { Name = var.vpc_name }
 }
 
 data "aws_subnets" "public" {
+  count = var.private ? 0 : 1
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.this.id]
+    values = [local.vpc_id]
   }
 
   filter {
@@ -32,9 +36,24 @@ data "aws_subnets" "public" {
   }
 }
 
-# Amazon Linux 2023, x86_64. The instance runs in a public subnet because the
-# otterworks-dev VPC has no NAT gateway; its security group still admits only
-# the load balancer, so nothing off-VPC can reach it.
+data "terraform_remote_state" "portal" {
+  count   = var.private ? 1 : 0
+  backend = "s3"
+  config = {
+    bucket = "otterworks-terraform-state"
+    key    = "otterworks/legacy-portal-serverless/${var.serverless_run_token}/terraform.tfstate"
+    region = "us-east-1"
+  }
+
+  lifecycle {
+    precondition {
+      condition     = can(regex("^lp-[0-9]{8}-[a-z0-9]{2}$", var.serverless_run_token))
+      error_message = "Private mode requires the matching serverless run token."
+    }
+  }
+}
+
+# Amazon Linux 2023, x86_64.
 data "aws_ssm_parameter" "al2023_ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
@@ -67,4 +86,3 @@ resource "aws_cloudwatch_log_group" "app" { # nosemgrep: terraform.aws.security.
   name              = local.log_group_name
   retention_in_days = var.log_retention_days
 }
-

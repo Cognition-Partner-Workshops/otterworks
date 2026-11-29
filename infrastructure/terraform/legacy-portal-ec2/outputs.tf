@@ -1,6 +1,10 @@
 output "base_url" {
-  description = "HTTP URL of the internet-facing ALB. lp-ec2-replay uses it as the target base URL."
+  description = "HTTP URL of the ALB. For an internal ALB, open the SSM tunnel before replaying."
   value       = "http://${aws_lb.this.dns_name}"
+}
+
+output "internal_alb" {
+  value = var.private
 }
 
 output "instance_id" {

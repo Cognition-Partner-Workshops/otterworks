@@ -1,6 +1,18 @@
 output "api_url" {
   description = "Invoke URL of the HTTP API. lp-replay uses it as the target base URL."
-  value       = aws_apigatewayv2_stage.default.invoke_url
+  value       = try(aws_apigatewayv2_stage.default[0].invoke_url, null)
+}
+
+output "private_ec2" {
+  description = "Network and Aurora connection metadata consumed by the run's EC2 root."
+  value = var.private ? {
+    vpc_id     = aws_vpc.run[0].id
+    vpc_cidr   = aws_vpc.run[0].cidr_block
+    subnet_ids = aws_subnet.run[*].id
+    db_host    = aws_rds_cluster.this.endpoint
+    db_secret  = aws_secretsmanager_secret.db.arn
+    db_name    = aws_rds_cluster.this.database_name
+  } : null
 }
 
 output "api_id" {

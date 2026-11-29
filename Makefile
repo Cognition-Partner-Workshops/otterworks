@@ -579,6 +579,9 @@ cw-trail: ## CloudTrail events from devin-cw-* identities in the last two hours
 
 # legacy-portal-serverless: Terraform root infrastructure/terraform/legacy-portal-serverless, one state per run token.
 # Transcripts go to .demo/legacy-portal/<token>/. See docs/aws-legacy-portal/README.md.
+export LP_PRIVATE
+export LP_SERVERLESS_RUN
+export LP_EXPIRES
 LP = RUN=$(RUN) CTX=$(CTX) STAGE=$(STAGE) scripts/lp-serverless.sh
 
 lp-up: ## Apply the legacy-portal serverless stack for a run (RUN=lp-<yyyymmdd>-<xx>)
@@ -645,6 +648,10 @@ lp-ec2-status: ## List legacy-portal EC2 runs by tag, or one run's outputs, inst
 
 lp-ec2-replay: ## Replay the recorded Java corpus against the run's ALB (RUN=, CTX=<context|all>, STAGE=first|full)
 	@$(LP_EC2) replay
+
+.PHONY: lp-ec2-tunnel
+lp-ec2-tunnel: ## Forward localhost to the run's internal ALB via SSM (RUN=, LP_EC2_LOCAL_PORT=18080)
+	@$(LP_EC2) tunnel
 
 lp-ec2-down: ## Destroy the run's legacy-portal EC2 stack (RUN=)
 	@$(LP_EC2) down

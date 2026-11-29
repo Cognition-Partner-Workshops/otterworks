@@ -46,9 +46,13 @@ tf_init() {
 tf_vars() {
   local expires_file="${ROOT}/.demo/legacy-portal/${RUN}/expires"
   if [ ! -s "$expires_file" ]; then
-    date -u -d "+${EXPIRES_DAYS:-3} days" +%Y-%m-%d > "$expires_file"
+    printf '%s\n' "${LP_EXPIRES:-$(date -u -d "+${EXPIRES_DAYS:-3} days" +%Y-%m-%d)}" > "$expires_file"
   fi
   TF_VARS=(-var "run_token=${RUN}" -var "expires=$(cat "$expires_file")")
+  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then
+    [[ "${LP_SERVERLESS_RUN:-}" == "lp-${RUN#lp-ec2-}" ]] || die "LP_SERVERLESS_RUN must match the EC2 token's suffix"
+    TF_VARS+=(-var private=true -var "serverless_run_token=$LP_SERVERLESS_RUN")
+  fi
 }
 
 elapsed() { awk -v s="$1" -v e="$(date +%s)" 'BEGIN { printf "%d s (%.1f min)", e - s, (e - s) / 60 }'; }
@@ -87,6 +91,7 @@ load_outputs() {
   BASE_URL="$(jq -r .base_url.value <<<"$json")"
   INSTANCE_ID="$(jq -r .instance_id.value <<<"$json")"
   TG_ARN="$(jq -r .target_group_arn.value <<<"$json")"
+  INTERNAL_ALB="$(jq -r '.internal_alb.value // false' <<<"$json")"
 }
 
 wait_healthy() {
@@ -138,7 +143,23 @@ cmd_status() {
   aws elbv2 describe-target-health --target-group-arn "$TG_ARN" --output table \
     --query 'TargetHealthDescriptions[0].{target:Target.Id,port:Target.Port,state:TargetHealth.State,reason:TargetHealth.Reason}'
   echo "health of the ALB:"
-  curl -s -o /dev/null -w '  GET /health %{http_code} in %{time_total}s\n' "${BASE_URL%/}/health" || true
+  if [[ "$INTERNAL_ALB" == true && -z "${LP_EC2_BASE_URL:-}" ]]; then
+    echo "  Internal ALB; target health shown above. Use lp-ec2-tunnel for HTTP checks."
+  else
+    local base="${LP_EC2_BASE_URL:-$BASE_URL}"
+    curl -s -o /dev/null -w '  GET /health %{http_code} in %{time_total}s\n' "${base%/}/health" || true
+  fi
+}
+
+cmd_tunnel() {
+  need_run
+  tf_init >/dev/null; load_outputs
+  [[ "$INTERNAL_ALB" == true ]] || die "tunnel requires an internal ALB"
+  local host="${BASE_URL#http://}" port="${LP_EC2_LOCAL_PORT:-18080}"
+  aws ssm start-session --target "$INSTANCE_ID" \
+    --document-name AWS-StartPortForwardingSessionToRemoteHost \
+    --parameters "$(jq -nc --arg host "$host" --arg port "$port" \
+      '{host:[$host],portNumber:["80"],localPortNumber:[$port]}')"
 }
 
 cmd_replay() {
@@ -146,10 +167,14 @@ cmd_replay() {
   local ctx="${CTX:-all}" stage="${STAGE:-full}" out rc=0
   case "$stage" in first|full) ;; *) die "STAGE must be first or full" ;; esac
   tf_init >/dev/null; load_outputs
+  if [[ "$INTERNAL_ALB" == true && -z "${LP_EC2_BASE_URL:-}" ]]; then
+    die "open lp-ec2-tunnel first and set LP_EC2_BASE_URL to its localhost URL"
+  fi
+  local base="${LP_EC2_BASE_URL:-$BASE_URL}"
   out="${ROOT}/.demo/legacy-portal/${RUN}/replay-${stage}-${ctx}-$(date -u +%Y%m%dT%H%M%SZ)"
-  echo "target ${BASE_URL}  context ${ctx}  stage ${stage}"
+  echo "target ${base}  context ${ctx}  stage ${stage}"
   (cd "$PARITY" && sha256sum -c SHA256SUMS)
-  python3 "${PARITY}/replay.py" --base "$BASE_URL" --context "$ctx" --stage "$stage" --out "$out" || rc=$?
+  python3 "${PARITY}/replay.py" --base "$base" --context "$ctx" --stage "$stage" --out "$out" || rc=$?
   echo "replay exit ${rc} (0 all identical, 1 divergences found, 3 corpus checksum mismatch)"
   return "$rc"
 }
@@ -201,7 +226,8 @@ case "$CMD" in
   up) cmd_up ;;
   status) cmd_status ;;
   replay) cmd_replay ;;
+  tunnel) cmd_tunnel ;;
   down) cmd_down ;;
   verify-clean) cmd_verify_clean ;;
-  *) die "usage: lp-ec2.sh up|status|replay|down|verify-clean (RUN, CTX, STAGE from the environment)" ;;
+  *) die "usage: lp-ec2.sh up|status|replay|tunnel|down|verify-clean (RUN, CTX, STAGE from the environment)" ;;
 esac

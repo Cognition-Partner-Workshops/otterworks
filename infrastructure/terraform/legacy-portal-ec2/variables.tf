@@ -1,3 +1,15 @@
+variable "private" {
+  description = "Use an internal ALB and an instance without a public IP. Private subnets must already provide bootstrap and SSM egress."
+  type        = bool
+  default     = false
+}
+
+variable "serverless_run_token" {
+  description = "Stage-less serverless stack owning the private VPC and Aurora database."
+  type        = string
+  default     = ""
+}
+
 variable "run_token" {
   description = "Run token, lp-ec2-<yyyymmdd>-<two characters>. Used in every resource name and in the run_token tag."
   type        = string

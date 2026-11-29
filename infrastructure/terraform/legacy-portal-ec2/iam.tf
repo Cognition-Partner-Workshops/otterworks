@@ -52,3 +52,40 @@ resource "aws_iam_instance_profile" "this" {
   name = "${local.name}-instance"
   role = aws_iam_role.instance.name
 }
+
+resource "aws_iam_role_policy" "read_database" {
+  count = var.private ? 1 : 0
+  name  = "read-run-database"
+  role  = aws_iam_role.instance.id
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = local.private_ec2.db_secret }]
+  })
+}
+
+data "aws_iam_role" "builder" {
+  count = var.private ? 1 : 0
+  name  = "devin-cw-builder"
+}
+
+resource "aws_iam_policy" "ssm_tunnel" {
+  count = var.private ? 1 : 0
+  name  = "${local.name}-tunnel"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = "ssm:StartSession"
+      Resource = [
+        aws_instance.this.arn,
+        "arn:${data.aws_partition.current.partition}:ssm:${var.region}::document/AWS-StartPortForwardingSessionToRemoteHost",
+      ]
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ssm_tunnel" {
+  count      = var.private ? 1 : 0
+  role       = data.aws_iam_role.builder[0].name
+  policy_arn = aws_iam_policy.ssm_tunnel[0].arn
+}

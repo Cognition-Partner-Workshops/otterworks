@@ -36,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+from alias_replay import make_invoker
 from replay import canonical, compare, parse_contexts, render_body, verify_checksums
 
 HERE = Path(__file__).resolve().parent
@@ -105,6 +106,33 @@ def sha256_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def evaluate(case, live, rec, state, strict):
+    problems = {}
+    jc, lc, pair = compare(live["java"], live["lambda"], strict)
+    if pair:
+        problems["pair"] = pair
+    if rec is None:
+        problems["recording"] = ["missing Java capture"]
+    else:
+        for store in STORES:
+            _, _, differences = compare(rec, live[store], strict)
+            if differences:
+                problems[f"{store}-rec"] = differences
+    is_write = case["method"].upper() in WRITES
+    if is_write:
+        if state is None:
+            problems["state"] = ["persistent state could not be checked"]
+        elif state["java"] != state["lambda"]:
+            problems["state"] = ["persistent state differs"]
+    return {
+        "id": case["id"], "method": case["method"], "path": case["path"], "write": is_write,
+        "passed": not problems, "problems": problems,
+        "java": {**jc, **{k: live["java"][k] for k in ("sentUtc", "elapsedMs", "identity")}},
+        "lambda": {**lc, **{k: live["lambda"][k] for k in ("sentUtc", "elapsedMs", "identity")}},
+        "recording": canonical(rec) if rec else None, "state": state,
+    }
+
+
 def run_context(ctx, cases, java_rec, args):
     run_cmd(args.reset_cmd, context=ctx)
     fixture = snapshots(args.state_cmd, ctx)
@@ -121,42 +149,55 @@ def run_context(ctx, cases, java_rec, args):
         except (OSError, http.client.HTTPException) as exc:
             error = f"{case['id']}: {exc}"
             break
-        problems = {}
-        jc, lc, pair = compare(live["java"], live["lambda"], args.strict_media_type)
-        if pair:
-            problems["pair"] = pair
-        rec = java_rec.get(case["id"])
-        if rec is None:
-            problems["recording"] = ["missing Java capture"]
-        else:
-            for store in STORES:
-                _, _, p = compare(rec, live[store], args.strict_media_type)
-                if p:
-                    problems[f"{store}-rec"] = p
         state = None
-        is_write = case["method"].upper() in WRITES
-        if is_write:
+        if case["method"].upper() in WRITES:
             try:
                 state = snapshots(args.state_cmd, ctx)
             except (OSError, RuntimeError, ValueError) as exc:
                 error = f"{case['id']}: {exc}"
-                problems["state"] = ["persistent state could not be checked"]
-            else:
-                if state["java"] != state["lambda"]:
-                    problems["state"] = ["persistent state differs"]
-        results.append({
-            "id": case["id"], "method": case["method"], "path": case["path"], "write": is_write,
-            "passed": not problems, "problems": problems,
-            "java": {**jc, **{k: live["java"][k] for k in ("sentUtc", "elapsedMs", "identity")}},
-            "lambda": {**lc, **{k: live["lambda"][k] for k in ("sentUtc", "elapsedMs", "identity")}},
-            "recording": canonical(rec) if rec else None,
-            "state": state,
-        })
-        if error or (problems and args.stage == "first"):
+        result = evaluate(case, live, java_rec.get(case["id"]), state, args.strict_media_type)
+        results.append(result)
+        if error or (result["problems"] and args.stage == "first"):
             break
     result = {"context": ctx, "casesInCorpus": len(cases), "fixtureState": fixture["java"], "cases": results}
     if error:
         result["error"] = error
+    return result
+
+
+def run_shared_context(ctx, cases, java_rec, args, invoke):
+    def snapshot(store):
+        return normalized_state(run_cmd(args.state_cmd, store=store, context=ctx))
+
+    def phase(store, selected, request, expected=None):
+        run_cmd(args.reset_cmd, context=ctx)
+        baseline = snapshot(store)
+        if expected is not None and baseline != expected:
+            raise RuntimeError(f"[{ctx}] shared database did not return to the same reset state")
+        done = []
+        for case in selected:
+            try:
+                result = request(case)
+            except (OSError, RuntimeError, http.client.HTTPException) as exc:
+                return baseline, done, f"{store} {case['id']}: {exc}"
+            done.append((result, None))
+            if case["method"].upper() in WRITES:
+                try:
+                    done[-1] = (result, snapshot(store))
+                except (OSError, RuntimeError, ValueError) as exc:
+                    return baseline, done, f"{store} {case['id']}: {exc}"
+        return baseline, done, None
+
+    fixture, java, java_error = phase("java", cases, lambda case: send(args.java_base, case, args.timeout))
+    _, lambdas, lambda_error = phase("lambda", cases[:len(java)], lambda case: invoke(case, now()), fixture)
+    results = []
+    for case, (jresp, jstate), (lresp, lstate) in zip(cases, java, lambdas):
+        state = None if jstate is None or lstate is None else {"java": jstate, "lambda": lstate}
+        results.append(evaluate(case, {"java": jresp, "lambda": lresp}, java_rec.get(case["id"]), state,
+                                args.strict_media_type))
+    result = {"context": ctx, "casesInCorpus": len(cases), "fixtureState": fixture, "cases": results}
+    if java_error or lambda_error:
+        result["error"] = "; ".join(filter(None, (java_error, lambda_error)))
     return result
 
 
@@ -209,7 +250,10 @@ padding:2px 6px;text-align:left}}tr.ok td:last-child{{color:#176a2c}}tr.bad{{bac
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--java-base", required=True)
-    ap.add_argument("--lambda-base", required=True)
+    target = ap.add_mutually_exclusive_group(required=True)
+    target.add_argument("--lambda-base")
+    target.add_argument("--lambda-aliases", type=Path, help="JSON map of Terraform live_aliases; use one shared database")
+    ap.add_argument("--lambda-aws-region")
     ap.add_argument("--reset-cmd", required=True, help="command resetting both stores; {context} is substituted")
     ap.add_argument("--state-cmd", required=True, help="command printing one store's rows; {store} {context}")
     ap.add_argument("--context", action="append", help="common|announcements|preferences|feedback|all")
@@ -224,6 +268,8 @@ def main():
     ap.add_argument("--timeout", type=float, default=30.0)
     ap.add_argument("--strict-media-type", action="store_true")
     args = ap.parse_args()
+    if args.lambda_aliases and (not args.lambda_aws_region or args.stage != "full"):
+        ap.error("alias replay requires --lambda-aws-region and --stage full")
 
     failures = verify_checksums(Path(args.requests).resolve().parent)
     if failures:
@@ -234,19 +280,29 @@ def main():
     started = now()
     corpus = json.loads(Path(args.requests).read_text())["cases"]
     java_rec = {c["id"]: c["response"] for c in json.loads(Path(args.java_capture).read_text())["cases"]}
+    if args.lambda_aliases:
+        aliases = json.loads(args.lambda_aliases.read_text())
+        invoke = make_invoker(aliases, args.lambda_aws_region, args.timeout)
+        proof = invoke({"method": "GET", "path": "/health"}, now())
+        lambda_endpoint = {"base": "Lambda Invoke API (stage-less)", "aliases": aliases,
+                           "identity": {"status": proof["status"], **proof["identity"]}}
+    else:
+        lambda_endpoint = {"base": args.lambda_base,
+                           "identity": identity(args.lambda_base, args.lambda_identity_path, args.timeout)}
     report = {
         "runToken": args.run_token, "startedUtc": started, "stage": args.stage,
+        "isolation": "shared database, sequential reset-and-replay" if args.lambda_aliases else "parallel stores",
         "endpoints": {
             "java": {"base": args.java_base, "identity": identity(args.java_base, args.java_identity_path, args.timeout)},
-            "lambda": {"base": args.lambda_base,
-                       "identity": identity(args.lambda_base, args.lambda_identity_path, args.timeout)},
+            "lambda": lambda_endpoint,
         },
         "contexts": [],
     }
     for ctx in parse_contexts(args.context):
         cases = [c for c in corpus if c["context"] == ctx]
         try:
-            result = run_context(ctx, cases, java_rec, args)
+            result = (run_shared_context(ctx, cases, java_rec, args, invoke)
+                      if args.lambda_aliases else run_context(ctx, cases, java_rec, args))
         except (RuntimeError, OSError, ValueError) as e:
             result = {"context": ctx, "casesInCorpus": len(cases), "fixtureState": None, "cases": [],
                       "error": str(e)}
