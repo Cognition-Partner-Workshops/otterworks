@@ -5,7 +5,7 @@ evidence:
   commit: 3c14e522414432c33e9147c213675372e4db1e5c
 before:
   result: fail
-  reference: https://partner-workshops.devinenterprise.com/attachments/87d30b47-4b0e-4ca7-87e4-8351bde5c032/before-kind.txt
+  reference: https://partner-workshops.devinenterprise.com/attachments/87d30b47-d4b5-4232-9b7f-75202f7151dc/before-kind.txt
 after:
   result: pass
   reference: https://partner-workshops.devinenterprise.com/attachments/5929d178-8388-499f-ac78-ce5ad0f10c17/after-kind.txt
