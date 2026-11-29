@@ -7,7 +7,8 @@ from control_report import load, report
 
 STATUSES = ("closed", "held", "amber")
 FIELDS = ("control", "owner", "before", "after", "approved_path", "status")
-OPTIONAL_COLUMNS = (("pr", "Pull request"), ("approved_change", "Approved change"), ("reason", "Reason"))
+OPTIONAL_COLUMNS = (("oidc_cloudtrail_correlation", "OIDC CloudTrail correlation"),
+                    ("pr", "Pull request"), ("approved_change", "Approved change"), ("reason", "Reason"))
 
 
 def ledger(documents):

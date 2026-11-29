@@ -25,6 +25,11 @@
         "commit": "b382b7a4b76d75ce396f6d457fd3c1db1c246992",
         "plan": "https://partner-workshops.devinenterprise.com/attachments/6b0e9ad9-b486-4065-a655-f712da57e4f5/frozen.tfplan.json"
       },
+      "oidc_cloudtrail_correlation": {
+        "result": "not-run",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/9dbc3edb-2a71-4f2b-adcb-3d3fcd57095d/cloudtrail-not-run.txt",
+        "reason": "No AWS CloudTrail read was approved; the OIDC-to-SHA link is unproven."
+      },
       "pr": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3428"
     },
     {

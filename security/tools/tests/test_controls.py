@@ -122,8 +122,10 @@ class LedgerTests(unittest.TestCase):
         base = {"owner": None, "evidence": {"commit": "abc"}, "status": "amber",
                 "before": check, "after": check, "approved_path": check}
         pr = "https://github.com/example/repo/pull/1"
+        correlation = {"result": "not-run", "reference": "cloudtrail-not-run.txt",
+                       "reason": "No AWS CloudTrail read was approved"}
         rows = [
-            {**base, "control": "iam", "pr": pr},
+            {**base, "control": "iam", "oidc_cloudtrail_correlation": correlation, "pr": pr},
             {**base, "control": "vendor-dependency", "approved_change": False, "reason": "Pending and unowned"},
         ]
         with tempfile.TemporaryDirectory() as tmp:
@@ -137,6 +139,7 @@ class LedgerTests(unittest.TestCase):
                             "--output", str(output)], check=True)
             self.assertEqual(json.loads(output.with_suffix(".json").read_text())["checks"], rows)
             markdown = output.with_suffix(".md").read_text()
-            self.assertIn("| Pull request | Approved change | Reason |", markdown)
+            self.assertIn("| OIDC CloudTrail correlation | Pull request | Approved change | Reason |", markdown)
+            self.assertIn(f"| {correlation} | {pr}", markdown)
             self.assertIn(f"| {pr} |  |  |", markdown)
             self.assertIn("|  | False | Pending and unowned |", markdown)
