@@ -14,7 +14,7 @@ metadata:
   namespace: cloud-control
 spec:
   podSelector:
-    matchLabels: {fixture-role: client}
+    matchLabels: {fixture-role: client, fixture-access: approved}
   policyTypes: [Egress]
   egress:
     - to:
@@ -36,7 +36,7 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: {fixture-role: client}
+            matchLabels: {fixture-role: client, fixture-access: approved}
       ports:
         - protocol: TCP
           port: 8080
