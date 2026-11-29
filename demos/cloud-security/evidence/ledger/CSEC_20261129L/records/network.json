@@ -1,0 +1,54 @@
+{
+  "control": "network",
+  "owner": "Platform Networking",
+  "evidence": {
+    "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3444/commits/7f6c6bcb78ce4a59e06b21e2d85cb044404e94a3",
+    "plan": "https://partner-workshops.devinenterprise.com/attachments/db0aa2cd-599c-42d3-9020-9fa643179a59/terraform-plan.txt",
+    "read": "https://partner-workshops.devinenterprise.com/attachments/d9d12fe0-83e6-4ad7-9bc5-160e3d319840/after-ingest-rules.json"
+  },
+  "before": {
+    "result": "fail",
+    "evidence_type": "live readback",
+    "details": "Ingest SG sg-0a3ee65bb3d85886f allowed public IPv4 ingress on TCP/22 and TCP/5432.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/852bd6a2-ec12-4877-b92d-7837299c7bb4/before-ingest-rules.json"
+  },
+  "after": {
+    "result": "pass",
+    "evidence_type": "live readback",
+    "details": "Both public ingress rules were removed. Independent readback confirmed zero ingress rules, egress rules and ENIs.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/d9d12fe0-83e6-4ad7-9bc5-160e3d319840/after-ingest-rules.json",
+    "pull_request": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3444",
+    "cloudtrail": {
+      "evidence_type": "CloudTrail",
+      "region": "us-east-1",
+      "events": [
+        {
+          "name": "RevokeSecurityGroupIngress",
+          "id": "6408d94c-247c-4b7d-aec1-9d0f31e39ab7",
+          "time": "2026-11-29T17:59:39Z",
+          "scope": "Rule sgr-075fbd812ffcf3429 (TCP/22)."
+        },
+        {
+          "name": "RevokeSecurityGroupIngress",
+          "id": "b3f567c2-c738-4236-a4fc-0e3184d0c5e9",
+          "time": "2026-11-29T17:59:39Z",
+          "scope": "Rule sgr-08fd1ff22c4e978ef (TCP/5432)."
+        }
+      ],
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/1d9dab49-71c9-481a-b1c2-93c7537e724b/cloudtrail-rule-attribution.json"
+    }
+  },
+  "approved_path": {
+    "result": "not-run",
+    "evidence_type": "live readback",
+    "details": "The unattached ingest SG has no defined live allowed route. The control remains amber.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/75959409-3034-4ffe-aed4-7d14fa81fb49/evidence-summary.md",
+    "fixture": {
+      "result": "fail",
+      "details": "In offline and kind matrices, 1 allowed check passed (writer to documents:8080) and 0 failed. There were 2 denied passes, 1 denied failure (observer to documents:8080 on both revisions), and 0 runner errors.",
+      "offline_reference": "https://partner-workshops.devinenterprise.com/attachments/ffe886a7-20cb-421c-a683-42e5273d4708/offline-frozen-and-candidate.json",
+      "kind_reference": "https://partner-workshops.devinenterprise.com/attachments/3ce43680-e69b-453b-8d89-44ce309d6d7e/kind-frozen-and-candidate.json"
+    }
+  },
+  "status": "amber"
+}

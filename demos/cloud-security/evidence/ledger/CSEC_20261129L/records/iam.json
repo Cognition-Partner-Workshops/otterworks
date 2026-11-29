@@ -1,0 +1,55 @@
+{
+  "control": "iam",
+  "owner": "Platform Identity",
+  "evidence": {
+    "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3443/commits/2087717da241d05a90c5523c54528f50a20021a7",
+    "read": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html"
+  },
+  "before": {
+    "result": "fail",
+    "evidence_type": "live readback",
+    "details": "Default policy v1 allowed GetObject, PutObject and the excess DeleteObject.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/4c4c6a7b-caf4-4b81-b8b6-e5001ef91acd/before.html",
+    "fixture": {
+      "result": "fail",
+      "details": "Frozen offline plan: 2 approved checks passed, 1 excess permission failed.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/4c4c6a7b-caf4-4b81-b8b6-e5001ef91acd/before.html"
+    }
+  },
+  "after": {
+    "result": "pass",
+    "evidence_type": "live readback",
+    "details": "Default v2 permits only s3:GetObject and s3:PutObject on arn:aws:s3:::synthetic-control-bucket/staging/sample.json. Non-default v1 still grants DeleteObject and remains a rollback risk.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html",
+    "pull_request": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3443",
+    "fixture": {
+      "result": "pass",
+      "details": "Candidate policy in the offline plan: 2 passed, 0 failed. The checked-in frozen fixture still fails.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html"
+    },
+    "cloudtrail": {
+      "evidence_type": "CloudTrail",
+      "region": "us-east-1",
+      "events": [
+        {
+          "name": "CreatePolicyVersion",
+          "id": "6f9f8169-adc0-4b4a-afed-4b564f12b2ce",
+          "time": "2026-11-29T17:58:25Z",
+          "scope": "Created live policy v2 and set it as default."
+        }
+      ],
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html"
+    }
+  },
+  "approved_path": {
+    "result": "pass",
+    "evidence_type": "simulation",
+    "details": "The requester accepted simulation for this run. Principal and custom-policy simulations each passed 2 allow checks (GetObject and PutObject on the approved object) and 1 deny check (DeleteObject). Closure is limited to the live policy configuration with this simulation.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html",
+    "live_s3_call": {
+      "result": "not-run",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/9ef231ef-4ea6-4b4b-897a-75114f31ce9e/after.html"
+    }
+  },
+  "status": "closed"
+}

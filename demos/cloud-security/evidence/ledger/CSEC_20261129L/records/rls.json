@@ -1,0 +1,60 @@
+{
+  "control": "rls",
+  "owner": "Data Isolation",
+  "evidence": {
+    "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3445/commits/578a1780a0b2e3970d899813a33003fbcc12c5ed",
+    "plan": "https://partner-workshops.devinenterprise.com/attachments/b29ec58c-b997-4024-96eb-8448db9dca27/terraform-post-apply.log",
+    "read": "https://partner-workshops.devinenterprise.com/attachments/58b407a3-e148-494b-ac6c-8f4f4a2cb574/live-after.log"
+  },
+  "before": {
+    "result": "fail",
+    "evidence_type": "live readback",
+    "details": "RLS was off. Both ordinary tenant logins read 10 of their own rows and 10 of the other tenant’s rows.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/27c2e2ba-cc33-46f2-91b0-d5c7a6553956/live-before.log",
+    "fixture": {
+      "result": "fail",
+      "details": "2 same-tenant allows passed, 2 cross-tenant denials failed.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/3300f62e-06b0-4cdc-997f-d6d1480866b4/fixture-before.md"
+    }
+  },
+  "after": {
+    "result": "pass",
+    "evidence_type": "live readback",
+    "details": "RLS was enabled with one SELECT policy, tenant_read (tenant = CURRENT_USER). Independent live readback confirmed 10 own rows and 0 cross-tenant rows as each ordinary tenant.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/58b407a3-e148-494b-ac6c-8f4f4a2cb574/live-after.log",
+    "pull_request": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3445",
+    "fixture": {
+      "result": "pass",
+      "details": "2 same-tenant allows and 2 cross-tenant denials passed.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/d78d0239-4c7e-4ff6-8ee4-36876242df2b/fixture-after.md"
+    },
+    "cloudtrail": {
+      "evidence_type": "CloudTrail",
+      "region": "us-east-1",
+      "events": [
+        {
+          "name": "GetSecretValue",
+          "id": "5e3203b3-0147-3f80-89fd-380dee6c5afb",
+          "time": "2026-11-29T18:02:20Z",
+          "scope": "RDS Data API retrieved the run fixture migrator secret."
+        },
+        {
+          "name": "Decrypt",
+          "id": "44b991a9-f323-3b34-9e37-22fd4cdfe6b6",
+          "time": "2026-11-29T18:02:20Z",
+          "scope": "KMS decrypted the same run secret at the request of Secrets Manager."
+        }
+      ],
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/1af2edcf-dba4-404e-ac22-27187f47f84c/cloudtrail.log",
+      "details": "Indirect management events correlated to the migration session. SQL-level attribution requires separate Data API data-event proof.",
+      "execute_statement_data_event": "not-run"
+    }
+  },
+  "approved_path": {
+    "result": "pass",
+    "evidence_type": "live readback",
+    "details": "As tenant_a and tenant_b, 2 same-tenant allows and 2 cross-tenant denials passed. The child verified 6 write denials under existing grants using nonexecuting EXPLAIN. Closure applies to the live DB control, with the SQL-level CloudTrail evidence still open.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/58b407a3-e148-494b-ac6c-8f4f4a2cb574/live-after.log"
+  },
+  "status": "closed"
+}
