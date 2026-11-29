@@ -265,14 +265,15 @@
       "after": {
         "result": "not-run",
         "evidence_type": "frozen register",
-        "details": "The exception is pending and outside the approved changes.",
+        "details": "The frozen register lists a pending exception. The adapter remains amber and outside the approved changes.",
         "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/exceptions.yaml"
       },
       "approved_path": {
         "result": "not-run",
-        "evidence_type": "frozen register",
-        "details": "Decision pending between a time-limited exception and a hold until an owner is named. A time-limited exception requires a recorded owner, scope, expiry and explicit authorization.",
-        "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/exceptions.yaml"
+        "evidence_type": "requester decision",
+        "decision": "hold until an owner is named",
+        "details": "Exception authorization is unavailable while ownership is unresolved.",
+        "reference": "https://partner-workshops.devinenterprise.com/sessions/22b22f6f0d374a2f91c7bad48a113172"
       },
       "status": "amber",
       "evidence": {
