@@ -32,8 +32,10 @@ for region in $regions; do
         --query 'ResourceTagMappingList[].ResourceARN'
 done
 
-report iam_roles iam list-roles --query "Roles[?starts_with(RoleName, '$prefix-')].Arn"
-report iam_policies iam list-policies --scope Local --query "Policies[?starts_with(PolicyName, '$prefix-')].Arn"
+report iam_roles iam list-roles \
+    --query "Roles[?starts_with(RoleName, '$prefix-') || starts_with(RoleName, 'otterworks-$prefix-')].Arn"
+report iam_policies iam list-policies --scope Local \
+    --query "Policies[?starts_with(PolicyName, '$prefix-') || starts_with(PolicyName, 'otterworks-$prefix-')].Arn"
 report oidc_provider iam list-open-id-connect-providers \
     --query "OpenIDConnectProviderList[?Arn=='arn:aws:iam::$account:oidc-provider/partner-workshops.devinenterprise.com'].Arn"
 report ecr_repositories ecr describe-repositories \
