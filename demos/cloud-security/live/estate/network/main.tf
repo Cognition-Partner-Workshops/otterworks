@@ -93,17 +93,6 @@ resource "aws_security_group" "ingest" {
   tags        = { Name = "csec-20261129l-ingest" }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "seed" {
-  for_each          = toset(["22", "5432"])
-  security_group_id = aws_security_group.ingest.id
-  description       = "Synthetic fixture ingress"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = tonumber(each.value)
-  to_port           = tonumber(each.value)
-  ip_protocol       = "tcp"
-  tags              = { Name = "csec-20261129l-seed-${each.value}" }
-}
-
 output "network" {
   value = {
     vpc_id          = aws_vpc.fixture.id
@@ -112,6 +101,5 @@ output "network" {
     subnet_arns     = [for subnet in aws_subnet.private : subnet.arn]
     ingest_id       = aws_security_group.ingest.id
     ingest_arn      = aws_security_group.ingest.arn
-    ingress         = { for port, rule in aws_vpc_security_group_ingress_rule.seed : port => rule.security_group_rule_id }
   }
 }
