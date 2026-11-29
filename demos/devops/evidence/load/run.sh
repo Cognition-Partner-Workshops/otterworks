@@ -3,7 +3,7 @@ set -euo pipefail
 
 evidence=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(git -C "$evidence" rev-parse --show-toplevel)
-out=${1:-$evidence}
+out=${1:-$(mktemp -d)}
 mkdir -p "$out"
 runner="$root/platform/standards/fleet/load_compare.py"
 profile="$root/demos/devops/fixtures/load-profile.json"

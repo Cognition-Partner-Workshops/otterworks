@@ -14,6 +14,8 @@ demos/devops/kind/down.sh
 kind get clusters
 ```
 
+The run script writes new captures to a fresh temporary directory by default, leaving the archived captures linked below untouched. Pass an output directory as its first argument to choose where to save new captures.
+
 The [run script](load/run.sh) uses the repository's [load runner](../../../platform/standards/fleet/load_compare.py). It sends 48 GETs to `/work` per phase at 3/s, concurrency 2, timeout 4s, with 2s CPU sampling, as specified by the [fixed profile](../fixtures/load-profile.json). Captures are sequential, with 30s between the first and second captures on each workload. Because this sweep does not introduce a change, **before / after are repeat captures on the same observed local state**, not evidence of a fix or a rollout. For each pair, both phases use the same loopback port-forward to one Ready pod. CPU is sampled across all pods owned by the Deployment; this is not a test of Service load balancing or saturation across replicas.
 
 The load gate requires p95 **≤ 200 ms**, **zero failed requests**, and available CPU samples. To pass the full envelope, sampled Deployment CPU must also remain within the configured CPU request per replica × desired replicas, with no added restarts, replaced pods or replica excursion, all configured replicas Ready, and no HPA indication that demand needs capacity beyond the configured bounds. A passing load-runner exit alone does not clear the full envelope. CPU is sampled, not a continuous maximum; latency p95 covers successful responses only. [Run output](load/outputs.txt) shows the underlying command exits; [boundary snapshots](load/state.jsonl) preserve observed requests, pods, readiness, PDBs and HPA state at the start and end of each phase.
