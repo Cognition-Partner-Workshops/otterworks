@@ -12,11 +12,15 @@ ROLE_SECRETS = json.loads(os.environ["ROLE_SECRETS"])
 
 
 def aws(service, operation, payload):
-    result = subprocess.run(
-        ["aws", service, operation, "--cli-input-json", "file:///dev/stdin",
-         "--no-cli-pager", "--output", "json"],
-        input=json.dumps(payload), text=True, capture_output=True,
-    )
+    with os.fdopen(os.memfd_create("aws-request"), "wb") as request:
+        request.write(json.dumps(payload).encode())
+        request.flush()
+        fd = request.fileno()
+        result = subprocess.run(
+            ["aws", service, operation, "--cli-input-json", f"file:///proc/self/fd/{fd}",
+             "--no-cli-pager", "--output", "json"],
+            pass_fds=(fd,), text=True, capture_output=True,
+        )
     if result.returncode:
         code = re.search(r"An error occurred \(([\w.]+)\)", result.stderr)
         raise RuntimeError(
@@ -51,13 +55,20 @@ def transaction(secret):
 def main():
     if not re.fullmatch(r"[a-z_]+", DATABASE):
         raise ValueError("Invalid fixture database name")
-    aws("secretsmanager", "tag-resource", {
-        "SecretId": MASTER,
-        "Tags": [
-            {"Key": "run_token", "Value": os.environ["RUN_TOKEN"]},
-            {"Key": "Expires", "Value": os.environ["EXPIRES"]},
-        ],
+    tags = [
+        {"Key": "run_token", "Value": os.environ["RUN_TOKEN"]},
+        {"Key": "Expires", "Value": os.environ["EXPIRES"]},
+    ]
+    aws("secretsmanager", "tag-resource", {"SecretId": MASTER, "Tags": tags})
+    interfaces = aws("ec2", "describe-network-interfaces", {
+        "Filters": [{"Name": "group-id", "Values": [os.environ["DATABASE_SG"]]}],
     })
+    owned = [
+        eni["NetworkInterfaceId"] for eni in interfaces["NetworkInterfaces"]
+        if eni["RequesterManaged"] and eni["Description"] == "RDSNetworkInterface"
+    ]
+    if owned:
+        aws("ec2", "create-tags", {"Resources": owned, "Tags": tags})
 
     seed = Path(__file__).resolve().parents[3] / "rls" / "seed.sql"
     statements = [statement.strip() for statement in seed.read_text().split(";") if statement.strip()]

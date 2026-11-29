@@ -137,6 +137,7 @@ resource "terraform_data" "seed" {
       DATABASE_NAME = local.database
       MASTER_SECRET = aws_rds_cluster.postgres.master_user_secret[0].secret_arn
       ROLE_SECRETS  = jsonencode({ for name, secret in aws_secretsmanager_secret.role : name => secret.arn })
+      DATABASE_SG   = aws_security_group.postgres.id
       RUN_TOKEN     = "CSEC_20261129L"
       EXPIRES       = "2026-12-02T17:00:00Z"
     }

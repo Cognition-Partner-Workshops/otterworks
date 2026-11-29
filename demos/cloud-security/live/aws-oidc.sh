@@ -191,10 +191,24 @@ _csec_assume() {
     credentials="$(
         set -o pipefail
         devin-oidc token --audience sts.amazonaws.com --subject-keys "$keys" |
-            tr -d '\n' |
-            aws sts assume-role-with-web-identity --no-sign-request --region us-east-1 \
+            python3 -c '
+import os
+import subprocess
+import sys
+
+token = sys.stdin.buffer.read().strip()
+if not token:
+    sys.exit("OIDC exchange returned no token.")
+with os.fdopen(os.memfd_create("aws-web-identity"), "wb") as request:
+    request.write(token)
+    request.flush()
+    fd = request.fileno()
+    command = ["aws", "sts", "assume-role-with-web-identity",
+               "--web-identity-token", f"file:///proc/self/fd/{fd}", *sys.argv[1:]]
+    sys.exit(subprocess.run(command, pass_fds=(fd,)).returncode)
+' --no-sign-request --region us-east-1 \
                 --role-arn "arn:aws:iam::599083837640:role/csec-20261129l-$role" \
-                --role-session-name "devin-$session" --web-identity-token file:///dev/stdin \
+                --role-session-name "devin-$session" \
                 --query Credentials --output json --no-cli-pager
     )" || return
     access_key="$(jq -er '.AccessKeyId' <<< "$credentials")" || return
