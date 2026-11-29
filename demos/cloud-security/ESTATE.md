@@ -1,5 +1,7 @@
 # Cloud security fixture estate
 
+See the [live AWS estate](live/README.md) for the Terraform stacks and session access.
+
 | Area | Fixture inputs | Boundary |
 | --- | --- | --- |
 | IAM | Terraform plan-shaped JSON and an approved action/resource scope | Offline only. The role and bucket identifiers are synthetic. |
