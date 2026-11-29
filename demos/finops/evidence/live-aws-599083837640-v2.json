@@ -1,0 +1,47 @@
+{
+  "run_token": "FINOPS_20261129_V2",
+  "account_id": "599083837640",
+  "region": "us-east-1",
+  "cluster": "otterworks-dev",
+  "tenant": "workshop-finops",
+  "status": "blocked_before_baseline",
+  "deployment_attempted": false,
+  "namespace_verified": false,
+  "retention_check_utc": "2026-11-29T23:18:38Z",
+  "log_groups": {
+    "/otterworks/workshop-finops/document-service": {
+      "required_before_days": 14,
+      "requested_after_days": 7,
+      "returned_by_describe": false,
+      "observed_before_days": null,
+      "observed_after_days": null
+    },
+    "/otterworks/workshop-finops/audit-service": {
+      "required_before_days": 90,
+      "required_after_days": 90,
+      "returned_by_describe": false,
+      "observed_before_days": null,
+      "observed_after_days": null
+    }
+  },
+  "workload": {
+    "planned_requests_per_phase": 100,
+    "before": { "status": "not_run", "success_count": null, "p50_ms": null, "p95_ms": null },
+    "after": { "status": "not_run", "success_count": null, "p50_ms": null, "p95_ms": null },
+    "p95_delta_pct": null,
+    "max_p95_delta_pct": 10
+  },
+  "put_retention_policy_calls_made": 0,
+  "cloudtrail": {
+    "event_name": "PutRetentionPolicy",
+    "window_start_utc": "2026-11-29T23:17:00Z",
+    "window_end_utc": "2026-11-29T23:18:47Z",
+    "event_count_returned": 0,
+    "target_event_count_returned": 0,
+    "target_log_group": "/otterworks/workshop-finops/document-service",
+    "event_id": null
+  },
+  "rollback_command": "aws logs put-retention-policy --log-group-name /otterworks/workshop-finops/document-service --retention-in-days 14",
+  "rollback_executed": false,
+  "billed_savings_usd": 0.00
+}
