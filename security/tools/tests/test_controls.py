@@ -116,3 +116,27 @@ class LedgerTests(unittest.TestCase):
                             "--output", str(output)], check=True)
             self.assertEqual(json.loads(output.with_suffix(".json").read_text())["checks"], [row])
             self.assertIn("| control-a | team |", output.with_suffix(".md").read_text())
+
+    def test_cli_keeps_pr_and_pending_exception_details(self):
+        check = {"result": "not-run", "reference": "report.json"}
+        base = {"owner": None, "evidence": {"commit": "abc"}, "status": "amber",
+                "before": check, "after": check, "approved_path": check}
+        pr = "https://github.com/example/repo/pull/1"
+        rows = [
+            {**base, "control": "iam", "pr": pr},
+            {**base, "control": "vendor-dependency", "approved_change": False, "reason": "Pending and unowned"},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = []
+            for row in rows:
+                path = Path(tmp) / f"{row['control']}.json"
+                path.write_text(json.dumps(row))
+                evidence.append(str(path))
+            output = Path(tmp) / "ledger"
+            subprocess.run([sys.executable, str(Path(control_ledger.__file__)), *evidence,
+                            "--output", str(output)], check=True)
+            self.assertEqual(json.loads(output.with_suffix(".json").read_text())["checks"], rows)
+            markdown = output.with_suffix(".md").read_text()
+            self.assertIn("| Pull request | Approved change | Reason |", markdown)
+            self.assertIn(f"| {pr} |  |  |", markdown)
+            self.assertIn("|  | False | Pending and unowned |", markdown)

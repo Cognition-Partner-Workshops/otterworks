@@ -1,0 +1,16 @@
+control: image
+owner: Build Security
+source_sha: b382b7a4b76d75ce396f6d457fd3c1db1c246992
+evidence:
+  commit: https://github.com/Cognition-Partner-Workshops/otterworks/commit/5d718bf63f0771de61dd21b93acdc912f5f27284
+before:
+  result: fail
+  reference: https://partner-workshops.devinenterprise.com/attachments/c0da8aa1-d36c-4807-8ec2-bed0143844ea/before-scan.json
+after:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/f8a018c2-cbc1-4800-b520-10adf2f0a8e6/after-scan.json
+approved_path:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/9c9e3d88-58de-4a85-adb1-ffa8f68d5c8d/paired-checks.txt
+status: closed
+pr: https://github.com/Cognition-Partner-Workshops/otterworks/pull/3430

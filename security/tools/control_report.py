@@ -18,7 +18,7 @@ def markdown_table(rows, columns):
     return "\n".join([
         line(label for _, label in columns),
         line("---" for _ in columns),
-        *(line(row[key] for key, _ in columns) for row in rows),
+        *(line(row.get(key, "") for key, _ in columns) for row in rows),
     ])
 
 

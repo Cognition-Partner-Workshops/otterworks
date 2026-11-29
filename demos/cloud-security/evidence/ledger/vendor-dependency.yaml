@@ -1,0 +1,17 @@
+control: vendor-dependency
+dependency: Synthetic Archive Adapter
+owner: null
+evidence:
+  commit: https://github.com/Cognition-Partner-Workshops/otterworks/commit/b382b7a4b76d75ce396f6d457fd3c1db1c246992
+before:
+  result: not-run
+  reference: https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/exceptions.yaml#L6-L10
+after:
+  result: not-run
+  reference: https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/exceptions.yaml#L6-L10
+approved_path:
+  result: not-run
+  reference: https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/owners.yaml#L6
+status: amber
+approved_change: false
+reason: The Synthetic Archive Adapter exception is pending and unowned, so it is excluded from approved changes. The requester must choose between a time-limited exception whose owner, scope and expiry match the approved register and a hold until an owner is named.
