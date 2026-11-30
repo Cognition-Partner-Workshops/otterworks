@@ -2,6 +2,8 @@
 
 import html as html_mod
 import math
+import re
+from collections.abc import AsyncIterator
 from uuid import UUID
 
 import structlog
@@ -20,10 +22,13 @@ from app.schemas.document import (
 from app.services.event_publisher import event_publisher
 
 logger = structlog.get_logger()
+EXPORT_CHUNK_CHARS = 64 * 1024
+EXPORT_MEDIA_TYPES = {"html": "text/html", "markdown": "text/markdown", "pdf": "application/pdf"}
+_WORD = re.compile(r"\S+")
 
 
 def _word_count(text: str) -> int:
-    return len(text.split()) if text else 0
+    return sum(1 for _ in _WORD.finditer(text)) if text else 0
 
 
 def _document_index_payload(document: Document) -> dict[str, object]:
@@ -277,6 +282,22 @@ class DocumentService:
         return list(result.scalars().all()), total
 
     # ---- Export ----
+
+    async def stream_export_document(self, document: Document, fmt: str) -> AsyncIterator[str]:
+        if fmt == "html":
+            title = html_mod.escape(document.title)
+            yield f"<html><head><title>{title}</title></head><body><h1>{title}</h1><div>"
+        elif fmt == "markdown":
+            yield f"# {document.title}\n\n"
+        else:
+            yield f"TITLE: {document.title}\n\n"
+
+        for start in range(0, len(document.content), EXPORT_CHUNK_CHARS):
+            chunk = document.content[start : start + EXPORT_CHUNK_CHARS]
+            yield html_mod.escape(chunk) if fmt == "html" else chunk
+
+        if fmt == "html":
+            yield "</div></body></html>"
 
     def export_document(self, document: Document, fmt: str) -> tuple[str, str]:
         if fmt == "html":

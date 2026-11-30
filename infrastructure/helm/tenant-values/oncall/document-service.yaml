@@ -1,6 +1,6 @@
 resources:
   limits:
-    memory: 384Mi
+    memory: 256Mi
   requests:
     memory: 128Mi
 config:
