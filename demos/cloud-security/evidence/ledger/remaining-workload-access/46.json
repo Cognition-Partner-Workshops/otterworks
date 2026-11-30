@@ -1,0 +1,20 @@
+{
+  "control": "iam-slot-46: customer sync ingest worker",
+  "owner": null,
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/74a248a1-f956-44c3-a652-c6124865061c/ledger.json"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "not-run",
+    "reference": "Verify-only; no change pending workload owner review"
+  },
+  "approved_path": {
+    "result": "not-run",
+    "reference": "Verify-only; no candidate or workload replay"
+  },
+  "status": "held"
+}

@@ -1,0 +1,20 @@
+{
+  "control": "iam-slot-27: catalog index refresh",
+  "owner": null,
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/5abb4d9e-f43d-4e41-a47c-503ea9ff01c9/ledger.json"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "not-run",
+    "reference": "Verify-only; no change pending workload owner review"
+  },
+  "approved_path": {
+    "result": "not-run",
+    "reference": "Verify-only; no candidate or workload replay"
+  },
+  "status": "held"
+}

@@ -1,0 +1,21 @@
+{
+  "control": "iam-slot-11: identity ingest worker",
+  "owner": "Platform Identity",
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/00cc0c9a-0b38-4e8a-ac14-20206505a140/ledger.json",
+    "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "pass",
+    "reference": "Observer verified the approved inline policy after the write"
+  },
+  "approved_path": {
+    "result": "pass",
+    "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+  },
+  "status": "closed"
+}

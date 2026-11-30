@@ -1,0 +1,20 @@
+{
+  "control": "iam-slot-37: billing export worker",
+  "owner": "FinOps",
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/ff4d2000-f499-4d67-874e-4a2af444494b/ledger-37-sanitized.json"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "not-run",
+    "reference": "No write; original inline policy retained"
+  },
+  "approved_path": {
+    "result": "fail",
+    "reference": "Before-policy month-close rehearsal found only the current parameter version; no prior value to reconcile"
+  },
+  "status": "held"
+}

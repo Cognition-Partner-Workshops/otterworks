@@ -1,0 +1,21 @@
+{
+  "control": "iam-slot-33: notifications runtime health",
+  "owner": "Platform Identity",
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/6600e748-51c6-401f-9732-c25c4a8dc588/ledger.json",
+    "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "pass",
+    "reference": "Observer verified the approved inline policy after the write"
+  },
+  "approved_path": {
+    "result": "pass",
+    "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+  },
+  "status": "closed"
+}

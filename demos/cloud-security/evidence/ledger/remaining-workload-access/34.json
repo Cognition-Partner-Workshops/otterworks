@@ -1,0 +1,21 @@
+{
+  "control": "iam-slot-34: notifications batch reconcile",
+  "owner": "Platform Identity",
+  "evidence": {
+    "read": "https://partner-workshops.devinenterprise.com/attachments/d6ac88ad-56cb-48da-9a48-7112f0f46def/ledger.json",
+    "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+  },
+  "before": {
+    "result": "pass",
+    "reference": "Live observer baseline verified against the approved starting state"
+  },
+  "after": {
+    "result": "pass",
+    "reference": "Observer verified the approved inline policy after the write"
+  },
+  "approved_path": {
+    "result": "pass",
+    "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+  },
+  "status": "closed"
+}

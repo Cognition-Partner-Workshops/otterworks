@@ -1,0 +1,845 @@
+{
+  "summary": {
+    "closed": 36,
+    "held": 4,
+    "amber": 0
+  },
+  "checks": [
+    {
+      "control": "iam-slot-02: billing index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/60a102e8-83bd-4be6-bece-ec5405a94c78/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-03: billing runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/a6bfbc00-76c2-400d-a61d-a6601b16b262/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-04: billing batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/8bde8762-8b0f-491b-8372-1b02cad0e07d/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-06: search ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/1761fbb8-95a9-4dfc-9922-86df8ee1843c/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-07: search index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/f1bbdd3b-1673-4005-9fef-e15b0750ca63/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-08: search runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/bad13e45-454f-4adf-b7d6-d4ffacf6a567/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-09: search batch reconcile",
+      "owner": null,
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "not-run",
+        "reference": "Verify-only; no change pending workload owner review"
+      },
+      "approved_path": {
+        "result": "not-run",
+        "reference": "Verify-only; no candidate or workload replay"
+      },
+      "status": "held",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/8efd7128-00f3-441e-aa78-4c9d861276ee/ledger.json"
+      }
+    },
+    {
+      "control": "iam-slot-11: identity ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/00cc0c9a-0b38-4e8a-ac14-20206505a140/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-12: identity index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/7e5ecc15-3cf6-4506-bd66-b10561e255a7/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-13: identity runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/0ccc9908-45f7-4615-9c4a-7bce7ca7c9cf/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-14: identity batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/63340f8a-aa12-4bed-a1a4-9319179e9f55/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-16: media ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/5443a3da-c998-4c13-bda9-f63ff0e50b0b/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-17: media index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/6f7c853c-24b2-4308-8445-693b908e7555/slot17-ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-18: media runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/0f01e084-cc22-41d2-beb2-7b36ba2c532f/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-19: media batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/c47779c1-c265-4205-9029-0344886c700b/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-21: fulfillment ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/7d3c019d-7236-4eba-a02a-20b003ccd8bf/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-22: fulfillment index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/6997a801-c516-4590-a592-eb2b185521ac/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-23: fulfillment runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/6d9498c1-3167-4166-8f83-526b3bd206c7/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-24: fulfillment batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/0ab8ed9f-4ddb-4372-a7f1-f96e274a9402/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-26: catalog ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/c6f92921-70fa-43dd-9b75-4ca3c7430815/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-27: catalog index refresh",
+      "owner": null,
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "not-run",
+        "reference": "Verify-only; no change pending workload owner review"
+      },
+      "approved_path": {
+        "result": "not-run",
+        "reference": "Verify-only; no candidate or workload replay"
+      },
+      "status": "held",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/5abb4d9e-f43d-4e41-a47c-503ea9ff01c9/ledger.json"
+      }
+    },
+    {
+      "control": "iam-slot-28: catalog runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 5 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/63a278c8-ffa9-48ab-9722-b9c0b3caa156/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-29: catalog batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/855d85d3-6897-434d-9650-734af6ecb84d/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-31: notifications ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/d572a2cf-618a-4efc-811e-7280fa3e9ea2/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-32: notifications index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/f1adb825-1b43-4406-b208-91edb267e6b6/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-33: notifications runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/6600e748-51c6-401f-9732-c25c4a8dc588/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-34: notifications batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/d6ac88ad-56cb-48da-9a48-7112f0f46def/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-35: notifications release probe",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/99b6d384-6ddf-484a-a79e-9d8618232b0f/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-36: audit ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/ec8b7cc6-6312-4802-a721-57214d25c9f3/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-37: billing export worker",
+      "owner": "FinOps",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "not-run",
+        "reference": "No write; original inline policy retained"
+      },
+      "approved_path": {
+        "result": "fail",
+        "reference": "Before-policy month-close rehearsal found only the current parameter version; no prior value to reconcile"
+      },
+      "status": "held",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/ff4d2000-f499-4d67-874e-4a2af444494b/ledger-37-sanitized.json"
+      }
+    },
+    {
+      "control": "iam-slot-38: audit runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/8ea56b15-3b84-459a-bc56-d01aa94eef5b/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-39: audit batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/a1b65919-d4f2-4adf-8965-ec7ed02fefcf/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-41: reporting ingest worker",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/08139521-b496-40e4-8533-473c798026aa/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-42: reporting index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/ed053ad6-d492-43c4-8964-481351621298/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-43: reporting runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/7ad3f182-1651-4558-8f00-21ab56814a71/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-44: reporting batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/5837f559-89f1-4505-9443-f68cae22671a/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-46: customer sync ingest worker",
+      "owner": null,
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "not-run",
+        "reference": "Verify-only; no change pending workload owner review"
+      },
+      "approved_path": {
+        "result": "not-run",
+        "reference": "Verify-only; no candidate or workload replay"
+      },
+      "status": "held",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/74a248a1-f956-44c3-a652-c6124865061c/ledger.json"
+      }
+    },
+    {
+      "control": "iam-slot-47: customer sync index refresh",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/a5cc775c-003f-43b6-afcd-414d2aa2b59c/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-48: customer sync runtime health",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 4 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/96b395e2-b2e8-448f-81be-d0d20f262951/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    },
+    {
+      "control": "iam-slot-49: customer sync batch reconcile",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "pass",
+        "reference": "Live observer baseline verified against the approved starting state"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "Observer verified the approved inline policy after the write"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "Fresh workload session: 3 allowed pairs passed; the unused read was denied"
+      },
+      "status": "closed",
+      "evidence": {
+        "read": "https://partner-workshops.devinenterprise.com/attachments/184de64c-dc6d-4f40-b498-0b40215a80c3/ledger.json",
+        "plan": "demos/cloud-security/iam/remaining-workload-access: standalone Terraform policy module"
+      }
+    }
+  ]
+}
