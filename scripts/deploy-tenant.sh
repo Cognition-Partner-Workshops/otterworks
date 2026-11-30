@@ -493,6 +493,9 @@ deploy_service() {
   tag="${tag}@${digest}"
 
   build_helm_args "${service}"
+  if [ "${service}" = "notification-service" ]; then
+    EXTRA_ARGS+=(--set "sqs.enabled=${T_WIRE_EVENTING}")
+  fi
   # Optional per-tenant values overlay (e.g. monitoring/tracing opt-in).
   local overlay
   overlay="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/${service}.yaml"
