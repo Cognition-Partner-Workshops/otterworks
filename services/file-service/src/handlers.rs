@@ -3,6 +3,7 @@ use actix_web::{web, HttpRequest, HttpResponse};
 use bytes::BytesMut;
 use chrono::Utc;
 use futures_util::StreamExt;
+use std::future::Future;
 use uuid::Uuid;
 
 async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> bool {
@@ -10,17 +11,17 @@ async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> boo
     result.unwrap_or(0) > 0
 }
 
-use crate::config::AppConfig;
+use crate::config::{AppConfig, UploadReadinessMode};
 use crate::errors::ServiceError;
 use crate::events::EventPublisher;
 use crate::metadata::MetadataClient;
 use crate::middleware;
 use crate::models::{
     ActivityItem, ActivityQuery, ActivityResponse, CreateFolderRequest, DownloadResponse,
-    FileDetailResponse, FileMetadata, FileShare, FileVersion, Folder, HealthResponse,
-    ListFilesQuery, ListFilesResponse, ListFoldersQuery, ListFoldersResponse, ListVersionsResponse,
-    MoveFileRequest, RenameFileRequest, ShareFileRequest, ShareFileResponse, UpdateFolderRequest,
-    UploadResponse,
+    FileDetailResponse, FileMetadata, FileShare, FileStatusResponse, FileVersion, Folder,
+    HealthResponse, ListFilesQuery, ListFilesResponse, ListFoldersQuery, ListFoldersResponse,
+    ListVersionsResponse, MoveFileRequest, RenameFileRequest, ShareFileRequest, ShareFileResponse,
+    UpdateFolderRequest, UploadResponse,
 };
 use crate::storage::S3Client;
 
@@ -41,6 +42,24 @@ pub async fn metrics() -> HttpResponse {
 }
 
 // -- File Handlers --
+
+async fn confirm_external_upload(
+    file_id: Uuid,
+    metadata_check: Result<(), ServiceError>,
+    delete_orphan: impl Future<Output = Result<(), ServiceError>>,
+) -> Result<(), ServiceError> {
+    match metadata_check {
+        Err(error @ ServiceError::FileNotFound(_)) => {
+            delete_orphan.await?;
+            Err(error)
+        }
+        Err(error) => {
+            tracing::warn!(%file_id, %error, "Could not confirm upload metadata after writing object");
+            Ok(())
+        }
+        Ok(()) => Ok(()),
+    }
+}
 
 pub async fn upload_file(
     req: HttpRequest,
@@ -153,12 +172,9 @@ pub async fn upload_file(
     let chaos_s3 = crate::storage::S3Client {
         client: s3.client.clone(),
         bucket: effective_bucket,
+        legacy: None,
     };
-    chaos_s3
-        .upload_object(&s3_key, file_bytes.freeze(), &content_type)
-        .await?;
-
-    let file_meta = FileMetadata {
+    let mut file_meta = FileMetadata {
         id: file_id,
         name: file_name,
         mime_type: content_type,
@@ -168,11 +184,45 @@ pub async fn upload_file(
         owner_id: owner,
         version: 1,
         is_trashed: false,
+        status: "processing".into(),
+        ready_at: None,
+        status_reason: None,
+        processed_by: None,
+        s3_bucket: Some(s3.bucket.clone()),
         created_at: now,
         updated_at: now,
     };
 
-    meta.put_file(&file_meta).await?;
+    let mode = config.upload_readiness_mode;
+    if mode == UploadReadinessMode::External {
+        meta.put_file(&file_meta).await?;
+    }
+
+    if let Err(error) = chaos_s3
+        .upload_object(&s3_key, file_bytes.freeze(), &file_meta.mime_type)
+        .await
+    {
+        if mode == UploadReadinessMode::External {
+            if let Err(metadata_error) = meta.mark_upload_failed(&file_id).await {
+                tracing::error!(%file_id, %metadata_error, "Could not mark upload as failed");
+            }
+        }
+        return Err(error);
+    }
+
+    if mode == UploadReadinessMode::Inline {
+        file_meta.status = "ready".into();
+        file_meta.ready_at = Some(Utc::now().to_rfc3339());
+        file_meta.processed_by = Some("inline".into());
+        meta.put_file(&file_meta).await?;
+    } else {
+        confirm_external_upload(
+            file_id,
+            meta.get_file_for_readiness(&file_id).await.map(drop),
+            chaos_s3.delete_object(&s3_key),
+        )
+        .await?;
+    }
 
     let version = FileVersion {
         file_id,
@@ -201,18 +251,86 @@ pub async fn upload_file(
 }
 
 pub async fn get_file_metadata(
+    req: HttpRequest,
     meta: web::Data<MetadataClient>,
     path: web::Path<String>,
 ) -> Result<HttpResponse, ServiceError> {
+    let caller_id = resolve_owner_id(&req, None);
     let file_id: Uuid = path
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
     let file = meta.get_file(&file_id).await?;
     let shares = meta.list_shares(&file_id).await.unwrap_or_default();
-    Ok(HttpResponse::Ok().json(FileDetailResponse {
+    let show_readiness = match caller_id {
+        Some(caller_id) => require_file_status_access(
+            file_id,
+            file.owner_id,
+            caller_id,
+            meta.find_existing_share(&file_id, &caller_id),
+        )
+        .await
+        .is_ok(),
+        None => false,
+    };
+    let mut body = serde_json::to_value(FileDetailResponse {
         file,
         shared_with: shares,
+    })
+    .map_err(|e| ServiceError::Internal(format!("serialize file detail: {e}")))?;
+    if !show_readiness {
+        redact_readiness(&mut body);
+    }
+    Ok(HttpResponse::Ok().json(body))
+}
+
+/// Readiness is only for the owner and direct share recipients; anyone else
+/// holding a copied link still gets the file details without it.
+fn redact_readiness(body: &mut serde_json::Value) {
+    if let Some(fields) = body.as_object_mut() {
+        for key in ["status", "ready_at", "status_reason"] {
+            fields.remove(key);
+        }
+    }
+}
+
+async fn require_file_status_access(
+    file_id: Uuid,
+    owner_id: Uuid,
+    caller_id: Uuid,
+    find_share: impl Future<Output = Result<Option<FileShare>, ServiceError>>,
+) -> Result<(), ServiceError> {
+    if caller_id == owner_id || find_share.await?.is_some() {
+        Ok(())
+    } else {
+        Err(ServiceError::FileNotFound(file_id.to_string()))
+    }
+}
+
+pub async fn get_file_status(
+    req: HttpRequest,
+    meta: web::Data<MetadataClient>,
+    path: web::Path<String>,
+) -> Result<HttpResponse, ServiceError> {
+    let caller_id = resolve_owner_id(&req, None)
+        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid X-User-ID header".into()))?;
+    let file_id: Uuid = path
+        .into_inner()
+        .parse()
+        .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
+    let file = meta.get_file_for_readiness(&file_id).await?;
+    require_file_status_access(
+        file_id,
+        file.owner_id,
+        caller_id,
+        meta.find_existing_share(&file_id, &caller_id),
+    )
+    .await?;
+    Ok(HttpResponse::Ok().json(FileStatusResponse {
+        file_id: file.id,
+        status: file.status,
+        ready_at: file.ready_at,
+        status_reason: file.status_reason,
     }))
 }
 
@@ -343,8 +461,9 @@ pub async fn delete_file(
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
     let file = meta.get_file(&file_id).await?;
+    let store = s3.for_file(file.s3_bucket.as_deref(), &file.s3_key).await?;
     meta.delete_file(&file_id).await?;
-    s3.delete_object(&file.s3_key).await?;
+    store.delete_object(&file.s3_key).await?;
 
     let _ = events.file_deleted(&file_id, &file.owner_id).await;
 
@@ -363,7 +482,11 @@ pub async fn download_file(
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
     let file = meta.get_file(&file_id).await?;
-    let url = s3.presigned_download_url(&file.s3_key, 3600).await?;
+    let url = s3
+        .for_file(file.s3_bucket.as_deref(), &file.s3_key)
+        .await?
+        .presigned_download_url(&file.s3_key, 3600)
+        .await?;
 
     Ok(HttpResponse::Ok().json(DownloadResponse {
         url,
@@ -483,6 +606,14 @@ pub async fn restore_file(
     Ok(HttpResponse::Ok().json(file))
 }
 
+fn ensure_file_ready_to_share(status: &str) -> Result<(), ServiceError> {
+    if status == "ready" {
+        Ok(())
+    } else {
+        Err(ServiceError::FileNotReady)
+    }
+}
+
 pub async fn share_file(
     meta: web::Data<MetadataClient>,
     events: web::Data<EventPublisher>,
@@ -494,8 +625,8 @@ pub async fn share_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    // Ensure file exists
-    let file = meta.get_file(&file_id).await?;
+    let file = meta.get_file_for_readiness(&file_id).await?;
+    ensure_file_ready_to_share(&file.status)?;
 
     // Check if share already exists for this file + user
     if let Some(existing) = meta
@@ -721,5 +852,97 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[actix_rt::test]
+    async fn test_external_upload_cleans_up_only_when_metadata_was_deleted() {
+        let file_id = Uuid::new_v4();
+        let deleted = std::cell::Cell::new(false);
+        let result = confirm_external_upload(
+            file_id,
+            Err(ServiceError::FileNotFound(file_id.to_string())),
+            async {
+                deleted.set(true);
+                Ok(())
+            },
+        )
+        .await;
+        assert!(deleted.get());
+        assert!(matches!(result, Err(ServiceError::FileNotFound(id)) if id == file_id.to_string()));
+
+        assert!(confirm_external_upload(file_id, Ok(()), async {
+            panic!("an existing file must not be deleted")
+        })
+        .await
+        .is_ok());
+        assert!(confirm_external_upload(
+            file_id,
+            Err(ServiceError::DynamoError("timeout".into())),
+            async { panic!("an inconclusive check must not delete the object") },
+        )
+        .await
+        .is_ok());
+    }
+
+    #[test]
+    fn test_file_detail_hides_readiness_from_callers_without_access() {
+        let mut body = serde_json::json!({
+            "id": "f", "name": "a.txt", "status": "processing",
+            "ready_at": null, "status_reason": null, "shared_with": []
+        });
+        redact_readiness(&mut body);
+        assert_eq!(
+            body,
+            serde_json::json!({"id": "f", "name": "a.txt", "shared_with": []})
+        );
+    }
+
+    #[actix_rt::test]
+    async fn test_file_status_allows_only_owner_or_share_recipient() {
+        let file_id = Uuid::new_v4();
+        let owner_id = Uuid::new_v4();
+        let recipient_id = Uuid::new_v4();
+        assert!(
+            require_file_status_access(file_id, owner_id, owner_id, async {
+                panic!("owner must not need a share lookup")
+            })
+            .await
+            .is_ok()
+        );
+        assert!(
+            require_file_status_access(file_id, owner_id, recipient_id, async {
+                Ok(Some(FileShare {
+                    id: Uuid::new_v4(),
+                    file_id,
+                    shared_with: recipient_id,
+                    permission: crate::models::SharePermission::Viewer,
+                    shared_by: owner_id,
+                    created_at: Utc::now(),
+                }))
+            })
+            .await
+            .is_ok()
+        );
+        assert!(matches!(
+            require_file_status_access(file_id, owner_id, recipient_id, async { Ok(None) }).await,
+            Err(ServiceError::FileNotFound(id)) if id == file_id.to_string()
+        ));
+    }
+
+    #[actix_rt::test]
+    async fn test_share_requires_ready_file() {
+        use actix_web::{body::to_bytes, http::StatusCode, ResponseError};
+
+        assert!(ensure_file_ready_to_share("ready").is_ok());
+        for status in ["processing", "failed", "unknown"] {
+            let response = ensure_file_ready_to_share(status)
+                .unwrap_err()
+                .error_response();
+            assert_eq!(response.status(), StatusCode::CONFLICT);
+            let bytes = to_bytes(response.into_body()).await.unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(body["error"], "file_not_ready");
+            assert_eq!(body["message"], "File is not ready to share");
+        }
     }
 }
