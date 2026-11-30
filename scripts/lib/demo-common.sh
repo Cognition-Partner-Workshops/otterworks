@@ -652,8 +652,15 @@ trust_peer_tokens() {
   if [ "$(kubectl -n "${before_ns}" get secret api-gateway-secrets -o jsonpath='{.data.JWT_PEER_SECRET}' | base64 -d)" = "${secret}" ]; then
     dlog "${before_ns}/api-gateway already trusts ${after_ns} tokens"; return 0
   fi
-  helm -n "${before_ns}" upgrade api-gateway "${REPO_ROOT}/infrastructure/helm/api-gateway" \
-    --reuse-values --set-string "secrets.JWT_PEER_SECRET=${secret}" --timeout 4m >/dev/null
+  local gateway_chart="${REPO_ROOT}/infrastructure/helm/api-gateway" endpoint_values
+  endpoint_values="$(
+    set -o pipefail
+    helm -n "${before_ns}" get values api-gateway -o json |
+      jq -c '{config: (((.env // {}) + (.config // {})) | with_entries(select(.key | endswith("_SERVICE_URL"))))}'
+  )" || return $?
+  helm -n "${before_ns}" upgrade api-gateway "${gateway_chart}" --reuse-values \
+    -f "${gateway_chart}/cluster-values.yaml" -f <(printf '%s\n' "${endpoint_values}") \
+    --set-string "secrets.JWT_PEER_SECRET=${secret}" --timeout 4m >/dev/null || return $?
   kubectl -n "${before_ns}" rollout status deployment/api-gateway --timeout=240s || dwarn "api-gateway rollout in ${before_ns} not confirmed"
   dlog "${before_ns}/api-gateway now accepts ${after_ns} session tokens (JWT_PEER_SECRET)"
 }
