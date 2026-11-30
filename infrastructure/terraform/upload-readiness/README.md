@@ -50,7 +50,10 @@ the tenant's `file-service` service account with `--check-legacy-bucket`. It
 assumes the legacy role and checks the old bucket. If that fails, the deploy
 stops before the Deployment changes, so the running pod keeps its old config
 and no upload lands in the new bucket. This needs no IAM read access for the
-runner, so it works from the dashboard. A running file-service repeats the
+runner, so it works from the dashboard. After the upgrade the deploy waits for the
+new pod to roll out and fails, so the dashboard shows an error, if it never
+becomes ready. Until then the old pod keeps serving the old bucket, so a failed
+cutover loses no uploads; redeploy to retry. A running file-service repeats the
 check at startup and only logs the result, so it keeps serving the current
 bucket if the old one later goes away.
 

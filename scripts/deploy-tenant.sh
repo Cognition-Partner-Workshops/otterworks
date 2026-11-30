@@ -595,6 +595,13 @@ deploy_service() {
     warn "Helm deploy failed for ${service}"
     return 1
   fi
+  # A bucket move is only done once the new pod serves. Until then the old pod
+  # keeps serving the old bucket, so a failed cutover loses no uploads.
+  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ] &&
+    ! kubectl -n "${NS}" rollout status deployment/file-service --timeout=180s; then
+    err "file-service did not become ready on ${S3_FILE_BUCKET}; the bucket move did not complete"
+    return 1
+  fi
   return 0
 }
 
