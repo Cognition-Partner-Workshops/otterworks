@@ -1,7 +1,10 @@
+import importlib.util
+import json
 import sys
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 RLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(RLS_DIR))
@@ -66,6 +69,53 @@ class MigrationFileTests(unittest.TestCase):
         seed_sql = (RLS_DIR / "seed.sql").read_text()
         self.assertIn("GRANT SELECT ON isolation.documents TO tenant_a, tenant_b;", seed_sql)
         self.assertNotIn("ENABLE ROW LEVEL SECURITY", seed_sql.upper())
+
+
+class SeedVerificationTests(unittest.TestCase):
+    def verify_seed(self, rls_enabled, own, cross):
+        seed_path = RLS_DIR.parent / "live" / "estate" / "rls" / "seed.py"
+        spec = importlib.util.spec_from_file_location("live_rls_seed", seed_path)
+        seed = importlib.util.module_from_spec(spec)
+        roles = {role: role for role in ("tenant_a", "tenant_b", "fixture_migrator")}
+        env = {
+            "CLUSTER_ARN": "cluster", "DATABASE_NAME": "cloud_control", "MASTER_SECRET": "master",
+            "ROLE_SECRETS": json.dumps(roles), "RUN_TOKEN": "test", "EXPIRES": "test",
+            "DATABASE_SG": "test",
+        }
+
+        def aws(service, operation, payload):
+            if operation == "describe-network-interfaces":
+                return {"NetworkInterfaces": []}
+            if operation == "get-secret-value":
+                return {"SecretString": json.dumps({"username": payload["SecretId"], "password": "x" * 40})}
+            if operation == "begin-transaction":
+                return {"transactionId": "tx"}
+            if operation == "execute-statement" and payload["secretArn"] in ("tenant_a", "tenant_b"):
+                self.assertIn("relrowsecurity", payload["sql"])
+                return {"records": [[{"longValue": own}, {"longValue": cross}, {"booleanValue": rls_enabled}]]}
+            return {}
+
+        with patch.dict("os.environ", env):
+            spec.loader.exec_module(seed)
+            with patch.object(seed, "aws", side_effect=aws), patch("builtins.print") as printed:
+                seed.main()
+        return [call.args[0] for call in printed.call_args_list]
+
+    def test_seed_accepts_counts_before_and_after_migration(self):
+        for rls_enabled, cross in ((False, 10), (True, 0)):
+            with self.subTest(rls_enabled=rls_enabled):
+                self.assertEqual(self.verify_seed(rls_enabled, 10, cross), [
+                    f"tenant_a: own=10, other={cross}",
+                    f"tenant_b: own=10, other={cross}",
+                ])
+
+    def test_seed_rejects_missing_own_rows(self):
+        with self.assertRaisesRegex(RuntimeError, "Unexpected seeded counts for tenant_a"):
+            self.verify_seed(True, 0, 0)
+
+    def test_seed_rejects_cross_tenant_rows_when_rls_is_enabled(self):
+        with self.assertRaisesRegex(RuntimeError, "Unexpected seeded counts for tenant_a"):
+            self.verify_seed(True, 10, 10)
 
 
 class DataApiRunnerTests(unittest.TestCase):
