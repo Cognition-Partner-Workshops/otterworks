@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 class MeiliSearchConfig:
     """MeiliSearch connection configuration."""
 
-    url: str = field(default_factory=lambda: os.getenv("MEILISEARCH_URL", "http://localhost:7700"))
+    url: str = field(default_factory=lambda: os.getenv("MEILISEARCH_URL", ""))
     api_key: str = field(default_factory=lambda: os.getenv("MEILISEARCH_API_KEY", ""))
     documents_index: str = field(
         default_factory=lambda: os.getenv("MEILISEARCH_DOCUMENTS_INDEX", "documents")
@@ -16,6 +16,12 @@ class MeiliSearchConfig:
     files_index: str = field(
         default_factory=lambda: os.getenv("MEILISEARCH_FILES_INDEX", "files")
     )
+
+    def __post_init__(self) -> None:
+        url = self.url.strip()
+        if not url:
+            raise ValueError("MEILISEARCH_URL must be set")
+        object.__setattr__(self, "url", url)
 
 
 @dataclass(frozen=True)

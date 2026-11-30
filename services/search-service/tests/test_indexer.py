@@ -36,6 +36,7 @@ def mock_ms_service() -> MeiliSearchService:
 
         mock_cls.return_value = mock_client
         service = MeiliSearchService(MeiliSearchConfig(
+            url="http://meilisearch:7700",
             documents_index="test-docs",
             files_index="test-files",
         ))

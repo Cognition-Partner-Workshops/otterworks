@@ -47,10 +47,16 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            - name: MEILISEARCH_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: MEILISEARCH_URL
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
+            {{- if .Values.secrets }}
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true
+            {{- end }}
