@@ -73,6 +73,21 @@ output "deployment_config" {
   value = var.deployment_config_name
 }
 
+output "pre_traffic_hook_function_name" {
+  description = "Name of the CodeDeploy BeforeAllowTraffic validation Lambda, when enabled."
+  value       = one(aws_lambda_function.pre_traffic_hook[*].function_name)
+}
+
+output "pre_traffic_hook_function_arn" {
+  description = "ARN of the CodeDeploy BeforeAllowTraffic validation Lambda, when enabled."
+  value       = one(aws_lambda_function.pre_traffic_hook[*].arn)
+}
+
+output "codedeploy_rollback_alarms" {
+  description = "CloudWatch alarm names wired into each CodeDeploy deployment group for automatic rollback."
+  value       = local.codedeploy_rollback_alarms
+}
+
 output "probe_canary" {
   value = aws_synthetics_canary.probe.name
 }

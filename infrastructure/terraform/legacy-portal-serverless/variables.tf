@@ -107,6 +107,24 @@ variable "deployment_config_name" {
   default     = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
 }
 
+variable "enable_codedeploy_pre_traffic_hook" {
+  description = "Create the CodeDeploy BeforeAllowTraffic validation Lambda and its least-privilege IAM permissions."
+  type        = bool
+  default     = true
+}
+
+variable "pre_traffic_probe_paths" {
+  description = "Optional per-context GET probe path overrides for the CodeDeploy BeforeAllowTraffic hook."
+  type        = map(string)
+  default     = {}
+}
+
+variable "extra_rollback_alarm_names" {
+  description = "Additional CloudWatch alarm names wired into CodeDeploy alarm-based rollback (for example, private REST API 5XX alarms)."
+  type        = list(string)
+  default     = []
+}
+
 variable "alarm_5xx_rate_percent" {
   description = "5xx share of HTTP API responses, in percent, above which a one-minute datapoint breaches."
   type        = number
