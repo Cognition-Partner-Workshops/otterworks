@@ -160,6 +160,10 @@ function FileBrowserContent() {
     queryClient.invalidateQueries({ queryKey: ["storage", "usage"] });
   }, [queryClient]);
 
+  const refreshFiles = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["files"] });
+  }, [queryClient]);
+
   const breadcrumbs: BreadcrumbItem[] | null = folderId
     ? [{ label: "Files", href: "/files" }, { label: currentFolder?.name ?? "\u2026" }]
     : null;
@@ -422,6 +426,7 @@ function FileBrowserContent() {
           ref={uploadDropzoneRef}
           uploadFile={handleUploadFile}
           onUploadComplete={handleUploadComplete}
+          onUploadUnconfirmed={refreshFiles}
           onDismiss={() => setShowUpload(false)}
         />
       )}

@@ -3,6 +3,7 @@ import type { Ref } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, X, FileIcon, CheckCircle2, AlertCircle, RotateCcw } from "lucide-react";
 import { cn, formatFileSize } from "@/lib/utils";
+import { getUploadFailure, UPLOAD_STUCK_THRESHOLD_MS, uploadCopy } from "./upload-guidance";
 
 interface FileUploadDropzoneProps {
   uploadFile: (
@@ -10,6 +11,7 @@ interface FileUploadDropzoneProps {
     options: { onProgress: (percent: number) => void; signal: AbortSignal },
   ) => Promise<void>;
   onUploadComplete?: () => void;
+  onUploadUnconfirmed?: () => void;
   onDismiss?: () => void;
   className?: string;
 }
@@ -22,25 +24,37 @@ interface UploadingFile {
   id: string;
   file: File;
   progress: number;
-  status: "uploading" | "done" | "error";
-  error?: string;
+  status: "uploading" | "finishing" | "stuck" | "done" | "error";
+  failure?: ReturnType<typeof getUploadFailure>;
   abortController?: AbortController;
+  uploadFile: FileUploadDropzoneProps["uploadFile"];
 }
 
 let fileIdCounter = 0;
 
 export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
-  { uploadFile, onUploadComplete, onDismiss, className }: FileUploadDropzoneProps,
+  { uploadFile, onUploadComplete, onUploadUnconfirmed, onDismiss, className }: FileUploadDropzoneProps,
   ref: Ref<FileUploadDropzoneHandle>,
 ) {
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
   const [dismissing, setDismissing] = useState(false);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onDismissRef = useRef(onDismiss);
+  const finishingTimers = useRef(new Map<AbortController, ReturnType<typeof setTimeout> | null>());
 
   useEffect(() => {
     onDismissRef.current = onDismiss;
   }, [onDismiss]);
+
+  useEffect(() => {
+    const timers = finishingTimers.current;
+    return () => {
+      timers.forEach((timer) => {
+        if (timer !== null) clearTimeout(timer);
+      });
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (uploadingFiles.length === 0) {
@@ -48,9 +62,7 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
       return;
     }
     const allDone = uploadingFiles.every((f) => f.status === "done");
-    const hasUploading = uploadingFiles.some((f) => f.status === "uploading");
-
-    if (allDone && !hasUploading) {
+    if (allDone) {
       setDismissing(true);
       dismissTimerRef.current = setTimeout(() => {
         setUploadingFiles([]);
@@ -74,49 +86,76 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
 
   const startUpload = useCallback(
     (entry: UploadingFile) => {
+      entry.abortController?.abort();
       const abortController = new AbortController();
+      const timers = finishingTimers.current;
+      timers.set(abortController, null);
+      const clearFinishingTimer = () => {
+        const timer = timers.get(abortController);
+        if (timer != null) clearTimeout(timer);
+        timers.delete(abortController);
+      };
+      abortController.signal.addEventListener("abort", clearFinishingTimer, { once: true });
 
       setUploadingFiles((prev) =>
         prev.map((f) =>
           f.id === entry.id
-            ? { ...f, status: "uploading" as const, progress: 0, error: undefined, abortController }
+            ? { ...f, status: "uploading" as const, progress: 0, failure: undefined, abortController }
             : f,
         ),
       );
 
-      uploadFile(entry.file, {
+      entry.uploadFile(entry.file, {
         onProgress: (percent) => {
+          if (!timers.has(abortController)) return;
+          if (percent === 100 && timers.get(abortController) === null) {
+            timers.set(abortController, setTimeout(() => {
+              setUploadingFiles((prev) =>
+                prev.map((f) =>
+                  f.abortController === abortController && f.status === "finishing"
+                    ? { ...f, status: "stuck" as const }
+                    : f,
+                ),
+              );
+              onUploadUnconfirmed?.();
+            }, UPLOAD_STUCK_THRESHOLD_MS));
+          }
           setUploadingFiles((prev) =>
-            prev.map((f) => (f.id === entry.id ? { ...f, progress: percent } : f)),
+            prev.map((f) =>
+              f.abortController === abortController && f.status === "uploading"
+                ? { ...f, progress: percent, status: percent === 100 ? "finishing" : "uploading" }
+                : f,
+            ),
           );
         },
         signal: abortController.signal,
       })
         .then(() => {
+          if (abortController.signal.aborted) return;
           setUploadingFiles((prev) =>
             prev.map((f) =>
-              f.id === entry.id
+              f.abortController === abortController
                 ? { ...f, status: "done" as const, progress: 100, abortController: undefined }
                 : f,
             ),
           );
           onUploadComplete?.();
         })
-        .catch(() => {
-          if (abortController.signal.aborted) {
-            setUploadingFiles((prev) => prev.filter((f) => f.id !== entry.id));
-          } else {
-            setUploadingFiles((prev) =>
-              prev.map((f) =>
-                f.id === entry.id
-                  ? { ...f, status: "error" as const, error: "Upload failed", abortController: undefined }
-                  : f,
-              ),
-            );
-          }
-        });
+        .catch((error: unknown) => {
+          if (abortController.signal.aborted) return;
+          const failure = getUploadFailure(error);
+          setUploadingFiles((prev) =>
+            prev.map((f) =>
+              f.abortController === abortController
+                ? { ...f, status: "error" as const, failure, abortController: undefined }
+                : f,
+            ),
+          );
+          if (failure.canRetry) onUploadUnconfirmed?.();
+        })
+        .finally(clearFinishingTimer);
     },
-    [uploadFile, onUploadComplete],
+    [onUploadComplete, onUploadUnconfirmed],
   );
 
   const addFiles = useCallback(
@@ -126,11 +165,12 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
         file,
         progress: 0,
         status: "uploading" as const,
+        uploadFile,
       }));
       setUploadingFiles((prev) => [...prev, ...newFiles]);
       newFiles.forEach((entry) => startUpload(entry));
     },
-    [startUpload],
+    [startUpload, uploadFile],
   );
 
   useImperativeHandle(ref, () => ({ addFiles }), [addFiles]);
@@ -138,6 +178,7 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
   const cancelUpload = (id: string) => {
     const entry = uploadingFiles.find((f) => f.id === id);
     entry?.abortController?.abort();
+    setUploadingFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
   const retryUpload = (id: string) => {
@@ -174,14 +215,14 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
           )}
         />
         {isDragActive ? (
-          <p className="text-sm text-otter-600 font-medium">Drop files here</p>
+          <p className="text-sm text-otter-600 font-medium">{uploadCopy.drop}</p>
         ) : (
           <>
             <p className="text-sm text-gray-600 font-medium">
-              Drag & drop files here, or click to browse
+              {uploadCopy.browse}
             </p>
             <p className="text-xs text-gray-400 mt-1">
-              Any file type, up to 100MB per file
+              {uploadCopy.limit}
             </p>
           </>
         )}
@@ -194,10 +235,10 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
               {dismissing ? (
                 <span className="flex items-center gap-1.5 text-green-600">
                   <CheckCircle2 size={14} />
-                  Upload complete — closing shortly
+                  {uploadCopy.complete}
                 </span>
               ) : (
-                "Uploads"
+                uploadCopy.uploads
               )}
             </p>
             {!dismissing && (
@@ -205,7 +246,7 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
                 onClick={clearCompleted}
                 className="text-xs text-gray-500 hover:text-gray-700"
               >
-                Clear completed
+                {uploadCopy.clearCompleted}
               </button>
             )}
           </div>
@@ -231,30 +272,46 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
                     />
                   </div>
                 )}
-                {item.status === "error" && (
-                  <p className="text-xs text-red-500 mt-0.5">{item.error}</p>
+                {(item.status === "finishing" || item.status === "stuck" || item.failure) && (
+                  <div role="status" className={cn("text-xs mt-0.5", item.failure ? "text-red-600" : "text-gray-600")}>
+                    {item.status === "finishing" && <p>{uploadCopy.finishing}</p>}
+                    {item.status === "stuck" && (
+                      <>
+                        <p>{uploadCopy.stuck}</p>
+                        <p>{uploadCopy.retryGuidance}</p>
+                      </>
+                    )}
+                    {item.failure && (
+                      <>
+                        <p>{uploadCopy.failed} {item.failure.nextStep}</p>
+                        {item.failure.supportReference && (
+                          <p className="break-all">{uploadCopy.supportReference} {item.failure.supportReference}</p>
+                        )}
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
               {item.status === "done" && (
                 <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
               )}
-              {item.status === "error" && (
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <button
-                    onClick={() => retryUpload(item.id)}
-                    className="p-1 text-gray-400 hover:text-otter-600 transition"
-                    title="Retry upload"
-                  >
-                    <RotateCcw size={14} />
-                  </button>
-                  <AlertCircle size={16} className="text-red-500" />
-                </div>
+              {(item.status === "stuck" || item.failure?.canRetry) && (
+                <button
+                  onClick={() => retryUpload(item.id)}
+                  className="p-1 text-gray-400 hover:text-otter-600 transition"
+                  aria-label={uploadCopy.retry}
+                  title={uploadCopy.retry}
+                >
+                  <RotateCcw size={14} />
+                </button>
               )}
-              {item.status === "uploading" && (
+              {item.status === "error" && <AlertCircle size={16} className="text-red-500 flex-shrink-0" />}
+              {item.abortController && (
                 <button
                   onClick={() => cancelUpload(item.id)}
                   className="p-1 text-gray-400 hover:text-red-500 transition flex-shrink-0"
-                  title="Cancel upload"
+                  aria-label={uploadCopy.cancel}
+                  title={uploadCopy.cancel}
                 >
                   <X size={14} />
                 </button>
