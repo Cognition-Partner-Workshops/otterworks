@@ -6,7 +6,7 @@
 
 The Helm revision and base SHA are separate references: `helm history` identifies the deployed revision, and Git identifies the comparison baseline.
 
-PR: pending.
+PR: [#3483](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3483).
 
 ## Read-only drift recheck
 
