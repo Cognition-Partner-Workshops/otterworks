@@ -47,14 +47,19 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           env:
-            {{- range $key, $value := .Values.env }}
+            - name: API_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: API_GATEWAY_URL
+            {{- range $key, $value := omit (.Values.env | default dict) "API_GATEWAY_URL" }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
+            {{- if .Values.secrets }}
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true
+            {{- end }}

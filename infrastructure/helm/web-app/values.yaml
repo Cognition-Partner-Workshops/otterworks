@@ -41,8 +41,7 @@ healthCheck:
   path: /
   port: 3000
 
-env:
-  API_GATEWAY_URL: "http://api-gateway:8080"
+env: {}
 
 monitoring:
   enabled: true
@@ -55,7 +54,7 @@ networkPolicy:
   monitoringNamespace: monitoring
 
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
-# and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# Populate config.API_GATEWAY_URL at deploy time.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,

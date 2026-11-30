@@ -1,4 +1,3 @@
-{{- if .Values.config }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +7,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  API_GATEWAY_URL: {{ required "config.API_GATEWAY_URL must be set" (get (.Values.config | default dict) "API_GATEWAY_URL" | default "" | toString | trim) | quote }}
+  {{- range $key, $value := omit (.Values.config | default dict) "API_GATEWAY_URL" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}
