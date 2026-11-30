@@ -44,6 +44,15 @@ modules:
     test: -B test
     cases: cases/legacy-portal.json
 
+  - id: legacy-portal-lambda-announcements
+    path: services/legacy-portal-lambda/announcements
+    build: maven
+    java_home:
+      - $JAVA_HOME_17_X64
+      - /usr/lib/jvm/java-17-openjdk-amd64
+    test: -B test
+    cases: null
+
   - id: notification-service
     path: services/notification-service
     build: gradle
