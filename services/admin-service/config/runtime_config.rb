@@ -4,8 +4,8 @@ module AdminService
 
     module_function
 
-    def validate!(redis_required: true)
-      DATABASE_KEYS.each { |key| required_env(key) } unless database_url
+    def validate!(database_required: true, redis_required: true)
+      DATABASE_KEYS.each { |key| required_env(key) } if database_required && !database_url
       redis_url if redis_required
     end
 

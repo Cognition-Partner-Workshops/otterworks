@@ -33,6 +33,18 @@ RSpec.describe AdminService::RuntimeConfig do
     expect(described_class.redis_url).to eq('redis://redis:6379/0')
   end
 
+  it 'allows local database defaults without bypassing the Redis check' do
+    settings.delete('DATABASE_HOST')
+    settings.delete('DATABASE_USER')
+    settings.delete('DATABASE_PASSWORD')
+
+    expect { described_class.validate!(database_required: false) }.not_to raise_error
+
+    settings.delete('REDIS_HOST')
+
+    expect { described_class.validate!(database_required: false) }.to raise_error('REDIS_HOST must be set')
+  end
+
   it 'accepts explicit URLs instead of the separate connection settings' do
     settings.replace(
       'DATABASE_URL' => 'postgresql://postgres/admin',

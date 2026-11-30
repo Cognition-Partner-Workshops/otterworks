@@ -8,11 +8,15 @@ default: &default
   password: <%= ENV["DATABASE_PASSWORD"].to_json %>
 
 development:
-  <<: *default
+  <<: &local
+    <<: *default
+    host: <%= ENV.fetch("DATABASE_HOST", "localhost").to_json %>
+    username: <%= ENV.fetch("DATABASE_USER", "otterworks").to_json %>
+    password: <%= ENV.fetch("DATABASE_PASSWORD", "otterworks").to_json %>
   database: admin_service_development
 
 test:
-  <<: *default
+  <<: *local
   database: admin_service_test
 
 production:

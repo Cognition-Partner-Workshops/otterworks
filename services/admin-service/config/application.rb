@@ -10,7 +10,7 @@ require 'rails/test_unit/railtie'
 
 require_relative 'runtime_config'
 
-AdminService::RuntimeConfig.validate!(redis_required: !Rails.env.test?)
+AdminService::RuntimeConfig.validate!(database_required: !Rails.env.local?, redis_required: !Rails.env.test?)
 
 Bundler.require(*Rails.groups)
 
