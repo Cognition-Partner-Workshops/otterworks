@@ -1,0 +1,12 @@
+{
+  "announcements": {
+    "schema": "announcements",
+    "route_prefix": "/api/announcements",
+    "routes": [
+      "GET /api/announcements",
+      "GET /api/announcements/{id}",
+      "POST /api/announcements",
+      "POST /api/announcements/{id}/publish"
+    ]
+  }
+}
