@@ -9,3 +9,6 @@ xray:
   enabled: true
 strategy:
   type: Recreate
+
+# Paused to free shared cluster CPU; delete this line to resume.
+replicaCount: 0
