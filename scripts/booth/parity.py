@@ -55,7 +55,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--oracle", default="http://localhost:5101")
     parser.add_argument("--mongo", default="http://localhost:5102")
-    parser.add_argument("--invoice-stride", type=int, default=250)
+    parser.add_argument("--invoice-stride", type=int, default=1)
     parser.add_argument("--out", default=".migration/booth/parity.json")
     args = parser.parse_args()
 
