@@ -25,7 +25,7 @@ def oracleConnect():
 def routes(cur, invoiceStride):
     cur.execute("SELECT id FROM ow_billing.tenants ORDER BY id")
     tenantIds = [r[0] for r in cur.fetchall()]
-    cur.execute("SELECT invoice_id FROM ow_billing.invoice_header ORDER BY invoice_id")
+    cur.execute("SELECT id FROM ow_billing.invoices ORDER BY id")
     invoiceIds = [r[0] for r in cur.fetchall()][::invoiceStride]
     paths = ["/plans", "/api/dunning/overdue"]
     paths += [f"/plans/{t}/entitlement" for t in tenantIds]
