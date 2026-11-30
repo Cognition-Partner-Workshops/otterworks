@@ -61,6 +61,17 @@ class FeedbackTest(unittest.TestCase):
         self.assertEqual(self.post(headers={"Content-Type": "text/plain"})["statusCode"], 415)
         self.events.put_events.assert_not_called()
 
+    def test_negotiates_receipt_before_publishing(self):
+        for accept in ("application/xml", "application/json;q=0, */*;q=1"):
+            with self.subTest(accept=accept):
+                response = self.post(headers={"Content-Type": "application/json", "aCcEpT": accept})
+                self.assertEqual((response["statusCode"], response["body"]), (406, ""))
+        self.events.put_events.assert_not_called()
+        for accept in ("application/*", "text/html, application/xml;q=0.9, */*;q=0.8"):
+            with self.subTest(accept=accept):
+                self.assertEqual(self.post(headers={"Content-Type": "application/json", "Accept": accept})
+                                 ["statusCode"], 202)
+
     def test_reads_rest_proxy_query_and_v2_average(self):
         self.store.by_user.return_value = []
         self.store.average.return_value = 3.5

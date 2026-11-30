@@ -54,6 +54,20 @@ class FeedbackAcceptanceTest {
     }
 
     @Test
+    void rejectsUnacceptableReceiptBeforeEnqueueing() throws Exception {
+        for (String accept : new String[]{"application/xml", "application/json;q=0, */*;q=1"}) {
+            mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                            .header("Accept", accept)
+                            .content("{\"userId\":\"xml-client\",\"rating\":5,\"message\":\"On time\"}"))
+                    .andExpect(status().isNotAcceptable())
+                    .andExpect(content().string(""));
+        }
+        assertThat(jdbc.queryForObject(
+                "select count(*) from feedback.submission_outbox where user_id = 'xml-client'",
+                Integer.class)).isZero();
+    }
+
+    @Test
     void rejectsInvalidSubmissionWithoutEnqueueing() throws Exception {
         mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":\"invalid-test\",\"rating\":\"4\",\"message\":\"On time\"}"))

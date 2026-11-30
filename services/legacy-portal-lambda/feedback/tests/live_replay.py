@@ -21,7 +21,7 @@ from botocore.awsrequest import AWSRequest
 from botocore.config import Config
 
 from feedback import AVERAGE, DETAIL_TYPE, ROOT, SOURCE, iso
-from local.replay import check, checksums, compare_read, materialized, reconcile
+from local.replay import check, checksums, compare_read, materialized, reconcile, request_headers
 
 ATTRS = ["ApproximateNumberOfMessagesVisible", "ApproximateNumberOfMessagesNotVisible"]
 QUEUE_ATTRIBUTES = {"ApproximateNumberOfMessages": ATTRS[0], ATTRS[1]: ATTRS[1]}
@@ -55,9 +55,9 @@ class GatewayClient:
         path = f"/{STAGE}{relative}" if self.tls else relative
         method = case["method"]
         data = case["body"].encode("utf-8") if "body" in case else None
-        headers = {"Host": self.host, "Accept": "application/json"}
-        if case.get("contentType"):
-            headers["Content-Type"] = case["contentType"]
+        headers = request_headers(case)
+        if not any(key.lower() == "host" for key in headers):
+            headers["Host"] = self.host
         if self.tls:
             signing_url = f"https://{self.host}/{STAGE}{parts.path}"
             query = urlencode(parse_qsl(parts.query, keep_blank_values=True), quote_via=quote)
@@ -74,7 +74,8 @@ class GatewayClient:
                     conn.sock = self.tls.wrap_socket(connection, server_hostname=self.host)
             conn.request(method, path, body=data, headers=headers)
             response = conn.getresponse()
-            content = json.loads(response.read().decode("utf-8"))
+            data = response.read()
+            content = json.loads(data) if data else None
             if self.tls and response.status == 403 and isinstance(content, dict):
                 message = content.get("message")
                 if isinstance(message, str) and "\n" in message:
@@ -190,8 +191,9 @@ def replay(name, cases, clients, stores, accepted, monitor, out, *, slow=False):
                         accepted[i][sid] = (case["id"], json.loads(case["body"]))
                 check(responses[1]["request_id"], "missing REST gateway request ID")
                 check(all(reply["status"] == expected for reply in responses), f"expected status {expected}")
+                media = None if expected == 406 else "application/json"
                 check(responses[0]["headers"] == responses[1]["headers"]
-                      and responses[0]["headers"].get("Content-Type") == "application/json",
+                      and responses[0]["headers"].get("Content-Type") == media,
                       "semantic headers differ")
                 bodies = [reply["body"] for reply in responses]
                 if expected == 202:
@@ -199,6 +201,8 @@ def replay(name, cases, clients, stores, accepted, monitor, out, *, slow=False):
                     if slow:
                         check(max(reply["latency_ms"] for reply in responses) < 1000,
                               "acceptance exceeded 1,000ms latency budget")
+                elif expected == 406:
+                    check(bodies == [None, None], "406 must not return a receipt")
                 elif expected >= 400:
                     check(all(isinstance(body.get("timestamp"), str) for body in bodies), "missing timestamp")
                     check({k: v for k, v in bodies[0].items() if k != "timestamp"}
@@ -317,6 +321,9 @@ def validation_cases():
         {"id": "validation-missing-user", "method": "GET", "path": ROOT, "status": 400},
         {"id": "validation-rating", "method": "POST", "path": ROOT, "status": 400,
          "contentType": "application/json", "body": '{"userId":"validation","rating":7,"message":"x"}'},
+        {"id": "fb-28", "method": "POST", "path": ROOT, "status": 406,
+         "accept": "application/xml", "contentType": "application/json",
+         "body": '{"userId":"xml-client","rating":5,"message":"saved before 406"}'},
         {"id": "validation-query", "method": "GET",
          "path": ROOT + "?" + urlencode({"userId": "a + name/&"})},
         {"id": "validation-average", "method": "GET", "path": AVERAGE},

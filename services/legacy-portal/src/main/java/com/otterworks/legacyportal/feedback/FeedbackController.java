@@ -8,15 +8,19 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,9 +39,11 @@ public class FeedbackController {
                 .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
-    @PostMapping(consumes = {"application/json", "application/*+json"})
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SubmissionResponse submit(@RequestBody byte[] body) {
+    @PostMapping(consumes = {"application/json", "application/*+json"}, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SubmissionResponse> submit(@RequestBody byte[] body, HttpServletRequest requestHeaders) {
+        if (!acceptsJson(Collections.list(requestHeaders.getHeaders(HttpHeaders.ACCEPT)))) {
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+        }
         JsonNode request;
         try {
             request = submissionReader.readValue(StandardCharsets.UTF_8.newDecoder()
@@ -51,9 +57,28 @@ public class FeedbackController {
                 || rating.intValue() > FeedbackService.MAX_RATING) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return new SubmissionResponse(intake.accept(
+        return ResponseEntity.accepted().body(new SubmissionResponse(intake.accept(
                 requiredText(request.path("userId"), 100), rating.intValue(),
-                requiredText(request.path("message"), 2000)));
+                requiredText(request.path("message"), 2000))));
+    }
+
+    private static boolean acceptsJson(List<String> headers) {
+        List<MediaType> ranges = MediaType.parseMediaTypes(headers);
+        int best = -1;
+        double quality = 0;
+        for (MediaType range : ranges) {
+            if (!range.includes(MediaType.APPLICATION_JSON)) {
+                continue;
+            }
+            int specificity = range.isWildcardType() ? 0 : range.isWildcardSubtype() ? 1 : 2;
+            if (specificity > best) {
+                best = specificity;
+                quality = range.getQualityValue();
+            } else if (specificity == best) {
+                quality = Math.max(quality, range.getQualityValue());
+            }
+        }
+        return ranges.isEmpty() || quality > 0;
     }
 
     private String requiredText(JsonNode field, int maxLength) {

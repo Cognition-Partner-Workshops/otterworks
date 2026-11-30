@@ -8,9 +8,22 @@ from unittest.mock import patch
 
 import live_parity
 from alias_replay import build_event, make_invoker
+from replay import compare, feedback_expectation, feedback_target
 
 
 class LiveParityTest(unittest.TestCase):
+    def test_feedback_replay_requires_a_202_uuid_and_never_accepts_201(self):
+        case = {"method": "POST", "path": "/api/feedback",
+                "body": '{"userId":"u1","rating":5,"message":"great"}'}
+        recorded = {"status": 201, "mediaType": "application/json", "body": '{"id":1}'}
+        expected = feedback_expectation(case, recorded, [])
+        self.assertEqual(expected["status"], 202)
+        accepted = {"status": 202, "mediaType": "application/json",
+                    "body": '{"submissionId":"27c83c8f-b5e7-4ac8-a7c0-c44b232ef6ff"}'}
+        self.assertEqual(compare(expected, feedback_target(expected, accepted), True)[2], [])
+        for response in (recorded, {**accepted, "body": '{"submissionId":"not-a-uuid"}'}):
+            self.assertTrue(compare(expected, feedback_target(expected, response), True)[2])
+
     def test_alias_event_routes_query_and_preserves_non_utf8_body(self):
         context, event = build_event({"method": "POST", "path": "/api/preferences/u1?a=1&a=2",
                                       "body": "café", "bodyEncoding": "latin-1",

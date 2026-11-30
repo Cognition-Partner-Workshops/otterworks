@@ -139,6 +139,24 @@ def invalid_constant(_):
     raise ValueError("invalid JSON constant")
 
 
+def accepts_json(value):
+    ranges = [entry.strip() for entry in value.split(",") if entry.strip()]
+    specificity = {"*/*": 0, "application/*": 1, "application/json": 2}
+    matches = []
+    for entry in ranges:
+        media_type, *params = entry.lower().split(";")
+        try:
+            quality = next((float(param.strip().removeprefix("q=").strip('"'))
+                            for param in params if param.strip().startswith("q=")), 1.0)
+        except ValueError:
+            return False
+        if not 0 <= quality <= 1:
+            return False
+        if media_type.strip() in specificity:
+            matches.append((specificity[media_type.strip()], quality))
+    return not ranges or max(matches, default=(-1, 0))[1] > 0
+
+
 def handle(event, intake, store):
     http = event.get("requestContext", {}).get("http", {})
     method = event.get("httpMethod") or http.get("method")
@@ -151,6 +169,10 @@ def handle(event, intake, store):
             and len(content_type) > len("application/+json")
         ):
             return error(415, path)
+        multi_headers = {key.lower(): values for key, values in (event.get("multiValueHeaders") or {}).items()}
+        accept = ",".join(multi_headers.get("accept") or [headers.get("accept") or ""])
+        if not accepts_json(accept):
+            return {"statusCode": 406, "headers": {}, "body": "", "isBase64Encoded": False}
         try:
             body = event.get("body") or ""
             if event.get("isBase64Encoded"):

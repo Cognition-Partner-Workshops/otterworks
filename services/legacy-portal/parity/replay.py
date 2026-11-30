@@ -29,6 +29,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID
 
 HERE = Path(__file__).resolve().parent
 CONTEXTS = ["common", "announcements", "preferences", "feedback"]
@@ -144,13 +145,68 @@ def render_body(c):
     return c["json"] if c["json"] is not None else (c["raw"] or "")
 
 
+def feedback_expectation(case, recorded, submissions):
+    path = urllib.parse.urlsplit(case["path"])
+    if case["method"] == "POST" and recorded["status"] == 201:
+        payload = json.loads(case["body"])
+        if type(payload["rating"]) is int:
+            return {"status": 202, "mediaType": "application/json", "body": '{"submissionId":"<uuid>"}'}
+        return {"status": 400, "mediaType": "application/json", "body": json.dumps({
+            "timestamp": "2000-01-01T00:00:00.000+00:00", "status": 400,
+            "error": "Bad Request", "path": path.path,
+        })}
+    if case["method"] == "GET" and recorded["status"] == 200:
+        if path.path == "/api/feedback/average-rating":
+            average = sum(row["rating"] for row in submissions) / len(submissions) if submissions else 0.0
+            return {**recorded, "body": json.dumps({"averageRating": average})}
+        if path.path == "/api/feedback":
+            user, = urllib.parse.parse_qs(path.query, keep_blank_values=True)["userId"]
+            rows = [{**row, "createdAt": "2000-01-01T00:00:00Z"}
+                    for row in reversed(submissions) if row["userId"] == user]
+            return {**recorded, "body": json.dumps(rows)}
+    return recorded
+
+
+def feedback_target(expected, target):
+    if target["status"] != expected["status"] or target["mediaType"] != "application/json":
+        return target
+    try:
+        body = json.loads(target["body"])
+        if target["status"] == 202 and isinstance(body, dict) and set(body) == {"submissionId"}:
+            sid = body["submissionId"]
+            if isinstance(sid, str) and str(UUID(sid)) == sid:
+                return {**target, "body": '{"submissionId":"<uuid>"}'}
+        if target["status"] == 200 and isinstance(body, list):
+            ids = [row["id"] for row in body]
+            if all(type(i) is int and i > 0 for i in ids) and len(set(ids)) == len(ids):
+                rows = [{k: row[k] for k in ("userId", "rating", "message", "createdAt")} for row in body]
+                if all(set(row) == {"id", "userId", "rating", "message", "createdAt"} for row in body):
+                    return {**target, "body": json.dumps(rows)}
+    except (ValueError, KeyError, TypeError):
+        pass
+    return target
+
+
 def run_context(ctx, cases, java, base, stage, strict, timeout):
     results, first_div = [], None
+    feedback_submissions = []
     for case in cases:
         target_resp, elapsed_ms = send(base, case, timeout)
         java_resp = java.get(case["id"])
         if java_resp is None:
             jc, tc, problems = None, canonical(target_resp), ["missing Java capture"]
+        elif ctx == "feedback":
+            java_resp = feedback_expectation(case, java_resp, feedback_submissions)
+            jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
+            if java_resp["status"] == 202 and not problems:
+                feedback_submissions.append(json.loads(case["body"]))
+            if case["method"] == "GET" and java_resp["status"] == target_resp["status"] == 200:
+                deadline = time.monotonic() + 3
+                while problems and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                    target_resp, elapsed = send(base, case, timeout)
+                    elapsed_ms += elapsed
+                    jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
         else:
             jc, tc, problems = compare(java_resp, target_resp, strict)
         result = {"id": case["id"], "method": case["method"], "path": case["path"], "match": not problems,

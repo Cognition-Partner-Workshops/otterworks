@@ -152,18 +152,24 @@ def start_gateway(path, store):
     return gateway
 
 
+def request_headers(case):
+    headers = dict(case.get("headers") or {})
+    for field, name in (("accept", "Accept"), ("contentType", "Content-Type")):
+        if field in case and name.lower() not in {key.lower() for key in headers}:
+            headers[name] = case[field]
+    return headers
+
+
 def request(port, case):
-    headers = {"Accept": "application/json"}
-    if "contentType" in case:
-        headers["Content-Type"] = case["contentType"]
     body = case.get("body")
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=6)
     start = time.monotonic()
     try:
-        conn.request(case["method"], case["path"], body.encode("utf-8") if body else body, headers)
+        conn.request(case["method"], case["path"], body.encode("utf-8") if body else body, request_headers(case))
         response = conn.getresponse()
-        content = json.loads(response.read())
-        return response.status, response.headers.get_content_type(), content, (time.monotonic() - start) * 1000
+        data = response.read()
+        media = response.headers.get_content_type() if response.getheader("Content-Type") else None
+        return response.status, media, json.loads(data) if data else None, (time.monotonic() - start) * 1000
     finally:
         conn.close()
 
@@ -251,13 +257,16 @@ def replay(cases, java_port, gateway_port, stores, path, deadline, *, slow=False
                         sid = body["submissionId"]
                         check(str(UUID(sid)) == sid and sid not in accepted[i], "invalid or repeated ID")
                         accepted[i][sid] = (label, json.loads(case["body"]))
-                check(all(r[0] == expected and r[1] == "application/json" for r in replies),
-                      f"status or media mismatch (expected {expected} application/json)")
+                media = None if expected == 406 else "application/json"
+                check(all(r[0] == expected and r[1] == media for r in replies),
+                      f"status or media mismatch (expected {expected} {media})")
                 if expected == 202:
                     pending = True
                     item["submissions"] = [reply[2]["submissionId"] for reply in replies]
                     if slow:
                         check(max(reply[3] for reply in replies) < 250, "acceptance exceeded 250ms budget")
+                elif expected == 406:
+                    check(all(reply[2] is None for reply in replies), "406 must not return a receipt")
                 elif expected >= 400:
                     bodies = [{k: v for k, v in reply[2].items() if k != "timestamp"} for reply in replies]
                     check(bodies[0] == bodies[1], f"validation bodies differ: {bodies}")
@@ -353,6 +362,8 @@ def main():
             {"method": "POST", "path": ROOT, "status": 400, "contentType": "application/json",
              "body": '{"userId":"validation","rating":4,"message":"x"} {}'},
             {"method": "POST", "path": ROOT, "status": 415, "contentType": "text/plain", "body": "bad"},
+            {"method": "POST", "path": ROOT, "status": 406, "accept": "application/xml",
+             "contentType": "application/json", "body": '{"userId":"xml-client","rating":5,"message":"On time"}'},
             {"method": "GET", "path": ROOT + "?" + urlencode({"userId": "an empty + user/&"})},
         ]
         for index, case in enumerate(validation):
