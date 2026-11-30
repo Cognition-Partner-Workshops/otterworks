@@ -16,7 +16,8 @@ resource "aws_lambda_function" "processor" {
   source_code_hash = data.archive_file.processor.output_base64sha256
   runtime          = "python3.12"
   handler          = "processor.lambda_handler"
-  timeout          = 5
+  timeout          = 20
+  memory_size      = 256
 
   environment {
     variables = {
