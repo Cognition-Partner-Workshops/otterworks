@@ -250,6 +250,33 @@ class ReplayTest(unittest.TestCase):
         self.assertNotEqual(matched["sha256"], mismatched["sha256"])
         self.assertEqual(mismatched["timestampMismatches"], {7: "2026-11-30T08:48:53.534877", 8: None})
 
+    def test_snapshot_accepts_postgres_fraction_widths_and_separators(self):
+        psycopg = MagicMock()
+        cursor = psycopg.connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cursor.fetchone.return_value = (1,)
+        with patch.dict(sys.modules, {"psycopg": psycopg}):
+            for fraction in ("", "1", "12", "123", "1234", "08825", "123456"):
+                for separator in ("T", " "):
+                    with self.subTest(fraction=fraction, separator=separator):
+                        timestamp = f"2026-11-30{separator}09:13:51"
+                        if fraction:
+                            timestamp += "." + fraction
+                        cursor.execute.side_effect = [None, [({"id": 7, "created_at": timestamp},)]]
+                        expected = "2026-11-30T09:13:51." + fraction.ljust(6, "0") + "Z"
+                        result = snapshot("dsn", (ANNOUNCEMENTS,), {7: expected})[ANNOUNCEMENTS]
+                        self.assertNotIn("timestampMismatches", result)
+
+    def test_snapshot_reports_invalid_postgres_timestamp(self):
+        psycopg = MagicMock()
+        cursor = psycopg.connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cursor.fetchone.return_value = (1,)
+        with patch.dict(sys.modules, {"psycopg": psycopg}):
+            timestamp = "2026-11-30T09:13:51.0882501"
+            cursor.execute.side_effect = [None, [({"id": 7, "created_at": timestamp},)]]
+            result = snapshot("dsn", (ANNOUNCEMENTS,),
+                              {7: "2026-11-30T09:13:51.088250Z"})[ANNOUNCEMENTS]
+        self.assertEqual(result["timestampMismatches"], {7: timestamp})
+
     def test_gateway_transport_headers_are_not_service_headers(self):
         java = {**response(200, "{}"), "headers": {"content-type": ["application/json"]}}
         target = {**response(200, "{}"), "headers": {"content-type": ["application/json"],

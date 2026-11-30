@@ -27,6 +27,7 @@ TABLES = {
 WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 ERROR_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00")
 INSTANT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3,9})?Z")
+PG_TIMESTAMP = re.compile(r"(\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?")
 UNKNOWN_VARY = {"origin", "access-control-request-method", "access-control-request-headers"}
 SUPPLEMENTAL_CASES = (
     {"id": "unknown-get", "method": "GET", "path": "/does-not-exist", "status": 404},
@@ -126,6 +127,17 @@ def pg_instant(value, *, round_fraction=False):
         return None
 
 
+def pg_timestamp(value):
+    match = PG_TIMESTAMP.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        return None
+    whole, fraction = match.groups(default="")
+    try:
+        return datetime.fromisoformat(whole).replace(microsecond=int(fraction.ljust(6, "0")))
+    except ValueError:
+        return None
+
+
 def header_tokens(values):
     return {token.strip() for field in values for token in field.split(",")}
 
@@ -194,8 +206,8 @@ def snapshot(dsn, tables, created_at=None):
             mismatches = {}
             for row, in cur.execute(query):
                 if row.get("id") in remaining:
-                    expected = remaining.pop(row["id"])
-                    if datetime.fromisoformat(row["created_at"]) == pg_instant(expected):
+                    expected = pg_instant(remaining.pop(row["id"]))
+                    if expected is not None and pg_timestamp(row["created_at"]) == expected:
                         row["created_at"] = "<creation instant>"
                     else:
                         mismatches[row["id"]] = row["created_at"]
