@@ -172,6 +172,7 @@ pub async fn upload_file(
     let chaos_s3 = crate::storage::S3Client {
         client: s3.client.clone(),
         bucket: effective_bucket,
+        legacy_bucket: None,
     };
     let mut file_meta = FileMetadata {
         id: file_id,
@@ -187,6 +188,7 @@ pub async fn upload_file(
         ready_at: None,
         status_reason: None,
         processed_by: None,
+        s3_bucket: Some(s3.bucket.clone()),
         created_at: now,
         updated_at: now,
     };
@@ -459,8 +461,9 @@ pub async fn delete_file(
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
     let file = meta.get_file(&file_id).await?;
+    let store = s3.for_file(file.s3_bucket.as_deref(), &file.s3_key).await?;
     meta.delete_file(&file_id).await?;
-    s3.delete_object(&file.s3_key).await?;
+    store.delete_object(&file.s3_key).await?;
 
     let _ = events.file_deleted(&file_id, &file.owner_id).await;
 
@@ -479,7 +482,11 @@ pub async fn download_file(
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
     let file = meta.get_file(&file_id).await?;
-    let url = s3.presigned_download_url(&file.s3_key, 3600).await?;
+    let url = s3
+        .for_file(file.s3_bucket.as_deref(), &file.s3_key)
+        .await?
+        .presigned_download_url(&file.s3_key, 3600)
+        .await?;
 
     Ok(HttpResponse::Ok().json(DownloadResponse {
         url,

@@ -10,6 +10,8 @@ use crate::errors::ServiceError;
 pub struct S3Client {
     pub client: aws_sdk_s3::Client,
     pub bucket: String,
+    /// Bucket the tenant used before `bucket`; files without a recorded bucket may still live there.
+    pub legacy_bucket: Option<String>,
 }
 
 impl S3Client {
@@ -30,6 +32,44 @@ impl S3Client {
         Self {
             client,
             bucket: config.s3_bucket.clone(),
+            legacy_bucket: config.s3_legacy_bucket.clone(),
+        }
+    }
+
+    /// Client for the bucket that holds a file's object.
+    pub async fn for_file(
+        &self,
+        recorded: Option<&str>,
+        key: &str,
+    ) -> Result<S3Client, ServiceError> {
+        let in_current = match (recorded, &self.legacy_bucket) {
+            (None, Some(_)) => self.object_exists(key).await?,
+            _ => true,
+        };
+        Ok(S3Client {
+            client: self.client.clone(),
+            bucket: resolve_bucket(
+                recorded,
+                &self.bucket,
+                self.legacy_bucket.as_deref(),
+                in_current,
+            ),
+            legacy_bucket: None,
+        })
+    }
+
+    async fn object_exists(&self, key: &str) -> Result<bool, ServiceError> {
+        match self
+            .client
+            .head_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .send()
+            .await
+        {
+            Ok(_) => Ok(true),
+            Err(e) if e.as_service_error().is_some_and(|se| se.is_not_found()) => Ok(false),
+            Err(e) => Err(ServiceError::S3Error(format!("head failed: {e}"))),
         }
     }
 
@@ -123,5 +163,37 @@ impl S3Client {
 
         tracing::info!(source = %source_key, dest = %dest_key, "Copied object in S3");
         Ok(())
+    }
+}
+
+/// A recorded bucket wins; an unrecorded file not found in the current bucket
+/// was uploaded before a bucket switch and lives in the legacy bucket.
+pub fn resolve_bucket(
+    recorded: Option<&str>,
+    current: &str,
+    legacy: Option<&str>,
+    in_current: bool,
+) -> String {
+    match (recorded, legacy) {
+        (Some(bucket), _) => bucket.into(),
+        (None, Some(legacy)) if !in_current => legacy.into(),
+        _ => current.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_bucket;
+
+    #[test]
+    fn test_resolve_bucket_keeps_older_uploads_reachable_after_switch() {
+        assert_eq!(resolve_bucket(Some("old"), "new", Some("old"), true), "old");
+        assert_eq!(
+            resolve_bucket(Some("new"), "new", Some("old"), false),
+            "new"
+        );
+        assert_eq!(resolve_bucket(None, "new", Some("old"), false), "old");
+        assert_eq!(resolve_bucket(None, "new", Some("old"), true), "new");
+        assert_eq!(resolve_bucket(None, "new", None, false), "new");
     }
 }

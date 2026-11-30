@@ -74,6 +74,7 @@ impl MetadataClient {
             ("ready_at", &file.ready_at),
             ("status_reason", &file.status_reason),
             ("processed_by", &file.processed_by),
+            ("s3_bucket", &file.s3_bucket),
         ] {
             if let Some(value) = value {
                 item.insert(key.into(), AttributeValue::S(value.clone()));
@@ -767,6 +768,7 @@ fn parse_file_metadata(
         ready_at: get_optional_s(item, "ready_at"),
         status_reason: get_optional_s(item, "status_reason"),
         processed_by: get_optional_s(item, "processed_by"),
+        s3_bucket: get_optional_s(item, "s3_bucket"),
         created_at: parse_datetime(&get_s(item, "created_at")?)?,
         updated_at: parse_datetime(&get_s(item, "updated_at")?)?,
     })
