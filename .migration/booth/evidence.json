@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "runId": "tp-run/mongodb-20261130T192508Z",
+  "generatedAt": "2026-11-30T20:08:20Z",
+  "sourceLabel": "Oracle OW_BILLING (NS=demo)",
+  "targetLabel": "MongoDB Atlas otterworks-demo / ow_tp_mmp_live",
+  "scope": {
+    "label": "Oracle billing migration",
+    "unitIds": [
+      "customers",
+      "invoices",
+      "billing"
+    ]
+  },
+  "units": [
+    {
+      "id": "customers",
+      "label": "Customers (CUSTOMER_MASTER + EAV attributes)",
+      "status": "passed",
+      "sourceCount": 33338,
+      "sourceCountLabel": "Oracle rows across the unit's source tables",
+      "targetCount": 25001,
+      "targetCountLabel": "Atlas documents across the unit's collections (embedded rows are not counted separately)",
+      "checks": [
+        {
+          "name": "U1 recon harness (customers)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558"
+    },
+    {
+      "id": "invoices",
+      "label": "Invoices (INVOICE_HEADER + INVOICE_LINE, orphans quarantined)",
+      "status": "passed",
+      "sourceCount": 168750,
+      "sourceCountLabel": "Oracle rows across the unit's source tables",
+      "targetCount": 18787,
+      "targetCountLabel": "Atlas documents across the unit's collections (embedded rows are not counted separately)",
+      "checks": [
+        {
+          "name": "U2 recon harness (invoices, quarantine_invoice_line)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558"
+    },
+    {
+      "id": "billing",
+      "label": "Reference data, billing core and app backend",
+      "status": "passed",
+      "sourceCount": 1091,
+      "sourceCountLabel": "Oracle rows across the unit's source tables",
+      "targetCount": 1087,
+      "targetCountLabel": "Atlas documents across the unit's collections (embedded rows are not counted separately)",
+      "checks": [
+        {
+          "name": "U0 recon harness (codes, tenants, plans)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "U3 recon harness (billing_invoices, subscriptions, subscriptions_hist, usage_events, rating_periods, rating_results, credit_notes, dunning_attempts, notifications, billing_audit_log)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "U4 recon harness (codes, tenants, plans)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "App parity: Oracle app vs Atlas app, every read route",
+          "status": "passed",
+          "detail": "146/146 responses identical"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558",
+      "sourceSample": {
+        "route": "/api/v1/billing/plans",
+        "app": "http://localhost:5101",
+        "body": {
+          "included_units": "100",
+          "monthly_fee": "49",
+          "overage_rate": "0.055",
+          "plan_code": "STARTER",
+          "plan_id": "10000000-0000-0000-0000-000000000001",
+          "tier": "starter"
+        }
+      },
+      "targetSample": {
+        "route": "/api/v1/billing/plans",
+        "app": "http://localhost:5102",
+        "body": {
+          "included_units": "100",
+          "monthly_fee": "49",
+          "overage_rate": "0.055",
+          "plan_code": "STARTER",
+          "plan_id": "10000000-0000-0000-0000-000000000001",
+          "tier": "starter"
+        }
+      }
+    },
+    {
+      "id": "documents",
+      "label": "Postgres documents (out of scope for this run)",
+      "status": "pending",
+      "checks": [],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558"
+    },
+    {
+      "id": "files",
+      "label": "DynamoDB file metadata (out of scope for this run)",
+      "status": "pending",
+      "checks": [],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558"
+    }
+  ]
+}

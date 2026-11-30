@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from backends import get_backend
@@ -8,6 +10,21 @@ app = Flask(__name__)
 app.register_blueprint(reports)
 app.register_blueprint(facade)
 app.register_blueprint(internal)
+
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.before_request
+def refuse_writes_when_readonly():
+    readonly = os.getenv("BILLING_READONLY", "").strip().lower() in {"1", "true", "yes"}
+    if readonly and request.method in WRITE_METHODS:
+        body = jsonify(error="read-only", detail="BILLING_READONLY is set; writes are refused")
+        # The usage bridge retries 5xx; gateway-facing routes get 403 so the circuit breaker stays closed.
+        if request.blueprint == "internal":
+            return body, 503, {"Retry-After": "300"}
+        return body, 403
+
+    return None
 
 
 @app.get("/health")

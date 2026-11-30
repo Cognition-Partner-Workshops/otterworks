@@ -1,0 +1,149 @@
+{
+  "unit": "U4-app-backend",
+  "mode": "live",
+  "target_class": "migration_cluster",
+  "mapping_version": "map-1",
+  "mapping_sha256": "b0ec53fe7aa2a403a74e09584f61851a038b417d37414b75c789e6a9ed46b615",
+  "tolerance_version": "1",
+  "tolerance_sha256": "03b3c6cc0bc6ebf1e757a05c64cd071656258577b7df2e4d6d46784948ee2e1e",
+  "git_head": "2ecb83ec63ae2d7ddf052db4fc8df75bc014f5ca",
+  "git_dirty": true,
+  "source_db": "FREEPDB1",
+  "source_server": "hmac-sha256:3858b3ec53eb6005",
+  "ops_sha256": "badb6d6445cd9f9edae4c0551a9337faa554c8a1413ffa53e9b6be7921f9e8fd",
+  "collections": [
+    "codes",
+    "tenants",
+    "plans"
+  ],
+  "seed": 0,
+  "params": {},
+  "snapshot": null,
+  "generated_at": "2026-11-30T19:41:59.118944+00:00",
+  "redacted": true,
+  "redaction_salted": true,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 6,
+      "stats": {
+        "source_counts": {
+          "codes": 32,
+          "tenants": 70,
+          "plans": 3
+        },
+        "embed_source_counts": {}
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 6,
+      "stats": {
+        "deferred_to_tier3": [
+          "codes.code_type",
+          "codes.code_desc",
+          "tenants.name",
+          "tenants.tax_exempt_yn",
+          "plans.code",
+          "plans.monthly_fee",
+          "plans.overage_rate",
+          "plans.active_yn"
+        ],
+        "string_aggregates_deferred_to_tier3": [
+          {
+            "field": "codes.code_type",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "codes.code_desc",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "tenants.name",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "tenants.tax_exempt_yn",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "plans.code",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "plans.active_yn",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          }
+        ],
+        "fields_fully_deferred": 6
+      },
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 105,
+      "stats": {
+        "codes": {
+          "mode": "full_diff",
+          "population": 32,
+          "duplicate_source_key_count": 0
+        },
+        "tenants": {
+          "mode": "full_diff",
+          "population": 70,
+          "duplicate_source_key_count": 0
+        },
+        "plans": {
+          "mode": "full_diff",
+          "population": 3,
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 4,
+      "name": "app_level_parity",
+      "passed": true,
+      "checks_run": 6,
+      "stats": {},
+      "findings": []
+    }
+  ],
+  "warnings": [
+    "working tree dirty outside .migration/recon"
+  ],
+  "verdict": "PASS",
+  "error": null
+}

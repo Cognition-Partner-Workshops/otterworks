@@ -1,0 +1,215 @@
+{
+  "by_route": {
+    "/api/dunning/overdue": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/<id>/lines": {
+      "identical": 4,
+      "requests": 4
+    },
+    "/api/invoices/<id>/preview": {
+      "identical": 47,
+      "requests": 47
+    },
+    "/api/invoices/a0000000-0000-0000-0000-000000000001/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/aad5c229-724a-7a23-7c56-f454994c02a3/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/af6b58a5-5b3c-0f3a-2af0-0f96c0ac513d/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/b1f9d54d-e2b8-e07d-1426-4b66e5971b09/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/b9ec8219-1696-f85a-982b-a4c751270a2f/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/be3e77a7-eb17-9092-98bd-d07bc9dfe363/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/c0480dda-6a51-da95-1deb-a477cb9e339e/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/c9ba355d-420e-b405-f3ba-6c4f2ce89bc3/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/d3334902-df8d-8961-85f2-d1447366ac22/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/d375649e-647c-8e30-faf7-200bd15f05fb/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/dccc1496-5160-4e4d-ec83-84d84ae37f82/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e0e35efb-361c-2345-d875-6af07c42abbb/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e1d694db-41cf-2dcd-ddd0-70cbc916829d/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e432f0a7-1e40-fa02-04c4-69d510bbcb3e/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e5860aac-5a10-dae1-85e5-a2c47a62810f/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e9097a34-c840-0332-ce1f-5d07dfb5e67d/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e9162eb2-d954-b3fb-81c2-efcbf6f6b7ad/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e9432728-4d62-20a5-d779-a01e75ce03bc/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/e9c4b5cd-18ce-a242-91bc-1c1f90226c70/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/ed1e76b0-27db-87a4-bb5b-8648e639d259/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/f728912a-ebf8-82ac-be73-1fe298558559/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/fbd4c57e-8413-fb09-5842-22c318e2a5af/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/api/invoices/fd52ea22-b475-5783-4a84-900e36eb5289/preview": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/<id>/entitlement": {
+      "identical": 47,
+      "requests": 47
+    },
+    "/plans/a0000000-0000-0000-0000-000000000001/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/aad5c229-724a-7a23-7c56-f454994c02a3/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/af6b58a5-5b3c-0f3a-2af0-0f96c0ac513d/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/b1f9d54d-e2b8-e07d-1426-4b66e5971b09/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/b9ec8219-1696-f85a-982b-a4c751270a2f/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/be3e77a7-eb17-9092-98bd-d07bc9dfe363/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/c0480dda-6a51-da95-1deb-a477cb9e339e/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/c9ba355d-420e-b405-f3ba-6c4f2ce89bc3/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/d3334902-df8d-8961-85f2-d1447366ac22/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/d375649e-647c-8e30-faf7-200bd15f05fb/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/dccc1496-5160-4e4d-ec83-84d84ae37f82/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e0e35efb-361c-2345-d875-6af07c42abbb/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e1d694db-41cf-2dcd-ddd0-70cbc916829d/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e432f0a7-1e40-fa02-04c4-69d510bbcb3e/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e5860aac-5a10-dae1-85e5-a2c47a62810f/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e9097a34-c840-0332-ce1f-5d07dfb5e67d/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e9162eb2-d954-b3fb-81c2-efcbf6f6b7ad/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e9432728-4d62-20a5-d779-a01e75ce03bc/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/e9c4b5cd-18ce-a242-91bc-1c1f90226c70/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/ed1e76b0-27db-87a4-bb5b-8648e639d259/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/f728912a-ebf8-82ac-be73-1fe298558559/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/fbd4c57e-8413-fb09-5842-22c318e2a5af/entitlement": {
+      "identical": 1,
+      "requests": 1
+    },
+    "/plans/fd52ea22-b475-5783-4a84-900e36eb5289/entitlement": {
+      "identical": 1,
+      "requests": 1
+    }
+  },
+  "different": 0,
+  "generated_at": "2026-11-30T20:08:19Z",
+  "identical": 146,
+  "mismatches": [],
+  "mongo_app": "http://localhost:5102",
+  "oracle_app": "http://localhost:5101",
+  "requests": 146
+}
