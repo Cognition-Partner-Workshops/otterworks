@@ -1,0 +1,4 @@
+strategy:
+  type: Recreate
+config:
+  ONCALL_BASELINE_ENABLED: "true"
