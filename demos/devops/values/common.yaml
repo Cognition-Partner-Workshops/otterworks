@@ -1,8 +1,18 @@
 costCenter: platform
 image:
-  repository: otterworks/devops-workload
-  tag: fixture-v1
-  pullPolicy: Never
+  repository: public.ecr.aws/nginx/nginx-unprivileged
+  tag: stable-alpine
+  pullPolicy: IfNotPresent
+writablePaths:
+  - /tmp
+  - /var/cache/nginx
+configMountPath: /etc/nginx/conf.d
+configFiles:
+  default.conf: |
+    server {
+      listen 8080;
+      location / { return 200 "ok\n"; }
+    }
 probes:
   periodSeconds: 2
   initialDelaySeconds: 1
