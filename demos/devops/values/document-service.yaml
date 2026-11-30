@@ -1,3 +1,5 @@
 app: document-service
 owner: content
 replicas: 2
+env:
+  DOC_MAX_UPLOAD_MB: "64"
