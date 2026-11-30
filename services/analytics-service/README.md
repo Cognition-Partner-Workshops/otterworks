@@ -31,10 +31,14 @@ Selected by `analytics.repository.backend` (env `ANALYTICS_REPOSITORY_BACKEND`):
 | `postgres`   | durable store (default; golden app)                        |
 | `in-memory`  | ephemeral, process-local — for local runs and unit tests   |
 
-The connection is assembled from `POSTGRES_*` (compose) unless `DATABASE_URL`
-is provided explicitly (`scripts/deploy-dev.sh` wiring); `DATABASE_*` always
-takes precedence. If the durable store cannot be initialised at startup, the
-service logs a warning and falls back to the in-memory store so it still boots.
+The PostgreSQL backend requires `DATABASE_URL`, `DATABASE_USER` and
+`DATABASE_PASSWORD`. Compose can use `POSTGRES_HOST`, `POSTGRES_USER` and
+`POSTGRES_PASSWORD` instead, with `POSTGRES_PORT` and `POSTGRES_DB` for the
+connection URL. `DATABASE_*` takes precedence. Missing or blank required
+configuration stops startup; if the configured database cannot be initialised,
+the service still logs a warning and falls back to the in-memory store.
+
+Set `SQS_ANALYTICS_QUEUE_URL` to enable SQS ingestion.
 
 ## Market data & margins (OTD-15)
 

@@ -94,7 +94,7 @@ class PostgresMetricsRepositorySpec extends AnyFlatSpec with Matchers with Scala
     seed.foreach(e => Await.result(repo.storeEvent(e), 10.seconds))
 
   private def newInMemory(): InMemoryMetricsRepository =
-    val r = new InMemoryMetricsRepository(PostgresConfig("", "", "", 1))
+    val r = new InMemoryMetricsRepository()
     seedInto(r)
     r
 
