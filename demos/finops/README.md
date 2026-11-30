@@ -9,7 +9,7 @@ t-main included, deploys any of it.
 | Piece | Where | Switch |
 | --- | --- | --- |
 | Five dedicated EKS node groups, oversized for their load | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
-| Four detached 500 GB volumes, an unused database and a NAT gateway with no traffic | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_finops_demo_idle_resources` |
+| Retained VPC, subnets, internet gateway, DB subnet group, security group, and generated DB password | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_finops_demo_idle_resources` |
 | A 25 TB archive bucket with no lifecycle rules | `infrastructure/terraform/finops-demo/s3_archive.tf` | `enable_finops_demo_s3_archive` |
 | A month of daily billing line items in CUR format, queryable in Athena | `demos/finops/scripts/seed_cur.py` | run it |
 | Node-group CPU and memory history in CloudWatch | `demos/finops/scripts/seed_metrics.py` | run it |
