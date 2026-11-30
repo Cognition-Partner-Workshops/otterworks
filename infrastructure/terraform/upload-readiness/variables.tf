@@ -24,11 +24,9 @@ variable "upload_tenants" {
 variable "engineer_role_arn" {
   type        = string
   description = "Cloud-worker engineer IAM role authorized to tear down this bucket."
-  default     = "arn:aws:iam::599083837640:role/devin-aws-engineer"
 }
 
 variable "observer_role_arn" {
   type        = string
   description = "Cloud-worker observer IAM role authorized to verify known objects."
-  default     = "arn:aws:iam::599083837640:role/devin-cw-observer"
 }

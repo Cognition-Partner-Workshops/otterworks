@@ -6,9 +6,22 @@ the exact `upload_tenants` allowlist. It reads the four file table names from th
 main stack state. It does not manage the shared bucket, eventing, tables, or roles.
 
 Run `make test` with Python 3.12 and pytest; the tests mock both AWS clients.
-Using the engineer role, run `terraform init`, `make validate`, then
-`terraform plan -out=.terraform/run.tfplan` and
-`terraform apply .terraform/run.tfplan`. State:
+Bind the organization secrets `CW_ENGINEER_ROLE_ARN` and `CW_OBSERVER_ROLE_ARN`
+in the exec environment using references `secret:org:CW_ENGINEER_ROLE_ARN` and
+`secret:org:CW_OBSERVER_ROLE_ARN`, respectively. With the engineer role, run
+`terraform init` and `make validate`, then:
+
+```bash
+TF_VAR_engineer_role_arn="$CW_ENGINEER_ROLE_ARN" \
+  TF_VAR_observer_role_arn="$CW_OBSERVER_ROLE_ARN" \
+  terraform plan -out=.terraform/run.tfplan
+terraform apply .terraform/run.tfplan
+```
+
+`make plan` and `make destroy` also forward these bindings. Do not commit
+the role ARN values or saved plans.
+
+State:
 `s3://otterworks-terraform-state/otterworks/upload-readiness/lp-20261130-ur.tfstate`.
 Use `terraform output` to read the dedicated bucket, URLs and role ARNs.
 
@@ -28,8 +41,6 @@ not a namespace prefix. The bucket policy denies object operations and listings
 for other principals even if their identity policy permits S3 access. The engineer
 role is exempt for teardown. The observer is granted only `GetObject` (also used
 by `HeadObject`) for known keys, not listings or writes.
-Override `engineer_role_arn` or `observer_role_arn` if the run uses different
-operational roles.
 
 The golden file-service writes metadata after S3, so the first attempt may retry
 if it beats the metadata write. The readiness-aware file service writes the
