@@ -9,6 +9,3 @@ strategy:
 resources:
   limits:
     memory: 512Mi
-
-# Paused to free shared cluster CPU; delete this line to resume.
-replicaCount: 0
