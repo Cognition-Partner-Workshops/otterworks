@@ -33,7 +33,7 @@ defaults below), `VITE_API_BASE_URL` (native builds only, see below).
 
 ```bash
 docker build -t otterworks-web-app .
-docker run -p 3000:3000 -e API_GATEWAY_URL=http://api-gateway:8080 otterworks-web-app
+docker run -p 3000:8080 -e API_GATEWAY_URL=http://api-gateway:8080 otterworks-web-app
 ```
 
 The image is nginx (unprivileged, uid 101) serving `dist/` on port 3000 with an

@@ -492,7 +492,7 @@ services:
         VITE_COLLAB_WS_URL: ws://localhost:8084
     container_name: otterworks-web-app
     ports:
-    - 3000:80
+    - 3000:8080
     environment:
       API_GATEWAY_URL: http://api-gateway:8080
     depends_on:
