@@ -47,6 +47,14 @@ public class RequiredConfigValidatorTest {
     }
 
     @Test
+    public void azureArchiveOnlyModeSkipsPostgresValidation() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("ARCHIVE_STORE", "azuresql")
+                .withProperty("SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT", "-1");
+        RequiredConfigValidator.validate(env);
+    }
+
+    @Test
     public void springApplicationFailsFastWhenDbHostIsMissing() {
         SpringApplication app = new SpringApplication(ReportApplication.class);
         app.setWebApplicationType(WebApplicationType.NONE);
