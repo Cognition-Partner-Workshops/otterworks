@@ -150,10 +150,16 @@ def main(base):
                     "HOST_SUFFIX": "example.invalid", "DASHBOARD_PASSCODE": "fixture",
                     "OPS_HOST": "https://ops.example.invalid",
                 }
-                run = subprocess.run(["bash", *command], cwd=tree, env=env, capture_output=True, text=True)
+                run = subprocess.run(
+                    ["bash", "--noprofile", "--norc", "-u", *command],
+                    cwd=tree, env=env, capture_output=True, text=True,
+                )
                 if run.returncode:
                     sys.stderr.write(run.stdout + run.stderr)
                     raise SystemExit(run.returncode)
+                if run.stderr:
+                    sys.stderr.write(run.stderr)
+                    raise SystemExit(f"{name} ({label}): unexpected stderr despite exit 0")
                 if name == "cd-sync":
                     assert (output / "dashboard.txt").read_text().endswith(
                         'POST /api/tenants/main/redeploy {"branch": "main"}\n'
