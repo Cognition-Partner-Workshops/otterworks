@@ -36,6 +36,17 @@ every subsequent plan for this run; removing a tenant revokes its trust.
 Only add tenants wired to this run's bucket and role, not API or web previews
 that leave uploads on their existing infrastructure.
 
+## Switch an existing tenant to this bucket
+
+file-service records each new upload's bucket (`s3_bucket` on the metadata
+item). When a tenant's `eventing.env` changes `S3_FILE_BUCKET`,
+`deploy-tenant.sh` passes the tenant's previous bucket as `S3_LEGACY_BUCKET`, and
+an upload with no recorded bucket that is missing from the new bucket is read and
+deleted from the legacy one. Set `S3_LEGACY_BUCKET` in `eventing.env` if the previous
+bucket was not the shared one. Grant the run's file-service role access to that
+bucket with `-var='legacy_file_buckets=["otterworks-files-dev"]'` so older uploads
+stay reachable. A tenant created on this bucket (such as `ur260`) needs neither.
+
 IRSA matches the full file-service service-account subject and the STS audience,
 not a namespace prefix. The bucket policy denies object operations and listings
 for other principals even if their identity policy permits S3 access. The engineer
