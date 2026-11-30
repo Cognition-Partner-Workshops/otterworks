@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from itertools import cycle
 import json
 import sys
 import unittest
@@ -156,14 +157,40 @@ class ReplayTest(unittest.TestCase):
         stored_lambda = {**created_java, "createdAt": "2026-11-30T08:48:56.123Z"}
         published_java = {**stored_java, "published": True}
         published_lambda = {**stored_lambda, "published": True}
-        send = Mock(side_effect=[response(200, "{}")] * 2 + [unknown] * 4 + [
-            response(201, json.dumps(created_java)), response(201, json.dumps(stored_lambda)),
-            response(200, json.dumps(published_java)), response(200, json.dumps(published_lambda)),
-            response(200, json.dumps(published_java)), response(200, json.dumps(published_lambda)),
-            response(503, "{}"),
-        ])
-        state = Mock(return_value={ANNOUNCEMENTS: {"count": 0, "sha256": "same"}})
-        report = execute([self.common], self.bases, self.stores, send, state, supplemental=True)
+        rows = {dsn: {} for dsn in self.stores.values()}
+        created = {"java": created_java, "lambda": stored_lambda}
+        persisted = {"java": stored_java, "lambda": stored_lambda}
+        published = {"java": published_java, "lambda": published_lambda}
+
+        def send_case(base, case):
+            side = next(name for name, url in self.bases.items() if url == base)
+            table = rows[self.stores[side]]
+            case_id = case.get("id")
+            if case_id in ("draft-create", "draft-publish"):
+                row = persisted[side] if case_id == "draft-create" else published[side]
+                table[row["id"]] = {**row, "created_at": row["createdAt"].removesuffix("Z")}
+                del table[row["id"]]["createdAt"]
+                return response(201 if case_id == "draft-create" else 200,
+                                json.dumps(created[side] if case_id == "draft-create" else published[side]))
+            if case_id == "draft-read":
+                row = dict(table[17])
+                row["createdAt"] = row.pop("created_at") + "Z"
+                return response(200, json.dumps(row))
+            if case_id in ("unknown-get", "unknown-post"):
+                return unknown
+            return response(200 if case_id == "health" else 503, "{}")
+
+        def connect(dsn):
+            table = rows[dsn]
+            conn = MagicMock()
+            cursor = conn.__enter__.return_value.cursor.return_value.__enter__.return_value
+            cursor.fetchone.return_value = (len(table),)
+            cursor.execute.side_effect = cycle((None, [(dict(row),) for row in table.values()]))
+            return conn
+
+        send = Mock(side_effect=send_case)
+        with patch.dict(sys.modules, {"psycopg": Mock(connect=connect, sql=MagicMock())}):
+            report = execute([self.common], self.bases, self.stores, send, supplemental=True)
         self.assertEqual(len(report["results"]), 1)
         self.assertEqual(report["supplemental"]["counts"], {
             "api": {"selected": 5, "passed": 5, "failed": 0, "unrun": 0},
@@ -172,6 +199,10 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual([row["path"] for row in report["supplemental"]["results"]][-2:],
                          ["/api/announcements/17/publish", "/api/announcements/17"])
         self.assertEqual(report["supplemental"]["results"][2]["javaResponse"]["body"], json.dumps(created_java))
+        create, publish = [row["storedData"]["java"][ANNOUNCEMENTS]
+                           for row in report["supplemental"]["results"][2:4]]
+        self.assertEqual((create["count"], publish["count"]), (1, 1))
+        self.assertNotEqual(create["sha256"], publish["sha256"])
         self.assertEqual(report["diagnostics"]["lambdaIdentity"]["status"], 503)
         self.assertEqual(send.call_args.args[0], self.bases["lambda"])
 
