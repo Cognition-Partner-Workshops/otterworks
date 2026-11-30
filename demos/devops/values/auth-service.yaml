@@ -1,2 +1,4 @@
 app: auth-service
 owner: identity
+image:
+  tag: "1.27-alpine"
