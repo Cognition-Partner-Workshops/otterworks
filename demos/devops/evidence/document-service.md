@@ -15,7 +15,7 @@ demos/devops/manifests/document-service/hpa.yaml - HorizontalPodAutoscaler docum
 Summary: 5 resources found in 2 files - Valid: 4, Invalid: 0, Errors: 1, Skipped: 0
 ```
 
-After: `autoscaling/v2` keeps the same target, replica bounds, and utilization metrics.
+After: `autoscaling/v2` keeps the same target, replica bounds, and utilization metrics. The HPA explicitly retains the default 300-second scale-down stabilization window without overriding the default scaling policies.
 
 ```text
 Summary: 5 resources found in 2 files - Valid: 5, Invalid: 0, Errors: 0, Skipped: 0
