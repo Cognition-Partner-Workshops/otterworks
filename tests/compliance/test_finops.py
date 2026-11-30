@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
+from demos.finops.evidence.fanout.generate import HERE as FANOUT_EVIDENCE, build, render
 from demos.finops.signals.forwarder import forward, lambda_handler, webhook_sender
 from demos.finops.signals.replay import sqlite_claims
 from demos.finops.workload.compare import measure
@@ -32,6 +33,32 @@ def test_finops_billing_has_matched_daily_windows_and_unallocated_charge():
     unallocated = [row for row in rows if not row["service"]]
     assert len(unallocated) == 1
     assert unallocated[0]["resource_id"] == ""
+
+
+def test_finops_fanout_rollup_reconciles_and_preserves_claim_gates():
+    rollup = build()
+    assert len(rollup["anomalies"]) == 4
+    rows = [row for anomaly in rollup["anomalies"] for row in anomaly["rows"]]
+    tagged = {row["service"]: row for row in rows if row["service"]}
+    residuals = [row for row in rows if not row["service"]]
+    assert len(tagged) == 12 and len(residuals) == 4 and len(rows) == 16
+    assert tagged["audit-service"]["gate"] == "audit-90d-untouched"
+    assert tagged["audit-service"]["config_change_usd"] == tagged["audit-service"]["claimable_usd"] == 0
+    assert tagged["tenant-compute"]["config_change_usd"] == Decimal("0.5460")
+    assert tagged["tenant-compute"]["claimable_usd"] == 0
+    assert all(row["claimable_usd"] == 0 and row["variance_usd"] == row["unexplained_usd"]
+               for row in residuals)
+    assert rollup["grand_total"] == {
+        "baseline_usd": Decimal("9.2225"),
+        "observed_usd": Decimal("15.4470"),
+        "variance_usd": Decimal("6.2245"),
+        "config_change_usd": Decimal("3.8700"),
+        "demand_growth_usd": Decimal("1.8445"),
+        "unexplained_usd": Decimal("0.5100"),
+        "claimable_usd": Decimal("3.3240"),
+    }
+    for name, expected in render().items():
+        assert (FANOUT_EVIDENCE / name).read_text() == expected
 
 
 def test_cost_anomaly_replay_signs_payload_and_suppresses_duplicate_across_connections(tmp_path):
