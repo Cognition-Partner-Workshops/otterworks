@@ -103,32 +103,25 @@ EXPIRES_EPOCH="$(date -u -d "${EXPIRES_AT}" +%s 2>/dev/null || date -u -jf %Y-%m
 
 log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> expires ${EXPIRES_AT})"
 
-# Refuse a bucket switch whose older uploads would be unreachable: the previous
-# bucket is read with its own role, so that role must exist and trust this tenant.
+# Refuse a bucket switch whose older uploads would be unreachable. The previous
+# bucket is read with its own role; file-service proves it can assume that role
+# and reach the bucket before it reports ready (see verify_legacy_rollout).
 require_legacy_bucket_role() {
-  local role_arn="$1" sub="$2" trust pat
-  if [ -z "${role_arn}" ]; then
+  if [ -z "$1" ]; then
     err "S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET} needs S3_LEGACY_ROLE_ARN; refusing to switch buckets"
     exit 1
   fi
-  if ! trust="$(aws iam get-role --role-name "${role_arn##*/}" \
-    --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null)"; then
-    err "cannot read legacy bucket role ${role_arn}; refusing to switch buckets"
-    exit 1
-  fi
-  while IFS= read -r pat; do
-    [ -n "${pat}" ] || continue
-    # shellcheck disable=SC2254  # glob-match the exact sub against trust patterns
-    case "${sub}" in ${pat}) return 0 ;; esac
-  done < <(legacy_trust_subjects "${trust}")
-  err "legacy bucket role ${role_arn} does not trust ${sub}; refusing to switch buckets"
-  exit 1
 }
 
-legacy_trust_subjects() {
-  echo "$1" | jq -r '.Statement[]? | select(.Effect == "Allow") | .Condition // {}
-    | ((.StringEquals // {}), (.StringLike // {})) | to_entries[]
-    | select(.key | endswith(":sub")) | .value | if type == "array" then .[] else . end'
+# A new file-service pod that cannot use the legacy role never becomes ready, so
+# the old pod keeps serving. Fail the deploy and restore the previous release.
+verify_legacy_rollout() {
+  if kubectl -n "${NS}" rollout status deployment/file-service --timeout=180s; then
+    return 0
+  fi
+  err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN}; rolling back the bucket switch"
+  helm rollback file-service --namespace "${NS}" --wait --timeout 4m || warn "helm rollback failed for file-service"
+  return 1
 }
 
 # ---------- kubectl + shared infra outputs ----------
@@ -161,7 +154,7 @@ if [ -f "${EVENTING_ENV}" ]; then
     S3_LEGACY_ROLE_ARN="${S3_LEGACY_ROLE_ARN:-${shared_file_service_role}}"
   fi
   if [ -n "${S3_LEGACY_BUCKET:-}" ]; then
-    require_legacy_bucket_role "${S3_LEGACY_ROLE_ARN:-}" "system:serviceaccount:${NS}:file-service"
+    require_legacy_bucket_role "${S3_LEGACY_ROLE_ARN:-}"
   fi
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do
@@ -578,6 +571,9 @@ deploy_service() {
   if [ "${rc}" -ne 0 ]; then
     warn "Helm deploy failed for ${service}"
     return 1
+  fi
+  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ]; then
+    verify_legacy_rollout || return 1
   fi
   return 0
 }

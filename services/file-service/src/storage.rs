@@ -24,6 +24,23 @@ pub struct LegacyStore {
     pub bucket: String,
 }
 
+impl LegacyStore {
+    /// Fails startup unless the legacy role can be assumed and can reach the
+    /// bucket, so a bad switch never becomes ready and the old pod keeps serving.
+    async fn connect(
+        config: &AwsConfig,
+        aws_config: &aws_config::SdkConfig,
+        bucket: String,
+    ) -> Self {
+        let client = legacy_client(config, aws_config)
+            .unwrap_or_else(|e| panic!("invalid legacy bucket config: {e}"));
+        if let Err(e) = client.head_bucket().bucket(&bucket).send().await {
+            panic!("legacy bucket {bucket} is unreachable with S3_LEGACY_ROLE_ARN: {e}");
+        }
+        Self { client, bucket }
+    }
+}
+
 impl S3Client {
     pub async fn new(config: &AwsConfig) -> Self {
         let mut aws_config_builder = aws_config::defaults(aws_config::BehaviorVersion::latest())
@@ -38,11 +55,10 @@ impl S3Client {
             .force_path_style(true)
             .build();
         let client = aws_sdk_s3::Client::from_conf(s3_config);
-        let legacy = config.s3_legacy_bucket.clone().map(|bucket| LegacyStore {
-            client: legacy_client(config, &aws_config)
-                .unwrap_or_else(|e| panic!("invalid legacy bucket config: {e}")),
-            bucket,
-        });
+        let legacy = match config.s3_legacy_bucket.clone() {
+            Some(bucket) => Some(LegacyStore::connect(config, &aws_config, bucket).await),
+            None => None,
+        };
 
         Self {
             client,

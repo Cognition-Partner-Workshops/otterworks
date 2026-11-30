@@ -45,6 +45,11 @@ bucket that is missing from the current bucket is read and deleted from
 token. The run's role gets no grant on the old bucket, so the tenant keeps
 exactly the access it had before the switch.
 
+Before it reports ready, file-service assumes that role and checks the old
+bucket. If either fails, the new pod never becomes ready, the old pod keeps
+serving, and `deploy-tenant.sh` fails the deploy and rolls file-service back.
+This needs no IAM read access for the runner, so it works from the dashboard.
+
 - From the shared bucket: `deploy-tenant.sh` sets both to the shared bucket and
   shared file-service role when `eventing.env` changes `S3_FILE_BUCKET`.
 - From another readiness run: set `S3_LEGACY_BUCKET` and `S3_LEGACY_ROLE_ARN` in
