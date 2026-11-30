@@ -6,7 +6,20 @@ fixtures="$(mktemp -d)"
 trap 'rm -rf "${fixtures}"' EXIT
 export rendered
 
-aws() { printf 'sha256:%064d\n' 0; }
+aws() {
+  case "$1 $2" in
+    "ecr describe-images") printf 'sha256:%064d\n' 0 ;;
+    "iam get-role") echo '{"Statement":[{"Condition":{"StringLike":{"oidc.invalid:sub":"system:serviceaccount:otterworks-*:*"}}}]}' ;;
+    *) return 1 ;;
+  esac
+}
+date() {
+  case "${*: -1}" in
+    +%Y-%m-%dT%H:%M:%SZ) echo 2026-01-01T00:00:00Z ;;
+    +%s) echo 1767225600 ;;
+    *) command date "$@" ;;
+  esac
+}
 terraform() {
   case "${*: -1}" in
     rds_endpoint) echo db.invalid:5432 ;;
@@ -29,22 +42,35 @@ kubectl() {
 helm() {
   [ "$1 $2" = "upgrade --install" ] || return 1
   shift 2
-  if [ "$1" = analytics-service ]; then
+  if [ "$1" = analytics-service ] && [ "${force_cronjob:-false}" = true ]; then
     set -- "$@" --set cronjob.enabled=true
   fi
   printf '\n---\n' >> "${rendered}"
   command helm template "$@" >> "${rendered}"
 }
-export -f aws terraform kubectl helm
+export -f aws date terraform kubectl helm
 
 render_tenant() {
   AWS_ACCOUNT_ID=000000000000 KUBERNETES_SERVICE_HOST=offline \
     DB_PASSWORD=test JWT_SECRET=test SECRET_KEY_BASE=test \
-    bash scripts/deploy-tenant.sh main --profile full --image-tag test >/dev/null
+    bash "$1/scripts/deploy-tenant.sh" "${@:2}" --profile full --image-tag test >/dev/null
 }
-unset TENANT_NODEPOOL_MODE
-rendered="${fixtures}/preferred.yaml" render_tenant
-rendered="${fixtures}/required.yaml" TENANT_NODEPOOL_MODE=required render_tenant
+rendered="${fixtures}/off.yaml" render_tenant "$PWD" main
+rendered="${fixtures}/preferred.yaml" force_cronjob=true render_tenant "$PWD" placement-test --nodepool-placement preferred
+rendered="${fixtures}/required.yaml" force_cronjob=true render_tenant "$PWD" placement-test --nodepool-placement required
+
+if [ "$#" -gt 0 ]; then
+  mkdir "${fixtures}/base"
+  git archive "$1" scripts/deploy-tenant.sh scripts/lib/tenant-common.sh infrastructure/helm |
+    tar -xf - -C "${fixtures}/base"
+  for id in placement-test infrastructure/helm/tenant-values/*; do
+    id="${id##*/}"
+    rendered="${fixtures}/baseline-${id}.yaml" render_tenant "${fixtures}/base" "${id}"
+    rendered="${fixtures}/default-${id}.yaml" render_tenant "$PWD" "${id}"
+    cmp "${fixtures}/baseline-${id}.yaml" "${fixtures}/default-${id}.yaml"
+    printf 'PASS: all default manifests for %s are byte-identical to %s\n' "${id}" "$1"
+  done
+fi
 
 command helm template analytics-standalone infrastructure/helm/analytics-service \
   --set image.tag=test --set cronjob.enabled=true > "${fixtures}/standalone.yaml"
@@ -86,8 +112,15 @@ expected = {
     "admin-dashboard", "admin-service", "analytics-service", "api-gateway",
     "audit-service", "auth-service", "collab-service", "document-service",
     "file-service", "meilisearch", "notification-service", "redis",
-    "report-service", "search-service", "web-app", "analytics-service-usage-rollup",
+    "report-service", "search-service", "web-app",
 }
+off = dict(pod_specs("off"))
+assert off.keys() == expected, off.keys() ^ expected
+for name, spec in off.items():
+    assert "nodeSelector" not in spec and "affinity" not in spec, name
+print(f"PASS: {len(off)} default tenant Deployments have no placement constraint")
+
+expected.add("analytics-service-usage-rollup")
 for mode, affinity in affinities.items():
     pods = dict(pod_specs(mode))
     assert pods.keys() == expected, pods.keys() ^ expected

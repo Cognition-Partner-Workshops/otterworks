@@ -18,7 +18,7 @@
 # Usage:
 #   ./scripts/deploy-tenant.sh <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] \
 #       [--ttl 72h] [--host-suffix demo.example.com] [--skip-db] \
-#       [--profile core|full]
+#       [--profile core|full] [--nodepool-placement off|preferred|required]
 #
 # Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
 #   are taken from the environment, else carried over from the tenant's existing
@@ -39,6 +39,7 @@ TENANT_BRANCH_ARG=""
 TTL="72h"
 HOST_SUFFIX="${HOST_SUFFIX:-}"
 SKIP_DB=false
+NODEPOOL_PLACEMENT=off
 # Deploy only the services the lab needs. At 100 tenants the difference between
 # "core" and "full" is roughly 100 vCPU of requests. Defaults to "full" so no
 # existing lab loses a service; see profile_services in lib/tenant-common.sh.
@@ -51,19 +52,21 @@ while [ $# -gt 0 ]; do
     --ttl)         TTL="$2"; shift 2 ;;
     --host-suffix) HOST_SUFFIX="$2"; shift 2 ;;
     --profile)     PROFILE="$2"; shift 2 ;;
+    --nodepool-placement)
+      [ "$#" -ge 2 ] || { err "--nodepool-placement requires a mode"; exit 1; }
+      NODEPOOL_PLACEMENT="$2"; shift 2 ;;
     --skip-db)     SKIP_DB=true; shift ;;
     -*)            err "Unknown flag: $1"; exit 1 ;;
     *)             if [ -z "${ATTENDEE_ID}" ]; then ATTENDEE_ID="$1"; else err "Unexpected arg: $1"; exit 1; fi; shift ;;
   esac
 done
 
-[ -n "${ATTENDEE_ID}" ] || { err "Usage: $0 <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] [--branch BRANCH] [--ttl 72h|never] [--profile core|full]"; exit 1; }
+[ -n "${ATTENDEE_ID}" ] || { err "Usage: $0 <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] [--branch BRANCH] [--ttl 72h|never] [--profile core|full] [--nodepool-placement off|preferred|required]"; exit 1; }
 case "${TIER}" in A|B) ;; *) err "--tier must be A or B"; exit 1 ;; esac
 case "${PROFILE}" in core|full) ;; *) err "--profile must be core or full"; exit 1 ;; esac
-TENANT_NODEPOOL_MODE="${TENANT_NODEPOOL_MODE:-preferred}"
-case "${TENANT_NODEPOOL_MODE}" in
-  preferred|required) ;;
-  *) err "TENANT_NODEPOOL_MODE must be preferred or required"; exit 1 ;;
+case "${NODEPOOL_PLACEMENT}" in
+  off|preferred|required) ;;
+  *) err "--nodepool-placement must be off, preferred, or required"; exit 1 ;;
 esac
 mapfile -t TENANT_SERVICES < <(profile_services "${PROFILE}")
 
@@ -74,13 +77,19 @@ ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 DB_PASSWORD="${DB_PASSWORD:?ERROR: DB_PASSWORD must be set}"
 
 NS="$(tenant_namespace "${ATTENDEE_ID}")"
-TENANT_AFFINITY="$(jq -cn --arg mode "${TENANT_NODEPOOL_MODE}" '
-  {matchExpressions: [{key: "karpenter.sh/nodepool", operator: "In", values: ["tenants"]}]} as $term
-  | {nodeAffinity: (if $mode == "required"
-    then {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [$term]}}
-    else {preferredDuringSchedulingIgnoredDuringExecution: [{weight: 100, preference: $term}]}
-    end)}
-')"
+PLACEMENT_HELM_ARGS=()
+PLACEMENT_YAML=""
+if [ "${NODEPOOL_PLACEMENT}" != off ]; then
+  TENANT_AFFINITY="$(jq -cn --arg mode "${NODEPOOL_PLACEMENT}" '
+    {matchExpressions: [{key: "karpenter.sh/nodepool", operator: "In", values: ["tenants"]}]} as $term
+    | {nodeAffinity: (if $mode == "required"
+      then {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [$term]}}
+      else {preferredDuringSchedulingIgnoredDuringExecution: [{weight: 100, preference: $term}]}
+      end)}
+  ')"
+  PLACEMENT_HELM_ARGS=(--set-json "affinity=${TENANT_AFFINITY}")
+  PLACEMENT_YAML="      affinity: ${TENANT_AFFINITY}"$'\n'
+fi
 T_DB_NAME="$(tenant_db_name "${ATTENDEE_ID}")"
 T_REDIS_HOST="redis"
 T_MEILI_URL="http://meilisearch:7700"
@@ -387,8 +396,7 @@ spec:
     metadata:
       labels: { app: redis }
     spec:
-      affinity: ${TENANT_AFFINITY}
-      containers:
+${PLACEMENT_YAML}      containers:
         - name: redis
           image: redis:7-alpine
           args: ["--save","","--appendonly","no"]
@@ -422,8 +430,7 @@ spec:
     metadata:
       labels: { app: meilisearch }
     spec:
-      affinity: ${TENANT_AFFINITY}
-      containers:
+${PLACEMENT_YAML}      containers:
         - name: meilisearch
           image: getmeili/meilisearch:v1.8
           env:
@@ -533,7 +540,7 @@ deploy_service() {
     --namespace "${NS}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
-    --set-json "affinity=${TENANT_AFFINITY}" \
+    "${PLACEMENT_HELM_ARGS[@]}" \
     "${EXTRA_ARGS[@]}" \
     "${secret_args[@]}" \
     --timeout 4m \
