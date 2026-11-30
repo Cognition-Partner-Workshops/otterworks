@@ -9,28 +9,45 @@ evidence a third party can re-run.
 | Thing | Where | Notes |
 |---|---|---|
 | Legacy Oracle `OW_BILLING` (NS=demo, 25,001 customers, 18,750 invoices) | EC2 `ow-tp-oracle-booth`, us-east-1 (Terraform `infrastructure/terraform/tp-oracle-billing`, workspace `booth-mongo`) | Reachable from Devin VMs only (140.232.64.0/24). Tagged `Expires`; destroy with `terraform destroy` |
-| Billing app on Oracle | `:5101` (`BILLING_BACKEND=oracle`, read-only) | Started by `make booth-up` |
-| Same billing app on Atlas | `:5102` (`BILLING_BACKEND=mongo`, Atlas `otterworks-demo` / `ow_tp_mmp_live`) | Started by `make booth-up` |
-| Estate explorer | `frontend/estate-explorer` (PR #3557) | Reads only `.migration/booth/evidence.json` |
+| Billing app on Oracle | Devin App [Booth billing on Oracle](https://booth-billing-oracle--ecct55zi.preview.devinapps.com) (`:5101`, `BILLING_BACKEND=oracle`, read-only) | Started by `make booth-up` |
+| Same billing app on Atlas | Devin App [Booth billing on Atlas](https://booth-billing-atlas--d3tv4yfu.preview.devinapps.com) (`:5102`, `BILLING_BACKEND=mongo`, Atlas `otterworks-demo` / `ow_tp_mmp_live`) | Started by `make booth-up` |
+| Estate explorer | Devin App [OtterWorks Estate Explorer](https://otterworks-estate--ambu8qy1.preview.devinapps.com) (`frontend/estate-explorer`, PR #3557) | Reads only `.migration/booth/evidence.json` |
 | Finished run evidence | `.migration/` on this branch, `docs/tech-partnerships/recon/booth/` | Recon harness results, loader records, app parity |
 
 ## Before the booth (T-30 min)
 
-1. Open the booth session and run `make booth-up` with `BOOTH_ORACLE_HOST=<EC2 host> BOOTH_ORACLE_PORT=1521 BOOTH_ORACLE_USER=ow_billing`; both ports print `200`.
-2. `make booth-parity` prints `{"requests": N, "identical": N, "different": 0}`.
-3. Open tabs: DeepWiki for `Cognition-Partner-Workshops/otterworks`; the finished parent session and its child sessions/PRs; the two billing apps side by side; the estate explorer; the recon report `docs/tech-partnerships/recon/booth/U2/recon/recon.summary.md`.
+The three Devin Apps are served from the session that built the booth kit (the billing apps) and the session that built the estate explorer. They are org-only (sign in to Devin) and a visit wakes a sleeping session, which takes up to a minute, so open each one once before the audience arrives. Archiving either session takes its Apps offline.
+
+1. Open the Oracle and Atlas billing Apps in two browser windows side by side, each on `/plans`. If one does not load after a minute, open a Devin session on this branch and run `make booth-up` with `BOOTH_ORACLE_HOST` set to the EC2 host from the `booth-mongo` Terraform workspace output, `BOOTH_ORACLE_PORT=1521` and the Oracle user and password file from the session secrets, then show the two ports in that session's browser.
+2. `make booth-parity` (in the session) prints `{"requests": 146, "identical": 146, "different": 0}`.
+3. Open tabs: the estate explorer; the finished run's parent session ([TP mongodb run](https://partner-workshops.devinenterprise.com/sessions/e84296c2d30c43189867f15ebd35c0de)) with its unit child sessions and their PRs; the recon report `docs/tech-partnerships/recon/booth/U2/recon/recon.summary.md`; the governance settings below.
 4. Have a second laptop or browser profile signed in to the same Devin session for the multiplayer beat.
 
+The org Wiki (DeepWiki / Ask Devin) indexes the default branch, which has no Oracle estate: asked "which code reads CUSTOMER_MASTER", it answers that it cannot see the Oracle code. Ask the question in the live session instead (it reads the `tech-partnerships` checkout), and use the Wiki only to show the repo's structure.
+
+### The live session
+
+Start it at minute 8 from the Devin home page, repo `Cognition-Partner-Workshops/otterworks`, with:
+
+> Plan the migration of the legacy Oracle billing estate (`OW_BILLING` on the `tech-partnerships` branch, the booth EC2 Oracle from the `booth-mongo` Terraform workspace, read-only user `ow_billing_ro`) to MongoDB Atlas using the mongo-migration skills. Cut a fresh run branch with `make tp-run-branch TRACK=mongodb`, inventory the tables, procedures and code that read them, say which paths have no callers, and propose migration units with one child session each. Stop and wait for my approval before you write anything to Atlas.
+
+It only has to reach the plan and the approval stop; then cut to the finished run. Ask it the CUSTOMER_MASTER question while it works.
+
+### Governance settings to show
+
+- [Session sharing limit](https://partner-workshops.devinenterprise.com/settings/devin#org-max-session-sharing) and [Default session visibility](https://partner-workshops.devinenterprise.com/settings/devin#org-default-session-sharing): who can see and write to a session.
+- [Message usage limit](https://partner-workshops.devinenterprise.com/settings/devin#default-session-limit): the most usage Devin spends per message.
+- [Per-PR spend limit](https://partner-workshops.devinenterprise.com/settings/review#auto-review-spend-limit) for Devin Review.
 ## Run of show
 
 | Min | Beat | What to show | Line to say |
 |---|---|---|---|
 | 0-2 | The pain | `make tp-pain-mongodb NS=demo`: 155-column `CUSTOMER_MASTER`, the blast radius of one new field, the 156th field already hiding in the EAV table | "This is what every team with a 20-year-old billing schema lives with." |
-| 2-5 | Understand | DeepWiki on the repo, then Ask Devin: "Which code reads CUSTOMER_MASTER and what breaks if I add a column?" | "Devin read the whole estate, not just the file you have open." |
+| 2-5 | Understand | Wiki for the repo's structure, then in a session on `tech-partnerships`: "Which code reads CUSTOMER_MASTER and what breaks if I add a column?" | "Devin read the whole estate, not just the file you have open." |
 | 5-8 | Rationalize | Estate explorer: dependency graph, no-caller findings with source links, what is out of scope (documents, files stay pending) | "Every 'dead' claim links to the code that proves it. Batch jobs on a schedule are not called dead." |
-| 8-13 | Plan and parallelize | Start a parent session live from `make tp-run-branch TRACK=mongodb`; it writes the plan and stops for approval. Cut to the finished run: one child session per unit (reference, customers, invoices, billing core, app backend), each with its own PR, plus an independent verifier | "Five Devins worked at once, each in its own VM, each one checked by another." |
+| 8-13 | Plan and parallelize | Start the live session (prompt above); it writes the plan and stops for approval. Cut to the finished run: one child session per unit (reference, customers, invoices, billing core, app backend), each with its own PR, plus an independent verifier | "Five Devins worked at once, each in its own VM, each one checked by another." |
 | 13-16 | Multiplayer and governance | Second browser joins the same session and types; the three human stops (plan, schema sign-off, cutover); the write guard refusing a database off `allowed_targets.json`; session ACU usage | "Devin cannot write anywhere you did not allow, and it cannot cut over production. Your principal does that." |
-| 16-19:30 | Parity | Same tenant page on `:5101` (Oracle) and `:5102` (Atlas); `make booth-parity` live; recon summary; `make tp-break-oracle-mongodb NS=demo DRY_RUN=1` to show `$jsonSchema` refusing a legacy-shaped document | "Same app, same answers, different database. And the harness that proves it is one you can re-run." |
+| 16-19:30 | Parity | Same tenant page on the Oracle App and the Atlas App; `make booth-parity` live; recon summary; `make tp-break-oracle-mongodb NS=demo DRY_RUN=1` to show `$jsonSchema` refusing a legacy-shaped document | "Same app, same answers, different database. And the harness that proves it is one you can re-run." |
 | 19:30-20 | Close | Estate explorer evidence screen (pending domains shown as pending); one-line boards tease: "for 500 apps this runs on a board" | |
 
 ## If something breaks
