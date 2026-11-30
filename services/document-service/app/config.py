@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     request_log_dir: str = "/var/log/otterworks/document-service"
 
+    render_cache_max_entries: int = 256
+    render_cache_max_bytes: int = 32 * 1024 * 1024
+
     rollup_enabled: bool = True
     rollup_interval_seconds: int = 60
 

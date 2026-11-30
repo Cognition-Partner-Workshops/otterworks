@@ -68,6 +68,11 @@ RENDER_CACHE_ENTRIES = Gauge(
     "Entries held by the in-process rendered-document cache.",
     ["service"],
 )
+RENDER_CACHE_BYTES = Gauge(
+    "otterworks_render_cache_bytes",
+    "Bytes of rendered bodies held by the in-process rendered-document cache.",
+    ["service"],
+)
 REQUEST_LOG_BYTES = Gauge(
     "otterworks_request_log_bytes",
     "Bytes currently occupied by the per-request debug log directory.",
