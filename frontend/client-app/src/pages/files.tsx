@@ -28,6 +28,7 @@ import { FileGridSkeleton, FileListSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { filesApi } from "@/lib/api";
+import { useFileReadiness } from "@/lib/use-file-readiness";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 import type { ViewMode, SortField } from "@/types";
@@ -142,11 +143,11 @@ function FileBrowserContent() {
   });
 
   const handleUploadFile = useCallback(
-    async (
+    (
       file: File,
       options: { onProgress: (percent: number) => void; signal: AbortSignal },
     ) => {
-      await filesApi.upload(file, folderId, {
+      return filesApi.upload(file, folderId, {
         onUploadProgress: options.onProgress,
         signal: options.signal,
       });
@@ -165,7 +166,7 @@ function FileBrowserContent() {
     : null;
 
   const folders = folderItems ?? [];
-  const rawFiles = data?.data ?? [];
+  const rawFiles = useFileReadiness(isLoading ? [] : data?.data ?? []);
 
   const sortedFiles = [...rawFiles].sort((a, b) => {
     const dir = sortConfig.direction === "asc" ? 1 : -1;
@@ -498,6 +499,7 @@ function FileBrowserContent() {
                     selected={selectedIds.has(file.id)}
                     onSelect={toggleSelect}
                     selectionActive={selectionActive}
+                    showReadiness
                   />
                 ))}
               </div>
@@ -507,13 +509,17 @@ function FileBrowserContent() {
       )}
       {shareFileId && (() => {
         const shareFile = files.find((f) => f.id === shareFileId);
-        if (!shareFile) return null;
+        if (!shareFile || shareFile.status !== "ready") return null;
         return (
           <ShareDialog
             fileId={shareFile.id}
             fileName={shareFile.name}
             ownerId={shareFile.ownerId}
             sharedWith={shareFile.sharedWith}
+            onNotReady={() => {
+              setShareFileId(null);
+              queryClient.invalidateQueries({ queryKey: ["files"] });
+            }}
             onShare={async (email, permission) => {
               await filesApi.share(shareFile.id, email, permission);
               queryClient.invalidateQueries({ queryKey: ["files"] });

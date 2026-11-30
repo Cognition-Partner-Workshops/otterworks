@@ -22,6 +22,8 @@ import type { FileItem } from "@/types";
 import { formatFileSize, formatRelativeTime } from "@/lib/utils";
 import { starredApi } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
+import { FileReadinessBadge } from "./file-readiness-badge";
+import { FileShareButton } from "./file-share-button";
 
 const iconMap: Record<string, typeof File> = {
   file: File,
@@ -55,6 +57,7 @@ interface FileCardProps {
   onSelect?: (id: string) => void;
   selectionActive?: boolean;
   onStarToggle?: () => void;
+  showReadiness?: boolean;
 }
 
 export function FileCard({
@@ -68,6 +71,7 @@ export function FileCard({
   onSelect,
   selectionActive = false,
   onStarToggle,
+  showReadiness = false,
 }: FileCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useAuthStore();
@@ -157,6 +161,9 @@ export function FileCard({
               </div>
             ) : (
               <p className="text-sm font-medium text-gray-900 truncate">{file.name}</p>
+            )}
+            {showReadiness && !file.isFolder && (
+              <FileReadinessBadge status={file.status} statusReason={file.statusReason} />
             )}
           </div>
           <span className="text-xs text-gray-500 w-32 hidden sm:block truncate">
@@ -281,6 +288,11 @@ export function FileCard({
           {" \u00b7 "}
           {formatRelativeTime(file.updatedAt)}
         </p>
+        {showReadiness && !file.isFolder && (
+          <div className="mt-2">
+            <FileReadinessBadge status={file.status} statusReason={file.statusReason} />
+          </div>
+        )}
       </Link>
     </div>
   );
@@ -331,18 +343,21 @@ function FileMenu({
             Download
           </button>
         )}
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onShare?.(file.id);
-            onClose();
-          }}
-          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-        >
-          <Share2 size={14} />
-          Share
-        </button>
+        {onShare && (
+          <FileShareButton
+            status={file.status}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onShare(file.id);
+              onClose();
+            }}
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            <Share2 size={14} />
+            Share
+          </FileShareButton>
+        )}
         <button
           onClick={(e) => {
             e.preventDefault();

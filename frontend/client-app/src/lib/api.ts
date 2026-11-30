@@ -5,6 +5,7 @@ import type {
   LoginCredentials,
   RegisterCredentials,
   FileItem,
+  FileReadiness,
   Document,
   Notification,
   SearchResult,
@@ -26,7 +27,7 @@ interface RawShareItem {
   createdAt: string;
 }
 
-interface RawFileItem {
+interface RawFileItem extends Partial<FileReadiness> {
   id: string;
   name: string;
   mimeType: string;
@@ -39,6 +40,14 @@ interface RawFileItem {
   createdAt: string;
   updatedAt: string;
   sharedWith?: RawShareItem[];
+}
+
+function mapReadiness(raw: Partial<FileReadiness>): FileReadiness {
+  return {
+    status: raw.status ?? "ready",
+    readyAt: raw.readyAt ?? null,
+    statusReason: raw.statusReason ?? null,
+  };
 }
 
 interface RawFileListResponse {
@@ -59,6 +68,7 @@ function mapRawFile(raw: RawFileItem): FileItem {
     ownerId: raw.ownerId ?? "",
     ownerName: "",
     isFolder: false,
+    ...mapReadiness(raw),
     isTrashed: raw.isTrashed ?? false,
     path: `/${raw.name}`,
     downloadUrl: undefined,
@@ -142,6 +152,7 @@ function getOwnerIdFromJwt(): string | null {
 function normalizeFileItem(raw: Record<string, unknown>): FileItem {
   return {
     ...raw,
+    ...mapReadiness(raw as Partial<FileReadiness>),
     size: (raw.sizeBytes ?? raw.size ?? 0) as number,
     mimeType: (raw.mimeType ?? raw.contentType ?? "") as string,
     parentId: (raw.folderId ?? raw.parentId ?? null) as string | null,
@@ -175,6 +186,10 @@ export const filesApi = {
   get: async (id: string): Promise<FileItem> => {
     const { data } = await apiClient.get<RawFileItem>(`/files/${id}`);
     return mapRawFile(data);
+  },
+  getStatus: async (id: string, signal?: AbortSignal): Promise<FileReadiness & { fileId: string }> => {
+    const { data } = await apiClient.get<FileReadiness & { fileId: string }>(`/files/${id}/status`, { signal });
+    return data;
   },
   upload: async (
     file: File,
@@ -217,6 +232,7 @@ export const filesApi = {
       ownerId: (f.ownerId ?? "") as string,
       ownerName: "",
       isFolder: true,
+      ...mapReadiness({}),
       path: `/${f.name}`,
       sharedWith: [],
       tags: [],
