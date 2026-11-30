@@ -99,7 +99,7 @@ async function refreshEvidence(showNotice = true) {
   try {
     const response = await fetch('./evidence.json', { cache: 'no-store' });
     if (response.status === 404) { if (showNotice) state.notice = 'No server report yet. Import a sanitized JSON report or wait for the migration run.'; }
-    else { if (!response.ok) throw new Error('Could not load server evidence.'); state.report = validateReport(await response.json()); state.reportOrigin = 'Migration run file'; if (showNotice) state.notice = 'Loaded the latest server evidence.'; }
+    else { if (!response.ok) throw new Error('Could not load server evidence.'); const report = validateReport(await response.json()); if (showNotice) { try { localStorage.removeItem('ow-estate-report'); } catch {} } state.report = report; state.reportOrigin = 'Migration run file'; if (showNotice) state.notice = 'Loaded the latest server evidence.'; }
   } catch (error) { state.notice = `Evidence not updated: ${error.message}`; }
   render();
 }
