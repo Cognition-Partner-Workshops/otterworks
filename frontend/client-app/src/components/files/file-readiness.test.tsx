@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { FileCard } from "./file-card";
 import { FileReadinessBadge } from "./file-readiness-badge";
 import { FileShareButton } from "./file-share-button";
 import { ShareDialog } from "./share-dialog";
@@ -28,6 +30,38 @@ describe("file readiness controls", () => {
       expect(share).toBeDisabled();
       expect(share.parentElement).toHaveAttribute("title", tooltip);
     }
+  });
+
+  it.each([
+    ["processing", "Sharing is available after processing finishes."],
+    ["failed", "This file couldn't be processed and can't be shared."],
+  ] as const)("does not open file details when the %s Share tooltip is clicked", (status, tooltip) => {
+    const onShare = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/files"]}>
+        <Routes>
+          <Route path="/files" element={
+            <FileCard
+              file={{
+                id: "one", name: "one.txt", status, readyAt: null, statusReason: null,
+                mimeType: "text/plain", size: 1, parentId: null, ownerId: "owner", ownerName: "",
+                isFolder: false, path: "/one.txt", sharedWith: [], tags: [],
+                createdAt: "", updatedAt: "", versions: [],
+              }}
+              onShare={onShare}
+            />
+          } />
+          <Route path="/files/one" element={<h1>File details</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "" }));
+    fireEvent.click(screen.getByTitle(tooltip));
+
+    expect(screen.queryByRole("heading", { name: "File details" })).not.toBeInTheDocument();
+    expect(screen.getByTitle(tooltip)).toBeInTheDocument();
+    expect(onShare).not.toHaveBeenCalled();
   });
 
   it("explains the share conflict and asks the page to refresh", async () => {

@@ -12,7 +12,13 @@ export function FileShareButton({
       : status === "failed" ? "This file couldn't be processed and can't be shared."
         : undefined;
   return (
-    <div title={reason}>
+    <div
+      title={reason}
+      onClick={reason ? (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      } : undefined}
+    >
       <button
         {...props}
         type="button"
