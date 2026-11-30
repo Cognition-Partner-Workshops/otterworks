@@ -2,7 +2,7 @@
 
 | Workload | Owner | Last known-good | API compatibility | Desired vs observed | Restart constraint | Capacity envelope | Held for owner | Upgrade PR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| api-gateway | Platform Edge | Helm revision 3 (deployed, 1/1 Ready); `demo-devops` base `5d735bb76b2379f673da3211ad85ba232dedd972` | Pass: 5 valid, 0 invalid, 0 errors, 0 skipped | Helm-managed fields checked match Git; standalone Ingress not present live | Restart tolerance and maintenance window not validated; no restart performed | Not validated; no bounded load run | Platform Edge: decide whether to deploy the standalone Ingress; confirm restart window and capacity envelope before a wave | Pending |
+| api-gateway | Platform Edge | Helm revision 3 (deployed, 1/1 Ready); `demo-devops` base `5d735bb76b2379f673da3211ad85ba232dedd972` | Pass: 5 valid, 0 invalid, 0 errors, 0 skipped | Helm-managed fields checked match Git; standalone Ingress not present live | Restart tolerance and maintenance window not validated; no restart performed | Not validated; no bounded load run | Platform Edge: decide whether to deploy the standalone Ingress; confirm restart window and capacity envelope before a wave | [#3482](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3482) |
 
 ## API compatibility
 
