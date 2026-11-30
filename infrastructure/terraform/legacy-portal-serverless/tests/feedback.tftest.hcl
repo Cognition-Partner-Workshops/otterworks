@@ -47,11 +47,23 @@ run "feedback_only_private_plan" {
 
   assert {
     condition = toset(keys(aws_api_gateway_method.feedback)) == toset([
-      "POST /api/feedback", "GET /api/feedback", "GET /api/feedback/average-rating"
+      "POST /api/feedback", "GET /api/feedback", "GET /api/feedback/average-rating",
+      "HEAD /api/feedback", "OPTIONS /api/feedback",
+      "HEAD /api/feedback/average-rating", "OPTIONS /api/feedback/average-rating"
       ]) && alltrue([
       for method in aws_api_gateway_method.feedback : method.authorization == "AWS_IAM"
     ])
     error_message = "Feedback has only explicit IAM-authorized routes, never a proxy or default route."
+  }
+
+  assert {
+    condition = alltrue([
+      for route, integration in aws_api_gateway_integration.feedback :
+      integration.type == "AWS_PROXY" &&
+      integration.http_method == split(" ", route)[0] &&
+      integration.integration_http_method == "POST"
+    ]) && toset(keys(aws_api_gateway_integration.feedback)) == toset(keys(aws_api_gateway_method.feedback))
+    error_message = "Every explicit feedback method must forward to Lambda through a proxy integration."
   }
 
   assert {

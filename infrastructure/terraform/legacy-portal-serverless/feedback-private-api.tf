@@ -11,9 +11,13 @@ resource "aws_vpc_endpoint" "feedback_api" {
 
 locals {
   feedback_routes = {
-    "POST /api/feedback"               = { method = "POST", child = false }
-    "GET /api/feedback"                = { method = "GET", child = false }
-    "GET /api/feedback/average-rating" = { method = "GET", child = true }
+    "POST /api/feedback"                   = { method = "POST", child = false }
+    "GET /api/feedback"                    = { method = "GET", child = false }
+    "HEAD /api/feedback"                   = { method = "HEAD", child = false }
+    "OPTIONS /api/feedback"                = { method = "OPTIONS", child = false }
+    "GET /api/feedback/average-rating"     = { method = "GET", child = true }
+    "HEAD /api/feedback/average-rating"    = { method = "HEAD", child = true }
+    "OPTIONS /api/feedback/average-rating" = { method = "OPTIONS", child = true }
   }
   feedback_stage = "feedback"
   feedback_policy = local.feedback_enabled ? jsonencode({
