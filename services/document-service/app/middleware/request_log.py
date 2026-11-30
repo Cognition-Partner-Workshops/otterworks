@@ -111,9 +111,10 @@ def declared_length(response: Response) -> int | None:
 
 
 async def _chunks(response: Response) -> AsyncIterator[bytes]:
-    if isinstance(response, StreamingResponse):
-        async for chunk in response.body_iterator:
-            yield chunk if isinstance(chunk, bytes) else chunk.encode()
+    body_iterator = getattr(response, "body_iterator", None)
+    if body_iterator is not None:
+        async for chunk in body_iterator:
+            yield chunk.encode(response.charset) if isinstance(chunk, str) else bytes(chunk)
     else:
         yield response.body
 
