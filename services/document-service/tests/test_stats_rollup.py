@@ -1,7 +1,7 @@
 """A replica that restarts inside a rollup window does not double that window."""
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy import func, select
@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.jobs import stats_rollup
 from app.models.document import DocumentStatsRollup
 
-WINDOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+WINDOW = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
 
 async def _rows(db: AsyncSession) -> int:

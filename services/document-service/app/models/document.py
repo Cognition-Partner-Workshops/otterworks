@@ -1,7 +1,8 @@
 """Document SQLAlchemy models."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -11,7 +12,7 @@ from app.db.base import Base
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC)
+    return datetime.now(timezone.utc)
 
 
 class Document(Base):
@@ -28,7 +29,7 @@ class Document(Base):
     owner_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), nullable=False, index=True
     )
-    folder_id: Mapped[uuid.UUID | None] = mapped_column(
+    folder_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

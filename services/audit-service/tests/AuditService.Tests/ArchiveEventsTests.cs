@@ -1,6 +1,5 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
 using Moq;
 using OtterWorks.AuditService.Archive;
@@ -177,11 +176,12 @@ public class ArchiveControllerTests
                 new() { AuditKey = "FA000000000000000123", EventType = "VIEW", EventTs = "2015-07-02-08.00.00.000000000001" },
             });
         var result = await ArchiveController.GetEvents("DOC42", Registry(Db2Options(), store.Object), default);
-        var ok = Assert.IsType<Ok<ArchiveEventsResponse>>(result);
-        Assert.Equal("DOC42", ok.Value!.DocId);
-        Assert.Equal("azuresql", ok.Value.Store);
-        Assert.Single(ok.Value.Events);
-        Assert.Equal("2015-07-02-08.00.00.000000000001", ok.Value.Events[0].EventTs);
+        Assert.Equal(StatusCodes.Status200OK, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        var value = Assert.IsType<ArchiveEventsResponse>(Assert.IsAssignableFrom<IValueHttpResult>(result).Value);
+        Assert.Equal("DOC42", value.DocId);
+        Assert.Equal("azuresql", value.Store);
+        Assert.Single(value.Events);
+        Assert.Equal("2015-07-02-08.00.00.000000000001", value.Events[0].EventTs);
     }
 
     [Fact]
@@ -201,9 +201,10 @@ public class ArchiveControllerTests
                 },
             });
         var result = await ArchiveController.GetDocument("DOC42", Registry(Db2Options(), store.Object), default);
-        var ok = Assert.IsType<Ok<ArchiveDocumentResponse>>(result);
-        Assert.Equal("db2", ok.Value!.Store);
-        var version = Assert.Single(ok.Value.Versions);
+        Assert.Equal(StatusCodes.Status200OK, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        var value = Assert.IsType<ArchiveDocumentResponse>(Assert.IsAssignableFrom<IValueHttpResult>(result).Value);
+        Assert.Equal("db2", value.Store);
+        var version = Assert.Single(value.Versions);
         Assert.Equal(3, version.VersionNo);
         Assert.Equal("1234.50000000", version.StorageCharge);
         Assert.Equal("FA000000000000000123", Assert.Single(version.Events).AuditKey);

@@ -7,39 +7,39 @@ public static class AuditController
 {
     public static void MapAuditEndpoints(this WebApplication app)
     {
-        var group = app.MapGroup("/api/v1/audit");
+        const string route = "/api/v1/audit";
 
-        group.MapPost("/events", RecordEvent)
+        app.MapPost(route + "/events", RecordEvent)
             .WithName("RecordAuditEvent")
             .Produces<AuditEventResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status400BadRequest);
 
-        group.MapGet("/events", QueryEvents)
+        app.MapGet(route + "/events", QueryEvents)
             .WithName("QueryAuditEvents")
             .Produces<AuditEventPage>(StatusCodes.Status200OK);
 
-        group.MapGet("/events/{id}", GetEvent)
+        app.MapGet(route + "/events/{id}", GetEvent)
             .WithName("GetAuditEvent")
             .Produces<AuditEventResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapGet("/reports/user/{userId}", GetUserActivityReport)
+        app.MapGet(route + "/reports/user/{userId}", GetUserActivityReport)
             .WithName("GetUserActivityReport")
             .Produces<UserActivityReport>(StatusCodes.Status200OK);
 
-        group.MapGet("/resources/{resourceId}/history", GetResourceHistory)
+        app.MapGet(route + "/resources/{resourceId}/history", GetResourceHistory)
             .WithName("GetResourceHistory")
             .Produces<ResourceHistory>(StatusCodes.Status200OK);
 
-        group.MapGet("/reports/compliance", GetComplianceReport)
+        app.MapGet(route + "/reports/compliance", GetComplianceReport)
             .WithName("GetComplianceReport")
             .Produces<ComplianceReport>(StatusCodes.Status200OK);
 
-        group.MapGet("/export", ExportAuditLog)
+        app.MapGet(route + "/export", ExportAuditLog)
             .WithName("ExportAuditLog")
             .Produces<ExportResult>(StatusCodes.Status200OK);
 
-        group.MapPost("/archive", ArchiveOldEvents)
+        app.MapPost(route + "/archive", ArchiveOldEvents)
             .WithName("ArchiveOldEvents")
             .Produces<ArchiveResult>(StatusCodes.Status200OK);
     }

@@ -1,6 +1,7 @@
 """Pydantic schemas for request/response validation."""
 
 from datetime import datetime
+from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -12,8 +13,8 @@ class DocumentCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     content: str = Field(default="")
     content_type: str = Field(default="text/markdown")
-    owner_id: UUID | None = None
-    folder_id: UUID | None = None
+    owner_id: Optional[UUID] = None
+    folder_id: Optional[UUID] = None
 
 
 class DocumentUpdate(BaseModel):
@@ -22,16 +23,16 @@ class DocumentUpdate(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     content: str = Field(default="")
     content_type: str = Field(default="text/markdown")
-    folder_id: UUID | None = None
+    folder_id: Optional[UUID] = None
 
 
 class DocumentPatch(BaseModel):
     """Partial update (PATCH)."""
 
-    title: str | None = Field(None, min_length=1, max_length=500)
-    content: str | None = None
-    content_type: str | None = None
-    folder_id: UUID | None = None
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    content: Optional[str] = None
+    content_type: Optional[str] = None
+    folder_id: Optional[UUID] = None
 
     @field_validator("title", "content", "content_type", mode="before")
     @classmethod
@@ -47,7 +48,7 @@ class DocumentResponse(BaseModel):
     content: str
     content_type: str
     owner_id: UUID
-    folder_id: UUID | None
+    folder_id: Optional[UUID]
     is_deleted: bool
     is_template: bool
     word_count: int
@@ -127,4 +128,4 @@ class TemplateResponse(BaseModel):
 class DocumentFromTemplate(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
     owner_id: UUID
-    folder_id: UUID | None = None
+    folder_id: Optional[UUID] = None

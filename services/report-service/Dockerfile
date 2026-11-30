@@ -1,6 +1,6 @@
 # LEGACY: Uses JDK 8 (target: JDK 17+ or 21+)
 # Maven build instead of Gradle (matches legacy Java enterprise pattern)
-FROM maven:3.8.7-eclipse-temurin-8 AS builder
+FROM mirror.gcr.io/library/maven:3.8.7-eclipse-temurin-8 AS builder
 
 WORKDIR /app
 COPY pom.xml .
@@ -10,8 +10,7 @@ RUN mvn dependency:go-offline -B
 COPY src/ src/
 RUN mvn package -DskipTests -B
 
-# LEGACY: JRE 8 runtime (target: eclipse-temurin:17-jre or 21-jre)
-FROM eclipse-temurin:8-jre
+FROM mirror.gcr.io/library/eclipse-temurin:8-jdk
 
 RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
@@ -20,9 +19,6 @@ WORKDIR /app
 RUN mkdir -p /tmp/reports
 
 COPY --from=builder /app/target/report-service.jar app.jar
-
-RUN useradd -r -u 1001 appuser && chown appuser:appuser /tmp/reports
-USER appuser
 
 EXPOSE 8091
 

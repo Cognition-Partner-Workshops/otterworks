@@ -3,6 +3,7 @@
 import asyncio
 import os
 import random
+from typing import Optional
 from uuid import UUID
 
 import jwt
@@ -48,7 +49,7 @@ def _get_jwt_secret() -> str:
     return os.environ.get("JWT_SECRET", "")
 
 
-def _extract_user_id(request: Request) -> UUID | None:
+def _extract_user_id(request: Request) -> Optional[UUID]:
     """Extract user ID from the Authorization JWT."""
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
@@ -178,8 +179,8 @@ async def get_shared_document(
 
 
 async def _do_list_documents(
-    owner_id: UUID | None,
-    folder_id: UUID | None,
+    owner_id: Optional[UUID],
+    folder_id: Optional[UUID],
     page: int,
     size: int,
     db: AsyncSession,
@@ -199,10 +200,10 @@ async def _do_list_documents(
 
 
 async def _do_filter_documents(
-    owner_id: UUID | None,
-    folder_id: UUID | None,
-    title: str | None,
-    content_type: str | None,
+    owner_id: Optional[UUID],
+    folder_id: Optional[UUID],
+    title: Optional[str],
+    content_type: Optional[str],
     sort: str,
     direction: str,
     page: int,
@@ -238,7 +239,7 @@ async def _do_filter_documents(
 
 
 def _is_filtered(
-    title: str | None, content_type: str | None, sort: str, direction: str
+    title: Optional[str], content_type: Optional[str], sort: str, direction: str
 ) -> bool:
     """Whether the request needs the metadata-filter query path.
 
@@ -256,10 +257,10 @@ def _is_filtered(
 @router.get("/", response_model=DocumentListResponse)
 async def list_documents(
     request: Request,
-    owner_id: UUID | None = None,
-    folder_id: UUID | None = None,
-    title: str | None = None,
-    content_type: str | None = None,
+    owner_id: Optional[UUID] = None,
+    folder_id: Optional[UUID] = None,
+    title: Optional[str] = None,
+    content_type: Optional[str] = None,
     sort: str = DEFAULT_SORT,
     direction: str = DEFAULT_DIRECTION,
     page: int = Query(1, ge=1),
@@ -290,10 +291,10 @@ async def list_documents(
 )
 async def list_documents_no_slash(
     request: Request,
-    owner_id: UUID | None = None,
-    folder_id: UUID | None = None,
-    title: str | None = None,
-    content_type: str | None = None,
+    owner_id: Optional[UUID] = None,
+    folder_id: Optional[UUID] = None,
+    title: Optional[str] = None,
+    content_type: Optional[str] = None,
     sort: str = DEFAULT_SORT,
     direction: str = DEFAULT_DIRECTION,
     page: int = Query(1, ge=1),

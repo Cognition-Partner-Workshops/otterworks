@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS builder
+FROM mcr.microsoft.com/dotnet/sdk:6.0-jammy
 
 WORKDIR /app
 COPY *.csproj ./
@@ -7,14 +7,11 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish -c Release -o /out
 
-# glibc-based runtime: the IBM Db2 .NET provider (Net.IBM.Data.Db2-lnx) ships native
-# libraries that do not load on musl/Alpine.
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
-RUN apt-get update && apt-get install -y --no-install-recommends curl libxml2 libicu72 \
+RUN apt-get update && apt-get install -y --no-install-recommends curl libxml2 libicu70 \
     && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=builder /out .
-ENV LD_LIBRARY_PATH=/app/clidriver/lib
+WORKDIR /out
+ENV LD_LIBRARY_PATH=/out/clidriver/lib \
+    ASPNETCORE_URLS=http://+:8090
 
 RUN useradd -u 1001 -m appuser
 USER appuser

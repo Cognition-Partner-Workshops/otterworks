@@ -8,7 +8,7 @@ image:
 service:
   type: ClusterIP
   port: 80
-  targetPort: 4200
+  targetPort: 80
 
 ingress:
   enabled: true
@@ -35,12 +35,12 @@ resources:
 
 healthCheck:
   path: /health
-  port: 4200
+  port: 80
 
 monitoring:
   enabled: true
   path: /metrics
-  port: 4200
+  port: 80
 
 networkPolicy:
   enabled: true

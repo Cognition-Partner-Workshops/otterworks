@@ -2,6 +2,7 @@
 
 import html as html_mod
 import math
+from typing import Optional
 from uuid import UUID
 
 import structlog
@@ -74,7 +75,7 @@ class DocumentService:
         )
         return document
 
-    async def get(self, document_id: UUID) -> Document | None:
+    async def get(self, document_id: UUID) -> Optional[Document]:
         result = await self.db.execute(
             select(Document).where(
                 Document.id == document_id, Document.is_deleted.is_(False)
@@ -84,8 +85,8 @@ class DocumentService:
 
     async def list_documents(
         self,
-        owner_id: UUID | None = None,
-        folder_id: UUID | None = None,
+        owner_id: Optional[UUID] = None,
+        folder_id: Optional[UUID] = None,
         page: int = 1,
         size: int = 20,
     ) -> tuple[list[Document], int]:
@@ -118,8 +119,8 @@ class DocumentService:
         return documents, total
 
     async def update(
-        self, document_id: UUID, data: DocumentUpdate, updated_by: UUID | None = None
-    ) -> Document | None:
+        self, document_id: UUID, data: DocumentUpdate, updated_by: Optional[UUID] = None
+    ) -> Optional[Document]:
         document = await self.get(document_id)
         if not document:
             return None
@@ -148,7 +149,7 @@ class DocumentService:
         )
         return document
 
-    async def patch(self, document_id: UUID, data: DocumentPatch) -> Document | None:
+    async def patch(self, document_id: UUID, data: DocumentPatch) -> Optional[Document]:
         document = await self.get(document_id)
         if not document:
             return None
@@ -213,7 +214,7 @@ class DocumentService:
 
     async def restore_version(
         self, document_id: UUID, version_id: UUID
-    ) -> Document | None:
+    ) -> Optional[Document]:
         document = await self.get(document_id)
         if not document:
             return None
@@ -299,7 +300,7 @@ class DocumentService:
 
     async def add_comment(
         self, document_id: UUID, data: CommentCreate
-    ) -> Comment | None:
+    ) -> Optional[Comment]:
         document = await self.get(document_id)
         if not document:
             return None
@@ -365,7 +366,7 @@ class DocumentService:
         )
         return list(result.scalars().all())
 
-    async def get_template(self, template_id: UUID) -> Template | None:
+    async def get_template(self, template_id: UUID) -> Optional[Template]:
         result = await self.db.execute(
             select(Template).where(Template.id == template_id)
         )
@@ -373,7 +374,7 @@ class DocumentService:
 
     async def create_from_template(
         self, template_id: UUID, data: DocumentFromTemplate
-    ) -> Document | None:
+    ) -> Optional[Document]:
         template = await self.get_template(template_id)
         if not template:
             return None

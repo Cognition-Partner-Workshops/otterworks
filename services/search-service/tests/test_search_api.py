@@ -41,6 +41,17 @@ class TestSearchEndpoint:
         assert len(data["results"]) >= 1
         assert data["query"] == "test"
 
+    def test_search_omits_highlights_when_formatted_fields_are_null(self, client, mock_meilisearch_client):
+        mock_meilisearch_client.index.return_value.search.return_value = {
+            "estimatedTotalHits": 1,
+            "hits": [{"id": "doc-1", "title": "Test Document", "_formatted": None}],
+        }
+
+        response = client.get("/api/v1/search/?q=test")
+
+        assert response.status_code == 200
+        assert response.get_json()["results"][0]["highlights"] == {}
+
     def test_search_with_type_filter(self, client, mock_meilisearch_client):
         """Search with type filter."""
         mock_index = mock_meilisearch_client.index.return_value

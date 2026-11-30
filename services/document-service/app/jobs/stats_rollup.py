@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import socket
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import structlog
 from sqlalchemy import func, select
@@ -30,10 +30,10 @@ DUPLICATE_RECHECK_DELAY_SECONDS = 10
 
 
 def current_window(now: datetime | None = None) -> datetime:
-    now = now or datetime.now(UTC)
+    now = now or datetime.now(timezone.utc)
     interval = settings.rollup_interval_seconds
     epoch = int(now.timestamp())
-    return datetime.fromtimestamp(epoch - epoch % interval, tz=UTC)
+    return datetime.fromtimestamp(epoch - epoch % interval, tz=timezone.utc)
 
 
 async def own_rollup(db: AsyncSession, window_start: datetime) -> DocumentStatsRollup | None:

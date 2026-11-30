@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import Mapping
 from typing import Any
 
 import meilisearch
@@ -379,6 +380,8 @@ class MeiliSearchService:
     def _parse_hit(self, hit: dict[str, Any], index_name: str) -> SearchHit:
         """Convert a MeiliSearch hit to a SearchHit model."""
         formatted = hit.get("_formatted", {})
+        if not isinstance(formatted, Mapping):
+            formatted = {}
         highlights: dict[str, list[str]] = {}
         for field in ["title", "name", "content"]:
             if field in formatted and "<em>" in str(formatted[field]):

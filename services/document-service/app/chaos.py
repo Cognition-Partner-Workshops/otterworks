@@ -5,13 +5,14 @@ pay a Redis round trip per call, and an unreachable Redis costs at most one
 bounded connect attempt per flag per back-off window rather than stalling
 every request. Flags read as off whenever Redis cannot be reached.
 """
+from typing import Optional
 
 import os
 import time
 
 import redis as redis_lib
 
-_redis_client: redis_lib.Redis | None = None
+_redis_client: Optional[redis_lib.Redis] = None
 _flag_cache: dict[str, tuple[float, bool]] = {}
 
 FLAG_SLOW_QUERIES = "chaos:document-service:slow_queries"

@@ -12,7 +12,7 @@ image:
 service:
   type: ClusterIP
   port: 80
-  targetPort: 3000
+  targetPort: 80
 
 ingress:
   enabled: true
@@ -39,7 +39,7 @@ resources:
 
 healthCheck:
   path: /
-  port: 3000
+  port: 80
 
 env:
   API_GATEWAY_URL: "http://api-gateway:8080"
@@ -47,7 +47,7 @@ env:
 monitoring:
   enabled: true
   path: /metrics
-  port: 3000
+  port: 80
 
 networkPolicy:
   enabled: true
