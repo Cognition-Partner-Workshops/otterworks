@@ -36,7 +36,7 @@ taint and select the label land on it. Shared workloads never move there.
 3. Billing data:
    `python3 demos/finops/scripts/seed_cur.py setup --bucket <bucket> --database aws_billing_cur --tag run_token=...`,
    then `... baseline --bucket <bucket> --database aws_billing_cur --month 2026-11` (one file per day, the whole month
-   unless `--days` is smaller). After a change, `... post --date <day> --changes changes.json` replaces that day's
+   unless `--days` is smaller; days that already have a file are skipped). After a change, `... post --date <day> --changes changes.json` replaces that day's
    file with the new sizes. Use a separate `--database` for each bucket; the script stops if the table already reads
    from another bucket.
 4. Metrics Server: `seed_metrics.py` reads `kubectl top`, which needs the `metrics.k8s.io` API. If

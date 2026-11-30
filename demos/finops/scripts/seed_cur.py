@@ -9,7 +9,8 @@ RDS and NAT resources and a 25 TB S3 archive.
   python3 seed_cur.py baseline  --bucket B --database D --month 2026-11 [--days N]
   python3 seed_cur.py post      --bucket B --database D --date 2026-11-30 --changes changes.json
 
-`baseline` writes one file per usage date (--days defaults to the whole month).
+`baseline` writes one file per usage date (--days defaults to the whole month) and
+skips dates that already have a file, so extending it keeps posted days.
 `post` overwrites that date's file so every node group listed in changes.json
 runs at its new instance type and capacity, e.g.
   {"finops-web-ng": {"instance_type": "m6i.large", "term": "OnDemand"}}
@@ -110,7 +111,21 @@ def athena(sql, db, bucket):
         time.sleep(1)
 
 
-def put(bucket, key, rows, tags):
+def exists(bucket, key):
+    s3 = boto3.client("s3", region_name=REGION)
+    try:
+        s3.head_object(Bucket=bucket, Key=key)
+        return True
+    except s3.exceptions.ClientError as e:
+        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+            return False
+        raise
+
+
+def put(bucket, key, rows, tags, create_only=False):
+    if create_only and exists(bucket, key):
+        print(json.dumps({"key": key, "skipped": "already exists"}))
+        return
     buf = io.StringIO(); w = csv.writer(buf); w.writerow(COLS); w.writerows(rows)
     extra = {"Tagging": "&".join(f"{k}={v}" for k, v in tags.items())} if tags else {}
     boto3.client("s3", region_name=REGION).put_object(Bucket=bucket, Key=key, Body=buf.getvalue().encode(), **extra)
@@ -182,7 +197,7 @@ def main():
             raise SystemExit(f"--days must be between 1 and {month_days} for {a.month}")
         check_location(a.database, a.bucket, y, m)
         for d in (date(y, m, 1) + timedelta(days=i) for i in range(n)):
-            put(a.bucket, day_key(d), rows_for(d), tags)
+            put(a.bucket, day_key(d), rows_for(d), tags, create_only=True)
     else:
         d = date.fromisoformat(a.date)
         changes = json.load(open(a.changes)) if a.changes else {}
