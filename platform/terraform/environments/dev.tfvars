@@ -41,7 +41,7 @@ enable_nat_gateway = false
 node_instance_types = ["m6a.xlarge", "m5a.xlarge", "m6i.xlarge", "m5.xlarge", "t3a.xlarge", "t3.xlarge"]
 node_capacity_type  = "SPOT"
 # Pinned to the live EKS 1.34 AL2023 release_version so routine dev deploys stay on 1.34;
-# pair with dev-eks-135.tfvars and dev-eks-135-nodes.tfvars during the approved 1.35 window.
+# pair with dev-eks-135-nodes.tfvars during the approved 1.35 window.
 node_ami_type        = "AL2023_x86_64_STANDARD"
 node_release_version = "1.34.12-20261112"
 node_desired_size = 1
