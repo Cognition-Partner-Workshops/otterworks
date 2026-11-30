@@ -142,7 +142,9 @@ resource "aws_iam_role_policy_attachment" "node_ecr" {
 # Managed node-group tags do not reach the EC2 instances or their volumes;
 # a launch template's tag_specifications is the only way to get them there.
 resource "aws_launch_template" "node_group" {
-  name_prefix = "${var.cluster_name}-default-"
+  name_prefix            = "${var.cluster_name}-default-"
+  image_id               = var.node_ami_id
+  update_default_version = true
 
   metadata_options {
     http_endpoint               = "enabled"
@@ -173,10 +175,11 @@ resource "aws_eks_node_group" "default" {
 
   instance_types = var.node_instance_types
   capacity_type  = var.node_capacity_type
+  ami_type       = var.node_ami_type
 
   launch_template {
     id      = aws_launch_template.node_group.id
-    version = aws_launch_template.node_group.latest_version
+    version = coalesce(var.node_launch_template_version, aws_launch_template.node_group.latest_version)
   }
 
   scaling_config {
