@@ -1,0 +1,11 @@
+# Helm values overlay for tenant `kan256-docs` (branch demo-kan256-docs,
+# namespace otterworks-kan256-docs): the isolated KAN-256 preview for the slow
+# My Documents list. OTLP tracing on so each list request has SQL spans to read;
+# no PrometheusRule, so this preview never pages anyone.
+tracing:
+  enabled: true
+strategy:
+  type: Recreate
+resources:
+  limits:
+    memory: 512Mi
