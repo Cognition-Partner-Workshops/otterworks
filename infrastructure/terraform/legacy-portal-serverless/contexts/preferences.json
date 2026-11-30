@@ -1,0 +1,10 @@
+{
+  "preferences": {
+    "schema": "user_preferences",
+    "route_prefix": "/api/preferences",
+    "routes": [
+      "GET /api/preferences/{userId}",
+      "PUT /api/preferences/{userId}"
+    ]
+  }
+}
