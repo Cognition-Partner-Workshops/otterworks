@@ -259,12 +259,18 @@ urlencode()  { jq -rn --arg s "$1" '$s|@uri'; }
 # Build per-service Helm arguments (EXTRA_ARGS) + secret pairs (SECRET_KV) for
 # a tenant. Requires REPO_ROOT and the tenant's runtime configuration.
 build_helm_args() {
-  local service=$1 tenant_id=$2
+  local service=$1 tenant_id
+  tenant_id="$(sanitize_id "$2")"
   local values_dir="${REPO_ROOT}/infrastructure/helm/tenant-values"
-  local overlay="${values_dir}/$(sanitize_id "${tenant_id}")/${service}.yaml"
-  EXTRA_ARGS=(-f "${values_dir}/defaults.yaml")
+  local overlay="${values_dir}/${tenant_id}/${service}.yaml"
+  EXTRA_ARGS=()
   SECRET_KV=()
 
+  if [ -n "${tenant_id}" ] && [ "${TENANT_REPLICA_OVERRIDE_CANARY:-}" = "${tenant_id}" ]; then
+    EXTRA_ARGS+=(-f "${values_dir}/defaults.yaml")
+  else
+    EXTRA_ARGS+=(--set replicaCount=1)
+  fi
   if [ -f "${overlay}" ]; then
     log "Applying tenant values ${overlay#"${REPO_ROOT}"/}"
     EXTRA_ARGS+=(-f "${overlay}")

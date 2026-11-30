@@ -12,8 +12,8 @@
 #   - ResourceQuota + LimitRange + a namespace NetworkPolicy
 #   - per-tenant in-cluster Redis + MeiliSearch (chaos/session/search isolation)
 #   - a per-tenant RDS database otterworks_<ID> (Postgres data isolation)
-#   - all 11 backends + 2 frontends via Helm (one replica by default), frontends on the
-#     SHARED ingress (ClusterIP + one Ingress), NOT one LoadBalancer per tenant
+#   - all 11 backends + 2 frontends via Helm (one replica by default), frontends
+#     on the SHARED ingress (ClusterIP + one Ingress), NOT one LoadBalancer per tenant
 #
 # Usage:
 #   ./scripts/deploy-tenant.sh <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] \
@@ -23,6 +23,8 @@
 # Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
 #   are taken from the environment, else carried over from the tenant's existing
 #   Kubernetes Secrets on a redeploy, else generated for a brand-new tenant.
+# Optional env: TENANT_REPLICA_OVERRIDE_CANARY=<tenant-id> lets only that named
+#   tenant's Helm overlay override the one-replica default.
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
