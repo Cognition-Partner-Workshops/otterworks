@@ -18,7 +18,7 @@ evidence a third party can re-run.
 
 The three Devin Apps are served from the session that built the booth kit (the billing apps) and the session that built the estate explorer. They are org-only (sign in to Devin) and a visit wakes a sleeping session, which takes up to a minute, so open each one once before the audience arrives. Archiving either session takes its Apps offline.
 
-1. Open the Oracle and Atlas billing Apps in two browser windows side by side, each on `/plans`. If one does not load after a minute, open a Devin session on this branch and run `make booth-up` with `BOOTH_ORACLE_HOST=52.201.158.6 BOOTH_ORACLE_PORT=1521 BOOTH_ORACLE_USER=ow_billing`, then show the two ports in that session's browser.
+1. Open the Oracle and Atlas billing Apps in two browser windows side by side, each on `/plans`. If one does not load after a minute, open a Devin session on this branch and run `make booth-up` with `BOOTH_ORACLE_HOST` set to the EC2 host from the `booth-mongo` Terraform workspace output, `BOOTH_ORACLE_PORT=1521` and the Oracle user and password file from the session secrets, then show the two ports in that session's browser.
 2. `make booth-parity` (in the session) prints `{"requests": 146, "identical": 146, "different": 0}`.
 3. Open tabs: the estate explorer; the finished run's parent session ([TP mongodb run](https://partner-workshops.devinenterprise.com/sessions/e84296c2d30c43189867f15ebd35c0de)) with its unit child sessions and their PRs; the recon report `docs/tech-partnerships/recon/booth/U2/recon/recon.summary.md`; the governance settings below.
 4. Have a second laptop or browser profile signed in to the same Devin session for the multiplayer beat.
@@ -29,7 +29,7 @@ The org Wiki (DeepWiki / Ask Devin) indexes the default branch, which has no Ora
 
 Start it at minute 8 from the Devin home page, repo `Cognition-Partner-Workshops/otterworks`, with:
 
-> Plan the migration of the legacy Oracle billing estate (`OW_BILLING` on the `tech-partnerships` branch, Oracle at `52.201.158.6:1521/FREEPDB1`, read-only) to MongoDB Atlas using the mongo-migration skills. Cut a fresh run branch with `make tp-run-branch TRACK=mongodb`, inventory the tables, procedures and code that read them, say which paths have no callers, and propose migration units with one child session each. Stop and wait for my approval before you write anything to Atlas.
+> Plan the migration of the legacy Oracle billing estate (`OW_BILLING` on the `tech-partnerships` branch, the booth EC2 Oracle from the `booth-mongo` Terraform workspace, read-only user `ow_billing_ro`) to MongoDB Atlas using the mongo-migration skills. Cut a fresh run branch with `make tp-run-branch TRACK=mongodb`, inventory the tables, procedures and code that read them, say which paths have no callers, and propose migration units with one child session each. Stop and wait for my approval before you write anything to Atlas.
 
 It only has to reach the plan and the approval stop; then cut to the finished run. Ask it the CUSTOMER_MASTER question while it works.
 
