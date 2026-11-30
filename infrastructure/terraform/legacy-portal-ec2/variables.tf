@@ -69,7 +69,7 @@ variable "log_retention_days" {
 }
 
 variable "attach_builder_policy" {
-  description = "Attach the run's SSM tunnel policy to the shared builder role. lp-ec2-up turns this off in private mode; the engineer role opens the tunnel."
+  description = "In private mode, look up the shared builder role and attach the run's SSM tunnel policy."
   type        = bool
   default     = true
 }

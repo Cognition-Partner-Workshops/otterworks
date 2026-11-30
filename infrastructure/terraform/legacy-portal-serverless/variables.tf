@@ -45,7 +45,7 @@ variable "builder_role_name" {
 }
 
 variable "attach_builder_policy" {
-  description = "Attach the run-scoped policy to the shared builder role. lp-up turns this off in private mode, where the engineer role invokes the live aliases directly."
+  description = "Look up the shared builder role and attach the run-scoped policy."
   type        = bool
   default     = true
 }
