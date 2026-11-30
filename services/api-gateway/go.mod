@@ -2,6 +2,8 @@ module github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway
 
 go 1.26.0
 
+toolchain go1.27.4
+
 require (
 	github.com/go-chi/chi/v5 v5.0.12
 	github.com/golang-jwt/jwt/v5 v5.2.2
