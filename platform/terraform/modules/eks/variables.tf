@@ -88,3 +88,54 @@ variable "node_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "enable_finops_demo_node_group" {
+  description = "Create the dedicated, tainted finops-demo node group. Off by default."
+  type        = bool
+  default     = false
+}
+
+variable "finops_demo_node_group_name" {
+  description = "Name of the finops-demo node group"
+  type        = string
+  default     = "finops-eks-20261130-ng-small"
+}
+
+variable "finops_demo_instance_types" {
+  description = "Instance types for the finops-demo node group"
+  type        = list(string)
+  default     = ["m6i.large"]
+}
+
+variable "finops_demo_capacity_type" {
+  description = "ON_DEMAND or SPOT for the finops-demo node group"
+  type        = string
+  default     = "ON_DEMAND"
+}
+
+variable "finops_demo_desired_size" {
+  description = "Desired nodes in the finops-demo node group"
+  type        = number
+  default     = 2
+}
+
+variable "finops_demo_min_size" {
+  description = "Minimum nodes in the finops-demo node group"
+  type        = number
+  default     = 2
+}
+
+variable "finops_demo_max_size" {
+  description = "Maximum nodes in the finops-demo node group"
+  type        = number
+  default     = 3
+}
+
+variable "finops_demo_tags" {
+  description = "Extra tags on the finops-demo node group (run_token, Expires)"
+  type        = map(string)
+  default = {
+    run_token = "FINOPS_EKS_20261130"
+    Expires   = "2026-12-03T04:00:00Z"
+  }
+}

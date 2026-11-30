@@ -86,3 +86,9 @@ variable "creator_tag" {
   type        = string
   default     = "partner-workshops"
 }
+
+variable "enable_finops_demo_node_group" {
+  description = "Create the dedicated finops-demo node group (2 x m6i.large On-Demand). Off by default so it never touches the shared group."
+  type        = bool
+  default     = false
+}
