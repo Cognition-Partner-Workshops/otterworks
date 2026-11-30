@@ -1,0 +1,11 @@
+# Helm values overlay for tenant `kan256-xslow` (KAN-256 trace evidence): document-service
+# sends OTLP spans to an ADOT sidecar that forwards them to AWS X-Ray. The
+# service account uses the run-token role from infrastructure/terraform/kan256-xray
+# (wired through eventing.env). No PrometheusRule, so this preview never pages.
+tracing:
+  enabled: true
+  endpoint: http://localhost:4318
+xray:
+  enabled: true
+strategy:
+  type: Recreate

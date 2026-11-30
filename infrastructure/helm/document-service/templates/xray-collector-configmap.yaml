@@ -1,0 +1,29 @@
+{{- if .Values.xray.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-xray-collector
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 127.0.0.1:4318
+    processors:
+      batch:
+        timeout: 2s
+    exporters:
+      awsxray:
+        region: {{ .Values.xray.region }}
+        indexed_attributes: ["http.target", "http.route", "db.statement"]
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [awsxray]
+{{- end }}

@@ -26,6 +26,24 @@ spec:
     spec:
       serviceAccountName: {{ .Release.Name }}
       containers:
+        {{- if .Values.xray.enabled }}
+        - name: xray-collector
+          image: {{ .Values.xray.image | quote }}
+          args: ["--config=/etc/adot/config.yaml"]
+          env:
+            - name: AWS_REGION
+              value: {{ .Values.xray.region | quote }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: xray-collector-config
+              mountPath: /etc/adot
+        {{- end }}
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ required "image.tag must be set (ECR uses IMMUTABLE tags)" .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -68,3 +86,9 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-secrets
                 optional: true
+      {{- if .Values.xray.enabled }}
+      volumes:
+        - name: xray-collector-config
+          configMap:
+            name: {{ .Release.Name }}-xray-collector
+      {{- end }}
