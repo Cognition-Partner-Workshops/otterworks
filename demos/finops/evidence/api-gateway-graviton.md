@@ -76,8 +76,18 @@ This verifies the demo's `/health` traffic on ARM under the existing generator. 
 
 After that check, the EKS deletion waiter for `finops-api-x86-ng` completed. The only remaining API node group was `finops-api-arm64-ng`, tagged `run_token=FINOPS_COMPUTE_20261130` and `Expires=2026-12-03T04:00:00Z`. Both ARM nodes were still Ready, and `api-gateway` and `api-load` each showed 2/2 Ready with zero pod restarts.
 
+## Terraform cutover
+
+The live demo above was cut over directly. For an unmigrated demo managed by Terraform:
+
+1. With `enable_finops_demo_node_groups = true` on the EKS module, leave `finops_api_retire_x86 = false` and keep the existing x86 entry in any custom node-group map. Review the plan: it should retain `finops-api-x86-ng` and add `finops-api-arm64-ng` with the staging taint `kubernetes.io/arch=arm64:NoSchedule`. Apply and wait until both ARM nodes are Ready.
+2. In `finops-eks-demo`, update the gateway's pod template to use `:multiarch`, select `kubernetes.io/arch=arm64`, and tolerate the staging taint, all in one update. Update `api-load` with the same ARM selector and toleration. For both, keep the existing `finops-group=api` selector and toleration. Wait for both rollouts, verify both gateway endpoints and the load pods are Ready on ARM, and run the 100-request Service check above.
+3. Only after verification, set `finops_api_retire_x86 = true` on the EKS module. Confirm the plan deletes only the x86 group and removes the ARM staging taint in place, then apply. Recheck that both deployments and the Service are healthy.
+
+When adopting the already-migrated demo into Terraform, reconcile state with the existing ARM node group and set `finops_api_retire_x86 = true` before applying so Terraform does not recreate x86 capacity or add the staging taint.
+
 ## Rollback
 
-1. Revert the PR on `demo-finops`. If managing the live node groups with Terraform, reconcile state against the live groups before applying. The demo node groups are still disabled by default.
-2. Recreate `finops-api-x86-ng` with two On-Demand `m6i.xlarge` nodes, `AL2023_x86_64_STANDARD`, 20 GB disks, subnets `subnet-033c60a85302dbd07` and `subnet-08ed5b1df60a4cdd8`, and node role `otterworks-eks-nodes-dev`. Keep labels `finops-demo=true,finops-group=api` and taint `finops-group=api:NoSchedule`; apply the run and expiry tags. Wait until both x86 nodes are Ready.
-3. In `finops-eks-demo`, patch the gateway image back to `:amd64` and set its `kubernetes.io/arch` node selector to `amd64` **in the same pod template update** so the x86-only image cannot be scheduled on an ARM node. Move `api-load` back to `amd64` too. Wait for both rollouts and re-run the 100-request Service check before removing the ARM group as part of rollback.
+1. Restore the x86 group before applying a revert that removes ARM. With Terraform, first ensure the running ARM pod templates tolerate the staging taint, then set `finops_api_retire_x86 = false` and apply. For a manual rollback, recreate `finops-api-x86-ng` with two On-Demand `m6i.xlarge` nodes, `AL2023_x86_64_STANDARD`, 20 GB disks, subnets `subnet-033c60a85302dbd07` and `subnet-08ed5b1df60a4cdd8`, and node role `otterworks-eks-nodes-dev`. Keep labels `finops-demo=true,finops-group=api` and taint `finops-group=api:NoSchedule`; apply the run and expiry tags. Wait until both x86 nodes are Ready.
+2. In `finops-eks-demo`, patch the gateway image back to `:amd64` and set its `kubernetes.io/arch` node selector to `amd64` **in the same pod template update** so the x86-only image cannot be scheduled on an ARM node. Move `api-load` back to `amd64` too. Wait for both rollouts and re-run the 100-request Service check.
+3. Revert the Graviton changes on `demo-finops` and remove the ARM group only after x86 is serving traffic again.

@@ -8,7 +8,7 @@ t-main included, deploys any of it.
 
 | Piece | Where | Switch |
 | --- | --- | --- |
-| Five dedicated EKS node groups, oversized for their load | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
+| Dedicated EKS node groups for rightsizing and Graviton | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
 | Four detached 500 GB volumes, an unused database and a NAT gateway with no traffic | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_finops_demo_idle_resources` |
 | A 25 TB archive bucket with no lifecycle rules | `infrastructure/terraform/finops-demo/s3_archive.tf` | `enable_finops_demo_s3_archive` |
 | A month of daily billing line items in CUR format, queryable in Athena | `demos/finops/scripts/seed_cur.py` | run it |
@@ -23,9 +23,15 @@ The node groups are:
 | `finops-analytics-ng` | 2 x r6i.2xlarge On-Demand | `finops-group=analytics` |
 | `finops-batch-ng` | 2 x m6i.xlarge On-Demand | `finops-group=batch` |
 | `finops-api-x86-ng` | 2 x m6i.xlarge On-Demand | `finops-group=api` |
+| `finops-api-arm64-ng` | 2 x m7g.large On-Demand | `finops-group=api` |
 
 Each group is tainted `finops-group=<key>:NoSchedule`, so only pods that tolerate the
 taint and select the label land on it. Shared workloads never move there.
+
+The API x86 group is retained by default. While both groups are configured, the ARM group
+also has a staging taint to keep x86-only workloads off it. Follow the
+[Graviton cutover order](evidence/api-gateway-graviton.md#terraform-cutover) before opting
+in to x86 retirement.
 
 ## Turning it on
 
