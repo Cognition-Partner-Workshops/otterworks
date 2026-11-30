@@ -295,8 +295,10 @@ EOF
       || warn "  failed to update trust for ${role}"
   done
 }
-log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
-ensure_irsa_trust
+if [ "${T_MANAGE_SHARED_IRSA_TRUST:-true}" = "true" ]; then
+  log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
+  ensure_irsa_trust
+fi
 
 # ---------- Per-tenant RDS database (Postgres data isolation) ----------
 create_tenant_database() {

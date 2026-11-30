@@ -1,0 +1,2 @@
+config:
+  UPLOAD_READINESS_MODE: external
