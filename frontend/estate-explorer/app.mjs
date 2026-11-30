@@ -23,6 +23,7 @@ function reportMeta() { return state.report ? `${escapeHtml(state.report.runId)}
 function heading(eyebrow, title, description) { return `<div class="section-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="description">${description}</p></div><span class="chapter">0${state.tab + 1} <span>/ 05</span></span></div>`; }
 
 function render() {
+  const graphScrollLeft = document.querySelector('.graph-scroll')?.scrollLeft ?? 0;
   const result = verdict(state.report);
   document.body.classList.toggle('presenter', state.presenter);
   app.innerHTML = `<header class="topbar"><a class="brand" href="#"><img src="./icon.svg" alt="" width="32" height="32"><span>OtterWorks <strong>Estate Explorer</strong></span></a><div class="top-actions"><span class="private-label">INTERNAL WORKSPACE</span><button id="presenter" class="dark-button" aria-pressed="${state.presenter}">${state.presenter ? 'Exit' : 'Enter'} presenter mode</button></div></header>
@@ -33,6 +34,8 @@ function render() {
     <footer><span>Source snapshot <code>${estate.sourceCommit.slice(0, 8)}</code> · Static repository analysis, not live telemetry</span><a href="https://partner-workshops.devinenterprise.com/sessions/c0190ca9537c438d89dfc11853d0e0a6" target="_blank" rel="noopener noreferrer">Request changes ↗</a></footer></main></div>
     ${state.source ? sourceDialog() : ''}`;
   bindEvents();
+  const graphScroll = document.querySelector('.graph-scroll');
+  if (graphScroll) graphScroll.scrollLeft = graphScrollLeft;
 }
 
 function estateView() {
