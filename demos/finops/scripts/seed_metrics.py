@@ -10,7 +10,17 @@ import boto3
 NS, CLUSTER = "OtterWorks/EKSNodeGroups", "otterworks-dev"
 cw = boto3.client("cloudwatch", region_name="us-east-1")
 
+def require_metrics_api():
+    r = subprocess.run(["kubectl", "get", "apiservice", "v1beta1.metrics.k8s.io", "-o",
+                        "jsonpath={.status.conditions[?(@.type=='Available')].status}"], capture_output=True, text=True)
+    if r.returncode != 0 or r.stdout.strip() != "True":
+        sys.exit("metrics.k8s.io is not available, so kubectl top cannot run. Install Metrics Server "
+                 "(aws eks create-addon --cluster-name otterworks-dev --addon-name metrics-server) and retry; "
+                 "see demos/finops/README.md.")
+
+
 def groups():
+    require_metrics_api()
     out = subprocess.check_output(["kubectl", "get", "nodes", "-l", "finops-group", "--no-headers", "-o",
         "custom-columns=N:.metadata.name,G:.metadata.labels.eks\\.amazonaws\\.com/nodegroup,T:.metadata.labels.node\\.kubernetes\\.io/instance-type"], text=True)
     nodes = {l.split()[0]: (l.split()[1], l.split()[2]) for l in out.splitlines() if l.strip()}

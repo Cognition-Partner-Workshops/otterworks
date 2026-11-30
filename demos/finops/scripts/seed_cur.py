@@ -6,15 +6,16 @@ is synthetic: it models one account with the FinOps demo node groups, idle EBS,
 RDS and NAT resources and a 25 TB S3 archive.
 
   python3 seed_cur.py setup     --bucket B --database D [--tag k=v ...]
-  python3 seed_cur.py baseline  --bucket B --database D --month 2026-11 --days 30
+  python3 seed_cur.py baseline  --bucket B --database D --month 2026-11 [--days N]
   python3 seed_cur.py post      --bucket B --database D --date 2026-11-30 --changes changes.json
 
-`post` appends one file for the given date in which every node group listed in
-changes.json runs at its new instance type and capacity, e.g.
+`baseline` writes one file per usage date (--days defaults to the whole month).
+`post` overwrites that date's file so every node group listed in changes.json
+runs at its new instance type and capacity, e.g.
   {"finops-web-ng": {"instance_type": "m6i.large", "term": "OnDemand"}}
 Resources listed under "deleted" are left out of that day.
 """
-import argparse, csv, hashlib, io, json, time
+import argparse, calendar, csv, hashlib, io, json, time
 from datetime import date, datetime, timedelta, timezone
 import boto3
 
@@ -116,15 +117,43 @@ def put(bucket, key, rows, tags):
     print(json.dumps({"key": key, "rows": len(rows), "cost": round(sum(r[14] for r in rows), 2)}))
 
 
+def day_key(d):
+    return f"cur/year={d.year}/month={d.month}/cur-{d:%Y-%m-%d}.csv"
+
+
+def check_location(db, bucket, y=None, m=None):
+    """Stop if the table or the month's partition already reads from another bucket."""
+    glue = boto3.client("glue", region_name=REGION)
+    want = f"s3://{bucket}/cur/"
+    try:
+        loc = glue.get_table(DatabaseName=db, Name=TABLE)["Table"]["StorageDescriptor"]["Location"]
+    except glue.exceptions.EntityNotFoundException:
+        return
+    found = [loc] if loc.rstrip("/") + "/" != want else []
+    if y is not None:
+        want_part = f"{want}year={y}/month={m}/"
+        try:
+            ploc = glue.get_partition(DatabaseName=db, TableName=TABLE, PartitionValues=[str(y), str(m)])[
+                "Partition"]["StorageDescriptor"]["Location"]
+            if ploc.rstrip("/") + "/" != want_part:
+                found.append(ploc)
+        except glue.exceptions.EntityNotFoundException:
+            pass
+    if found:
+        raise SystemExit(f"{db}.{TABLE} already reads from {', '.join(found)}, not s3://{bucket}/. "
+                         "Use a separate --database for a different bucket.")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("cmd", choices=["setup", "baseline", "post"])
     p.add_argument("--bucket", required=True); p.add_argument("--database", required=True)
-    p.add_argument("--month", default="2026-11"); p.add_argument("--days", type=int, default=30)
+    p.add_argument("--month", default="2026-11"); p.add_argument("--days", type=int)
     p.add_argument("--date"); p.add_argument("--changes"); p.add_argument("--tag", action="append", default=[])
     a = p.parse_args()
     tags = dict(t.split("=", 1) for t in a.tag)
     if a.cmd == "setup":
+        check_location(a.database, a.bucket)
         s3 = boto3.client("s3", region_name=REGION)
         try:
             s3.create_bucket(Bucket=a.bucket)
@@ -147,14 +176,19 @@ def main():
         return
     if a.cmd == "baseline":
         y, m = map(int, a.month.split("-"))
-        days = [date(y, m, 1) + timedelta(days=i) for i in range(a.days)]
-        rows = [r for d in days for r in rows_for(d)]
-        put(a.bucket, f"cur/year={y}/month={m}/cur-{y}-{m:02d}-baseline.csv", rows, tags)
+        month_days = calendar.monthrange(y, m)[1]
+        n = month_days if a.days is None else a.days
+        if not 1 <= n <= month_days:
+            raise SystemExit(f"--days must be between 1 and {month_days} for {a.month}")
+        check_location(a.database, a.bucket, y, m)
+        for d in (date(y, m, 1) + timedelta(days=i) for i in range(n)):
+            put(a.bucket, day_key(d), rows_for(d), tags)
     else:
         d = date.fromisoformat(a.date)
         changes = json.load(open(a.changes)) if a.changes else {}
         y, m = d.year, d.month
-        put(a.bucket, f"cur/year={y}/month={m}/cur-{d:%Y-%m-%d}-after-change.csv", rows_for(d, changes), tags)
+        check_location(a.database, a.bucket, y, m)
+        put(a.bucket, day_key(d), rows_for(d, changes), tags)
     athena(f"ALTER TABLE {TABLE} ADD IF NOT EXISTS PARTITION (year='{y}', month='{m}') LOCATION 's3://{a.bucket}/cur/year={y}/month={m}/'",
            a.database, a.bucket)
 

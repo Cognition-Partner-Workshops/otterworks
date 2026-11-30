@@ -35,9 +35,14 @@ taint and select the label land on it. Shared workloads never move there.
    `terraform apply -var enable_finops_demo_idle_resources=true -var enable_finops_demo_s3_archive=true -var run_token=... -var expires=...`.
 3. Billing data:
    `python3 demos/finops/scripts/seed_cur.py setup --bucket <bucket> --database aws_billing_cur --tag run_token=...`,
-   then `... baseline --bucket <bucket> --database aws_billing_cur --month 2026-11 --days 30`.
-   After a change, `... post --date <day> --changes changes.json` appends that day at the new sizes.
-4. Utilization history: with kubectl pointed at the cluster, `python3 demos/finops/scripts/seed_metrics.py backfill`,
+   then `... baseline --bucket <bucket> --database aws_billing_cur --month 2026-11` (one file per day, the whole month
+   unless `--days` is smaller). After a change, `... post --date <day> --changes changes.json` replaces that day's
+   file with the new sizes. Use a separate `--database` for each bucket; the script stops if the table already reads
+   from another bucket.
+4. Metrics Server: `seed_metrics.py` reads `kubectl top`, which needs the `metrics.k8s.io` API. If
+   `kubectl get apiservice v1beta1.metrics.k8s.io` finds nothing, install the EKS add-on:
+   `aws eks create-addon --cluster-name otterworks-dev --addon-name metrics-server`.
+5. Utilization history: with kubectl pointed at the cluster, `python3 demos/finops/scripts/seed_metrics.py backfill`,
    then run `seed_metrics.py live` every minute while the demo runs.
 
 The billing rows and backfilled metrics are synthetic, so a saving read from them is a
@@ -46,5 +51,6 @@ modelled figure. CloudWatch keeps the datapoints until its normal retention expi
 ## Turning it off
 
 Destroy what you applied (or set the switches back to `false` and apply), delete the
-billing bucket and the Glue database, and check that nothing tagged with your `run_token`
-is left: `aws resourcegroupstaggingapi get-resources --tag-filters Key=run_token,Values=<token>`.
+billing bucket and the Glue database, remove the `metrics-server` add-on if you installed it
+(`aws eks delete-addon --cluster-name otterworks-dev --addon-name metrics-server`), and check
+that nothing tagged with your `run_token` is left: `aws resourcegroupstaggingapi get-resources --tag-filters Key=run_token,Values=<token>`.
