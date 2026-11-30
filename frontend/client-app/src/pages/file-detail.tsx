@@ -188,14 +188,16 @@ function FileDetailContent() {
             {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             {isDownloading ? "Downloading..." : "Download"}
           </button>
-          <FileShareButton
-            status={file.status}
-            onClick={() => setShowShareDialog(true)}
-            className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
-          >
-            <Share2 size={16} />
-            Share
-          </FileShareButton>
+          {canSeeReadiness && (
+            <FileShareButton
+              status={file.status}
+              onClick={() => setShowShareDialog(true)}
+              className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+            >
+              <Share2 size={16} />
+              Share
+            </FileShareButton>
+          )}
           <button
             onClick={() => deleteMutation.mutate()}
             className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition"
