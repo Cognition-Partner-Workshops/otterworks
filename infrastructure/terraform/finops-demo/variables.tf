@@ -3,24 +3,31 @@ variable "region" {
   default = "us-east-1"
 }
 
-variable "run_token" {
+variable "enable_finops_demo_idle_resources" {
+  description = "Create the idle EBS, RDS and NAT resources used by the FinOps idle-resource demo."
+  type        = bool
+  default     = false
+}
+
+variable "enable_finops_demo_s3_archive" {
+  description = "Create the S3 archive bucket used by the FinOps storage-tiering demo."
+  type        = bool
+  default     = false
+}
+
+variable "archive_bucket_name" {
   type    = string
-  default = ""
+  default = "otterworks-finops-archive"
+}
+
+variable "run_token" {
+  description = "Value of the run_token tag on every resource, used to find and remove them."
+  type        = string
+  default     = "finops-demo"
 }
 
 variable "expires" {
-  type    = string
-  default = ""
-}
-
-variable "enable_idle_resources" {
-  description = "Create the idle EBS volumes, NAT gateway and database used by the FinOps idle-cleanup demo"
-  type        = bool
-  default     = false
-}
-
-variable "enable_s3_archive" {
-  description = "Create the S3 archive bucket used by the FinOps storage demo"
-  type        = bool
-  default     = false
+  description = "Value of the Expires tag on every resource."
+  type        = string
+  default     = ""
 }

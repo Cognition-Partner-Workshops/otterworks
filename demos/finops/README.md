@@ -8,8 +8,8 @@ creates nothing from it, and no tenant (including t-main) deploys it.
 | Piece | Where | Switch |
 | --- | --- | --- |
 | Five dedicated EKS node groups, oversized for their load | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
-| Four detached 500 GB volumes, an unused database and a NAT gateway with no traffic | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_idle_resources` |
-| A 25 TB archive bucket with no lifecycle rules | `infrastructure/terraform/finops-demo/s3_archive.tf` | `enable_s3_archive` |
+| Four detached 500 GB volumes, an unused database and a NAT gateway with no traffic | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_finops_demo_idle_resources` |
+| A 25 TB archive bucket with no lifecycle rules | `infrastructure/terraform/finops-demo/s3_archive.tf` | `enable_finops_demo_s3_archive` |
 | A month of daily billing line items in CUR format, queryable in Athena | `demos/finops/scripts/seed_cur.py` | run it |
 | Node-group CPU and memory history in CloudWatch | `demos/finops/scripts/seed_metrics.py` | run it |
 
@@ -31,7 +31,7 @@ taint and select the label land on it. Shared workloads never move there.
 1. Node groups: set `enable_finops_demo_node_groups = true` on the `eks` module and pass
    `finops_demo_tags = { run_token = "...", Expires = "..." }` so cleanup can find them.
 2. Idle resources and archive: in `infrastructure/terraform/finops-demo`, run
-   `terraform apply -var enable_idle_resources=true -var enable_s3_archive=true -var run_token=... -var expires=...`.
+   `terraform apply -var enable_finops_demo_idle_resources=true -var enable_finops_demo_s3_archive=true -var run_token=... -var expires=...`.
 3. Billing data:
    `python3 demos/finops/scripts/seed_cur.py setup --bucket <bucket> --database aws_billing_cur --tag run_token=...`,
    then `... baseline --bucket <bucket> --database aws_billing_cur --month 2026-11 --days 30`.

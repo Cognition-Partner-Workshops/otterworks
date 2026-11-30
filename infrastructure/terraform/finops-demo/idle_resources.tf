@@ -1,8 +1,13 @@
 # Resources left running after a project wound down: four detached volumes,
 # a database nobody connects to and a NAT gateway with no traffic.
+# Off by default; set enable_finops_demo_idle_resources = true to create them.
+
+locals {
+  idle = var.enable_finops_demo_idle_resources ? 1 : 0
+}
 
 resource "aws_ebs_volume" "detached" {
-  count             = var.enable_idle_resources ? 4 : 0
+  count             = 4 * local.idle
   availability_zone = data.aws_availability_zones.available.names[0]
   size              = 500
   type              = "gp3"
@@ -13,7 +18,7 @@ resource "aws_ebs_volume" "detached" {
 }
 
 resource "aws_vpc" "idle" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   cidr_block           = "10.99.0.0/16"
   enable_dns_hostnames = true
@@ -24,7 +29,7 @@ resource "aws_vpc" "idle" {
 }
 
 resource "aws_internet_gateway" "idle" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   vpc_id = aws_vpc.idle[0].id
 
@@ -34,7 +39,7 @@ resource "aws_internet_gateway" "idle" {
 }
 
 resource "aws_subnet" "public" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   vpc_id                  = aws_vpc.idle[0].id
   cidr_block              = "10.99.1.0/24"
@@ -47,7 +52,7 @@ resource "aws_subnet" "public" {
 }
 
 resource "aws_subnet" "db" {
-  count             = var.enable_idle_resources ? 2 : 0
+  count             = 2 * local.idle
   vpc_id            = aws_vpc.idle[0].id
   cidr_block        = "10.99.${count.index + 10}.0/24"
   availability_zone = data.aws_availability_zones.available.names[count.index]
@@ -58,7 +63,7 @@ resource "aws_subnet" "db" {
 }
 
 resource "aws_eip" "nat" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   domain = "vpc"
 
@@ -68,7 +73,7 @@ resource "aws_eip" "nat" {
 }
 
 resource "aws_nat_gateway" "idle" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   allocation_id = aws_eip.nat[0].id
   subnet_id     = aws_subnet.public[0].id
@@ -81,14 +86,14 @@ resource "aws_nat_gateway" "idle" {
 }
 
 resource "aws_db_subnet_group" "idle" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   name       = "finops-idle-pg"
   subnet_ids = aws_subnet.db[*].id
 }
 
 resource "aws_security_group" "db" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   name        = "finops-idle-pg"
   description = "No inbound rules: nothing is allowed to connect"
@@ -96,14 +101,14 @@ resource "aws_security_group" "db" {
 }
 
 resource "random_password" "db" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   length  = 32
   special = false
 }
 
 resource "aws_db_instance" "idle" {
-  count = var.enable_idle_resources ? 1 : 0
+  count = local.idle
 
   identifier              = "finops-idle-pg"
   engine                  = "postgres"
