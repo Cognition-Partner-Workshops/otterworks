@@ -67,4 +67,9 @@ run "preferences_rest_paths_invoke_the_preferences_live_alias" {
     condition     = aws_api_gateway_stage.parity.stage_name == "parity" && aws_lambda_permission.rest_api.function_name == var.name && aws_lambda_permission.rest_api.qualifier == "live"
     error_message = "The parity stage must have permission to invoke the preferences live alias."
   }
+
+  assert {
+    condition     = aws_lambda_permission.rest_api.source_arn == "${aws_api_gateway_rest_api.preferences.execution_arn}/parity/*/*"
+    error_message = "The Lambda invoke permission must be scoped to this preferences REST API's parity stage."
+  }
 }
