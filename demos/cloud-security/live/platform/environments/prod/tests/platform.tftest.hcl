@@ -6,6 +6,10 @@ mock_provider "aws" {
   mock_data "aws_partition" {
     defaults = { partition = "aws" }
   }
+
+  mock_data "aws_region" {
+    defaults = { region = "us-east-1" }
+  }
 }
 
 variables {
@@ -20,4 +24,24 @@ variables {
 
 run "production_topology_plans" {
   command = plan
+
+  assert {
+    condition     = module.encryption.exports_kms_rotation_enabled == true
+    error_message = "Reconciliation KMS key must enable automatic rotation."
+  }
+
+  assert {
+    condition     = module.encryption.exports_kms_policy_restricts_direct_crypto == true
+    error_message = "Reconciliation KMS key policy must restrict direct cryptographic use and forbid wildcard allow."
+  }
+
+  assert {
+    condition     = module.encryption.exports_sse_algorithm == "aws:kms" && module.encryption.exports_bucket_key_enabled == true
+    error_message = "Reconciliation exports bucket must use SSE-KMS with S3 Bucket Key enabled."
+  }
+
+  assert {
+    condition     = module.encryption.worker_cache_encrypted == true
+    error_message = "Reconciliation scratch cache volume must be encrypted."
+  }
 }
