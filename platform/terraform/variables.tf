@@ -64,13 +64,13 @@ variable "node_ami_type" {
 }
 
 variable "node_release_version" {
-  description = "Explicit EKS AMI release version for the managed node group (null resolves the recommended AL2023 release_version from SSM for cluster_version)"
+  description = "Explicit EKS AMI release version for the managed node group (null resolves the recommended AL2023 release_version from SSM)"
   type        = string
   default     = null
 }
 
-variable "node_launch_template_version" {
-  description = "Explicit launch template version to pin on the managed node group (null uses latest_version)"
+variable "node_kubernetes_version" {
+  description = "Optional Kubernetes minor version for the managed node group (null defaults to cluster_version; set explicitly to target a prior minor version during rollback)"
   type        = string
   default     = null
 }
