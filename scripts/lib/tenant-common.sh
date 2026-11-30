@@ -174,7 +174,7 @@ resolve_db_endpoint() {
   DB_SESSION_PORT=6433
 }
 
-irsa_arn() { echo "${IRSA_JSON:-{}}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
+irsa_arn() { echo "${IRSA_JSON:-"{}"}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
 
 # Turn a per-tenant DB name (otterworks_a01) into an RFC-1123 fragment usable in
 # Kubernetes resource names (otterworks-a01) so per-tenant Jobs/Secrets are named
@@ -319,6 +319,8 @@ build_helm_args() {
     file-service)
       EXTRA_ARGS+=(--set-string "config.AWS_REGION=${AWS_REGION}")
       EXTRA_ARGS+=(--set-string "config.S3_BUCKET=${S3_FILE_BUCKET}")
+      EXTRA_ARGS+=(--set-string "config.S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET:-}")
+      EXTRA_ARGS+=(--set-string "config.S3_LEGACY_ROLE_ARN=${S3_LEGACY_ROLE_ARN:-}")
       EXTRA_ARGS+=(--set-string "config.DYNAMODB_TABLE=${DDB_FILE_META}")
       EXTRA_ARGS+=(--set-string "config.DYNAMODB_FOLDERS_TABLE=${DDB_FOLDERS}")
       EXTRA_ARGS+=(--set-string "config.DYNAMODB_VERSIONS_TABLE=${DDB_VERSIONS}")
