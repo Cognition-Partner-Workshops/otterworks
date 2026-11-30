@@ -26,14 +26,14 @@ lazy val root = project
       // Database - Slick for PostgreSQL
       "com.typesafe.slick" %% "slick" % "3.5.2" cross CrossVersion.for3Use2_13,
       "com.typesafe.slick" %% "slick-hikaricp" % "3.5.2" cross CrossVersion.for3Use2_13,
-      "org.postgresql" % "postgresql" % "42.7.3",
+      "org.postgresql" % "postgresql" % "42.7.15",
 
       // Schema migrations (Flyway bundles PostgreSQL support in the 9.x line)
       "org.flywaydb" % "flyway-core" % "9.22.3",
 
-      // AWS SDK
-      "software.amazon.awssdk" % "s3" % "2.25.6",
-      "software.amazon.awssdk" % "sqs" % "2.25.6",
+      // AWS SDK (synchronous clients only)
+      "software.amazon.awssdk" % "s3" % "2.25.6" exclude ("software.amazon.awssdk", "netty-nio-client"),
+      "software.amazon.awssdk" % "sqs" % "2.25.6" exclude ("software.amazon.awssdk", "netty-nio-client"),
 
       // Configuration
       "com.typesafe" % "config" % "1.4.3",
@@ -58,6 +58,9 @@ lazy val root = project
       "com.dimafeng" %% "testcontainers-scala-scalatest" % "0.41.4" % Test,
       "com.dimafeng" %% "testcontainers-scala-postgresql" % "0.41.4" % Test,
     ),
+    dependencyOverrides ++= Seq("jackson-annotations", "jackson-core", "jackson-databind").map { artifact =>
+      "com.fasterxml.jackson.core" % artifact % "2.18.11"
+    } :+ ("org.typelevel" %% "jawn-parser" % "1.7.0"),
     assembly / assemblyMergeStrategy := {
       // Preserve ServiceLoader registrations (Flyway discovers its database
       // and plugin support via META-INF/services).
