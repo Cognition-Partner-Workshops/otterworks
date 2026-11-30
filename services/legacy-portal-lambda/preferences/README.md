@@ -15,6 +15,8 @@ The preferences wiring in `infrastructure/terraform/legacy-portal-serverless` is
 
 To return the Lambda preferences table to the empty fixture state, run `make lp-reset RUN=<token> CTX=preferences`. This truncates only `user_preferences.user_preference` in the dedicated database recorded in `preferences_private_api.database_name`. It refuses to reset a private run without that output or if the database matches the Java baseline. Do not use this command to restore a non-empty fixture.
 
+Private runs skip the builder policy attachment. The reset caller must already have separately granted `rds-data:ExecuteStatement` on the run's Aurora cluster and `secretsmanager:GetSecretValue` on its database secret. The credentials in that secret must permit `TRUNCATE` and `SELECT` on the Lambda preferences table.
+
 The existing private EC2 root consumes network and Aurora outputs from serverless Terraform state. A Java-first run without any serverless foundation requires different shared EC2 wiring.
 
 ## Replay corpus
