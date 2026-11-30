@@ -8,6 +8,7 @@ Read-only EKS recheck on 2026-11-30 UTC. No live changes were made.
 
 - **Restart constraint:** No workload-specific restart tolerance or maintenance window was verified. Collaboration must confirm before any rollout.
 - **Capacity envelope:** Not verified; no before/after load was run in this read-only recheck.
+- **Telemetry chart:** Version `0.4.4` declares Kubernetes `>=1.30.0-0 <1.36.0-0` and uses `metrics.port` (unchanged port `9090`).
 
 ## Desired vs observed
 
