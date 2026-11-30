@@ -103,6 +103,34 @@ EXPIRES_EPOCH="$(date -u -d "${EXPIRES_AT}" +%s 2>/dev/null || date -u -jf %Y-%m
 
 log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> expires ${EXPIRES_AT})"
 
+# Refuse a bucket switch whose older uploads would be unreachable: the previous
+# bucket is read with its own role, so that role must exist and trust this tenant.
+require_legacy_bucket_role() {
+  local role_arn="$1" sub="$2" trust pat
+  if [ -z "${role_arn}" ]; then
+    err "S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET} needs S3_LEGACY_ROLE_ARN; refusing to switch buckets"
+    exit 1
+  fi
+  if ! trust="$(aws iam get-role --role-name "${role_arn##*/}" \
+    --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null)"; then
+    err "cannot read legacy bucket role ${role_arn}; refusing to switch buckets"
+    exit 1
+  fi
+  while IFS= read -r pat; do
+    [ -n "${pat}" ] || continue
+    # shellcheck disable=SC2254  # glob-match the exact sub against trust patterns
+    case "${sub}" in ${pat}) return 0 ;; esac
+  done < <(legacy_trust_subjects "${trust}")
+  err "legacy bucket role ${role_arn} does not trust ${sub}; refusing to switch buckets"
+  exit 1
+}
+
+legacy_trust_subjects() {
+  echo "$1" | jq -r '.Statement[]? | select(.Effect == "Allow") | .Condition // {}
+    | ((.StringEquals // {}), (.StringLike // {})) | to_entries[]
+    | select(.key | endswith(":sub")) | .value | if type == "array" then .[] else . end'
+}
+
 # ---------- kubectl + shared infra outputs ----------
 # In-cluster (runner Job) the pod's ServiceAccount already has cluster access via
 # RBAC; writing a kubeconfig would instead auth as the IRSA IAM role, which is
@@ -131,6 +159,9 @@ if [ -f "${EVENTING_ENV}" ]; then
     [ "${S3_FILE_BUCKET}" != "${shared_s3_bucket}" ]; then
     S3_LEGACY_BUCKET="${shared_s3_bucket}"
     S3_LEGACY_ROLE_ARN="${S3_LEGACY_ROLE_ARN:-${shared_file_service_role}}"
+  fi
+  if [ -n "${S3_LEGACY_BUCKET:-}" ]; then
+    require_legacy_bucket_role "${S3_LEGACY_ROLE_ARN:-}" "system:serviceaccount:${NS}:file-service"
   fi
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do
