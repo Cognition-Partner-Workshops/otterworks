@@ -76,7 +76,9 @@ class DocumentService:
 
     async def get(self, document_id: UUID) -> Document | None:
         result = await self.db.execute(
-            select(Document).where(Document.id == document_id, Document.is_deleted.is_(False))
+            select(Document).where(
+                Document.id == document_id, Document.is_deleted.is_(False)
+            )
         )
         return result.scalar_one_or_none()
 
@@ -216,7 +218,9 @@ class DocumentService:
         document.is_deleted = True
         await self.db.commit()
 
-        await event_publisher.publish("document_deleted", {"id": document_id, "type": "document"})
+        await event_publisher.publish(
+            "document_deleted", {"id": document_id, "type": "document"}
+        )
         return True
 
     # ---- Versions ----
@@ -229,7 +233,9 @@ class DocumentService:
         )
         return list(result.scalars().all())
 
-    async def restore_version(self, document_id: UUID, version_id: UUID) -> Document | None:
+    async def restore_version(
+        self, document_id: UUID, version_id: UUID
+    ) -> Document | None:
         document = await self.get(document_id)
         if not document:
             return None
@@ -271,7 +277,9 @@ class DocumentService:
 
     # ---- Search ----
 
-    async def search(self, query: str, page: int = 1, size: int = 20) -> tuple[list[Document], int]:
+    async def search(
+        self, query: str, page: int = 1, size: int = 20
+    ) -> tuple[list[Document], int]:
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
         base = select(Document).where(
@@ -311,7 +319,9 @@ class DocumentService:
 
     # ---- Comments ----
 
-    async def add_comment(self, document_id: UUID, data: CommentCreate) -> Comment | None:
+    async def add_comment(
+        self, document_id: UUID, data: CommentCreate
+    ) -> Comment | None:
         document = await self.get(document_id)
         if not document:
             return None
@@ -345,7 +355,9 @@ class DocumentService:
 
     async def delete_comment(self, document_id: UUID, comment_id: UUID) -> bool:
         result = await self.db.execute(
-            select(Comment).where(Comment.id == comment_id, Comment.document_id == document_id)
+            select(Comment).where(
+                Comment.id == comment_id, Comment.document_id == document_id
+            )
         )
         comment = result.scalar_one_or_none()
         if not comment:
@@ -370,11 +382,15 @@ class DocumentService:
         return template
 
     async def list_templates(self) -> list[Template]:
-        result = await self.db.execute(select(Template).order_by(Template.name.asc()))
+        result = await self.db.execute(
+            select(Template).order_by(Template.name.asc())
+        )
         return list(result.scalars().all())
 
     async def get_template(self, template_id: UUID) -> Template | None:
-        result = await self.db.execute(select(Template).where(Template.id == template_id))
+        result = await self.db.execute(
+            select(Template).where(Template.id == template_id)
+        )
         return result.scalar_one_or_none()
 
     async def create_from_template(
