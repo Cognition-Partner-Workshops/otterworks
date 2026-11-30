@@ -40,10 +40,13 @@ enable_nat_gateway = false
 # bin-pack many small pods far better than many small ones.
 node_instance_types = ["m6a.xlarge", "m5a.xlarge", "m6i.xlarge", "m5.xlarge", "t3a.xlarge", "t3.xlarge"]
 node_capacity_type  = "SPOT"
-# Pinned to the live EKS 1.34 AL2023 release_version so routine dev deploys stay on 1.34;
-# pair with dev-eks-135-nodes.tfvars during the approved 1.35 window.
-node_ami_type        = "AL2023_x86_64_STANDARD"
-node_release_version = "1.34.12-20261112"
+# Keyed by cluster_version so dev stays on 1.34.12-20261112 at 1.34 and
+# automatically selects 1.35.9-20261119 once the cluster moves to 1.35.
+node_ami_type = "AL2023_x86_64_STANDARD"
+node_release_versions = {
+  "1.34" = "1.34.12-20261112"
+  "1.35" = "1.35.9-20261119"
+}
 node_desired_size = 1
 node_min_size     = 1
 node_max_size     = 2
