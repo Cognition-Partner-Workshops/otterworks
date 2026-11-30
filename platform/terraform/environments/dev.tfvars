@@ -4,9 +4,13 @@ cluster_name = "otterworks-dev"
 
 # MUST stay within EKS standard support. Extended support costs $0.60/hr against
 # a standard rate of $0.10/hr -- a $360/month penalty that buys nothing, which
-# is exactly what running 1.32 past its window was costing. 1.34 holds standard
-# support until 2026-12-02; schedule the next bump before then.
-cluster_version = "1.34"
+# is exactly what running 1.32 past its window was costing. Pinning 1.35 and its
+# default managed add-on versions ahead of the 1.34 standard-support cutoff.
+cluster_version        = "1.35"
+coredns_version        = "v1.13.2-eksbuild.75"
+kube_proxy_version     = "v1.35.3-eksbuild.69"
+vpc_cni_version        = "v1.22.4-eksbuild.14"
+ebs_csi_driver_version = "v1.68.1-eksbuild.1"
 
 vpc_cidr           = "10.0.0.0/16"
 az_count           = 2

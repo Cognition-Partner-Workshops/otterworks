@@ -67,7 +67,25 @@ variable "node_max_size" {
 variable "ebs_csi_driver_version" {
   description = "Version of the EBS CSI driver addon"
   type        = string
-  default     = "v1.37.0-eksbuild.1"
+  default     = "v1.68.1-eksbuild.1"
+}
+
+variable "coredns_version" {
+  description = "Version of the CoreDNS addon"
+  type        = string
+  default     = "v1.13.2-eksbuild.75"
+}
+
+variable "kube_proxy_version" {
+  description = "Version of the kube-proxy addon"
+  type        = string
+  default     = "v1.35.3-eksbuild.69"
+}
+
+variable "vpc_cni_version" {
+  description = "Version of the Amazon VPC CNI addon"
+  type        = string
+  default     = "v1.22.4-eksbuild.14"
 }
 
 variable "enable_karpenter" {

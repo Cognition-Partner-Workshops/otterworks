@@ -57,10 +57,14 @@ module "vpc" {
 module "eks" {
   source = "./modules/eks"
 
-  project         = "otterworks"
-  environment     = var.environment
-  cluster_name    = var.cluster_name
-  cluster_version = var.cluster_version
+  project                = "otterworks"
+  environment            = var.environment
+  cluster_name           = var.cluster_name
+  cluster_version        = var.cluster_version
+  coredns_version        = var.coredns_version
+  kube_proxy_version     = var.kube_proxy_version
+  vpc_cni_version        = var.vpc_cni_version
+  ebs_csi_driver_version = var.ebs_csi_driver_version
 
   public_subnet_ids  = module.vpc.public_subnet_ids
   private_subnet_ids = module.vpc.private_subnet_ids
