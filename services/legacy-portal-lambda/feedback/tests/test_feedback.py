@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 from uuid import UUID
 
 from feedback import AVERAGE, DETAIL_TYPE, INSERT, ROOT, SOURCE, DataStore, Intake, consume, handle
+from verify_private import aurora_writer
 
 VALID = {"userId": "u-1", "rating": 5, "message": "Delivered"}
 
@@ -154,3 +155,15 @@ class FeedbackTest(unittest.TestCase):
         with self.assertLogs("feedback", level="ERROR"):
             result = consume({"Records": records}, self.store)
         self.assertEqual(result, {"batchItemFailures": [{"itemIdentifier": "m1"}]})
+
+    def test_private_verifier_uses_writer_from_selected_cluster(self):
+        rds = Mock()
+        rds.describe_db_clusters.return_value = {"DBClusters": [{"DBClusterMembers": [
+            {"DBInstanceIdentifier": "new-run-reader", "IsClusterWriter": False},
+            {"DBInstanceIdentifier": "new-run-primary", "IsClusterWriter": True},
+        ]}]}
+        writer = {"DBInstanceIdentifier": "new-run-primary"}
+        rds.describe_db_instances.return_value = {"DBInstances": [writer]}
+        self.assertEqual(aurora_writer(rds, "arn:aws:rds:us-east-1:123456789012:cluster:new-run"), writer)
+        rds.describe_db_clusters.assert_called_once_with(DBClusterIdentifier="new-run")
+        rds.describe_db_instances.assert_called_once_with(DBInstanceIdentifier="new-run-primary")

@@ -18,7 +18,7 @@ and whether it inserted a row, without logging the submission payload.
 
 ## Verification
 
-From this directory:
+From this directory, using Python 3.12 to match the deployed Lambda runtime:
 
 ```sh
 PYTHONPATH=src python3 -m unittest discover -s tests -v

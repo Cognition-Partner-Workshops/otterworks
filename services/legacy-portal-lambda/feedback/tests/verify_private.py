@@ -6,9 +6,18 @@ from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import boto3
 
-from local.replay import check
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def aurora_writer(rds, cluster_arn):
+    cluster_id = cluster_arn.split(":cluster:", 1)[1]
+    cluster, = rds.describe_db_clusters(DBClusterIdentifier=cluster_id)["DBClusters"]
+    writer, = (member["DBInstanceIdentifier"] for member in cluster["DBClusterMembers"] if member["IsClusterWriter"])
+    instance, = rds.describe_db_instances(DBInstanceIdentifier=writer)["DBInstances"]
+    return instance
 
 
 def write_evidence(serverless, java, aws, output):
@@ -23,7 +32,7 @@ def write_evidence(serverless, java, aws, output):
     alb_arn, = elb.describe_target_groups(TargetGroupArns=[arn])["TargetGroups"][0]["LoadBalancerArns"]
     alb, = elb.describe_load_balancers(LoadBalancerArns=[alb_arn])["LoadBalancers"]
     endpoint, = ec2.describe_vpc_endpoints(VpcEndpointIds=[gateway["vpc_endpoint_id"]])["VpcEndpoints"]
-    rds_instance, = rds.describe_db_instances(DBInstanceIdentifier="lp-20261130-mf-writer")["DBInstances"]
+    rds_instance = aurora_writer(rds, serverless["aurora_cluster_arn"])
     check(instance["VpcId"] == alb["VpcId"] == endpoint["VpcId"] == rds_instance["DBSubnetGroup"]["VpcId"] == vpc_id,
           "network components are not in the run VPC")
     check("PublicIpAddress" not in instance and alb["Scheme"] == "internal"
@@ -90,6 +99,8 @@ def write_evidence(serverless, java, aws, output):
 
 
 def main():
+    import boto3
+
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("serverless", type=Path)
     ap.add_argument("ec2", type=Path)

@@ -41,6 +41,12 @@ def iso(dt):
     return dt.isoformat(timespec=precision).replace("+00:00", "Z")
 
 
+def parse_accepted_at(value):
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"
+    return datetime.fromisoformat(value)
+
+
 def json_response(status, body):
     return {
         "statusCode": status,
@@ -97,7 +103,7 @@ class DataStore:
             {"name": name, "value": {"stringValue": detail[name]}}
             for name in ("submissionId", "userId", "message")
         ]
-        created_at = datetime.fromisoformat(detail["acceptedAt"])
+        created_at = parse_accepted_at(detail["acceptedAt"])
         values.extend([
             {"name": "rating", "value": {"longValue": detail["rating"]}},
             {"name": "createdAt", "typeHint": "TIMESTAMP", "value": {
@@ -242,7 +248,7 @@ def consume(event, store):
             submission_id = detail["submissionId"]
             if str(UUID(submission_id)) != submission_id:
                 raise ValueError("noncanonical submission ID")
-            if datetime.fromisoformat(detail["acceptedAt"]).utcoffset() is None:
+            if parse_accepted_at(detail["acceptedAt"]).utcoffset() is None:
                 raise ValueError("acceptance timestamp is missing offset")
             inserted = store.persist(detail)
             LOG.info("feedback consumed messageId=%s submissionId=%s inserted=%s",

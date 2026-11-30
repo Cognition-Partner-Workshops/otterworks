@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import live_parity
 from alias_replay import build_event, make_invoker
-from replay import compare, feedback_contract_for, feedback_expectation, feedback_target, run_context, summary_lines
+from replay import compare_feedback, feedback_contract_for, feedback_expectation, run_context, summary_lines
 
 
 class LiveParityTest(unittest.TestCase):
@@ -20,9 +20,21 @@ class LiveParityTest(unittest.TestCase):
         self.assertEqual(expected["status"], 202)
         accepted = {"status": 202, "mediaType": "application/json",
                     "body": '{"submissionId":"27c83c8f-b5e7-4ac8-a7c0-c44b232ef6ff"}'}
-        self.assertEqual(compare(expected, feedback_target(expected, accepted), True)[2], [])
-        for response in (recorded, {**accepted, "body": '{"submissionId":"not-a-uuid"}'}):
-            self.assertTrue(compare(expected, feedback_target(expected, response), True)[2])
+        self.assertEqual(compare_feedback(expected, accepted, False)[2], [])
+        for response in (recorded, {**accepted, "body": '{"submissionId":"not-a-uuid"}'},
+                         {**accepted, "body": '{"submissionId":"<uuid>"}'}):
+            self.assertTrue(compare_feedback(expected, response, False)[2])
+
+    def test_feedback_replay_requires_exact_json_media_type_for_406(self):
+        recorded = {"status": 406, "mediaType": "application/xml", "body": ""}
+        for method in ("GET", "POST"):
+            case = {"id": "fb-406", "method": method, "path": "/api/feedback"}
+            args = ("feedback", [case], {case["id"]: recorded}, "http://localhost", "full", False, 1)
+            for media_type, identical in (("application/json", 1), ("application/vnd.test+json", 0)):
+                with self.subTest(method=method, media_type=media_type), patch(
+                    "replay.send", return_value=({**recorded, "mediaType": media_type}, 0)
+                ):
+                    self.assertEqual(run_context(*args)["identical"], identical)
 
     def test_feedback_replay_sync_is_strict_and_reported_as_legacy(self):
         case = {"id": "fb-03", "method": "POST", "path": "/api/feedback",

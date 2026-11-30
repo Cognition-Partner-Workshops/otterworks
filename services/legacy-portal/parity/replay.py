@@ -150,7 +150,7 @@ def render_body(c):
 
 def feedback_expectation(case, recorded, submissions):
     path = urllib.parse.urlsplit(case["path"])
-    if case["method"] == "POST" and recorded["status"] == 406:
+    if recorded["status"] == 406:
         return {**recorded, "mediaType": "application/json"}
     if case["method"] == "POST" and recorded["status"] == 201:
         payload = json.loads(case["body"])
@@ -177,10 +177,6 @@ def feedback_target(expected, target):
         return target
     try:
         body = json.loads(target["body"])
-        if target["status"] == 202 and isinstance(body, dict) and set(body) == {"submissionId"}:
-            sid = body["submissionId"]
-            if isinstance(sid, str) and str(UUID(sid)) == sid:
-                return {**target, "body": '{"submissionId":"<uuid>"}'}
         if target["status"] == 200 and isinstance(body, list):
             ids = [row["id"] for row in body]
             if all(type(i) is int and i > 0 for i in ids) and len(set(ids)) == len(ids):
@@ -190,6 +186,22 @@ def feedback_target(expected, target):
     except (ValueError, KeyError, TypeError):
         pass
     return target
+
+
+def compare_feedback(expected, target, strict):
+    if expected["status"] == target["status"] == 202:
+        try:
+            body = json.loads(target["body"])
+            if not isinstance(body, dict) or set(body) != {"submissionId"}:
+                raise ValueError("expected only submissionId")
+            sid = body["submissionId"]
+            if not isinstance(sid, str) or str(UUID(sid)) != sid:
+                raise ValueError("noncanonical submission ID")
+        except (ValueError, TypeError):
+            jc, tc, problems = compare(expected, target, True)
+            return jc, tc, [*problems, "expected a canonical submissionId UUID"]
+        return compare(expected, {**target, "body": '{"submissionId":"<uuid>"}'}, True)
+    return compare(expected, feedback_target(expected, target), strict or expected["status"] == 406)
 
 
 def run_context(ctx, cases, java, base, stage, strict, timeout, feedback_contract="async"):
@@ -205,7 +217,7 @@ def run_context(ctx, cases, java, base, stage, strict, timeout, feedback_contrac
             jc, tc, problems = None, canonical(target_resp), ["missing Java capture"]
         elif ctx == "feedback" and feedback_contract == "async":
             java_resp = feedback_expectation(case, java_resp, feedback_submissions)
-            jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
+            jc, tc, problems = compare_feedback(java_resp, target_resp, strict)
             if java_resp["status"] == 202 and not problems:
                 feedback_submissions.append(json.loads(case["body"]))
             if case["method"] == "GET" and java_resp["status"] == target_resp["status"] == 200:
@@ -214,7 +226,7 @@ def run_context(ctx, cases, java, base, stage, strict, timeout, feedback_contrac
                     time.sleep(0.1)
                     target_resp, elapsed = send(base, case, timeout)
                     elapsed_ms += elapsed
-                    jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
+                    jc, tc, problems = compare_feedback(java_resp, target_resp, strict)
         else:
             jc, tc, problems = compare(java_resp, target_resp, strict or ctx == "feedback")
         result = {"id": case["id"], "method": case["method"], "path": case["path"], "match": not problems,
