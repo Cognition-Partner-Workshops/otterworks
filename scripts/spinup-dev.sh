@@ -19,7 +19,8 @@
 #   AWS_ACCOUNT_ID=<id> DB_PASSWORD=<pw> ./scripts/spinup-dev.sh --skip-deploy
 #
 # Env: AWS_ACCOUNT_ID (required), DB_PASSWORD (required unless --skip-infra),
-#      AWS_REGION (default us-east-1), NAMESPACE (default otterworks).
+#      AWS_REGION (default us-east-1), NAMESPACE (default otterworks),
+#      JWT_SECRET (the stack's shared signing key, required for collab-service on the fast path).
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
@@ -116,12 +117,34 @@ for service in "${ALL_SERVICES[@]}"; do
     warn "No image in ECR for ${service}; run with --build to create it. Skipping."
     SKIPPED+=("${service}"); continue
   fi
+  collab_args=()
+  collab_secret_file=""
+  if [ "${service}" = "collab-service" ]; then
+    if ! collab_redis_host="$(terraform -chdir="${REPO_ROOT}/infrastructure/terraform" output -raw redis_endpoint)" ||
+       [ -z "${collab_redis_host}" ]; then
+      warn "Cannot deploy collab-service: config.REDIS_HOST must be set (Terraform redis_endpoint output)."
+      FAILED+=("${service}"); continue
+    fi
+    if [ -z "${JWT_SECRET:-}" ]; then
+      warn "Cannot deploy collab-service: JWT_SECRET must be set to the stack's shared signing key."
+      FAILED+=("${service}"); continue
+    fi
+    collab_secret_file="$(mktemp)"
+    if ! printf '%s' "${JWT_SECRET}" | jq -Rs '{secrets: {JWT_SECRET: .}}' > "${collab_secret_file}"; then
+      rm -f "${collab_secret_file}"
+      warn "Cannot deploy collab-service: failed to prepare Helm secret values."
+      FAILED+=("${service}"); continue
+    fi
+    collab_args=(--set-string "config.REDIS_HOST=${collab_redis_host}" -f "${collab_secret_file}")
+  fi
   log "Deploying ${service} (tag ${tag})..."
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NAMESPACE}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
+    "${collab_args[@]}" \
     --wait --timeout 5m || { warn "Helm deploy failed for ${service}"; FAILED+=("${service}"); }
+  if [ -n "${collab_secret_file}" ]; then rm -f "${collab_secret_file}"; fi
 done
 
 log "Pod status:"
