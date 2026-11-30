@@ -23,11 +23,18 @@ FLAG_FAILURE_BACKOFF_SECONDS = 15.0
 REDIS_TIMEOUT_SECONDS = 0.25
 
 
+def require_redis_host() -> str:
+    host = os.getenv("REDIS_HOST", "").strip()
+    if not host:
+        raise RuntimeError("REDIS_HOST must be set")
+    return host
+
+
 def get_redis() -> redis_lib.Redis:
     """Return a shared Redis client (lazy-initialised)."""
     global _redis_client
     if _redis_client is None:
-        host = os.getenv("REDIS_HOST", "localhost")
+        host = require_redis_host()
         port = int(os.getenv("REDIS_PORT", "6379"))
         _redis_client = redis_lib.Redis(
             host=host,
