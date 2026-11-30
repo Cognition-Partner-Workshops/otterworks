@@ -237,3 +237,41 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_query_count_is_constant(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    from sqlalchemy import event
+
+    from tests.conftest import engine
+
+    service = DocumentService(db_session)
+    for i in range(30):
+        doc = await service.create(
+            DocumentCreate(title=f"Doc {i}", content="v1", owner_id=owner_id)
+        )
+        for n in range(2, 8):
+            await service.update(
+                doc.id, DocumentUpdate(title=f"Doc {i}", content=f"v{n}"), owner_id
+            )
+    db_session.expunge_all()
+
+    statements: list[str] = []
+
+    def _count(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", _count)
+    try:
+        items, total = await service.list_documents(owner_id=owner_id, size=25)
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", _count)
+
+    assert total == 30
+    assert len(items) == 25
+    assert len(statements) <= 5
+    for doc in items:
+        numbers = [v.version_number for v in doc.recent_versions]
+        assert numbers == [7, 6, 5, 4, 3]
