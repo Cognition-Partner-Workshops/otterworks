@@ -580,6 +580,7 @@ cw-trail: ## CloudTrail events from devin-cw-* identities in the last two hours
 # legacy-portal-serverless: Terraform root infrastructure/terraform/legacy-portal-serverless, one state per run token.
 # Transcripts go to .demo/legacy-portal/<token>/. See docs/aws-legacy-portal/README.md.
 export LP_PRIVATE
+export LP_ATTACH_BUILDER_POLICY
 export LP_SERVERLESS_RUN
 export LP_EXPIRES
 LP = RUN=$(RUN) CTX=$(CTX) STAGE=$(STAGE) scripts/lp-serverless.sh
