@@ -12,22 +12,51 @@ instructions := input if not is_array(input[0])
 
 froms := [i | some i in instructions; i.Cmd == "from"]
 
-stage_names contains lower(i.Value[2]) if {
-	some i in froms
-	count(i.Value) == 3
+earlier_parent(child, parent) if {
+	parent.Stage < child.Stage
+	count(parent.Value) == 3
+	lower(parent.Value[1]) == "as"
+	lower(parent.Value[2]) == lower(child.Value[0])
 }
 
-approved contains img.image if some img in data.base_images
+parents := {stage.Stage: {parent.Stage | some parent in froms; earlier_parent(stage, parent)} |
+	some stage in froms
+}
+
+approved contains img.image if {
+	some img in data.base_images
+	img.stage in {"build", "runtime"}
+	regex.match(`^[^@\s]+@sha256:[0-9a-f]{64}$`, img.image)
+}
+
+runtime contains img.image if {
+	some img in data.base_images
+	img.stage == "runtime"
+	approved[img.image]
+}
+
+deny contains "BASE-01 the Dockerfile has no FROM instruction" if count(froms) == 0
 
 deny contains msg if {
 	some i in froms
 	ref := i.Value[0]
-	not stage_names[lower(ref)]
+	count(parents[i.Stage]) == 0
 	not approved[ref]
 	msg := sprintf("BASE-01 FROM %s is not an approved base image pinned by digest (see platform/standards/base-images.yaml)", [ref])
 }
 
-final_stage := max({i.Stage | some i in instructions})
+final_stage := max({i.Stage | some i in froms})
+
+deny contains msg if {
+	ancestors := graph.reachable(parents, {final_stage})
+	some i in froms
+	ancestors[i.Stage]
+	count(parents[i.Stage]) == 0
+	ref := i.Value[0]
+	approved[ref]
+	not runtime[ref]
+	msg := sprintf("BASE-03 the final stage is based on build-only image %s; use an approved runtime base", [ref])
+}
 
 final_users := [u | some u in instructions; u.Cmd == "user"; u.Stage == final_stage]
 
@@ -43,7 +72,8 @@ deny contains msg if {
 }
 
 non_root_numeric(user) if {
-	to_number(user) > 0
+	regex.match(`^[0-9]*[1-9][0-9]*$`, user)
+	to_number(user) <= 2147483647
 }
 
 deny contains msg if {
