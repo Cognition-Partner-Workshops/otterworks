@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
@@ -56,6 +57,31 @@ class DataApiAnnouncementRepositoryTest {
         var failure = BadRequestException.builder().message("Unrelated SQL error").build();
         var repository = repository(request -> { throw failure; });
         assertSame(failure, assertThrows(BadRequestException.class, () -> repository.list(false)));
+    }
+
+    @Test
+    void createReturnsClockPrecisionAndSubsequentReadReturnsPostgresPrecision() throws Exception {
+        var now = Instant.parse("2026-11-30T12:34:56.123456500Z");
+        var fields = new ArrayList<>(announcementFields(false));
+        fields.set(4, Field.builder().stringValue("2026-11-30 12:34:56.123457").build());
+        var repository = repository(request -> {
+            if (request.sql().startsWith("INSERT ")) {
+                assertEquals("2026-11-30T12:34:56.123457", request.parameters().stream()
+                        .filter(parameter -> parameter.name().equals("created_at")).findFirst().orElseThrow()
+                        .value().stringValue());
+            }
+            return ExecuteStatementResponse.builder().records(List.of(fields)).build();
+        });
+        var handler = new AnnouncementsHandler(repository, ignored -> {}, Clock.fixed(now, ZoneOffset.UTC), Map.of());
+        var created = handler.handleRequest(Map.of("httpMethod", "POST", "path", "/api/announcements",
+                "headers", Map.of("Content-Type", "application/json"),
+                "body", "{\"title\":\"Release\",\"body\":\"Available now\"}"));
+        var read = handler.handleRequest(Map.of("httpMethod", "GET", "path", "/api/announcements/1"));
+        var json = new ObjectMapper();
+        assertEquals(201, created.get("statusCode"));
+        assertEquals(now.toString(), json.readTree((String) created.get("body")).path("createdAt").asText());
+        assertEquals(200, read.get("statusCode"));
+        assertEquals("2026-11-30T12:34:56.123457Z", json.readTree((String) read.get("body")).path("createdAt").asText());
     }
 
     @Test

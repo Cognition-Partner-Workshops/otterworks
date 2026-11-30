@@ -60,10 +60,12 @@ public final class AnnouncementsHandler {
         var match = ITEM.matcher(path);
         if (create || match.matches()) {
             boolean publish = !create && match.group(2) != null;
-            String allowed = create ? "GET,HEAD,POST,OPTIONS" : publish ? "POST,OPTIONS" : "GET,HEAD,OPTIONS";
-            if (method.equals("OPTIONS")) return new Response(200, Map.of("Allow", allowed), null);
+            if (method.equals("OPTIONS")) {
+                String allowed = create ? "GET,HEAD,POST,OPTIONS" : publish ? "POST,OPTIONS" : "GET,HEAD,OPTIONS";
+                return new Response(200, Map.of("Allow", allowed), null);
+            }
             if (!(read && !publish || method.equals("POST") && (create || publish))) {
-                return methodNotAllowed(path, allowed);
+                return methodNotAllowed(path, create ? "POST, GET" : publish ? "POST" : "GET");
             }
             if (read && "1".equals(env.get("FAIL_READS"))) return error(500, "Internal Server Error", path);
             if (!request.acceptsJson()) return new Response(406, Map.of(), null);
@@ -103,7 +105,8 @@ public final class AnnouncementsHandler {
         try {
             String content = request.body();
             if (!content.isEmpty() && !request.jsonContentType()) {
-                return error(415, "Unsupported Media Type", request.path());
+                return new Response(415, Map.of("Content-Type", MEDIA_TYPE, "Accept", "application/json, application/*+json"),
+                        defaultError(415, "Unsupported Media Type", request.path()));
             }
             JsonNode body = JSON.readTree(content);
             if (body == null || !body.isObject()) return error(400, "Bad Request", request.path());
@@ -113,7 +116,11 @@ public final class AnnouncementsHandler {
             if (title.isBlank() || title.length() > 200 || message.isBlank() || message.length() > 4000) {
                 return error(400, "Bad Request", request.path());
             }
-            return write(201, request.path(), () -> repository.create(title, message, published, clock.instant(), events));
+            var createdAt = clock.instant();
+            return write(201, request.path(), () -> {
+                var saved = repository.create(title, message, published, createdAt, events);
+                return new Announcement(saved.id(), saved.title(), saved.body(), saved.published(), createdAt);
+            });
         } catch (JsonProcessingException | IllegalArgumentException e) {
             return error(400, "Bad Request", request.path());
         }

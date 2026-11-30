@@ -3,6 +3,7 @@ package com.otterworks.legacyportal.lambda;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -72,11 +73,12 @@ final class DataApiAnnouncementRepository implements AnnouncementRepository {
 
     @Override
     public Announcement create(String title, String body, boolean published, Instant createdAt, Consumer<Announcement> events) {
+        var jdbcPrecision = createdAt.plusNanos(500).truncatedTo(ChronoUnit.MICROS);
         var announcement = row(execute("INSERT INTO " + table + " (title, body, published, created_at)"
                 + " VALUES (:title, :body, :published, CAST(:created_at AS timestamp))"
                 + " RETURNING id, title, body, published, created_at",
                 List.of(string("title", title), string("body", body), bool("published", published),
-                        string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())))
+                        string("created_at", LocalDateTime.ofInstant(jdbcPrecision, ZoneOffset.UTC).toString())))
                 .records().get(0));
         // A timeout between commit and delivery can leave a committed write without an event.
         try {

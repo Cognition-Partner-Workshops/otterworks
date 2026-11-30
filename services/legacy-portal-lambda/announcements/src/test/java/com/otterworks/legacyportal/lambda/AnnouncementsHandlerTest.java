@@ -109,6 +109,8 @@ class AnnouncementsHandlerTest {
             assertEquals(400, status(send("POST", PATH, json, input)), input);
         }
         assertEquals(415, status(send("POST", PATH, Map.of("Content-Type", "text/plain"), "bad")));
+        assertEquals("application/json, application/*+json",
+                ((Map<?, ?>) send("POST", PATH, Map.of("Content-Type", "text/plain"), "bad").get("headers")).get("Accept"));
         assertTrue(store.data.isEmpty());
         assertTrue(events.isEmpty());
     }
@@ -124,6 +126,10 @@ class AnnouncementsHandlerTest {
         var put = send("PUT", PATH, Map.of(), "");
         assertEquals(405, status(put));
         assertTrue(((Map<?, ?>) put.get("headers")).get("Allow").toString().contains("POST"));
+        assertEquals("POST, GET", ((Map<?, ?>) put.get("headers")).get("Allow"));
+        var delete = send("DELETE", PATH + "/1", Map.of(), "");
+        assertEquals(405, status(delete));
+        assertEquals("GET", ((Map<?, ?>) delete.get("headers")).get("Allow"));
     }
 
     @Test

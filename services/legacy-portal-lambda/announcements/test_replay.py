@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 import json
+import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 from urllib.parse import urlsplit
 
-from replay import ANNOUNCEMENTS, compare, execute, private_stage_sender, sigv4_headers
+from replay import ANNOUNCEMENTS, compare, execute, private_stage_sender, sigv4_headers, snapshot
 
 
 def response(status, body):
@@ -130,6 +131,93 @@ class ReplayTest(unittest.TestCase):
     def test_external_snapshot_refuses_write_cases(self):
         with self.assertRaisesRegex(ValueError, "read-only"):
             execute([self.write], self.bases, {}, starting_state={"java": {}, "lambda": {}})
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            execute([], self.bases, {}, starting_state={"java": {}, "lambda": {}}, supplemental=True)
+
+    def test_reference_rejects_matching_errors(self):
+        send = Mock(return_value=response(500, "{}"))
+        report = execute([self.common], self.bases, self.stores, send, Mock(return_value={}),
+                         reference_statuses={"health": 200})
+        self.assertEqual(report["results"][0]["apiDifferences"], ["expected status"])
+
+    def test_expected_rejection_must_not_write_even_if_both_return_success(self):
+        before = {ANNOUNCEMENTS: {"count": 0, "sha256": "empty"}}
+        after = {ANNOUNCEMENTS: {"count": 1, "sha256": "changed"}}
+        report = execute([self.write], self.bases, self.stores, Mock(return_value=response(200, "{}")),
+                         Mock(side_effect=[before, before, after, after]), reference_statuses={"publish": 404})
+        self.assertFalse(report["results"][0]["storedData"]["unchanged"])
+        self.assertEqual(report["counts"]["announcements"]["storedData"]["failed"], 1)
+
+    def test_supplemental_uses_verified_draft_id_and_keeps_separate_counts(self):
+        unknown = {**response(404, "{}"), "headers": {
+            "vary": ["Origin, Access-Control-Request-Method", "Access-Control-Request-Headers"]}}
+        created_java = {"id": 17, "createdAt": "2026-11-30T08:48:53.999999840Z", "published": False}
+        stored_java = {**created_java, "createdAt": "2026-11-30T08:48:54Z"}
+        stored_lambda = {**created_java, "createdAt": "2026-11-30T08:48:56.123Z"}
+        published_java = {**stored_java, "published": True}
+        published_lambda = {**stored_lambda, "published": True}
+        send = Mock(side_effect=[response(200, "{}")] * 2 + [unknown] * 4 + [
+            response(201, json.dumps(created_java)), response(201, json.dumps(stored_lambda)),
+            response(200, json.dumps(published_java)), response(200, json.dumps(published_lambda)),
+            response(200, json.dumps(published_java)), response(200, json.dumps(published_lambda)),
+            response(503, "{}"),
+        ])
+        state = Mock(return_value={ANNOUNCEMENTS: {"count": 0, "sha256": "same"}})
+        report = execute([self.common], self.bases, self.stores, send, state, supplemental=True)
+        self.assertEqual(len(report["results"]), 1)
+        self.assertEqual(report["supplemental"]["counts"], {
+            "api": {"selected": 5, "passed": 5, "failed": 0, "unrun": 0},
+            "storedData": {"selected": 3, "passed": 3, "failed": 0, "unrun": 0},
+        })
+        self.assertEqual([row["path"] for row in report["supplemental"]["results"]][-2:],
+                         ["/api/announcements/17/publish", "/api/announcements/17"])
+        self.assertEqual(report["supplemental"]["results"][2]["javaResponse"]["body"], json.dumps(created_java))
+        self.assertEqual(report["diagnostics"]["lambdaIdentity"]["status"], 503)
+        self.assertEqual(send.call_args.args[0], self.bases["lambda"])
+
+    def test_supplemental_fails_missing_vary_write_side_effect_and_unverified_id(self):
+        equal = {ANNOUNCEMENTS: {"count": 0, "sha256": "empty"}}
+        mutated = {ANNOUNCEMENTS: {"count": 1, "sha256": "changed"}}
+        missing_vary = {**response(404, "{}"), "headers": {}}
+        for left_id, right_id in ((None, None), (1, 2)):
+            with self.subTest(left_id=left_id, right_id=right_id):
+                draft = {"id": left_id, "createdAt": "2026-11-30T08:48:53Z", "published": False}
+                send = Mock(side_effect=[response(500, "{}")] * 2 + [missing_vary] * 2 + [
+                    response(201, json.dumps(draft)), response(201, json.dumps({**draft, "id": right_id})),
+                    response(200, "{}"),
+                ])
+                state = Mock(side_effect=[equal, equal, mutated, mutated, mutated, mutated])
+                report = execute([], self.bases, self.stores, send, state, supplemental=True)
+                supplemental = report["supplemental"]
+                self.assertEqual(supplemental["counts"]["api"], {"selected": 5, "passed": 0, "failed": 3, "unrun": 2})
+                self.assertIn("expected status", supplemental["results"][0]["apiDifferences"])
+                self.assertIn("required Vary", supplemental["results"][1]["apiDifferences"])
+                self.assertIn("created announcement", supplemental["results"][2]["apiDifferences"])
+                self.assertFalse(supplemental["results"][1]["storedData"]["unchanged"])
+                self.assertTrue(all("unrun" in result for result in supplemental["results"][-2:]))
+
+    def test_supplemental_is_unrun_if_starting_stores_differ(self):
+        send = Mock()
+        report = execute([], self.bases, self.stores, send, Mock(side_effect=[{}, {"other": True}]),
+                         supplemental=True)
+        self.assertEqual(report["supplemental"]["counts"]["api"]["unrun"], 5)
+        self.assertEqual(report["supplemental"]["counts"]["storedData"]["unrun"], 3)
+        send.assert_not_called()
+
+    def test_snapshot_only_normalizes_verified_persisted_timestamps(self):
+        psycopg = MagicMock()
+        cursor = psycopg.connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cursor.fetchone.return_value = (1,)
+        with patch.dict(sys.modules, {"psycopg": psycopg}):
+            cursor.execute.side_effect = [None, iter([({"id": 7, "created_at": "2026-11-30T08:48:53.534876"},)])]
+            matched = snapshot("dsn", (ANNOUNCEMENTS,), {7: "2026-11-30T08:48:53.534876Z"})[ANNOUNCEMENTS]
+            cursor.execute.side_effect = [None, iter([({"id": 7, "created_at": "2026-11-30T08:48:53.534877"},)])]
+            mismatched = snapshot("dsn", (ANNOUNCEMENTS,), {
+                7: "2026-11-30T08:48:53.534876Z", 8: "2026-11-30T08:48:53Z",
+            })[ANNOUNCEMENTS]
+        self.assertNotIn("timestampMismatches", matched)
+        self.assertNotEqual(matched["sha256"], mismatched["sha256"])
+        self.assertEqual(mismatched["timestampMismatches"], {7: "2026-11-30T08:48:53.534877", 8: None})
 
     def test_gateway_transport_headers_are_not_service_headers(self):
         java = {**response(200, "{}"), "headers": {"content-type": ["application/json"]}}
@@ -149,6 +237,14 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(compare(java, target), ["headers"])
         del target["headers"]["vary"]
         self.assertEqual(compare(java, target), ["headers"])
+
+    def test_allow_order_is_immaterial_but_methods_must_match(self):
+        java = {**response(405, "{}"), "headers": {"allow": ["GET, POST"]}}
+        target = {**response(405, "{}"), "headers": {"allow": ["POST,GET"]}}
+        self.assertEqual(compare(java, target), [])
+        for allowed in ("POST,GET,HEAD", "POST,get"):
+            target["headers"]["allow"] = [allowed]
+            self.assertEqual(compare(java, target), ["headers"])
 
 
 if __name__ == "__main__":
