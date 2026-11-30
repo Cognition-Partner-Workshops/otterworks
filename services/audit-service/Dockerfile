@@ -10,7 +10,9 @@ RUN dotnet publish -c Release -o /out
 # glibc-based runtime: the IBM Db2 .NET provider (Net.IBM.Data.Db2-lnx) ships native
 # libraries that do not load on musl/Alpine.
 FROM mcr.microsoft.com/dotnet/aspnet:8.0.34
-RUN apt-get update && apt-get install -y --no-install-recommends curl libxml2 libicu72 \
+RUN apt-get update \
+    && apt-get install -y --only-upgrade libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
+    && apt-get install -y --no-install-recommends curl libxml2 libicu72 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /out .
