@@ -69,6 +69,16 @@ impl MetadataClient {
             AttributeValue::N(file.version.to_string()),
         );
         item.insert("is_trashed".into(), AttributeValue::Bool(file.is_trashed));
+        item.insert("status".into(), AttributeValue::S(file.status.clone()));
+        for (key, value) in [
+            ("ready_at", &file.ready_at),
+            ("status_reason", &file.status_reason),
+            ("processed_by", &file.processed_by),
+        ] {
+            if let Some(value) = value {
+                item.insert(key.into(), AttributeValue::S(value.clone()));
+            }
+        }
         item.insert(
             "created_at".into(),
             AttributeValue::S(file.created_at.to_rfc3339()),
@@ -94,11 +104,27 @@ impl MetadataClient {
     }
 
     pub async fn get_file(&self, file_id: &Uuid) -> Result<FileMetadata, ServiceError> {
+        self.read_file(file_id, false).await
+    }
+
+    pub async fn get_file_for_readiness(
+        &self,
+        file_id: &Uuid,
+    ) -> Result<FileMetadata, ServiceError> {
+        self.read_file(file_id, true).await
+    }
+
+    async fn read_file(
+        &self,
+        file_id: &Uuid,
+        consistent: bool,
+    ) -> Result<FileMetadata, ServiceError> {
         let result = self
             .client
             .get_item()
             .table_name(&self.files_table)
             .key("id", AttributeValue::S(file_id.to_string()))
+            .consistent_read(consistent)
             .send()
             .await
             .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
@@ -108,6 +134,23 @@ impl MetadataClient {
             .ok_or_else(|| ServiceError::FileNotFound(file_id.to_string()))?;
 
         parse_file_metadata(item)
+    }
+
+    pub async fn mark_upload_failed(&self, file_id: &Uuid) -> Result<(), ServiceError> {
+        self.client
+            .update_item()
+            .table_name(&self.files_table)
+            .key("id", AttributeValue::S(file_id.to_string()))
+            .update_expression("SET #status = :failed, status_reason = :reason")
+            .condition_expression("#status = :processing")
+            .expression_attribute_names("#status", "status")
+            .expression_attribute_values(":failed", AttributeValue::S("failed".into()))
+            .expression_attribute_values(":processing", AttributeValue::S("processing".into()))
+            .expression_attribute_values(":reason", AttributeValue::S("s3_upload_failed".into()))
+            .send()
+            .await
+            .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
+        Ok(())
     }
 
     pub async fn delete_file(&self, file_id: &Uuid) -> Result<(), ServiceError> {
@@ -545,6 +588,7 @@ impl MetadataClient {
             .client
             .scan()
             .table_name(&self.shares_table)
+            .consistent_read(true)
             .filter_expression("file_id = :fid AND shared_with = :uid")
             .expression_attribute_values(":fid", AttributeValue::S(file_id.to_string()))
             .expression_attribute_values(":uid", AttributeValue::S(shared_with.to_string()))
@@ -715,6 +759,14 @@ fn parse_file_metadata(
         owner_id: parse_uuid(&get_s(item, "owner_id")?)?,
         version: get_n_u32(item, "version")?,
         is_trashed: get_bool(item, "is_trashed")?,
+        status: if item.contains_key("status") {
+            get_s(item, "status")?
+        } else {
+            "ready".into()
+        },
+        ready_at: get_optional_s(item, "ready_at"),
+        status_reason: get_optional_s(item, "status_reason"),
+        processed_by: get_optional_s(item, "processed_by"),
         created_at: parse_datetime(&get_s(item, "created_at")?)?,
         updated_at: parse_datetime(&get_s(item, "updated_at")?)?,
     })
@@ -802,6 +854,45 @@ mod tests {
         assert_eq!(file.version, 1);
         assert!(!file.is_trashed);
         assert!(file.folder_id.is_none());
+    }
+
+    #[test]
+    fn test_parse_legacy_file_readiness() {
+        let file = parse_file_metadata(&make_file_item()).unwrap();
+        assert_eq!(file.status, "ready");
+        assert_eq!(file.ready_at, None);
+        assert_eq!(file.status_reason, None);
+        assert_eq!(file.processed_by, None);
+
+        let json = serde_json::to_value(&file).unwrap();
+        assert_eq!(json.get("ready_at"), Some(&serde_json::Value::Null));
+        assert_eq!(json.get("status_reason"), Some(&serde_json::Value::Null));
+        assert!(!json.as_object().unwrap().contains_key("processed_by"));
+    }
+
+    #[test]
+    fn test_parse_stored_file_readiness() {
+        let mut item = make_file_item();
+        item.insert("status".into(), AttributeValue::S("ready".into()));
+        item.insert(
+            "ready_at".into(),
+            AttributeValue::S("2026-11-30T10:00:00Z".into()),
+        );
+        item.insert("processed_by".into(), AttributeValue::S("lambda".into()));
+
+        let file = parse_file_metadata(&item).unwrap();
+        assert_eq!(file.status, "ready");
+        assert_eq!(file.ready_at.as_deref(), Some("2026-11-30T10:00:00Z"));
+        assert_eq!(file.processed_by.as_deref(), Some("lambda"));
+
+        item.insert("status".into(), AttributeValue::S("failed".into()));
+        item.insert(
+            "status_reason".into(),
+            AttributeValue::S("size_mismatch".into()),
+        );
+        let file = parse_file_metadata(&item).unwrap();
+        assert_eq!(file.status, "failed");
+        assert_eq!(file.status_reason.as_deref(), Some("size_mismatch"));
     }
 
     #[test]
