@@ -43,6 +43,16 @@ pub async fn metrics() -> HttpResponse {
 
 // -- File Handlers --
 
+async fn confirm_external_upload(
+    metadata_check: Result<(), ServiceError>,
+    delete_orphan: impl Future<Output = Result<(), ServiceError>>,
+) -> Result<(), ServiceError> {
+    if matches!(metadata_check, Err(ServiceError::FileNotFound(_))) {
+        delete_orphan.await?;
+    }
+    metadata_check
+}
+
 pub async fn upload_file(
     req: HttpRequest,
     s3: web::Data<S3Client>,
@@ -195,6 +205,12 @@ pub async fn upload_file(
         file_meta.ready_at = Some(Utc::now().to_rfc3339());
         file_meta.processed_by = Some("inline".into());
         meta.put_file(&file_meta).await?;
+    } else {
+        confirm_external_upload(
+            meta.get_file_for_readiness(&file_id).await.map(drop),
+            chaos_s3.delete_object(&s3_key),
+        )
+        .await?;
     }
 
     let version = FileVersion {
@@ -792,6 +808,33 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[actix_rt::test]
+    async fn test_external_upload_cleans_up_only_when_metadata_was_deleted() {
+        let file_id = Uuid::new_v4().to_string();
+        let deleted = std::cell::Cell::new(false);
+        let result =
+            confirm_external_upload(Err(ServiceError::FileNotFound(file_id.clone())), async {
+                deleted.set(true);
+                Ok(())
+            })
+            .await;
+        assert!(deleted.get());
+        assert!(matches!(result, Err(ServiceError::FileNotFound(id)) if id == file_id));
+
+        assert!(confirm_external_upload(Ok(()), async {
+            panic!("an existing file must not be deleted")
+        })
+        .await
+        .is_ok());
+        assert!(matches!(
+            confirm_external_upload(Err(ServiceError::DynamoError("timeout".into())), async {
+                panic!("an inconclusive check must not delete the object")
+            })
+            .await,
+            Err(ServiceError::DynamoError(_))
+        ));
     }
 
     #[actix_rt::test]
