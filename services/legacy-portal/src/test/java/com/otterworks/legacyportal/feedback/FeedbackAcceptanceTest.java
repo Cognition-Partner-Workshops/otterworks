@@ -1,0 +1,65 @@
+package com.otterworks.legacyportal.feedback;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(properties = "portal.feedback.worker.enabled=false")
+@AutoConfigureMockMvc
+class FeedbackAcceptanceTest {
+
+    @Autowired private MockMvc mvc;
+    @Autowired private FeedbackIntake intake;
+    @Autowired private ObjectMapper json;
+    @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    void commitsAcceptanceBeforeMaterializingTheRow() throws Exception {
+        String body = mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"acceptance-test\",\"rating\":4,\"message\":\"On time\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andReturn().getResponse().getContentAsString();
+        String id = json.readTree(body).get("submissionId").asText();
+        assertThat(UUID.fromString(id).toString()).isEqualTo(id);
+        assertThat(jdbc.queryForObject("select count(*) from feedback.submission_outbox where id = ?",
+                Integer.class, id)).isEqualTo(1);
+        mvc.perform(get("/api/feedback").param("userId", "acceptance-test"))
+                .andExpect(content().json("[]"));
+
+        intake.drain();
+        intake.drain();
+
+        assertThat(jdbc.queryForObject("select count(*) from feedback.submission_outbox where id = ?",
+                Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from feedback.feedback where submission_id = ?",
+                Integer.class, id)).isEqualTo(1);
+        mvc.perform(get("/api/feedback").param("userId", "acceptance-test"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].message").value("On time"))
+                .andExpect(jsonPath("$[0].submissionId").doesNotExist());
+    }
+
+    @Test
+    void rejectsInvalidSubmissionWithoutEnqueueing() throws Exception {
+        mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"invalid-test\",\"rating\":\"4\",\"message\":\"On time\"}"))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject(
+                "select count(*) from feedback.submission_outbox where user_id = 'invalid-test'",
+                Integer.class)).isZero();
+    }
+}

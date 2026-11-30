@@ -31,15 +31,23 @@ public class Feedback {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "submission_id", length = 36, unique = true, updatable = false)
+    private String submissionId;
+
     protected Feedback() {
         // JPA
     }
 
     public Feedback(String userId, int rating, String message) {
+        this(userId, rating, message, Instant.now(), null);
+    }
+
+    Feedback(String userId, int rating, String message, Instant createdAt, String submissionId) {
         this.userId = userId;
         this.rating = rating;
         this.message = message;
-        this.createdAt = Instant.now();
+        this.createdAt = createdAt;
+        this.submissionId = submissionId;
     }
 
     public Long getId() {

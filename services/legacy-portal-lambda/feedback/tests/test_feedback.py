@@ -1,0 +1,100 @@
+import base64
+import json
+import unittest
+from unittest.mock import Mock, patch
+from uuid import UUID
+
+from feedback import AVERAGE, DETAIL_TYPE, INSERT, ROOT, SOURCE, DataStore, Intake, consume, handle
+
+VALID = {"userId": "u-1", "rating": 5, "message": "Delivered"}
+
+
+class FeedbackTest(unittest.TestCase):
+    def setUp(self):
+        self.events = Mock()
+        self.events.put_events.return_value = {"FailedEntryCount": 0, "Entries": [{"EventId": "evt"}]}
+        self.store = Mock()
+        self.intake = Intake(self.events, "my-run-bus")
+
+    def post(self, body=VALID, **extra):
+        event = {"httpMethod": "POST", "path": ROOT, "headers": {"Content-Type": "application/json"},
+                 "body": json.dumps(body)}
+        return handle({**event, **extra}, self.intake, self.store)
+
+    def test_posts_to_own_bus_without_accessing_database(self):
+        result = self.post(body=None, **{
+            "requestContext": {"stage": "feedback"},
+            "isBase64Encoded": True,
+        })
+        self.assertEqual(result["statusCode"], 400)
+        payload = base64.b64encode(json.dumps(VALID).encode()).decode()
+        result = handle({"httpMethod": "POST", "path": ROOT, "body": payload,
+                         "headers": {"content-type": "application/json"}, "isBase64Encoded": True},
+                        self.intake, self.store)
+        self.assertEqual(result["statusCode"], 202)
+        entry = self.events.put_events.call_args.kwargs["Entries"][0]
+        detail = json.loads(entry["Detail"])
+        submission_id = json.loads(result["body"])["submissionId"]
+        self.assertEqual(str(UUID(submission_id)), submission_id)
+        self.assertEqual(detail["submissionId"], submission_id)
+        self.assertEqual({key: detail[key] for key in VALID}, VALID)
+        self.assertEqual((entry["EventBusName"], entry["Source"], entry["DetailType"]),
+                         ("my-run-bus", SOURCE, DETAIL_TYPE))
+        self.assertEqual(self.store.mock_calls, [])
+
+    def test_does_not_acknowledge_unconfirmed_events(self):
+        for response in ({"FailedEntryCount": 1, "Entries": [{"ErrorCode": "InternalFailure"}]},
+                         {"FailedEntryCount": 0, "Entries": [{}]}):
+            with self.subTest(response=response), self.assertLogs("feedback", level="ERROR"):
+                self.events.put_events.return_value = response
+                self.assertEqual(self.post()["statusCode"], 503)
+        self.events.put_events.side_effect = TimeoutError()
+        with self.assertLogs("feedback", level="ERROR"):
+            self.assertEqual(self.post()["statusCode"], 503)
+
+    def test_rejects_bad_payload_before_event(self):
+        for invalid in (None, [], {}, {**VALID, "rating": "5"}, {**VALID, "rating": True},
+                        {**VALID, "rating": 6}, {**VALID, "message": "  "},
+                        {**VALID, "message": "\0"}, {**VALID, "userId": "😀" * 51}):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.post(invalid)["statusCode"], 400)
+        self.assertEqual(self.post(headers={"Content-Type": "text/plain"})["statusCode"], 415)
+        self.events.put_events.assert_not_called()
+
+    def test_reads_rest_proxy_query_and_v2_average(self):
+        self.store.by_user.return_value = []
+        self.store.average.return_value = 3.5
+        get = {"httpMethod": "GET", "path": ROOT}
+        self.assertEqual(handle(get, self.intake, self.store)["statusCode"], 400)
+        result = handle({**get, "multiValueQueryStringParameters": {"userId": ["a+b", "x y"]}},
+                        self.intake, self.store)
+        self.assertEqual(json.loads(result["body"]), [])
+        self.store.by_user.assert_called_once_with("a+b,x y")
+        result = handle({"rawPath": AVERAGE, "requestContext": {"http": {"method": "GET"}}},
+                        self.intake, self.store)
+        self.assertEqual(json.loads(result["body"]), {"averageRating": 3.5})
+        self.assertEqual(handle({**get, "path": ROOT + "/anything"}, self.intake, self.store)["statusCode"], 404)
+
+    def records(self):
+        self.post()
+        detail = json.loads(self.events.put_events.call_args.kwargs["Entries"][0]["Detail"])
+        body = json.dumps({"source": SOURCE, "detail-type": DETAIL_TYPE, "detail": detail})
+        return [{"messageId": msg_id, "body": body} for msg_id in ("m1", "m2")]
+
+    def test_duplicate_delivery_reuses_submission_key_and_does_not_fail(self):
+        rds = Mock()
+        rds.execute_statement.side_effect = [{"numberOfRecordsUpdated": 1}, {"numberOfRecordsUpdated": 0}]
+        with patch.dict("os.environ", CLUSTER_ARN="cluster", SECRET_ARN="secret", DB_NAME="db"):
+            result = consume({"Records": self.records()}, DataStore(rds))
+        self.assertEqual(result, {"batchItemFailures": []})
+        first, second = [call.kwargs for call in rds.execute_statement.call_args_list]
+        self.assertEqual(first, second)
+        self.assertEqual(first["sql"], INSERT)
+        self.assertIn("ON CONFLICT (submission_id) DO NOTHING", first["sql"])
+
+    def test_reports_only_retryable_batch_items(self):
+        records = self.records()
+        self.store.persist.side_effect = [TimeoutError(), True]
+        with self.assertLogs("feedback", level="ERROR"):
+            result = consume({"Records": records}, self.store)
+        self.assertEqual(result, {"batchItemFailures": [{"itemIdentifier": "m1"}]})

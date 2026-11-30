@@ -1,13 +1,15 @@
 package com.otterworks.legacyportal.feedback;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.validation.Valid;
-import javax.validation.constraints.Max;
-import javax.validation.constraints.Min;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,22 +18,52 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/feedback")
 public class FeedbackController {
 
     private final FeedbackService service;
+    private final FeedbackIntake intake;
+    private final ObjectReader submissionReader;
 
-    public FeedbackController(FeedbackService service) {
+    public FeedbackController(FeedbackService service, FeedbackIntake intake, ObjectMapper mapper) {
         this.service = service;
+        this.intake = intake;
+        this.submissionReader = mapper.readerFor(JsonNode.class)
+                .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public FeedbackResponse submit(@Valid @RequestBody SubmitFeedbackRequest request) {
-        return FeedbackResponse.from(
-                service.submit(request.getUserId(), request.getRating(), request.getMessage()));
+    @PostMapping(consumes = {"application/json", "application/*+json"})
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SubmissionResponse submit(@RequestBody byte[] body) {
+        JsonNode request;
+        try {
+            request = submissionReader.readValue(StandardCharsets.UTF_8.newDecoder()
+                    .decode(ByteBuffer.wrap(body)).toString());
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        JsonNode rating = request.path("rating");
+        if (!rating.isIntegralNumber() || !rating.canConvertToInt()
+                || rating.intValue() < FeedbackService.MIN_RATING
+                || rating.intValue() > FeedbackService.MAX_RATING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return new SubmissionResponse(intake.accept(
+                requiredText(request.path("userId"), 100), rating.intValue(),
+                requiredText(request.path("message"), 2000)));
+    }
+
+    private String requiredText(JsonNode field, int maxLength) {
+        String text = field.textValue();
+        if (text == null || text.trim().isEmpty() || text.length() > maxLength
+                || text.indexOf('\0') >= 0
+                || !StandardCharsets.UTF_8.newEncoder().canEncode(text)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return text;
     }
 
     @GetMapping
@@ -46,42 +78,15 @@ public class FeedbackController {
         return new AverageRatingResponse(service.averageRating());
     }
 
-    public static class SubmitFeedbackRequest {
+    public static class SubmissionResponse {
+        private final String submissionId;
 
-        @NotBlank
-        @Size(max = 100)
-        private String userId;
-
-        @Min(1)
-        @Max(5)
-        private int rating;
-
-        @NotBlank
-        @Size(max = 2000)
-        private String message;
-
-        public String getUserId() {
-            return userId;
+        SubmissionResponse(String submissionId) {
+            this.submissionId = submissionId;
         }
 
-        public void setUserId(String userId) {
-            this.userId = userId;
-        }
-
-        public int getRating() {
-            return rating;
-        }
-
-        public void setRating(int rating) {
-            this.rating = rating;
-        }
-
-        public String getMessage() {
-            return message;
-        }
-
-        public void setMessage(String message) {
-            this.message = message;
+        public String getSubmissionId() {
+            return submissionId;
         }
     }
 

@@ -25,6 +25,17 @@ and the datasource. That is exactly what makes this a good decomposition candida
 | User Preferences | `com.otterworks.legacyportal.userpreferences` | `user_preferences` | `GET /api/preferences/{userId}`, `PUT /api/preferences/{userId}` |
 | Feedback | `com.otterworks.legacyportal.feedback` | `feedback` | `POST /api/feedback`, `GET /api/feedback?userId=`, `GET /api/feedback/average-rating` |
 
+**Feedback intake contract:** `POST /api/feedback` now returns HTTP **202 Accepted**
+with `{"submissionId":"<UUID>"}` after durable enqueue, not the persisted row
+with HTTP 201. A valid request has nonblank `userId` and `message` (at most 100
+and 2,000 UTF-16 code units, respectively) and a JSON integer `rating` from 1 to
+5. Validation failures are not queued. A 202 does not guarantee immediate
+visibility in either GET endpoint. The Java reference commits to a PostgreSQL
+outbox before it returns and materializes the row in a separate transaction.
+The Lambda path instead publishes to EventBridge and consumes from SQS.
+Both store the returned submission ID on the persisted row for reconciliation.
+The ID deduplicates delivery retries, not separate client POSTs.
+
 Shared, non-domain plumbing lives in `com.otterworks.legacyportal.common` (health endpoint,
 exception handling).
 
