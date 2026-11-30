@@ -1,6 +1,6 @@
 mock_provider "aws" {
   mock_data "aws_caller_identity" {
-    defaults = { account_id = "000000000000" }
+    defaults = { account_id = "mock-account" }
   }
 
   mock_data "aws_partition" {
@@ -16,8 +16,8 @@ variables {
   run_token         = "lp-20000101-xx"
   started_at        = "2000-01-01T00:00:00Z"
   worker_ami        = "ami-00000000000000000"
-  worker_image_uri  = "000000000000.dkr.ecr.us-east-1.amazonaws.com/reconciliation:review"
-  oidc_provider_arn = "arn:aws:iam::000000000000:oidc-provider/issuer.example.invalid"
+  worker_image_uri  = "registry.example.invalid/reconciliation:review"
+  oidc_provider_arn = "arn:aws:iam::mock-account:oidc-provider/issuer.example.invalid"
   oidc_issuer       = "issuer.example.invalid"
   database_password = "mock-plan-input-not-a-credential"
 }
@@ -36,7 +36,7 @@ run "encryption_controls" {
     database_subnet_ids        = ["subnet-00000000000000000"]
     database_is_public         = true
     database_security_group_id = "sg-00000000000000000"
-    lambda_role_arn            = "arn:aws:iam::000000000000:role/mock"
+    lambda_role_arn            = "arn:aws:iam::aws:role/mock-export-worker"
   }
 
   assert {
