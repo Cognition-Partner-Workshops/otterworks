@@ -3,6 +3,7 @@ use actix_web::{web, HttpRequest, HttpResponse};
 use bytes::BytesMut;
 use chrono::Utc;
 use futures_util::StreamExt;
+use std::future::Future;
 use uuid::Uuid;
 
 async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> bool {
@@ -238,15 +239,38 @@ pub async fn get_file_metadata(
     }))
 }
 
+async fn require_file_status_access(
+    file_id: Uuid,
+    owner_id: Uuid,
+    caller_id: Uuid,
+    find_share: impl Future<Output = Result<Option<FileShare>, ServiceError>>,
+) -> Result<(), ServiceError> {
+    if caller_id == owner_id || find_share.await?.is_some() {
+        Ok(())
+    } else {
+        Err(ServiceError::FileNotFound(file_id.to_string()))
+    }
+}
+
 pub async fn get_file_status(
+    req: HttpRequest,
     meta: web::Data<MetadataClient>,
     path: web::Path<String>,
 ) -> Result<HttpResponse, ServiceError> {
+    let caller_id = resolve_owner_id(&req, None)
+        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid X-User-ID header".into()))?;
     let file_id: Uuid = path
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
     let file = meta.get_file_for_readiness(&file_id).await?;
+    require_file_status_access(
+        file_id,
+        file.owner_id,
+        caller_id,
+        meta.find_existing_share(&file_id, &caller_id),
+    )
+    .await?;
     Ok(HttpResponse::Ok().json(FileStatusResponse {
         file_id: file.id,
         status: file.status,
@@ -768,6 +792,38 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[actix_rt::test]
+    async fn test_file_status_allows_only_owner_or_share_recipient() {
+        let file_id = Uuid::new_v4();
+        let owner_id = Uuid::new_v4();
+        let recipient_id = Uuid::new_v4();
+        assert!(
+            require_file_status_access(file_id, owner_id, owner_id, async {
+                panic!("owner must not need a share lookup")
+            })
+            .await
+            .is_ok()
+        );
+        assert!(
+            require_file_status_access(file_id, owner_id, recipient_id, async {
+                Ok(Some(FileShare {
+                    id: Uuid::new_v4(),
+                    file_id,
+                    shared_with: recipient_id,
+                    permission: crate::models::SharePermission::Viewer,
+                    shared_by: owner_id,
+                    created_at: Utc::now(),
+                }))
+            })
+            .await
+            .is_ok()
+        );
+        assert!(matches!(
+            require_file_status_access(file_id, owner_id, recipient_id, async { Ok(None) }).await,
+            Err(ServiceError::FileNotFound(id)) if id == file_id.to_string()
+        ));
     }
 
     #[actix_rt::test]
