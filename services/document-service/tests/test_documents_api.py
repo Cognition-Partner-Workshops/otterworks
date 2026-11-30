@@ -170,8 +170,8 @@ async def test_document_versions(
     assert resp.status_code == 200
     versions = resp.json()
     assert len(versions) == 2
-    assert versions[0]["version_number"] == 2
-    assert versions[1]["version_number"] == 1
+    assert versions[0]["version_number"] == 1
+    assert versions[1]["version_number"] == 2
 
 
 @pytest.mark.asyncio
@@ -191,7 +191,7 @@ async def test_restore_version(
     )
 
     versions_resp = await client.get(f"/api/v1/documents/{doc_id}/versions", headers=auth_headers)
-    v1_id = versions_resp.json()[-1]["id"]  # first version
+    v1_id = versions_resp.json()[0]["id"]  # first version (listed oldest first)
 
     resp = await client.post(
         f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore", headers=auth_headers
