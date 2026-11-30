@@ -1,8 +1,8 @@
 plugins {
-    kotlin("jvm") version "1.9.23"
-    kotlin("plugin.serialization") version "1.9.23"
-    id("io.ktor.plugin") version "2.3.9"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
+    application
+    id("com.gradleup.shadow") version "8.3.11"
 }
 
 group = "com.otterworks"
@@ -16,14 +16,17 @@ repositories {
     mavenCentral()
 }
 
-val ktorVersion = "2.3.9"
-val awsSdkVersion = "1.0.70"
+val ktorVersion = "2.3.13"
+val awsSdkVersion = "1.9.47"
 val coroutinesVersion = "1.8.0"
 val koinVersion = "3.5.3"
 val micrometerVersion = "1.12.4"
-val commonsTextVersion = "1.9"
+val commonsTextVersion = "1.15.0"
 
 dependencies {
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.11"))
+    implementation(platform("io.netty:netty-bom:4.1.141.Final"))
+
     // Ktor Server
     implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
@@ -60,8 +63,8 @@ dependencies {
     implementation("io.insert-koin:koin-logger-slf4j:$koinVersion")
 
     // Logging
-    implementation("ch.qos.logback:logback-classic:1.5.3")
-    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
+    implementation("ch.qos.logback:logback-classic:1.5.38")
+    implementation("net.logstash.logback:logstash-logback-encoder:8.1")
     implementation("io.github.microutils:kotlin-logging-jvm:3.0.5")
 
     // Metrics & Tracing
@@ -71,12 +74,12 @@ dependencies {
     implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.36.0")
 
     // Redis (chaos flag checks)
-    implementation("redis.clients:jedis:5.1.3")
+    implementation("redis.clients:jedis:5.2.0")
 
     // Testing
     testImplementation("io.ktor:ktor-server-tests-jvm:$ktorVersion")
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.23")
+    testImplementation(kotlin("test-junit"))
     testImplementation("io.mockk:mockk:1.13.10")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
     testImplementation("io.insert-koin:koin-test:$koinVersion")
