@@ -18,9 +18,6 @@ CREATE TABLE IF NOT EXISTS portal_operations.billing_statement (
 CREATE TABLE IF NOT EXISTS portal_operations.profile_photo (
     id bigint PRIMARY KEY, user_id varchar(100) NOT NULL, asset_key varchar(200) NOT NULL
 );
-CREATE TABLE IF NOT EXISTS portal_operations.export_manifest (
-    id bigint PRIMARY KEY, object_key varchar(200) NOT NULL
-);
 
 CREATE INDEX IF NOT EXISTS saved_search_user_idx ON portal_operations.saved_search (user_id, id);
 CREATE INDEX IF NOT EXISTS notification_user_idx ON portal_operations.notification (user_id, id);
