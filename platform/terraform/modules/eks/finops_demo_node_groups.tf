@@ -27,7 +27,7 @@ variable "finops_demo_node_groups" {
     "finops-worker-ng"    = { key = "worker", instance_types = ["c6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
     "finops-analytics-ng" = { key = "analytics", instance_types = ["r6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
     "finops-batch-ng"     = { key = "batch", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
-    "finops-api-x86-ng"   = { key = "api", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-api-arm64-ng" = { key = "api", instance_types = ["m7g.large"], capacity_type = "ON_DEMAND", ami_type = "AL2023_ARM_64_STANDARD", size = 2 }
   }
 }
 
