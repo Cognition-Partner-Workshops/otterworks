@@ -3,7 +3,11 @@ import importlib.util
 import io
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -14,6 +18,45 @@ from replay import compare_feedback, feedback_contract_for, feedback_expectation
 
 
 class LiveParityTest(unittest.TestCase):
+    def test_private_feedback_reset_refuses_unconfirmed_drain(self):
+        script = Path(__file__).resolve().parents[3] / "scripts/lp-serverless.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            scripts = Path(directory) / "scripts"
+            scripts.mkdir()
+            shutil.copy(script, scripts)
+            for confirmed, count, message in (
+                ("0", "0", "stop feedback submissions"),
+                ("1", "1", "feedback queue is not confirmed empty"),
+                ("1", None, "feedback queue is not confirmed empty"),
+            ):
+                with self.subTest(confirmed=confirmed, in_flight=count):
+                    attributes = {"ApproximateNumberOfMessages": "0", "ApproximateNumberOfMessagesDelayed": "0"}
+                    if count is not None:
+                        attributes["ApproximateNumberOfMessagesNotVisible"] = count
+                    env = {**os.environ, "RUN": "lp-20260101-tt", "CTX": "all",
+                           "LP_FEEDBACK_QUIESCED": confirmed, "ATTRIBUTES": json.dumps({"Attributes": attributes})}
+                    result = subprocess.run(
+                        ["bash", "-c", """
+                            terraform() {
+                              if [[ $2 == output ]]; then
+                                echo '{"feedback_event_path":{"value":{"queue_url":"local-test"}}}'
+                              fi
+                            }
+                            aws() {
+                              case "$1" in
+                                sts) echo test-account ;;
+                                sqs) echo "$ATTRIBUTES" ;;
+                                *) echo "unexpected AWS operation: $*"; return 1 ;;
+                              esac
+                            }
+                            export -f terraform aws
+                            bash "$1" reset
+                        """, "test", str(scripts / script.name)], env=env, capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(message, result.stdout + result.stderr)
+                    self.assertNotIn("unexpected AWS operation", result.stdout + result.stderr)
+
     def test_shared_feedback_reset_includes_outbox_in_the_same_statement(self):
         run = "lp-20260101-tt"
         env = {"LP_SERVERLESS_RUN": run, "CLUSTER_ARN": f"arn:aws:rds:region:account:cluster:{run}",
