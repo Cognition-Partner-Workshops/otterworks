@@ -10,3 +10,21 @@ variable "database_password" {
   type      = string
   sensitive = true
 }
+
+variable "database_force_ssl" {
+  description = "Require TLS after all ledger clients have been verified with TLS."
+  type        = bool
+  default     = false
+}
+
+variable "audit_object_lock_retention_days" {
+  description = "Approved compliance-mode retention in days; null leaves automatic retention unset."
+  type        = number
+  default     = null
+}
+
+variable "export_log_retention_days" {
+  description = "Approved CloudWatch Logs retention in days; null leaves expiration unset."
+  type        = number
+  default     = null
+}
