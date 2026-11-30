@@ -7,6 +7,7 @@ import com.otterworks.report.model.ReportType;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.actuate.metrics.AutoConfigureMetrics;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
@@ -44,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @RunWith(SpringRunner.class)
 @SpringBootTest
+@AutoConfigureMetrics
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public class ReportControllerIntegrationTest {
@@ -250,6 +253,13 @@ public class ReportControllerIntegrationTest {
                 .andExpect(jsonPath("$.status", is("healthy")))
                 .andExpect(jsonPath("$.service", is("report-service")))
                 .andExpect(jsonPath("$.version", is("0.1.0")));
+    }
+
+    @Test
+    public void prometheusEndpointExportsJvmMetrics() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("jvm_memory_used_bytes{")));
     }
 
     // ---- Helpers ----
