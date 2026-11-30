@@ -25,8 +25,10 @@ pub struct LegacyStore {
 }
 
 impl LegacyStore {
-    /// Fails startup unless the legacy role can be assumed and can reach the
-    /// bucket, so a bad switch never becomes ready and the old pod keeps serving.
+    /// Checks the legacy role and bucket once at startup. A failure is logged
+    /// but never blocks the current bucket: only older uploads stay unreachable.
+    /// `deploy-tenant.sh` reads this log line to refuse a switch that would
+    /// strand older uploads.
     async fn connect(
         config: &AwsConfig,
         aws_config: &aws_config::SdkConfig,
@@ -34,8 +36,13 @@ impl LegacyStore {
     ) -> Self {
         let client = legacy_client(config, aws_config)
             .unwrap_or_else(|e| panic!("invalid legacy bucket config: {e}"));
-        if let Err(e) = client.head_bucket().bucket(&bucket).send().await {
-            panic!("legacy bucket {bucket} is unreachable with S3_LEGACY_ROLE_ARN: {e}");
+        match client.head_bucket().bucket(&bucket).send().await {
+            Ok(_) => tracing::info!(bucket = %bucket, "legacy bucket reachable"),
+            Err(e) => tracing::error!(
+                bucket = %bucket,
+                error = %e,
+                "legacy bucket unreachable; older uploads in it cannot be opened"
+            ),
         }
         Self { client, bucket }
     }

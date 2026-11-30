@@ -104,8 +104,8 @@ EXPIRES_EPOCH="$(date -u -d "${EXPIRES_AT}" +%s 2>/dev/null || date -u -jf %Y-%m
 log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> expires ${EXPIRES_AT})"
 
 # Refuse a bucket switch whose older uploads would be unreachable. The previous
-# bucket is read with its own role; file-service proves it can assume that role
-# and reach the bucket before it reports ready (see verify_legacy_rollout).
+# bucket is read with its own role; file-service checks it at startup and logs
+# the result (see verify_legacy_rollout).
 require_legacy_bucket_role() {
   if [ -z "$1" ]; then
     err "S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET} needs S3_LEGACY_ROLE_ARN; refusing to switch buckets"
@@ -113,13 +113,24 @@ require_legacy_bucket_role() {
   fi
 }
 
-# A new file-service pod that cannot use the legacy role never becomes ready, so
-# the old pod keeps serving. Fail the deploy and restore the previous release.
+# file-service keeps serving the current bucket even when the legacy bucket is
+# unreachable, so the deploy reads the new pod's startup check and rolls back a
+# switch that would strand older uploads. To retire a legacy bucket, move its
+# objects and set S3_LEGACY_BUCKET="" in eventing.env first.
 verify_legacy_rollout() {
+  local pod="" check="" i
   if kubectl -n "${NS}" rollout status deployment/file-service --timeout=180s; then
-    return 0
+    pod="$(kubectl -n "${NS}" get pods -l app.kubernetes.io/name=file-service \
+      --field-selector=status.phase=Running --sort-by=.metadata.creationTimestamp \
+      -o jsonpath='{.items[-1:].metadata.name}')"
+    for i in 1 2 3 4 5 6; do
+      check="$(kubectl -n "${NS}" logs "${pod}" 2>/dev/null | grep -o 'legacy bucket \(un\)\?reachable' | head -1)"
+      [ -n "${check}" ] && break
+      sleep 5
+    done
+    [ "${check}" = "legacy bucket reachable" ] && return 0
   fi
-  err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN}; rolling back the bucket switch"
+  err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN} (${check:-no startup check}); rolling back the bucket switch"
   helm rollback file-service --namespace "${NS}" --wait --timeout 4m || warn "helm rollback failed for file-service"
   return 1
 }
