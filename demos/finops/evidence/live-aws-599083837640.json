@@ -1,0 +1,123 @@
+{
+  "accountId": "599083837640",
+  "region": "us-east-1",
+  "tenant": "workshop-finops",
+  "runToken": "FINOPS_20261129",
+  "verificationDateUtc": "2026-11-29",
+  "retention": {
+    "eventSource": "logs.amazonaws.com",
+    "eventName": "PutRetentionPolicy",
+    "documentService": {
+      "logGroupName": "/otterworks/workshop-finops/document-service",
+      "runTokenTag": "FINOPS_20261129",
+      "beforeDays": 14,
+      "afterDays": 7,
+      "liveStoredBytes": 0,
+      "beforePolicyEventId": "faa956b5-e3ac-4cc5-8bec-32e0f5bd4ac2",
+      "beforePolicyEventTimeUtc": "2026-11-29T17:24:44Z",
+      "changeEventId": "395910ff-4690-4d96-9884-4c2927cbd9e7",
+      "changeEventTimeUtc": "2026-11-29T17:24:58Z"
+    },
+    "auditService": {
+      "logGroupName": "/otterworks/workshop-finops/audit-service",
+      "runTokenTag": "FINOPS_20261129",
+      "beforeDays": 90,
+      "afterDays": 90,
+      "preWorkloadReassertionEventId": "a79481ff-0dcf-4150-aa70-f96cc1b9ccdc",
+      "preWorkloadReassertionEventTimeUtc": "2026-11-29T17:24:44Z",
+      "note": "The policy value was unchanged during the comparison. CloudTrail records a pre-workload write reasserting the existing 90-day policy."
+    },
+    "rollbackCommand": "aws logs put-retention-policy --log-group-name /otterworks/workshop-finops/document-service --retention-in-days 14"
+  },
+  "workload": {
+    "namespace": "OtterWorks/FinOpsLive",
+    "dimensions": {
+      "Tenant": "workshop-finops",
+      "RunToken": "FINOPS_20261129"
+    },
+    "endpointPath": "/workshop-finops/",
+    "periodSeconds": 60,
+    "earlierRunExcluded": {
+      "metricPeriodStartUtc": "2026-11-29T17:17:00Z",
+      "reason": "Same dimensions, different endpoint (/workshop-finops/api/health); request logs show no HTTP 200 responses."
+    },
+    "phases": {
+      "Before": {
+        "metricPeriodStartUtc": "2026-11-29T17:24:00Z",
+        "requestLogStream": "before-1795973097",
+        "firstRequestLogTimeUtc": "2026-11-29T17:24:45.560Z",
+        "lastRequestLogTimeUtc": "2026-11-29T17:24:57.585Z",
+        "RequestCount": 100,
+        "ErrorCount": 0,
+        "http200Count": 100,
+        "p50MsFromRequestLogs": 118.9,
+        "RequestLatencyP95Ms": 131.05,
+        "meanLatencyMsFromRequestLogs": 121.3955,
+        "meanLatencyMsRounded": 121.40,
+        "RequestLatencyMs": {
+          "SampleCount": 100,
+          "Average": 121.39549999999996,
+          "p50": 120.16754277986448,
+          "p95": 134.0271080733443
+        }
+      },
+      "After": {
+        "metricPeriodStartUtc": "2026-11-29T17:25:00Z",
+        "requestLogStream": "after-1795973112",
+        "firstRequestLogTimeUtc": "2026-11-29T17:25:00.734Z",
+        "lastRequestLogTimeUtc": "2026-11-29T17:25:12.734Z",
+        "RequestCount": 100,
+        "ErrorCount": 0,
+        "http200Count": 100,
+        "p50MsFromRequestLogs": 118.44,
+        "RequestLatencyP95Ms": 131.18,
+        "meanLatencyMsFromRequestLogs": 121.1243,
+        "meanLatencyMsRounded": 121.12,
+        "RequestLatencyMs": {
+          "SampleCount": 100,
+          "Average": 121.1243,
+          "p50": 119.06911506498808,
+          "p95": 136.15164072522975
+        }
+      }
+    },
+    "latencyMethod": "Sort each phase's 100 logged latencies and use the 50th and 95th values (nearest-rank). The 95th value matches the published RequestLatencyP95Ms metric. The CloudWatch RequestLatencyMs extended percentiles are separate and differ from these ranks.",
+    "runnerSuppliedHash": {
+      "expectedSha256": "185f9f9485a580c1251dfb501b663a3dfb8f852dfb28ece651390e3398b2eb96",
+      "verified": false,
+      "reason": "The queried live metrics, request logs, and audit logs do not contain the runner hash or the original manifest and its serialization."
+    },
+    "matchedRequestLogFingerprint": {
+      "sha256BothPhases": "aacc7c476409e04bb635711ec1a26ca6a6b421ddf830d99db82d1f6f93503000",
+      "method": "SHA-256 of UTF-8 req_idx + TAB + full logged endpoint + LF rows, sorted numerically by req_idx. This checks the indexed endpoint sequence, not the original runner manifest."
+    }
+  },
+  "costExplorer": {
+    "metric": "UnblendedCost",
+    "granularity": "DAILY",
+    "groupBy": "SERVICE",
+    "scope": "Account-wide, no tenant attribution",
+    "currency": "USD",
+    "baseline": {
+      "startInclusive": "2026-11-15",
+      "endExclusive": "2026-11-22",
+      "allServicesUsd": "111.2659108014",
+      "AmazonCloudWatchUsd": "6.9733450656",
+      "allDailyBucketsEstimated": true
+    },
+    "observed": {
+      "startInclusive": "2026-11-22",
+      "endExclusive": "2026-11-29",
+      "allServicesUsd": "125.6152388720",
+      "AmazonCloudWatchUsd": "11.5127624704",
+      "allDailyBucketsEstimated": true
+    }
+  },
+  "savings": {
+    "projectedMonthlyAtObservedStorageUsd": "0.00",
+    "projectionMethod": "Apply the CloudWatch Logs archive storage rate to the volume observed that would be removed by shortening retention: 0 billable GB-month at the snapshot times any applicable USD/GB-month rate is $0.00. DescribeLogGroups reported 0 stored bytes and the group was created the same day; a steady-state projection requires actual billable storage aged 7–14 days.",
+    "billedSavingsToDateUsd": "0.00",
+    "billingStatus": "No attributable billed savings verified; billing window close pending. Both requested Cost Explorer windows end before the change.",
+    "auditSavingsUsd": "0.00"
+  }
+}
