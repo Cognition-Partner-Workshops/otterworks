@@ -1,0 +1,8 @@
+strategy:
+  type: Recreate
+startupWarmup: true
+livenessFailureThreshold: 6
+monitoring:
+  path: /actuator/prometheus
+config:
+  ONCALL_BASELINE_ENABLED: "true"

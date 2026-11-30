@@ -10,6 +10,10 @@ metadata:
     platform/team: otterworks
 spec:
   replicas: {{ .Values.replicaCount }}
+  {{- with .Values.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
@@ -24,6 +28,15 @@ spec:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ required "image.tag must be set (ECR uses IMMUTABLE tags)" .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.startupWarmup }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              trap 'exit 143' TERM
+              sleep "${STARTUP_WARMUP_SECONDS:-0}" &
+              wait "$!"
+              exec java -jar app.jar
+          {{- end }}
           ports:
             - containerPort: {{ .Values.service.targetPort }}
               protocol: TCP
@@ -44,6 +57,9 @@ spec:
               port: {{ .Values.service.targetPort }}
             initialDelaySeconds: {{ .Values.healthCheck.initialDelaySeconds }}
             periodSeconds: {{ .Values.healthCheck.periodSeconds }}
+            {{- with .Values.livenessFailureThreshold }}
+            failureThreshold: {{ . }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: {{ .Values.healthCheck.path }}

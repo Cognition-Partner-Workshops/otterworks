@@ -1,0 +1,6 @@
+resources:
+  limits:
+    memory: 256Mi
+config:
+  ONCALL_BASELINE_ENABLED: "true"
+  COLLAB_RECONNECT_CACHE: "true"
