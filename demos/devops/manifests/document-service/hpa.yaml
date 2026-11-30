@@ -14,6 +14,13 @@ spec:
   minReplicas: 2
   maxReplicas: 6
   behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      selectPolicy: Max
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
     scaleDown:
       stabilizationWindowSeconds: 300
   metrics:
