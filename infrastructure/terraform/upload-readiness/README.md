@@ -2,7 +2,7 @@
 
 This root owns a temporary upload bucket, its S3 → SQS → Lambda pipeline,
 the DLQ and alarm, and the file-service role trusted by the EKS OIDC provider for
-`otterworks-ur260*` namespaces. It reads the four file table names from the
+the exact `upload_tenants` allowlist. It reads the four file table names from the
 main stack state. It does not manage the shared bucket, eventing, tables, or roles.
 
 Run `make test` with Python 3.12 and pytest; the tests mock both AWS clients.
@@ -11,6 +11,25 @@ Using the engineer role, run `terraform init`, `make validate`, then
 `terraform apply .terraform/run.tfplan`. State:
 `s3://otterworks-terraform-state/otterworks/upload-readiness/lp-20261130-ur.tfstate`.
 Use `terraform output` to read the dedicated bucket, URLs and role ARNs.
+
+## Authorize another upload preview
+
+Only `ur260-infra` is enabled by default. To enable the integration preview,
+append its exact tenant ID to the list in the plan (for example,
+`-var='upload_tenants=["ur260-infra","ur260-integration"]'`), review and apply
+that plan, then add its own `infrastructure/helm/tenant-values/<id>/eventing.env`
+and `file-service.yaml` using `ur260-infra` as a template. Keep the full list in
+every subsequent plan for this run; removing a tenant revokes its trust.
+Only add tenants wired to this run's bucket and role, not API or web previews
+that leave uploads on their existing infrastructure.
+
+IRSA matches the full file-service service-account subject and the STS audience,
+not a namespace prefix. The bucket policy denies object operations and listings
+for other principals even if their identity policy permits S3 access. The engineer
+role is exempt for teardown. The observer is granted only `GetObject` (also used
+by `HeadObject`) for known keys, not listings or writes.
+Override `engineer_role_arn` or `observer_role_arn` if the run uses different
+operational roles.
 
 The golden file-service writes metadata after S3, so the first attempt may retry
 if it beats the metadata write. The readiness-aware file service writes the

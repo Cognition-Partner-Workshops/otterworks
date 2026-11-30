@@ -3,6 +3,67 @@ resource "aws_s3_bucket" "uploads" {
   force_destroy = true
 }
 
+locals {
+  upload_data_roles = [aws_iam_role.file_service.arn, aws_iam_role.processor.arn, var.engineer_role_arn]
+}
+
+resource "aws_s3_bucket_policy" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowObserverObjectReads"
+        Effect    = "Allow"
+        Principal = { AWS = var.observer_role_arn }
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.uploads.arn}/*"
+      },
+      {
+        Sid       = "DenyUnexpectedObjectReaders"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.uploads.arn}/*"
+        Condition = {
+          ArnNotEquals = { "aws:PrincipalArn" = concat(local.upload_data_roles, [var.observer_role_arn]) }
+        }
+      },
+      {
+        Sid       = "DenyUnexpectedObjectActions"
+        Effect    = "Deny"
+        Principal = "*"
+        NotAction = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.uploads.arn}/*"
+        Condition = {
+          ArnNotEquals = { "aws:PrincipalArn" = local.upload_data_roles }
+        }
+      },
+      {
+        Sid       = "DenyUnexpectedObjectListing"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:ListBucket", "s3:ListBucketVersions", "s3:ListBucketMultipartUploads"]
+        Resource  = aws_s3_bucket.uploads.arn
+        Condition = {
+          ArnNotEquals = { "aws:PrincipalArn" = local.upload_data_roles }
+        }
+      },
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.uploads.arn, "${aws_s3_bucket.uploads.arn}/*"]
+        Condition = {
+          Bool = { "aws:SecureTransport" = "false" }
+        }
+      },
+    ]
+  })
+}
+
 resource "aws_s3_bucket_public_access_block" "uploads" {
   bucket                  = aws_s3_bucket.uploads.id
   block_public_acls       = true
