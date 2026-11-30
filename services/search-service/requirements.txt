@@ -3,7 +3,7 @@ flask-restful==0.3.10
 flask-cors==6.0.5
 marshmallow==3.26.2
 meilisearch==0.43.0
-boto3==1.44.6
+boto3==1.44.15
 gunicorn==22.0.0
 requests==2.34.2
 python-dotenv==1.2.4

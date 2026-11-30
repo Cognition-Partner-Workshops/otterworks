@@ -20,7 +20,7 @@ val ktorVersion = "2.3.13"
 val awsSdkVersion = "1.2.56"
 val coroutinesVersion = "1.8.1"
 val koinVersion = "3.5.6"
-val micrometerVersion = "1.17.2"
+val micrometerVersion = "1.17.3"
 val commonsTextVersion = "1.9"
 
 dependencies {
@@ -64,7 +64,7 @@ dependencies {
     implementation("io.insert-koin:koin-logger-slf4j:$koinVersion")
 
     // Logging
-    implementation("ch.qos.logback:logback-classic:1.6.7")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
     implementation("net.logstash.logback:logstash-logback-encoder:7.4")
     implementation("io.github.microutils:kotlin-logging-jvm:3.0.5")
 

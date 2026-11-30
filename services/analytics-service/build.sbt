@@ -27,20 +27,20 @@ lazy val root = project
       // Database - Slick for PostgreSQL
       "com.typesafe.slick" %% "slick" % "3.6.1" cross CrossVersion.for3Use2_13,
       "com.typesafe.slick" %% "slick-hikaricp" % "3.6.1" cross CrossVersion.for3Use2_13,
-      "org.postgresql" % "postgresql" % "42.7.14",
+      "org.postgresql" % "postgresql" % "42.7.15",
 
       // Schema migrations (Flyway bundles PostgreSQL support in the 9.x line)
       "org.flywaydb" % "flyway-core" % "9.22.3",
 
       // AWS SDK
-      "software.amazon.awssdk" % "s3" % "2.59.3",
-      "software.amazon.awssdk" % "sqs" % "2.59.3",
+      "software.amazon.awssdk" % "s3" % "2.59.11",
+      "software.amazon.awssdk" % "sqs" % "2.59.11",
 
       // Configuration
       "com.typesafe" % "config" % "1.4.10",
 
       // Logging
-      "ch.qos.logback" % "logback-classic" % "1.6.7",
+      "ch.qos.logback" % "logback-classic" % "1.6.8",
       "net.logstash.logback" % "logstash-logback-encoder" % "7.4",
       "org.slf4j" % "slf4j-api" % "2.0.20",
 
