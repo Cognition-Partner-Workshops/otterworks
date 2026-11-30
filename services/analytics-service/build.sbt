@@ -1,4 +1,5 @@
 val scala3Version = "3.4.0"
+val awsSdkVersion = "2.59.11"
 
 lazy val root = project
   .in(file("."))
@@ -26,14 +27,14 @@ lazy val root = project
       // Database - Slick for PostgreSQL
       "com.typesafe.slick" %% "slick" % "3.5.2" cross CrossVersion.for3Use2_13,
       "com.typesafe.slick" %% "slick-hikaricp" % "3.5.2" cross CrossVersion.for3Use2_13,
-      "org.postgresql" % "postgresql" % "42.7.3",
+      "org.postgresql" % "postgresql" % "42.7.15",
 
       // Schema migrations (Flyway bundles PostgreSQL support in the 9.x line)
       "org.flywaydb" % "flyway-core" % "9.22.3",
 
       // AWS SDK
-      "software.amazon.awssdk" % "s3" % "2.25.6",
-      "software.amazon.awssdk" % "sqs" % "2.25.6",
+      "software.amazon.awssdk" % "s3" % awsSdkVersion,
+      "software.amazon.awssdk" % "sqs" % awsSdkVersion,
 
       // Configuration
       "com.typesafe" % "config" % "1.4.3",
@@ -58,10 +59,15 @@ lazy val root = project
       "com.dimafeng" %% "testcontainers-scala-scalatest" % "0.41.4" % Test,
       "com.dimafeng" %% "testcontainers-scala-postgresql" % "0.41.4" % Test,
     ),
+    dependencyOverrides ++= Seq(
+      "com.fasterxml.jackson.dataformat" % "jackson-dataformat-toml" % "2.18.11",
+      "org.typelevel" %% "jawn-parser" % "1.7.0",
+    ),
     assembly / assemblyMergeStrategy := {
       // Preserve ServiceLoader registrations (Flyway discovers its database
       // and plugin support via META-INF/services).
       case PathList("META-INF", "services", _*) => MergeStrategy.concat
+      case PathList("META-INF", "maven", _*) => MergeStrategy.deduplicate
       case PathList("META-INF", _*) => MergeStrategy.discard
       case "reference.conf" => MergeStrategy.concat
       case _ => MergeStrategy.first
