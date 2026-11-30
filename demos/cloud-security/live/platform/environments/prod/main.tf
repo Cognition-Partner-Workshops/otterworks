@@ -31,6 +31,20 @@ variable "worker_ami" { type = string }
 variable "worker_image_uri" { type = string }
 variable "oidc_provider_arn" { type = string }
 variable "oidc_issuer" { type = string }
+variable "iam_access_bindings" {
+  description = "Deployment-owned IAM bindings. Supply all values to enable the ECS, reconciliation S3, batch KMS, and database secret grants; omit only for a topology-only plan."
+  type = object({
+    ecs_cluster_arn         = string
+    ecs_task_definition_arn = string
+    ingest_ecs_role_arn     = string
+    batch_ecs_role_arn      = string
+    exports_prefix          = string
+    reconciliation_key_arn  = string
+    database_secret_arn     = string
+  })
+  default = null
+}
+
 variable "database_password" {
   type      = string
   sensitive = true
@@ -59,6 +73,12 @@ module "iam" {
   name              = local.name
   oidc_provider_arn = var.oidc_provider_arn
   oidc_issuer       = var.oidc_issuer
+  github_subject    = "repo:Cognition-Partner-Workshops/otterworks:ref:refs/heads/demo-cloud-security"
+  worker_function   = "${local.name}-export-worker"
+  worker_log_group  = "/aws/lambda/${local.name}-export-worker"
+  worker_queue      = "${local.name}-reconciliation"
+  exports_bucket    = "${local.name}-reconciliation-exports"
+  access_bindings   = var.iam_access_bindings
 }
 
 module "network" {
