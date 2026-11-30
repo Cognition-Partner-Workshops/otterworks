@@ -1,4 +1,5 @@
 {{- $config := .Values.config | default dict }}
+{{- $sqsEnabled := dig "enabled" true (.Values.sqs | default dict) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,8 +10,8 @@ metadata:
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
   REDIS_HOST: {{ required "config.REDIS_HOST must be set" (index $config "REDIS_HOST" | default "" | toString | trim) | quote }}
-  SQS_ENABLED: {{ .Values.sqs.enabled | quote }}
-  {{- if .Values.sqs.enabled }}
+  SQS_ENABLED: {{ $sqsEnabled | quote }}
+  {{- if $sqsEnabled }}
   SQS_QUEUE_URL: {{ required "config.SQS_QUEUE_URL must be set" (index $config "SQS_QUEUE_URL" | default "" | toString | trim) | quote }}
   {{- end }}
   {{- range $key, $value := omit $config "REDIS_HOST" "SQS_ENABLED" "SQS_QUEUE_URL" }}

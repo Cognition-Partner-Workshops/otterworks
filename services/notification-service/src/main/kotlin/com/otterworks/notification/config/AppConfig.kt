@@ -20,11 +20,17 @@ data class AppConfig(
             fun required(key: String): String =
                 requireNotNull(env[key]?.trim()?.takeIf { it.isNotEmpty() }) { "$key must be set" }
 
+            // Older tenant charts explicitly supplied two empty eventing values when eventing was off.
+            val legacyTenantWithoutEventing = env["SQS_ENABLED"] == null &&
+                !env["KUBERNETES_SERVICE_HOST"].isNullOrBlank() && env["REDIS_HOST"] == "redis" &&
+                env["SNS_TOPIC_ARN"] == "" && env["SQS_QUEUE_URL"] == ""
+            val sqsEnabled = !env["SQS_ENABLED"].equals("false", ignoreCase = true) && !legacyTenantWithoutEventing
+
             return AppConfig(
                 port = env["PORT"]?.toIntOrNull() ?: 8086,
                 awsRegion = env["AWS_REGION"] ?: "us-east-1",
                 awsEndpointUrl = env["AWS_ENDPOINT_URL"],
-                sqsQueueUrl = if (env["SQS_ENABLED"].equals("false", ignoreCase = true)) null else required("SQS_QUEUE_URL"),
+                sqsQueueUrl = if (sqsEnabled) required("SQS_QUEUE_URL") else null,
                 redisHost = required("REDIS_HOST"),
                 redisPort = env["REDIS_PORT"]?.toIntOrNull() ?: 6379,
                 snsTopicArn = env["SNS_TOPIC_ARN"]
