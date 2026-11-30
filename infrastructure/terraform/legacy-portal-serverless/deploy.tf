@@ -80,14 +80,27 @@ data "aws_iam_policy_document" "pre_traffic_hook" {
     sid = "ReportCodeDeployHookStatus"
     actions = [
       "codedeploy:GetDeployment",
-      "codedeploy:ListDeploymentTargets",
-      "codedeploy:GetDeploymentTarget",
       "codedeploy:PutLifecycleEventHookExecutionStatus",
     ]
     resources = [
       aws_codedeploy_app.this.arn,
       "${local.arn_scope}:codedeploy:${var.region}:${local.account}:deploymentgroup:${aws_codedeploy_app.this.name}/*",
     ]
+  }
+
+  statement {
+    sid = "ReadCodeDeployTargets"
+    actions = [
+      "codedeploy:ListDeploymentTargets",
+      "codedeploy:GetDeploymentTarget",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "ListTargetVersions"
+    actions   = ["lambda:ListVersionsByFunction"]
+    resources = [for fn in aws_lambda_function.context : fn.arn]
   }
 
   statement {

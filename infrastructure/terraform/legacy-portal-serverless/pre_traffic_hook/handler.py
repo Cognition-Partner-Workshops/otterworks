@@ -16,24 +16,47 @@ DEFAULT_PROBE_PATHS = {
 DEFAULT_PROBE_PATH = "/health"
 
 
-def _resolve_lambda_target(codedeploy_client, deployment_id):
+def _latest_published_version(lambda_client, function_name):
+    versions = []
+    marker = None
+    while True:
+        kwargs = {"FunctionName": function_name}
+        if marker:
+            kwargs["Marker"] = marker
+        page = lambda_client.list_versions_by_function(**kwargs)
+        for item in page.get("Versions") or []:
+            ver = str(item.get("Version") or "")
+            if ver.isdigit():
+                versions.append(int(ver))
+        marker = page.get("NextMarker")
+        if not marker:
+            break
+    if not versions:
+        raise ValueError(f"No published numeric versions found for {function_name}")
+    return str(max(versions))
+
+
+def _resolve_lambda_target(codedeploy_client, lambda_client, deployment_id):
     listed = codedeploy_client.list_deployment_targets(deploymentId=deployment_id)
     target_ids = listed.get("targetIds") or []
     if not target_ids:
         raise ValueError(f"No deployment targets found for deployment {deployment_id}")
+    target_id = target_ids[0]
     target = codedeploy_client.get_deployment_target(
-        deploymentId=deployment_id, targetId=target_ids[0]
+        deploymentId=deployment_id, targetId=target_id
     )
-    fn_info = (
-        (target.get("deploymentTarget") or {})
-        .get("lambdaTarget", {})
-        .get("lambdaFunctionInfo")
-        or {}
-    )
+    lambda_target = (target.get("deploymentTarget") or {}).get("lambdaTarget") or {}
+    fn_info = lambda_target.get("lambdaFunctionInfo") or {}
+
     name = str(fn_info.get("functionName") or "").strip()
+    if not name and ":" in str(target_id):
+        name = str(target_id).split(":", 1)[0].strip()
+    if not name:
+        raise ValueError("Unable to determine Lambda function name from CodeDeploy target")
+
     target_version = str(fn_info.get("targetVersion") or "").strip()
-    if not name or not target_version:
-        raise ValueError("CodeDeploy lambdaFunctionInfo is missing functionName or targetVersion")
+    if not target_version:
+        target_version = _latest_published_version(lambda_client, name)
     return name, target_version
 
 
@@ -82,7 +105,9 @@ def _build_probe_event(raw_target):
 def _evaluate_target_version(codedeploy_client, lambda_client, deployment_id, env):
     deployment = codedeploy_client.get_deployment(deploymentId=deployment_id)
     info = deployment.get("deploymentInfo") or {}
-    function_name, target_version = _resolve_lambda_target(codedeploy_client, deployment_id)
+    function_name, target_version = _resolve_lambda_target(
+        codedeploy_client, lambda_client, deployment_id
+    )
 
     allowed_prefix = (env.get("ALLOWED_FUNCTION_PREFIX") or "").strip()
     if allowed_prefix and not function_name.startswith(allowed_prefix):
