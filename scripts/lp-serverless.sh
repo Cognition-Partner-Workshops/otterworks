@@ -51,7 +51,10 @@ tf_vars() {
     printf '%s\n' "${LP_EXPIRES:-$(date -u -d "+${EXPIRES_DAYS:-2} days" +%Y-%m-%d)}" > "$expires_file"
   fi
   TF_VARS=(-var "run_token=${RUN}" -var "expires=$(cat "$expires_file")")
-  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then TF_VARS+=(-var private=true -var attach_builder_policy=false); fi
+  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then TF_VARS+=(-var private=true); fi
+  if [[ -n "${LP_ATTACH_BUILDER_POLICY:-}" ]]; then
+    TF_VARS+=(-var "attach_builder_policy=${LP_ATTACH_BUILDER_POLICY}")
+  fi
   # LP_CONTEXTS=a,b loads contexts/<name>.json for each selected context into var.contexts.
   if [ -n "${LP_CONTEXTS:-}" ]; then
     local ctx_json="${ROOT}/.demo/legacy-portal/${RUN}/contexts.auto.json" name files=()
@@ -242,7 +245,9 @@ cmd_verify_clean() {
   check_gone aws rds describe-db-clusters --db-cluster-identifier "$RUN"
   n="$(aws apigatewayv2 get-apis --query "length(Items[?Name=='${RUN}'])" --output text)"
   echo "  HTTP APIs named ${RUN}: ${n}"; [ "$n" = 0 ] || left=1
-  if aws iam list-attached-role-policies --role-name devin-cw-builder --query 'AttachedPolicies[].PolicyName' --output text | grep -qw "${RUN}-builder"; then
+  if [[ "${LP_ATTACH_BUILDER_POLICY:-${TF_VAR_attach_builder_policy:-true}}" == false ]]; then
+    echo "  shared builder role check skipped (attach_builder_policy=false)"
+  elif aws iam list-attached-role-policies --role-name devin-cw-builder --query 'AttachedPolicies[].PolicyName' --output text | grep -qw "${RUN}-builder"; then
     echo "  still attached to devin-cw-builder: ${RUN}-builder"; left=1
   else
     echo "  not attached to devin-cw-builder: ${RUN}-builder"
