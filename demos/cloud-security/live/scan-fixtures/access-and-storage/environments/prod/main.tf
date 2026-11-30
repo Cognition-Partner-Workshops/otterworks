@@ -20,6 +20,10 @@ variable "run_token" {
   type = string
 }
 
+variable "operator_ssh_cidr" {
+  type = string
+}
+
 variable "started_at" {
   type = string
 }
@@ -43,4 +47,5 @@ module "reconciliation" {
   availability_zone = "us-east-1a"
   worker_ami        = var.worker_ami
   run_token         = var.run_token
+  operator_ssh_cidr = var.operator_ssh_cidr
 }
