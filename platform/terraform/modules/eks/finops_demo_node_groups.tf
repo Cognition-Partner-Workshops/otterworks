@@ -28,7 +28,14 @@ variable "finops_demo_node_groups" {
     "finops-analytics-ng" = { key = "analytics", instance_types = ["r6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
     "finops-batch-ng"     = { key = "batch", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
     "finops-api-x86-ng"   = { key = "api", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-api-arm64-ng" = { key = "api", instance_types = ["m7g.large"], capacity_type = "ON_DEMAND", ami_type = "AL2023_ARM_64_STANDARD", size = 2 }
   }
+}
+
+variable "finops_api_retire_x86" {
+  description = "Remove the FinOps API x86 node group only after verifying the gateway and load generator on ARM"
+  type        = bool
+  default     = false
 }
 
 variable "finops_demo_tags" {
@@ -38,7 +45,10 @@ variable "finops_demo_tags" {
 }
 
 resource "aws_eks_node_group" "finops_demo" {
-  for_each = var.enable_finops_demo_node_groups ? var.finops_demo_node_groups : {}
+  for_each = {
+    for name, group in var.finops_demo_node_groups : name => group
+    if var.enable_finops_demo_node_groups && !(var.finops_api_retire_x86 && name == "finops-api-x86-ng")
+  }
 
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = each.key
@@ -69,6 +79,16 @@ resource "aws_eks_node_group" "finops_demo" {
     key    = "finops-group"
     value  = each.value.key
     effect = "NO_SCHEDULE"
+  }
+
+  # Keep unpinned x86-only pods off ARM until the gateway has a multiarch image.
+  dynamic "taint" {
+    for_each = each.key == "finops-api-arm64-ng" && !var.finops_api_retire_x86 && contains(keys(var.finops_demo_node_groups), "finops-api-x86-ng") ? [1] : []
+    content {
+      key    = "kubernetes.io/arch"
+      value  = "arm64"
+      effect = "NO_SCHEDULE"
+    }
   }
 
   tags = merge(local.common_tags, var.finops_demo_tags, {
