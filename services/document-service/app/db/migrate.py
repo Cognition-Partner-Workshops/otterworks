@@ -6,11 +6,11 @@ import asyncio
 from pathlib import Path
 
 import structlog
+from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from alembic import command
-from alembic.config import Config
 
 logger = structlog.get_logger()
 
