@@ -4,7 +4,7 @@ variable "region" {
 }
 
 variable "enable_finops_demo_idle_resources" {
-  description = "Create the idle EBS, RDS and NAT resources used by the FinOps idle-resource demo."
+  description = "Create the retained VPC, subnets, internet gateway, DB subnet group, security group, and generated DB password for the FinOps demo."
   type        = bool
   default     = false
 }
