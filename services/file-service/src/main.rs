@@ -26,6 +26,10 @@ async fn main() -> std::io::Result<()> {
 
     let app_config = config::AppConfig::from_env();
     let s3_client = storage::S3Client::new(&app_config.aws).await;
+    if std::env::args().any(|a| a == "--check-legacy-bucket") {
+        let ok = s3_client.legacy.as_ref().is_some_and(|l| l.reachable);
+        std::process::exit(if ok { 0 } else { 1 });
+    }
     let meta_client = metadata::MetadataClient::new(&app_config.aws).await;
     let event_publisher = events::EventPublisher::new(&app_config.sns, &app_config.aws).await;
 
@@ -69,6 +73,10 @@ async fn main() -> std::io::Result<()> {
                     .route("", web::get().to(handlers::list_files))
                     .route("/{file_id}", web::get().to(handlers::get_file_metadata))
                     .route("/{file_id}", web::delete().to(handlers::delete_file))
+                    .route(
+                        "/{file_id}/status",
+                        web::get().to(handlers::get_file_status),
+                    )
                     .route(
                         "/{file_id}/download",
                         web::get().to(handlers::download_file),

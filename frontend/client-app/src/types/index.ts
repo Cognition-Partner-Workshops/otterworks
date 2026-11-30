@@ -29,7 +29,15 @@ export interface RegisterCredentials {
   confirmPassword: string;
 }
 
-export interface FileItem {
+export type FileReadinessStatus = "processing" | "ready" | "failed";
+
+export interface FileReadiness {
+  status: FileReadinessStatus;
+  readyAt: string | null;
+  statusReason: string | null;
+}
+
+export interface FileItem extends FileReadiness {
   id: string;
   name: string;
   mimeType: string;

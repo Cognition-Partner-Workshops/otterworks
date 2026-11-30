@@ -103,6 +103,44 @@ EXPIRES_EPOCH="$(date -u -d "${EXPIRES_AT}" +%s 2>/dev/null || date -u -jf %Y-%m
 
 log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> expires ${EXPIRES_AT})"
 
+# Refuse a bucket switch whose older uploads would be unreachable. The previous
+# bucket is read with its own role, checked before the switch by
+# preflight_legacy_bucket.
+require_legacy_bucket_role() {
+  if [ -z "$1" ]; then
+    err "S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET} needs S3_LEGACY_ROLE_ARN; refusing to switch buckets"
+    exit 1
+  fi
+}
+
+# Before switching, run the new file-service image once as the tenant's own
+# service account to assume the legacy role and reach the bucket. A rejected
+# switch never reaches the Deployment, so no upload lands in the new bucket.
+# A namespace without file-service has no older uploads to protect.
+# To retire a legacy bucket, move its objects and set S3_LEGACY_BUCKET="" first.
+preflight_legacy_bucket() {
+  local image="$1" pod="file-service-legacy-check" phase=""
+  kubectl -n "${NS}" get serviceaccount file-service >/dev/null 2>&1 || return 0
+  kubectl -n "${NS}" delete pod "${pod}" --ignore-not-found --wait=true >/dev/null
+  kubectl -n "${NS}" run "${pod}" --image="${image}" --restart=Never \
+    --overrides='{"apiVersion":"v1","spec":{"serviceAccountName":"file-service"}}' \
+    --env="AWS_REGION=${AWS_REGION}" \
+    --env="S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET}" \
+    --env="S3_LEGACY_ROLE_ARN=${S3_LEGACY_ROLE_ARN}" \
+    -- --check-legacy-bucket >/dev/null || return 1
+  for _ in $(seq 1 36); do
+    phase="$(kubectl -n "${NS}" get pod "${pod}" -o jsonpath='{.status.phase}' 2>/dev/null)"
+    case "${phase}" in Succeeded|Failed) break ;; esac
+    sleep 5
+  done
+  kubectl -n "${NS}" logs "${pod}" 2>/dev/null | grep -o 'legacy bucket [a-z; ]*' | head -1 || true
+  kubectl -n "${NS}" delete pod "${pod}" --ignore-not-found --wait=false >/dev/null
+  if [ "${phase}" != Succeeded ]; then
+    err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN} (${phase:-timed out}); refusing to switch buckets"
+    return 1
+  fi
+}
+
 # ---------- kubectl + shared infra outputs ----------
 # In-cluster (runner Job) the pod's ServiceAccount already has cluster access via
 # RBAC; writing a kubeconfig would instead auth as the IRSA IAM role, which is
@@ -114,14 +152,35 @@ log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs
 
 export DDB_NOTIF_PREFS=""
+unset S3_LEGACY_BUCKET S3_LEGACY_ROLE_ARN
+shared_s3_bucket="${S3_FILE_BUCKET}"
+shared_file_service_role="$(irsa_arn file-service)"
+T_MANAGE_SHARED_IRSA_TRUST=true
+skip_shared_irsa_trust=false
 EVENTING_ENV="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/eventing.env"
 if [ -f "${EVENTING_ENV}" ]; then
   log "Wiring tenant eventing from ${EVENTING_ENV#"${REPO_ROOT}/"}"
   # shellcheck source=/dev/null
   . "${EVENTING_ENV}"
+  # Uploads from before a bucket switch stay in the previous bucket and are read
+  # with the role that owns it, so the new role gets no grant on the old bucket.
+  # An overlay created on its own bucket opts out with S3_LEGACY_BUCKET="".
+  if [ -z "${S3_LEGACY_BUCKET+x}" ] && [ -n "${shared_s3_bucket}" ] &&
+    [ "${S3_FILE_BUCKET}" != "${shared_s3_bucket}" ]; then
+    S3_LEGACY_BUCKET="${shared_s3_bucket}"
+    S3_LEGACY_ROLE_ARN="${S3_LEGACY_ROLE_ARN:-${shared_file_service_role}}"
+  fi
+  if [ -n "${S3_LEGACY_BUCKET:-}" ]; then
+    require_legacy_bucket_role "${S3_LEGACY_ROLE_ARN:-}"
+  fi
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do
     irsa_svc="${irsa_var#IRSA_}"
+    if [ "${irsa_svc}" = file_service ] && [ -n "${!irsa_var}" ] &&
+      [ "${!irsa_var}" != "$(irsa_arn file-service)" ] &&
+      [ "${T_MANAGE_SHARED_IRSA_TRUST}" = false ]; then
+      skip_shared_irsa_trust=true
+    fi
     IRSA_JSON="$(echo "${IRSA_JSON}" | jq -c --arg s "${irsa_svc//_/-}" --arg r "${!irsa_var}" '. + {($s): $r}')"
   done < <(sed -n 's/^[[:space:]]*\(IRSA_[A-Za-z0-9_]*\)=.*/\1/p' "${EVENTING_ENV}")
 fi
@@ -295,8 +354,10 @@ EOF
       || warn "  failed to update trust for ${role}"
   done
 }
-log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
-ensure_irsa_trust
+if [ "${skip_shared_irsa_trust}" = false ]; then
+  log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
+  ensure_irsa_trust
+fi
 
 # ---------- Per-tenant RDS database (Postgres data isolation) ----------
 create_tenant_database() {
@@ -514,6 +575,12 @@ deploy_service() {
     secret_args=(-f "${secret_file}")
   fi
 
+  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ]; then
+    preflight_legacy_bucket "${ECR_REGISTRY}/${ECR_PREFIX}${service}:${tag}" || {
+      [ -n "${secret_file}" ] && rm -f "${secret_file}"
+      return 1
+    }
+  fi
   log "Deploying ${service} (tag ${tag})..."
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NS}" \
@@ -526,6 +593,13 @@ deploy_service() {
   [ -n "${secret_file}" ] && rm -f "${secret_file}"
   if [ "${rc}" -ne 0 ]; then
     warn "Helm deploy failed for ${service}"
+    return 1
+  fi
+  # A bucket move is only done once the new pod serves. Until then the old pod
+  # keeps serving the old bucket, so a failed cutover loses no uploads.
+  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ] &&
+    ! kubectl -n "${NS}" rollout status deployment/file-service --timeout=180s; then
+    err "file-service did not become ready on ${S3_FILE_BUCKET}; the bucket move did not complete"
     return 1
   fi
   return 0

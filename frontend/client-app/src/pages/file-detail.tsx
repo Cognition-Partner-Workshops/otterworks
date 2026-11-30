@@ -22,8 +22,12 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { PageLoader } from "@/components/ui/loading-spinner";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { ShareDialog } from "@/components/files/share-dialog";
+import { FileReadinessBadge } from "@/components/files/file-readiness-badge";
+import { FileShareButton } from "@/components/files/file-share-button";
 import { TextFilePreview, PdfFilePreview, ImageFilePreview } from "@/components/files/file-preview";
 import { filesApi, authApi } from "@/lib/api";
+import { useFileReadiness } from "@/lib/use-file-readiness";
+import { useAuthStore } from "@/stores/auth-store";
 import { formatFileSize, formatRelativeTime, getInitials, generateColor } from "@/lib/utils";
 
 export default function FileDetailPage() {
@@ -42,10 +46,12 @@ function FileDetailContent() {
   const queryClient = useQueryClient();
   const fileId = params.id as string;
 
-  const { data: file, isLoading } = useQuery({
+  const { data: metadata, isLoading } = useQuery({
     queryKey: ["files", fileId],
     queryFn: () => filesApi.get(fileId),
   });
+  const [file] = useFileReadiness(metadata ? [metadata] : []);
+  const { user } = useAuthStore();
 
   const { data: presignedUrl, isLoading: isUrlLoading } = useQuery({
     queryKey: ["files", fileId, "download-url"],
@@ -111,6 +117,8 @@ function FileDetailContent() {
     );
   }
 
+  const canSeeReadiness =
+    !!user && (file.ownerId === user.id || !!file.sharedWith?.some((s) => s.userId === user.id));
   const isImage = file.mimeType.startsWith("image/");
   const isVideo = file.mimeType.startsWith("video/");
   const isPdf = file.mimeType === "application/pdf";
@@ -149,6 +157,9 @@ function FileDetailContent() {
             <p className="text-sm text-gray-500">
               {formatFileSize(file.size)} &middot; {formatRelativeTime(file.updatedAt)}
             </p>
+            {canSeeReadiness && (
+              <FileReadinessBadge status={file.status} statusReason={file.statusReason} />
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -177,13 +188,16 @@ function FileDetailContent() {
             {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             {isDownloading ? "Downloading..." : "Download"}
           </button>
-          <button
-            onClick={() => setShowShareDialog(true)}
-            className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
-          >
-            <Share2 size={16} />
-            Share
-          </button>
+          {canSeeReadiness && (
+            <FileShareButton
+              status={file.status}
+              onClick={() => setShowShareDialog(true)}
+              className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+            >
+              <Share2 size={16} />
+              Share
+            </FileShareButton>
+          )}
           <button
             onClick={() => deleteMutation.mutate()}
             className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition"
@@ -356,7 +370,7 @@ function FileDetailContent() {
         </div>
       </div>
 
-      {showShareDialog && (
+      {showShareDialog && file.status === "ready" && (
         <ShareDialog
           fileId={file.id}
           fileName={file.name}
@@ -365,6 +379,10 @@ function FileDetailContent() {
           sharedWith={file.sharedWith}
           resolvedUsers={resolvedUsers}
           onShare={handleShare}
+          onNotReady={() => {
+            setShowShareDialog(false);
+            queryClient.invalidateQueries({ queryKey: ["files", fileId] });
+          }}
           onPermissionChange={async (userId, permission) => {
             await filesApi.updateSharePermission(file.id, userId, permission);
             queryClient.invalidateQueries({ queryKey: ["files", fileId] });
