@@ -10,7 +10,7 @@
 #   ./scripts/deploy-dev.sh --skip-platform    # Skip platform provisioning
 #   ./scripts/deploy-dev.sh --skip-terraform   # Skip all Terraform, just build+deploy
 #   ./scripts/deploy-dev.sh --skip-build       # Reuse existing ECR images (set IMAGE_TAG)
-#   ./scripts/deploy-dev.sh --reuse-latest     # Reuse the latest ECR tag for each service
+#   ./scripts/deploy-dev.sh --reuse-latest     # Reuse the golden :main ECR image for each service
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
@@ -187,7 +187,7 @@ if [ "${SKIP_BUILD}" = false ]; then
     build_and_push "${service}" || warn "Failed to build ${service}, continuing..."
   done
 elif [ "${REUSE_LATEST}" = true ]; then
-  log "Skipping image build; resolving the latest ECR tag per service."
+  log "Skipping image build; resolving the golden :main ECR digest per service."
 else
   log "Skipping image build; reusing existing ECR images at tag ${IMAGE_TAG}."
 fi
@@ -430,19 +430,26 @@ deploy_service() {
   fi
 
   local image="${ECR_REGISTRY}/${ECR_PREFIX}${service}" tag="${IMAGE_TAG}" timeout=3m
+  local wait_args=(--wait) existing_deployment=""
   if [ "${REUSE_LATEST}" = true ]; then
     timeout=5m
-    if ! tag="$(aws ecr describe-images --repository-name "${ECR_PREFIX}${service}" --region "${AWS_REGION}" \
-      --query 'sort_by(imageDetails,&imagePushedAt)[-1].imageTags[0]' --output text)"; then
-      warn "Could not resolve the ECR image for ${service}."
+    local digest
+    if ! digest="$(aws ecr describe-images --repository-name "${ECR_PREFIX}${service}" --region "${AWS_REGION}" \
+      --image-ids imageTag=main --query 'imageDetails[0].imageDigest' --output text)" \
+      || [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+      warn "Could not resolve the golden :main image for ${service}; rebuild golden images with cd-tenant.yml on main."
       return 1
     fi
-    if [ -z "${tag}" ] || [ "${tag}" = "None" ]; then
-      warn "No image in ECR for ${service}, skipping. Rebuild to create it."
-      return 0
-    fi
+    tag="main@${digest}"
   fi
   build_helm_args "${service}"
+
+  # Existing Pods don't reload Secret-backed environment variables. Restart
+  # after Helm writes the new Secret, before waiting for readiness.
+  if [ "${REUSE_LATEST}" = true ] && [ "${#SECRET_KV[@]}" -gt 0 ]; then
+    existing_deployment="$(kubectl -n "${NAMESPACE}" get deployment "${service}" --ignore-not-found -o name)" || return 1
+    if [ -n "${existing_deployment}" ]; then wait_args=(); fi
+  fi
 
   # Write secrets to a locked-down temp values file passed via -f, so the values
   # are never exposed in the process argument list (ps / /proc/*/cmdline).
@@ -465,11 +472,15 @@ deploy_service() {
     --set-string "image.tag=${tag}" \
     "${EXTRA_ARGS[@]}" \
     "${secret_args[@]}" \
-    --wait \
+    "${wait_args[@]}" \
     --timeout "${timeout}" \
     && local rc=0 || local rc=1
   [ -n "${secret_file}" ] && rm -f "${secret_file}"
   if [ "${rc}" -ne 0 ]; then warn "Helm deploy failed for ${service}"; return 1; fi
+  if [ -n "${existing_deployment}" ]; then
+    kubectl -n "${NAMESPACE}" rollout restart "${existing_deployment}" &&
+      kubectl -n "${NAMESPACE}" rollout status "${existing_deployment}" --timeout="${timeout}" || return 1
+  fi
 }
 
 # MeiliSearch is the search-service backend. The IaC provisions it on ECS, but the
@@ -605,7 +616,7 @@ assert_no_loadbalancer_services || exit 1
 
 log "Deployment complete! All services deployed to ${EKS_CLUSTER}/${NAMESPACE}"
 echo ""
-log "Golden app URLs (shared ingress):"
+log "Golden app URLs (require DNS and TLS configured for ${GOLDEN_HOST_SUFFIX}):"
 echo "  web-app:         https://$(golden_host web-app)"
 echo "  admin-dashboard: https://$(golden_host admin-dashboard)"
 echo "  api-gateway:     https://$(golden_host api-gateway)"

@@ -10,7 +10,7 @@
 #      place to the value you pass.
 #   3. Configures kubectl and deploys the services via Helm.
 #
-# By default it REUSES the Docker images already in ECR (fast) and does NOT
+# By default it REUSES the golden :main images in ECR (fast) and does NOT
 # rebuild. Pass --build to rebuild + push all images from source.
 #
 # Usage:
@@ -88,7 +88,7 @@ if [ "${DO_BUILD}" = true ]; then
   log "Rebuilding + pushing all images, then deploying (delegating to deploy-dev.sh)..."
   deploy_args=(--skip-terraform)
 else
-  log "Deploying with existing ECR images (delegating to deploy-dev.sh)..."
+  log "Deploying with golden :main ECR images (delegating to deploy-dev.sh)..."
   deploy_args=(--skip-terraform --reuse-latest)
 fi
 
