@@ -59,6 +59,13 @@ Spot 7-day average for m6i.large: 1a $0.03406, 1b $0.03656 (region mean $0.03416
 
 This is a saturation test, not the group's real load. On m6i.large the generator, nginx and the always-on `demo-load` share 2 vCPU, so peak throughput is 45 % lower and p95 is 1.8 ms higher. No errors in either run. The steady load from `demo-load` (~1.8 cores) runs at the same rate on the new nodes (894m / 895m per pod, at its 900m limit).
 
+## Pod health across the swap (same `demo-load` running throughout)
+
+| When | Nodes | demo-web Ready | demo-load Ready | Restarts | Basis |
+|---|---|---|---|---|---|
+| Before, 03:51 UTC | 2 x m6i.2xlarge | 3/3 | 2/2 | 0 | measured |
+| After, 04:05 UTC | 2 x m6i.large | 3/3 | 2/2 | 0 | measured |
+
 ## Live proof after the swap
 
 ```
