@@ -1,4 +1,4 @@
-{{- if .Values.config }}
+{{- $config := .Values.config | default dict }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  REDIS_HOST: {{ required "config.REDIS_HOST must be set" (index $config "REDIS_HOST" | default "" | toString | trim) | quote }}
+  {{- range $key, $value := omit $config "REDIS_HOST" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}
