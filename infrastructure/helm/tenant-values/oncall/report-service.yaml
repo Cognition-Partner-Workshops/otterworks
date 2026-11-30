@@ -1,8 +1,10 @@
 strategy:
   type: Recreate
-startupWarmup: true
-livenessFailureThreshold: 6
+healthCheck:
+  initialDelaySeconds: 10
+  periodSeconds: 5
+livenessFailureThreshold: 2
 monitoring:
   path: /actuator/prometheus
 config:
-  ONCALL_BASELINE_ENABLED: "true"
+  ONCALL_PAGING_ELIGIBLE: "true"
