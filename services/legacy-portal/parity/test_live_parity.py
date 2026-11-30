@@ -18,23 +18,29 @@ from replay import compare_feedback, feedback_contract_for, feedback_expectation
 
 
 class LiveParityTest(unittest.TestCase):
-    def test_private_feedback_reset_refuses_unconfirmed_drain(self):
+    def test_private_all_context_reset_requires_drain_and_uses_one_mutation(self):
         script = Path(__file__).resolve().parents[3] / "scripts/lp-serverless.sh"
         with tempfile.TemporaryDirectory() as directory:
             scripts = Path(directory) / "scripts"
             scripts.mkdir()
             shutil.copy(script, scripts)
+            parity = Path(directory) / "services/legacy-portal/parity"
+            parity.mkdir(parents=True)
+            shutil.copy(Path(__file__).with_name("reset-all.sql"), parity)
+            calls = Path(directory) / "data-api.jsonl"
             for confirmed, count, message in (
                 ("0", "0", "stop feedback submissions"),
                 ("1", "1", "feedback queue is not confirmed empty"),
                 ("1", None, "feedback queue is not confirmed empty"),
+                ("1", "0", "rows after reset"),
             ):
                 with self.subTest(confirmed=confirmed, in_flight=count):
                     attributes = {"ApproximateNumberOfMessages": "0", "ApproximateNumberOfMessagesDelayed": "0"}
                     if count is not None:
                         attributes["ApproximateNumberOfMessagesNotVisible"] = count
                     env = {**os.environ, "RUN": "lp-20260101-tt", "CTX": "all",
-                           "LP_FEEDBACK_QUIESCED": confirmed, "ATTRIBUTES": json.dumps({"Attributes": attributes})}
+                           "LP_FEEDBACK_QUIESCED": confirmed, "ATTRIBUTES": json.dumps({"Attributes": attributes}),
+                           "DATA_API_CALLS": str(calls)}
                     result = subprocess.run(
                         ["bash", "-c", """
                             terraform() {
@@ -46,6 +52,10 @@ class LiveParityTest(unittest.TestCase):
                               case "$1" in
                                 sts) echo test-account ;;
                                 sqs) echo "$ATTRIBUTES" ;;
+                                rds-data)
+                                  jq -nc --arg sql "${10}" '$sql' >> "$DATA_API_CALLS"
+                                  echo '{"records":[[{"longValue":0},{"longValue":0},{"longValue":0}]]}'
+                                  ;;
                                 *) echo "unexpected AWS operation: $*"; return 1 ;;
                               esac
                             }
@@ -53,9 +63,16 @@ class LiveParityTest(unittest.TestCase):
                             bash "$1" reset
                         """, "test", str(scripts / script.name)], env=env, capture_output=True, text=True, check=False,
                     )
-                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    allowed = confirmed == "1" and count == "0"
+                    self.assertEqual(result.returncode, 0 if allowed else 2, result.stdout + result.stderr)
                     self.assertIn(message, result.stdout + result.stderr)
                     self.assertNotIn("unexpected AWS operation", result.stdout + result.stderr)
+                    if not allowed:
+                        self.assertFalse(calls.exists())
+                    else:
+                        reset, snapshot = map(json.loads, calls.read_text().splitlines())
+                        self.assertEqual(reset, (parity / "reset-all.sql").read_text().rstrip())
+                        self.assertTrue(snapshot.startswith("SELECT "))
 
     def test_shared_feedback_reset_includes_outbox_in_the_same_statement(self):
         run = "lp-20260101-tt"

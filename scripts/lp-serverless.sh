@@ -191,10 +191,7 @@ cmd_reset() {
   fi
   case "$ctx" in
     feedback) sql="$(<"${PARITY}/reset-feedback.sql")" ;;
-    all)
-      data_api "$(<"${PARITY}/reset-feedback.sql")" >/dev/null
-      sql="TRUNCATE announcements.announcement, user_preferences.user_preference RESTART IDENTITY"
-      ;;
+    all) sql="$(<"${PARITY}/reset-all.sql")" ;;
     *) sql="TRUNCATE ${tables} RESTART IDENTITY" ;;
   esac
   data_api "$sql" >/dev/null
