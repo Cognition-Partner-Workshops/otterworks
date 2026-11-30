@@ -4,6 +4,8 @@ evaluation_interval: 15s
 tests:
   - interval: 15s
     input_series:
+      - series: 'kube_configmap_info{namespace="otterworks-oncall",configmap="oncall-armed-document-service"}'
+        values: '1 1 1 1 1 1 1 1 1 stale'
       - series: 'kube_pod_container_status_last_terminated_reason{namespace="otterworks-oncall",pod="document-service-abc",container="document-service",reason="OOMKilled"}'
         values: '0 0 0 0 1 1 1 1 1'
       - series: 'kube_pod_container_status_restarts_total{namespace="otterworks-oncall",pod="document-service-abc",container="document-service"}'
@@ -48,4 +50,13 @@ tests:
             exp_annotations: {summary: "document-service lost ready replicas"}
       - eval_time: 2m
         alertname: OnCallContainerCrashLoop
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: OnCallContainerOOMKilled
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: OnCallContainerRestarting
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: OnCallRolloutUnavailable
         exp_alerts: []

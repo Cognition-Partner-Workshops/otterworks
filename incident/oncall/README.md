@@ -32,6 +32,12 @@ the DevOps persona's org. Before arming, check that the rule is loaded and the
 tenant labels select the intended receiver. Remove just this route, receiver,
 and mount at teardown.
 
+The page rules require an `oncall-armed-<service>` ConfigMap in this namespace.
+The fault driver creates it when arming and removes it on disarm; ordinary
+restarts and rollouts of disarmed services do not page. The on-call overlay
+keeps the unrelated admin backend scaled down and disables scrapes for it
+and the frontends. Report metrics use the Actuator endpoint.
+
 ## Arm and disarm
 
 Run each pair against one service at a time. Pass the same context to both
@@ -43,7 +49,7 @@ Check `lastState.terminated.reason=OOMKilled` to identify the cause.
 |---|---|---|---|
 | `oom` | `document-service`, `collab-service` | Exports distinct documents or edits and reconnects to rooms through a loopback port-forward | Stops load and restarts the target to clear memory. With the fixture token, also soft-deletes that user's export fixtures. |
 | `config` | `file-service`, `auth-service` | Removes one key from the deployed ConfigMap and rolls a pod without it | Restores the key from Helm and rolls a healthy pod |
-| `startup` | `analytics-service`, `report-service` | Rolls a pod with an 85-second pre-serve warm-up | Clears the warm-up env override and rolls a healthy pod |
+| `startup` | `analytics-service`, `report-service` | Rolls a pod with an 85-second warm-up and three liveness failures allowed | Removes the warm-up and restores the six-failure liveness budget |
 
 ```sh
 python3 incident/oncall/fault.py --context "$ONCALL_CONTEXT" arm oom document-service

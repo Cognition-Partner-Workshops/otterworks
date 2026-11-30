@@ -1,6 +1,6 @@
 strategy:
   type: Recreate
 startupWarmup: true
-livenessFailureThreshold: 3
+livenessFailureThreshold: 6
 config:
   ONCALL_BASELINE_ENABLED: "true"

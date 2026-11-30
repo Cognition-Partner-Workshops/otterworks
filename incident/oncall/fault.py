@@ -51,6 +51,16 @@ class Tenant:
     def wait_ready(self, service):
         self.k("rollout", "status", f"deployment/{service}", "--timeout=120s")
 
+    def set_armed(self, service, arm):
+        name = f"oncall-armed-{service}"
+        if arm:
+            self.k("apply", "-f", "-", input=json.dumps({
+                "apiVersion": "v1", "kind": "ConfigMap",
+                "metadata": {"name": name, "namespace": NAMESPACE},
+            }))
+        else:
+            self.k("delete", "configmap", name, "--ignore-not-found")
+
     @contextmanager
     def forward(self, service, port):
         with subprocess.Popen(
@@ -78,6 +88,7 @@ def config_rollout(tenant, service, arm):
     key = CONFIG[service]
     name = f"{service}-config"
     current = tenant.get("configmap", name)
+    tenant.set_armed(service, arm)
     if arm and key in current["data"]:
         tenant.patch("configmap", name, {"data": {key: None}})
     elif not arm and key not in current["data"]:
@@ -95,8 +106,14 @@ def config_rollout(tenant, service, arm):
 
 
 def slow_start(tenant, service, arm):
-    setting = "STARTUP_WARMUP_SECONDS=85" if arm else "STARTUP_WARMUP_SECONDS-"
-    print(tenant.k("set", "env", f"deployment/{service}", setting).strip())
+    setting = {"name": "STARTUP_WARMUP_SECONDS"}
+    setting.update({"value": "85"} if arm else {"$patch": "delete"})
+    tenant.set_armed(service, arm)
+    print(tenant.k("patch", "deployment", service, "--type=strategic", "--patch-file=/dev/stdin",
+                   input=json.dumps({"spec": {"template": {"spec": {"containers": [{
+                       "name": service, "env": [setting],
+                       "livenessProbe": {"failureThreshold": 3 if arm else 6},
+                   }]}}}})).strip())
 
 
 def load(tenant, service, arm):
@@ -128,6 +145,7 @@ def load(tenant, service, arm):
             print(f"{service}: load is already running")
             return
         if not arm:
+            tenant.set_armed(service, False)
             if is_document:
                 tenant.redis("DEL", CACHE_FLAG)
             if dirty.exists():
@@ -153,6 +171,7 @@ def load(tenant, service, arm):
             if is_document:
                 subprocess.run(command + [url, "--check-auth"], check=True, env=env)
             dirty.touch()
+            tenant.set_armed(service, True)
             if is_document:
                 tenant.redis("SETEX", CACHE_FLAG, "240", "1")
             with subprocess.Popen(command + [url], env=env) as process:
