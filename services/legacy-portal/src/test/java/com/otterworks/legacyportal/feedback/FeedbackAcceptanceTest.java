@@ -82,13 +82,16 @@ class FeedbackAcceptanceTest {
         for (String path : new String[]{"/api/feedback?userId=acceptance-test", "/api/feedback/average-rating"}) {
             for (String accept : new String[]{"application/xml", "application/json;q=0",
                     "application/json;q=0, */*;q=1", "application/vnd.test+json", "*/*;q=0", "garbage, */*",
-                    "application/json;note=\"a,b;c\";q=0"}) {
+                    "application/json;note=\"a,b;c\";q=0",
+                    "application/json;profile=\"https://example.org/feedback-v2\""}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isNotAcceptable())
                         .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                         .andExpect(content().string(""));
             }
-            for (String accept : new String[]{"text/html, application/*;q=0.5", "*", "application/json; q = 0.5"}) {
+            for (String accept : new String[]{"text/html, application/*;q=0.5", "*", "application/json; q = 0.5",
+                    "application/json;profile=\"https://example.org/feedback-v2\";q=0, */*;q=1",
+                    "application/json;profile=\"https://example.org/feedback-v2\";q=0, application/json;q=0.5"}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isOk())
                         .andExpect(content().contentType(MediaType.APPLICATION_JSON));

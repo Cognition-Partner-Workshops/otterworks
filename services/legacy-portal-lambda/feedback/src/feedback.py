@@ -167,7 +167,7 @@ def accepts_json(value):
             return False
         if not 0 <= quality <= 1:
             return False
-        if media_type in specificity:
+        if media_type in specificity and not parameters.keys() - {"q"}:
             matches.append((specificity[media_type], quality))
     return not ranges or max(matches, default=(-1, 0))[1] > 0
 

@@ -97,7 +97,8 @@ public class FeedbackController {
         int best = -1;
         double quality = 0;
         for (MediaType range : ranges) {
-            if (!range.includes(MediaType.APPLICATION_JSON)) {
+            if (!range.includes(MediaType.APPLICATION_JSON)
+                    || range.getParameters().keySet().stream().anyMatch(name -> !"q".equalsIgnoreCase(name))) {
                 continue;
             }
             int specificity = range.isWildcardType() ? 0 : range.isWildcardSubtype() ? 1 : 2;

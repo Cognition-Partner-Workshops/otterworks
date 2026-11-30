@@ -81,7 +81,8 @@ class FeedbackTest(unittest.TestCase):
             request = {"httpMethod": "GET", "path": path, "queryStringParameters": {"userId": "test"}}
             for accept in ("application/xml", "application/json;q=0", "application/json;q=0, */*;q=1",
                            "application/vnd.test+json", "*/*;q=0", "garbage, */*",
-                           'application/json;note="a,b;c";q=0'):
+                           'application/json;note="a,b;c";q=0',
+                           'application/json;profile="https://example.org/feedback-v2"'):
                 with self.subTest(path=path, accept=accept):
                     response = handle({**request, "multiValueHeaders": {"aCcEpT": accept.split(", ")}},
                                       self.intake, self.store)
@@ -91,7 +92,9 @@ class FeedbackTest(unittest.TestCase):
         self.store.by_user.return_value = []
         self.store.average.return_value = 0
         for path in (ROOT, ROOT + "/average-rating"):
-            for accept in ("text/html, application/*;q=0.5", "*", "application/json; q = 0.5"):
+            for accept in ("text/html, application/*;q=0.5", "*", "application/json; q = 0.5",
+                           'application/json;profile="https://example.org/feedback-v2";q=0, */*;q=1',
+                           'application/json;profile="https://example.org/feedback-v2";q=0, application/json;q=0.5'):
                 request = {"httpMethod": "GET", "path": path, "queryStringParameters": {"userId": "test"},
                            "headers": {"Accept": accept}}
                 result = handle(request, self.intake, self.store)
