@@ -2,6 +2,7 @@ using Amazon.DynamoDBv2;
 using Amazon.S3;
 using Amazon.SimpleNotificationService;
 using Amazon.SQS;
+using Microsoft.Extensions.Options;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OtterWorks.AuditService.Archive;
@@ -25,58 +26,59 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 builder.Host.UseSerilog();
 
-// Configuration
-var awsSection = builder.Configuration.GetSection("Aws");
-builder.Services.Configure<AwsSettings>(awsSection);
-var awsSettings = awsSection.Get<AwsSettings>() ?? new AwsSettings();
-
-// AWS SDK clients
-builder.Services.AddSingleton<IAmazonDynamoDB>(_ =>
-{
-    var config = new AmazonDynamoDBConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
-    if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
-        config.ServiceURL = awsSettings.EndpointUrl;
-    return new AmazonDynamoDBClient(config);
-});
-
-builder.Services.AddSingleton<IAmazonS3>(_ =>
-{
-    var config = new AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
-    if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
-    {
-        config.ServiceURL = awsSettings.EndpointUrl;
-        config.ForcePathStyle = true;
-    }
-    return new AmazonS3Client(config);
-});
-
-builder.Services.AddSingleton<IAmazonSQS>(_ =>
-{
-    var config = new AmazonSQSConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
-    if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
-        config.ServiceURL = awsSettings.EndpointUrl;
-    return new AmazonSQSClient(config);
-});
-
-builder.Services.AddSingleton<IAmazonSimpleNotificationService>(_ =>
-{
-    var config = new AmazonSimpleNotificationServiceConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
-    if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
-        config.ServiceURL = awsSettings.EndpointUrl;
-    return new AmazonSimpleNotificationServiceClient(config);
-});
-
-// Services (Clean Architecture: Controllers -> Services -> Repositories)
-builder.Services.AddSingleton<IAuditRepository, DynamoDbAuditRepository>();
-builder.Services.AddSingleton<IAuditArchiver, S3AuditArchiver>();
-builder.Services.AddSingleton<IAuditService, OtterWorks.AuditService.Services.AuditService>();
-
 // Archive read path (legacy data migration): feature off unless ARCHIVE_STORE is set
-builder.Services.AddSingleton(ArchiveStoreOptions.FromEnvironment(Environment.GetEnvironmentVariable));
+var archiveOptions = ArchiveStoreOptions.FromEnvironment(Environment.GetEnvironmentVariable);
+builder.Services.AddSingleton(archiveOptions);
 builder.Services.AddSingleton<ArchiveStoreRegistry>();
 
-// SNS/SQS Consumer background service
-builder.Services.AddHostedService<SnsConsumer>();
+// AWS SDK clients
+if (!archiveOptions.IsAzureArchiveOnly)
+{
+    var awsSettings = AwsSettings.LoadRequired(builder.Configuration);
+    builder.Services.AddSingleton(Options.Create(awsSettings));
+
+    builder.Services.AddSingleton<IAmazonDynamoDB>(_ =>
+    {
+        var config = new AmazonDynamoDBConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
+        if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
+            config.ServiceURL = awsSettings.EndpointUrl;
+        return new AmazonDynamoDBClient(config);
+    });
+
+    builder.Services.AddSingleton<IAmazonS3>(_ =>
+    {
+        var config = new AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
+        if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
+        {
+            config.ServiceURL = awsSettings.EndpointUrl;
+            config.ForcePathStyle = true;
+        }
+        return new AmazonS3Client(config);
+    });
+
+    builder.Services.AddSingleton<IAmazonSQS>(_ =>
+    {
+        var config = new AmazonSQSConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
+        if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
+            config.ServiceURL = awsSettings.EndpointUrl;
+        return new AmazonSQSClient(config);
+    });
+
+    builder.Services.AddSingleton<IAmazonSimpleNotificationService>(_ =>
+    {
+        var config = new AmazonSimpleNotificationServiceConfig { RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(awsSettings.Region) };
+        if (!string.IsNullOrEmpty(awsSettings.EndpointUrl))
+            config.ServiceURL = awsSettings.EndpointUrl;
+        return new AmazonSimpleNotificationServiceClient(config);
+    });
+
+    // Services (Clean Architecture: Controllers -> Services -> Repositories)
+    builder.Services.AddSingleton<IAuditRepository, DynamoDbAuditRepository>();
+    builder.Services.AddSingleton<IAuditArchiver, S3AuditArchiver>();
+    builder.Services.AddSingleton<IAuditService, OtterWorks.AuditService.Services.AuditService>();
+    builder.Services.AddHostedService<SnsConsumer>();
+    builder.Services.AddHealthChecks().AddCheck<DynamoDbHealthCheck>("dynamodb");
+}
 
 // OpenTelemetry tracing
 builder.Services.AddOpenTelemetry()
@@ -87,10 +89,6 @@ builder.Services.AddOpenTelemetry()
             .AddAspNetCoreInstrumentation()
             .AddOtlpExporter();
     });
-
-// Health checks with DynamoDB connectivity check
-builder.Services.AddHealthChecks()
-    .AddCheck<DynamoDbHealthCheck>("dynamodb");
 
 // Prometheus metrics
 builder.Services.AddSingleton(Metrics.DefaultRegistry);
@@ -104,22 +102,25 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 // Prometheus metrics endpoint
 app.UseHttpMetrics();
 
-// Health check
-app.MapGet("/health", async (IAmazonDynamoDB dynamoDb) =>
+if (!archiveOptions.IsAzureArchiveOnly)
 {
-    try
+    app.MapAuditEndpoints();
+    app.MapGet("/health", async (IAmazonDynamoDB dynamoDb) =>
     {
-        await dynamoDb.ListTablesAsync();
-        return Results.Ok(new { status = "healthy", service = "audit-service", timestamp = DateTime.UtcNow });
-    }
-    catch (Exception ex)
-    {
-        Log.Warning(ex, "DynamoDB health check failed");
-        return Results.Json(
-            new { status = "unhealthy", service = "audit-service", timestamp = DateTime.UtcNow },
-            statusCode: 503);
-    }
-});
+        try
+        {
+            await dynamoDb.ListTablesAsync();
+            return Results.Ok(new { status = "healthy", service = "audit-service", timestamp = DateTime.UtcNow });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "DynamoDB health check failed");
+            return Results.Json(
+                new { status = "unhealthy", service = "audit-service", timestamp = DateTime.UtcNow },
+                statusCode: 503);
+        }
+    });
+}
 
 // Prometheus metrics
 app.MapGet("/metrics", async () =>
@@ -132,8 +133,6 @@ app.MapGet("/metrics", async () =>
     return Results.Text(metricsText, "text/plain; version=0.0.4; charset=utf-8");
 });
 
-// Map audit API endpoints via controller
-app.MapAuditEndpoints();
 app.MapArchiveEndpoints();
 
 app.Run();
