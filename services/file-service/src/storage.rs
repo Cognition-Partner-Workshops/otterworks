@@ -22,13 +22,15 @@ pub struct S3Client {
 pub struct LegacyStore {
     pub client: aws_sdk_s3::Client,
     pub bucket: String,
+    /// Result of the startup check; `--check-legacy-bucket` exits with it.
+    pub reachable: bool,
 }
 
 impl LegacyStore {
     /// Checks the legacy role and bucket once at startup. A failure is logged
     /// but never blocks the current bucket: only older uploads stay unreachable.
-    /// `deploy-tenant.sh` reads this log line to refuse a switch that would
-    /// strand older uploads.
+    /// `deploy-tenant.sh` runs the same check before a switch to refuse one that
+    /// would strand older uploads.
     async fn connect(
         config: &AwsConfig,
         aws_config: &aws_config::SdkConfig,
@@ -36,15 +38,25 @@ impl LegacyStore {
     ) -> Self {
         let client = legacy_client(config, aws_config)
             .unwrap_or_else(|e| panic!("invalid legacy bucket config: {e}"));
-        match client.head_bucket().bucket(&bucket).send().await {
-            Ok(_) => tracing::info!(bucket = %bucket, "legacy bucket reachable"),
-            Err(e) => tracing::error!(
-                bucket = %bucket,
-                error = %e,
-                "legacy bucket unreachable; older uploads in it cannot be opened"
-            ),
+        let reachable = match client.head_bucket().bucket(&bucket).send().await {
+            Ok(_) => {
+                tracing::info!(bucket = %bucket, "legacy bucket reachable");
+                true
+            }
+            Err(e) => {
+                tracing::error!(
+                    bucket = %bucket,
+                    error = %e,
+                    "legacy bucket unreachable; older uploads in it cannot be opened"
+                );
+                false
+            }
+        };
+        Self {
+            client,
+            bucket,
+            reachable,
         }
-        Self { client, bucket }
     }
 }
 

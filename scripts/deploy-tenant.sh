@@ -104,8 +104,8 @@ EXPIRES_EPOCH="$(date -u -d "${EXPIRES_AT}" +%s 2>/dev/null || date -u -jf %Y-%m
 log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> expires ${EXPIRES_AT})"
 
 # Refuse a bucket switch whose older uploads would be unreachable. The previous
-# bucket is read with its own role; file-service checks it at startup and logs
-# the result (see verify_legacy_rollout).
+# bucket is read with its own role, checked before the switch by
+# preflight_legacy_bucket.
 require_legacy_bucket_role() {
   if [ -z "$1" ]; then
     err "S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET} needs S3_LEGACY_ROLE_ARN; refusing to switch buckets"
@@ -113,26 +113,32 @@ require_legacy_bucket_role() {
   fi
 }
 
-# file-service keeps serving the current bucket even when the legacy bucket is
-# unreachable, so the deploy reads the new pod's startup check and rolls back a
-# switch that would strand older uploads. To retire a legacy bucket, move its
-# objects and set S3_LEGACY_BUCKET="" in eventing.env first.
-verify_legacy_rollout() {
-  local pod="" check="" i
-  if kubectl -n "${NS}" rollout status deployment/file-service --timeout=180s; then
-    pod="$(kubectl -n "${NS}" get pods -l app.kubernetes.io/name=file-service \
-      --field-selector=status.phase=Running --sort-by=.metadata.creationTimestamp \
-      -o jsonpath='{.items[-1:].metadata.name}')"
-    for i in 1 2 3 4 5 6; do
-      check="$(kubectl -n "${NS}" logs "${pod}" 2>/dev/null | grep -o 'legacy bucket \(un\)\?reachable' | head -1)"
-      [ -n "${check}" ] && break
-      sleep 5
-    done
-    [ "${check}" = "legacy bucket reachable" ] && return 0
+# Before switching, run the new file-service image once as the tenant's own
+# service account to assume the legacy role and reach the bucket. A rejected
+# switch never reaches the Deployment, so no upload lands in the new bucket.
+# A namespace without file-service has no older uploads to protect.
+# To retire a legacy bucket, move its objects and set S3_LEGACY_BUCKET="" first.
+preflight_legacy_bucket() {
+  local image="$1" pod="file-service-legacy-check" phase=""
+  kubectl -n "${NS}" get serviceaccount file-service >/dev/null 2>&1 || return 0
+  kubectl -n "${NS}" delete pod "${pod}" --ignore-not-found --wait=true >/dev/null
+  kubectl -n "${NS}" run "${pod}" --image="${image}" --restart=Never \
+    --overrides='{"apiVersion":"v1","spec":{"serviceAccountName":"file-service"}}' \
+    --env="AWS_REGION=${AWS_REGION}" \
+    --env="S3_LEGACY_BUCKET=${S3_LEGACY_BUCKET}" \
+    --env="S3_LEGACY_ROLE_ARN=${S3_LEGACY_ROLE_ARN}" \
+    -- --check-legacy-bucket >/dev/null || return 1
+  for _ in $(seq 1 36); do
+    phase="$(kubectl -n "${NS}" get pod "${pod}" -o jsonpath='{.status.phase}' 2>/dev/null)"
+    case "${phase}" in Succeeded|Failed) break ;; esac
+    sleep 5
+  done
+  kubectl -n "${NS}" logs "${pod}" 2>/dev/null | grep -o 'legacy bucket [a-z; ]*' | head -1 || true
+  kubectl -n "${NS}" delete pod "${pod}" --ignore-not-found --wait=false >/dev/null
+  if [ "${phase}" != Succeeded ]; then
+    err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN} (${phase:-timed out}); refusing to switch buckets"
+    return 1
   fi
-  err "file-service cannot reach ${S3_LEGACY_BUCKET} as ${S3_LEGACY_ROLE_ARN} (${check:-no startup check}); rolling back the bucket switch"
-  helm rollback file-service --namespace "${NS}" --wait --timeout 4m || warn "helm rollback failed for file-service"
-  return 1
 }
 
 # ---------- kubectl + shared infra outputs ----------
@@ -569,6 +575,12 @@ deploy_service() {
     secret_args=(-f "${secret_file}")
   fi
 
+  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ]; then
+    preflight_legacy_bucket "${ECR_REGISTRY}/${ECR_PREFIX}${service}:${tag}" || {
+      [ -n "${secret_file}" ] && rm -f "${secret_file}"
+      return 1
+    }
+  fi
   log "Deploying ${service} (tag ${tag})..."
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NS}" \
@@ -582,9 +594,6 @@ deploy_service() {
   if [ "${rc}" -ne 0 ]; then
     warn "Helm deploy failed for ${service}"
     return 1
-  fi
-  if [ "${service}" = file-service ] && [ -n "${S3_LEGACY_BUCKET:-}" ]; then
-    verify_legacy_rollout || return 1
   fi
   return 0
 }

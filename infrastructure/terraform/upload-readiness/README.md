@@ -45,12 +45,14 @@ bucket that is missing from the current bucket is read and deleted from
 token. The run's role gets no grant on the old bucket, so the tenant keeps
 exactly the access it had before the switch.
 
-At startup file-service assumes that role and checks the old bucket, and logs
-`legacy bucket reachable` or `legacy bucket unreachable`. Either way it keeps
-serving the current bucket. `deploy-tenant.sh` reads that line from the new pod
-and, unless the bucket is reachable, fails the deploy and rolls file-service
-back to its previous release. This needs no IAM read access for the runner, so
-it works from the dashboard.
+Before upgrading file-service, `deploy-tenant.sh` runs the new image once as
+the tenant's `file-service` service account with `--check-legacy-bucket`. It
+assumes the legacy role and checks the old bucket. If that fails, the deploy
+stops before the Deployment changes, so the running pod keeps its old config
+and no upload lands in the new bucket. This needs no IAM read access for the
+runner, so it works from the dashboard. A running file-service repeats the
+check at startup and only logs the result, so it keeps serving the current
+bucket if the old one later goes away.
 
 To retire a legacy bucket: copy its remaining `files/` objects to the current
 bucket (keys are unchanged), then set `S3_LEGACY_BUCKET=""` in `eventing.env`
