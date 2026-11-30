@@ -2,7 +2,7 @@
 name: aws-engineer
 description: >
   How a session works as the AWS engineer on OtterWorks: the engineer role for
-  Terraform applies, the read-only console user for screen recordings, the AWS
+  Terraform applies, the user for read-only console evidence, the AWS
   documentation MCP server, the run_token and Expires tags every resource
   carries, and the evidence a session leaves in its own timeline.
 ---
@@ -30,7 +30,7 @@ aws sts get-caller-identity --query Arn --output text   # assumed-role/devin-aws
 
 ## 2. The AWS Management Console
 
-The secrets `AWS_CONSOLE_SIGNIN_URL`, `AWS_CONSOLE_USERNAME` and `AWS_CONSOLE_PASSWORD` sign a browser into the console as an IAM user in the READONLY group. It can open every page and change nothing. Use it for the screen recording of the evidence a reviewer would look at: the Lambda function page with its alias and versions, the HTTP API routes, the EventBridge rule and its targets, the Aurora cluster, the CloudWatch alarm history and the log group. Maximize the browser before recording, record the whole flow in one take and attach the recording and the screenshots to the session before the final message.
+The secrets `AWS_CONSOLE_SIGNIN_URL`, `AWS_CONSOLE_USERNAME` and `AWS_CONSOLE_PASSWORD` sign a browser into the console as an IAM user in the READONLY group. It can open every page and change nothing. Use it to collect console evidence for reviewers: the Lambda function page with its alias and versions, the HTTP API routes, the EventBridge rule and its targets, the Aurora cluster, the CloudWatch alarm history and the log group. Maximize the browser and capture the walkthrough in one continuous recording. Attach it and the screenshots to the session before the final message.
 
 ## 3. AWS documentation through MCP
 
@@ -42,4 +42,4 @@ A run token looks like `lp-<yyyymmdd>-<two letters>` and prefixes every resource
 
 ## 5. Evidence a session leaves behind
 
-The final message of a session carries, inside the session itself: the replay or test table it ran, the console recording and screenshots, the pull request link when code changed, the CloudTrail rows for its role session, the run token with its expiry, and the cleanup command that removes what it made. Nothing the audience needs should sit only on the machine.
+The final message of a session carries, inside the session itself: the replay or test table it ran, the console recording and screenshots, the pull request link when code changed, the CloudTrail rows for its role session, the run token with its expiry, and the cleanup command that removes what it made. Keep supporting evidence in the session where reviewers can access it.
