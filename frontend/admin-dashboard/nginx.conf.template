@@ -2,7 +2,7 @@
 # ${PEER_*} variables are substituted, nginx's own $variables are left alone.
 # PEER_PROXY_URL / PEER_UPSTREAM are derived from PEER_APP_URL by 15-peer.envsh.
 server {
-    listen 80;
+    listen 8080;
     server_name localhost;
     root /usr/share/nginx/html;
     index index.html;

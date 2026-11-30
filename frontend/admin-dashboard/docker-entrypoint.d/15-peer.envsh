@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sourced before the nginx entrypoint renders the templates.
+# Sourced by the nginx image entrypoint before the templates are rendered.
 # Derives the /peer proxy settings from PEER_APP_URL (see nginx.conf.template).
 PEER_APP_URL="$(printf '%s' "${PEER_APP_URL:-}" | sed 's:/*$::')"
 if [ -n "${PEER_APP_URL}" ]; then
@@ -7,6 +7,6 @@ if [ -n "${PEER_APP_URL}" ]; then
   PEER_UPSTREAM="${PEER_APP_URL}"
 else
   PEER_PROXY_URL=""
-  PEER_UPSTREAM="http://127.0.0.1:80"
+  PEER_UPSTREAM="http://127.0.0.1:8080"
 fi
 export PEER_APP_URL PEER_PROXY_URL PEER_UPSTREAM
