@@ -106,6 +106,40 @@ latest_tag() {
     --query 'sort_by(imageDetails,&imagePushedAt)[-1].imageTags[0]' --output text 2>/dev/null
 }
 
+spinup_admin_service() {
+  local chart_dir=$1 tag=$2 infra_dir="${REPO_ROOT}/infrastructure/terraform"
+  local rds_endpoint db_host db_port redis_host jwt_secret rails_secret
+  local db_password="${DB_PASSWORD:-}"
+  [ -n "${db_password}" ] || { err "DB_PASSWORD must be set to deploy admin-service"; return 1; }
+  command -v jq >/dev/null 2>&1 || { err "jq not found (required to deploy admin-service)"; return 1; }
+
+  rds_endpoint="$(terraform -chdir="${infra_dir}" output -raw rds_endpoint)" || return 1
+  db_host="${rds_endpoint%%:*}"
+  db_port="${rds_endpoint##*:}"
+  [ "${db_port}" != "${rds_endpoint}" ] || db_port=5432
+  local pooler_namespace="${PGBOUNCER_NAMESPACE:-otterworks-platform}"
+  if [ "${DB_VIA_PGBOUNCER:-true}" = "true" ] && kubectl -n "${pooler_namespace}" get svc pgbouncer >/dev/null 2>&1; then
+    db_host="pgbouncer.${pooler_namespace}.svc.cluster.local"
+    db_port=6433
+  fi
+  redis_host="$(terraform -chdir="${infra_dir}" output -raw redis_endpoint 2>/dev/null || true)"
+  jwt_secret="${JWT_SECRET:-$(openssl rand -hex 32)}" || return 1
+  rails_secret="${SECRET_KEY_BASE:-$(openssl rand -hex 64)}" || return 1
+
+  helm upgrade --install admin-service "${chart_dir}" \
+    --namespace "${NAMESPACE}" \
+    --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}admin-service" \
+    --set image.tag="${tag}" \
+    --set service.port=8089 --set service.targetPort=8089 --set ingress.enabled=false \
+    --set-string "config.DATABASE_HOST=${db_host}" --set-string "config.DATABASE_PORT=${db_port}" \
+    --set-string "config.DATABASE_USER=${DB_USER:-otterworks_admin}" \
+    --set-string "config.REDIS_HOST=${redis_host:-redis}" --set-string "config.REDIS_PORT=6379" \
+    --set-string config.RAILS_ENV=production --set-string config.RAILS_LOG_TO_STDOUT=true \
+    -f <(DATABASE_PASSWORD="${db_password}" JWT_SECRET="${jwt_secret}" SECRET_KEY_BASE="${rails_secret}" \
+      jq -n '{secrets: {DATABASE_PASSWORD: env.DATABASE_PASSWORD, JWT_SECRET: env.JWT_SECRET, SECRET_KEY_BASE: env.SECRET_KEY_BASE}}') \
+    --wait --timeout 5m
+}
+
 log "Deploying services via Helm using existing ECR images..."
 FAILED=(); SKIPPED=()
 for service in "${ALL_SERVICES[@]}"; do
@@ -117,6 +151,10 @@ for service in "${ALL_SERVICES[@]}"; do
     SKIPPED+=("${service}"); continue
   fi
   log "Deploying ${service} (tag ${tag})..."
+  if [ "${service}" = "admin-service" ]; then
+    spinup_admin_service "${chart_dir}" "${tag}" || { warn "Helm deploy failed for ${service}"; FAILED+=("${service}"); }
+    continue
+  fi
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NAMESPACE}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
