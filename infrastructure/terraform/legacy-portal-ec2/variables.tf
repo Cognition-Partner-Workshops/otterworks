@@ -67,3 +67,9 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "attach_builder_policy" {
+  description = "In private mode, look up the shared builder role and attach the run's SSM tunnel policy."
+  type        = bool
+  default     = true
+}
