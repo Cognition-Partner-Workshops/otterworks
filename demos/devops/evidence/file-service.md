@@ -4,7 +4,7 @@
 
 | Workload | Owner | Last Known-Good | Restart Constraint | API Compatibility (k8s 1.35) | Desired vs Observed (Live Read-Only) | Held Items | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `file-service` | Storage (`owner: storage`) | Helm rev `3` (`platform-app-1.0.0`, `2026-11-30T05:41:58Z`), `demo-devops` base SHA `5d735bb` (`5d735bb76b2379f673da3211ad85ba232dedd972`) | Rolling restart (`maxSurge: 25%`, `maxUnavailable: 25%`); note `PodDisruptionBudget` sets `minAvailable: 1` with `replicas: 1` | PASS (after migrating `pdb.yaml` from `policy/v1beta1` to `policy/v1`: 5 Valid, 0 Invalid, 0 Errors) | No drift on deployed resources (`Deployment` 1/1 Ready, `Service`, `NetworkPolicy`, `ConfigMap`); `PodDisruptionBudget` not yet present live (pending PR deploy) | none | TBD |
+| `file-service` | Storage (`owner: storage`) | Helm rev `3` (`platform-app-1.0.0`, `2026-11-30T05:41:58Z`), `demo-devops` base SHA `5d735bb` (`5d735bb76b2379f673da3211ad85ba232dedd972`) | Rolling restart (`maxSurge: 25%`, `maxUnavailable: 25%`); note `PodDisruptionBudget` sets `minAvailable: 1` with `replicas: 1` | PASS (after migrating `pdb.yaml` from `policy/v1beta1` to `policy/v1`: 5 Valid, 0 Invalid, 0 Errors) | No drift on deployed resources (`Deployment` 1/1 Ready, `Service`, `NetworkPolicy`, `ConfigMap`); `PodDisruptionBudget` not yet present live (pending PR deploy) | none | [#3485](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3485) |
 
 ## API Compatibility Validation (Kubernetes 1.35.0)
 
