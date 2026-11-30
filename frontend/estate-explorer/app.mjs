@@ -12,7 +12,8 @@ try {
   estate = await response.json();
   try { const storedReport = localStorage.getItem('ow-estate-report'); if (storedReport) { state.report = validateReport(JSON.parse(storedReport)); state.reportOrigin = 'Saved in this browser'; } } catch { try { localStorage.removeItem('ow-estate-report'); } catch {} }
   render();
-  await refreshEvidence(false);
+  // A saved browser import remains selected until the viewer explicitly refreshes.
+  if (!state.report) await refreshEvidence(false);
 } catch (error) { app.innerHTML = `<main class="error-page"><h1>Estate unavailable</h1><p>${escapeHtml(error.message)}</p><p>Run npm run build, then reload.</p></main>`; }
 
 function badge(status = 'pending', text) { return `<span class="badge ${escapeHtml(status)}"><i></i>${escapeHtml(text ?? ({ pending: 'Not run', working: 'In progress', blocked: 'Blocked', passed: 'Passed', failed: 'Failed', untested: 'Not tested' }[status] ?? status))}</span>`; }
