@@ -1,0 +1,215 @@
+import io
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if "boto3" not in sys.modules:
+    stub = types.ModuleType("boto3")
+    stub.client = lambda *_args, **_kwargs: None
+    sys.modules["boto3"] = stub
+
+import handler  # noqa: E402
+
+
+class FakeCodeDeploy:
+    def __init__(self, deployment_info=None, get_error=None):
+        self.deployment_info = deployment_info
+        self.get_error = get_error
+        self.statuses = []
+
+    def get_deployment(self, deploymentId):
+        if self.get_error is not None:
+            raise self.get_error
+        return {"deploymentInfo": self.deployment_info}
+
+    def put_lifecycle_event_hook_execution_status(
+        self, deploymentId, lifecycleEventHookExecutionId, status
+    ):
+        self.statuses.append(
+            {
+                "deploymentId": deploymentId,
+                "lifecycleEventHookExecutionId": lifecycleEventHookExecutionId,
+                "status": status,
+            }
+        )
+        return {"lifecycleEventHookExecutionId": lifecycleEventHookExecutionId}
+
+
+class FakeLambda:
+    def __init__(self, response=None, invoke_error=None):
+        self.response = response
+        self.invoke_error = invoke_error
+        self.calls = []
+
+    def invoke(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.invoke_error is not None:
+            raise self.invoke_error
+        return self.response
+
+
+def _deployment_info(group, fn_name, current_v, target_v):
+    appspec = {
+        "version": 0.0,
+        "Resources": [
+            {
+                "live": {
+                    "Type": "AWS::Lambda::Function",
+                    "Properties": {
+                        "Name": fn_name,
+                        "Alias": "live",
+                        "CurrentVersion": current_v,
+                        "TargetVersion": target_v,
+                    },
+                }
+            }
+        ],
+    }
+    return {
+        "deploymentGroupName": group,
+        "revision": {
+            "revisionType": "AppSpecContent",
+            "appSpecContent": {"content": json.dumps(appspec)},
+        },
+    }
+
+
+def _lambda_response(body, status_code=200, function_error=None):
+    resp = {
+        "StatusCode": status_code,
+        "Payload": io.BytesIO(json.dumps(body).encode("utf-8")),
+    }
+    if function_error is not None:
+        resp["FunctionError"] = function_error
+    return resp
+
+
+class PreTrafficHookTest(unittest.TestCase):
+    def test_healthy_target_reports_succeeded(self):
+        cd = FakeCodeDeploy(_deployment_info("announcements", "lp-20261130-c7-announcements", "2", "3"))
+        lam = FakeLambda(_lambda_response({"statusCode": 200, "body": "[]"}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-1", "LifecycleEventHookExecutionId": "exec-1"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={"ALLOWED_FUNCTION_PREFIX": "lp-20261130-c7-"},
+        )
+
+        self.assertEqual(result["status"], "Succeeded")
+        self.assertEqual(cd.statuses, [{"deploymentId": "d-1", "lifecycleEventHookExecutionId": "exec-1", "status": "Succeeded"}])
+        self.assertEqual(len(lam.calls), 1)
+        self.assertEqual(lam.calls[0]["FunctionName"], "lp-20261130-c7-announcements:3")
+        payload = json.loads(lam.calls[0]["Payload"].decode("utf-8"))
+        self.assertEqual(payload["rawPath"], "/api/announcements")
+        self.assertEqual(payload["httpMethod"], "GET")
+
+    def test_faulty_500_response_reports_failed(self):
+        cd = FakeCodeDeploy(_deployment_info("announcements", "lp-20261130-c7-announcements", "2", "4"))
+        lam = FakeLambda(_lambda_response({"statusCode": 500, "body": "{\"error\":\"Internal Server Error\"}"}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-2", "LifecycleEventHookExecutionId": "exec-2"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(cd.statuses[-1]["status"], "Failed")
+
+    def test_function_error_reports_failed(self):
+        cd = FakeCodeDeploy(_deployment_info("preferences", "lp-20261130-c7-preferences", "1", "2"))
+        lam = FakeLambda(_lambda_response({"errorMessage": "boom"}, function_error="Unhandled"))
+
+        result = handler.handle(
+            {"DeploymentId": "d-3", "LifecycleEventHookExecutionId": "exec-3"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(cd.statuses[-1]["status"], "Failed")
+        payload = json.loads(lam.calls[0]["Payload"].decode("utf-8"))
+        self.assertEqual(payload["rawPath"], "/api/preferences/pre-traffic-probe")
+
+    def test_feedback_probe_includes_query_string(self):
+        cd = FakeCodeDeploy(_deployment_info("feedback", "lp-20261130-c7-feedback", "1", "2"))
+        lam = FakeLambda(_lambda_response({"statusCode": 200, "body": "[]"}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-4", "LifecycleEventHookExecutionId": "exec-4"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={},
+        )
+
+        self.assertEqual(result["status"], "Succeeded")
+        payload = json.loads(lam.calls[0]["Payload"].decode("utf-8"))
+        self.assertEqual(payload["rawPath"], "/api/feedback")
+        self.assertEqual(payload["rawQueryString"], "userId=pre-traffic-probe")
+        self.assertEqual(payload["queryStringParameters"], {"userId": "pre-traffic-probe"})
+
+    def test_invoke_exception_still_reports_failed(self):
+        cd = FakeCodeDeploy(_deployment_info("announcements", "lp-20261130-c7-announcements", "1", "2"))
+        lam = FakeLambda(invoke_error=RuntimeError("network timeout"))
+
+        result = handler.handle(
+            {"DeploymentId": "d-5", "LifecycleEventHookExecutionId": "exec-5"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(cd.statuses[-1]["status"], "Failed")
+
+    def test_prefix_mismatch_reports_failed_without_invoking(self):
+        cd = FakeCodeDeploy(_deployment_info("announcements", "other-run-announcements", "1", "2"))
+        lam = FakeLambda(_lambda_response({"statusCode": 200}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-6", "LifecycleEventHookExecutionId": "exec-6"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={"ALLOWED_FUNCTION_PREFIX": "lp-20261130-c7-"},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(lam.calls, [])
+        self.assertEqual(cd.statuses[-1]["status"], "Failed")
+
+    def test_malformed_appspec_reports_failed(self):
+        cd = FakeCodeDeploy({"deploymentGroupName": "announcements", "revision": {"appSpecContent": {"content": "{}"}}})
+        lam = FakeLambda(_lambda_response({"statusCode": 200}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-7", "LifecycleEventHookExecutionId": "exec-7"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(lam.calls, [])
+
+    def test_missing_event_ids_raises_value_error(self):
+        cd = FakeCodeDeploy()
+        lam = FakeLambda()
+        with self.assertRaises(ValueError):
+            handler.handle({}, None, codedeploy_client=cd, lambda_client=lam, env={})
+
+
+if __name__ == "__main__":
+    unittest.main()
