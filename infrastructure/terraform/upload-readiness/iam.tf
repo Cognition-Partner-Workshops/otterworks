@@ -107,3 +107,18 @@ resource "aws_iam_role_policy" "file_service" {
     ]
   })
 }
+
+resource "aws_iam_role_policy" "file_service_legacy_buckets" {
+  count = length(var.legacy_file_buckets) > 0 ? 1 : 0
+  name  = "${aws_iam_role.file_service.name}-legacy-buckets"
+  role  = aws_iam_role.file_service.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["s3:GetObject", "s3:DeleteObject"]
+      Resource = [for bucket in var.legacy_file_buckets : "arn:aws:s3:::${bucket}/files/*"]
+    }]
+  })
+}

@@ -114,6 +114,8 @@ log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs
 
 export DDB_NOTIF_PREFS=""
+S3_LEGACY_BUCKET=""
+shared_s3_bucket="${S3_FILE_BUCKET}"
 T_MANAGE_SHARED_IRSA_TRUST=true
 skip_shared_irsa_trust=false
 EVENTING_ENV="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/eventing.env"
@@ -121,6 +123,10 @@ if [ -f "${EVENTING_ENV}" ]; then
   log "Wiring tenant eventing from ${EVENTING_ENV#"${REPO_ROOT}/"}"
   # shellcheck source=/dev/null
   . "${EVENTING_ENV}"
+  if [ -n "${shared_s3_bucket}" ] && [ "${S3_FILE_BUCKET}" != "${shared_s3_bucket}" ]; then
+    # Files uploaded before the switch keep their objects in the previous bucket.
+    S3_LEGACY_BUCKET="${S3_LEGACY_BUCKET:-${shared_s3_bucket}}"
+  fi
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do
     irsa_svc="${irsa_var#IRSA_}"

@@ -20,6 +20,8 @@ pub struct FileMetadata {
     pub status_reason: Option<String>,
     #[serde(skip)]
     pub processed_by: Option<String>,
+    #[serde(skip)]
+    pub s3_bucket: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
