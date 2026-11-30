@@ -80,4 +80,5 @@ module "encryption" {
   lambda_role_arn            = module.iam.lambda_role_arn
   worker_image_uri           = var.worker_image_uri
   database_password          = var.database_password
+  export_worker_vpc          = module.network.export_worker_vpc
 }

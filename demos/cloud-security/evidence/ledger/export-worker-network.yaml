@@ -1,0 +1,15 @@
+control: network-export-worker-g1
+owner: Platform Networking
+evidence:
+  commit: "#3515 baseline: 2de86aff334a6f06632d3b66b3362009edece1c3"
+  plan: "network/export_worker_matrix.py; see live/platform/export-worker-vpc.md"
+before:
+  result: fail
+  reference: "Offline matrix on #3515 alone: export Lambda to PostgreSQL denied"
+after:
+  result: pass
+  reference: "Offline matrix with G1 and #3515: 2 allowed and 5 denied assertions passed"
+approved_path:
+  result: pass
+  reference: "Offline matrix with G1 and #3515: both export Lambda and reconciliation worker have TCP/5432 paths"
+status: amber
