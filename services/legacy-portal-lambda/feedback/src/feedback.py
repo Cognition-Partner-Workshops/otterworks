@@ -14,9 +14,13 @@ AVERAGE = ROOT + "/average-rating"
 SOURCE = "otterworks.portal.feedback"
 DETAIL_TYPE = "FeedbackSubmitted.v1"
 TRIM = "".join(map(chr, range(33)))
-MEDIA_TOKEN = re.compile(r"[!#$%&'+.^_`|~*0-9A-Za-z-]+")
-MEDIA_LIST = re.compile(r'(?:[^,"]|"(?:[^"\\]|\\.)*")+')
-MEDIA_PARAMS = re.compile(r'(?:[^;"]|"(?:[^"\\]|\\.)*")+')
+MEDIA_TOKEN = r"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+QUOTED = r'"(?:[\t !#-\[\]-~\x80-\xff]|\\[\t -~\x80-\xff])*"'
+OWS = r"[ \t]*"
+MEDIA_PARAM = rf"{OWS};{OWS}({MEDIA_TOKEN}){OWS}={OWS}({MEDIA_TOKEN}|{QUOTED})"
+MEDIA_PARAMS = re.compile(MEDIA_PARAM)
+MEDIA_RANGE = re.compile(rf"{OWS}(?:({MEDIA_TOKEN}(?:/{MEDIA_TOKEN})?)((?:{MEDIA_PARAM})*))?{OWS}(?:,|\Z)")
+QUALITY = re.compile(r"(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)")
 
 INSERT = (
     "INSERT INTO feedback.feedback (submission_id, user_id, rating, message, created_at) "
@@ -150,32 +154,33 @@ def invalid_constant(_):
 
 
 def accepts_json(value):
-    ranges = [entry.strip() for entry in MEDIA_LIST.findall(value) if entry.strip()]
-    specificity = {"*/*": 0, "application/*": 1, "application/json": 2}
+    specificity = {"*": 0, "*/*": 0, "application/*": 1, "application/json": 2}
+    empty = True
     matches = []
-    for entry in ranges:
-        media_type, _, param_list = entry.partition(";")
-        media_type = media_type.strip().lower()
-        if media_type == "*":
-            media_type = "*/*"
-        media_parts = media_type.split("/")
-        if (len(media_parts) != 2 or not all(MEDIA_TOKEN.fullmatch(part) for part in media_parts)
-                or media_parts[0] == "*" and media_parts[1] != "*"):
+    offset = 0
+    while offset < len(value):
+        entry = MEDIA_RANGE.match(value, offset)
+        if not entry:
             return False
-        parameters = {}
-        for param in MEDIA_PARAMS.findall(param_list):
-            name, separator, val = param.partition("=")
-            if separator:
-                parameters[name.strip().lower()] = val.strip()
-        try:
-            quality = float(parameters.get("q", "1").strip("\"'"))
-        except ValueError:
+        offset = entry.end()
+        media_type = entry[1]
+        if media_type is None:
+            continue
+        empty = False
+        media_type = media_type.lower()
+        if media_type != "*" and ("/" not in media_type or media_type.startswith("*/") and media_type != "*/*"):
             return False
-        if not 0 <= quality <= 1:
-            return False
-        if media_type in specificity and not parameters.keys() - {"q"}:
+        quality, profile = 1, False
+        for name, parameter in MEDIA_PARAMS.findall(entry[2]):
+            if name.lower() == "q":
+                if not QUALITY.fullmatch(parameter):
+                    return False
+                quality = float(parameter)
+            else:
+                profile = True
+        if media_type in specificity and not profile:
             matches.append((specificity[media_type], quality))
-    return not ranges or max(matches, default=(-1, 0))[1] > 0
+    return empty or max(matches, default=(-1, 0))[1] > 0
 
 
 def accepts_json_response(event, headers):

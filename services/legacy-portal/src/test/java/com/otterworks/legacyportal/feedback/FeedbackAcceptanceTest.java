@@ -64,7 +64,9 @@ class FeedbackAcceptanceTest {
 
     @Test
     void rejectsUnacceptableReceiptBeforeEnqueueing() throws Exception {
-        for (String accept : new String[]{"application/xml", "application/json;q=0, */*;q=1"}) {
+        for (String accept : new String[]{"application/xml", "application/json;q=0, */*;q=1",
+                "application/json;profile", "application/json\"", "application/json;q=1e0",
+                "application/json;profile=, */*"}) {
             mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
                             .header("Accept", accept)
                             .content("{\"userId\":\"xml-client\",\"rating\":5,\"message\":\"On time\"}"))
@@ -102,7 +104,9 @@ class FeedbackAcceptanceTest {
             for (String accept : new String[]{"application/xml", "application/json;q=0",
                     "application/json;q=0, */*;q=1", "application/vnd.test+json", "*/*;q=0", "garbage, */*",
                     "application/json;note=\"a,b;c\";q=0",
-                    "application/json;profile=\"https://example.org/feedback-v2\""}) {
+                    "application/json;profile=\"https://example.org/feedback-v2\"",
+                    "application/json;profile", "application/json\"", "application/json;q=1e0",
+                    "application/json;profile=, */*"}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isNotAcceptable())
                         .andExpect(content().contentType(MediaType.APPLICATION_JSON))

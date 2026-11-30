@@ -10,6 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
@@ -28,6 +31,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/feedback")
 public class FeedbackController {
 
+    private static final String TOKEN = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
+    private static final String QUOTED = "\"(?:[\\t !#-\\[\\]-~\\x80-\\xFF]|\\\\[\\t -~\\x80-\\xFF])*+\"";
+    private static final String OWS = "[ \\t]*";
+    private static final Pattern PARAMETER = Pattern.compile(
+            OWS + ";" + OWS + "(" + TOKEN + ")" + OWS + "=" + OWS + "(" + TOKEN + "|" + QUOTED + ")");
+    private static final Pattern RANGE = Pattern.compile(
+            OWS + "(?:(" + TOKEN + "(?:/" + TOKEN + ")?)((?:" + PARAMETER.pattern() + ")*+))?"
+                    + OWS + "(?:,|\\z)");
+    private static final Pattern QUALITY = Pattern.compile("(?:0(?:\\.[0-9]{0,3})?|1(?:\\.0{0,3})?)");
+
     private final FeedbackService service;
     private final FeedbackIntake intake;
     private final ObjectReader submissionReader;
@@ -45,7 +58,7 @@ public class FeedbackController {
         if (body == null && !hasJsonContentType(requestHeaders.getContentType())) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
-        if (!acceptsJson(Collections.list(requestHeaders.getHeaders(HttpHeaders.ACCEPT)))) {
+        if (!acceptsJson(requestHeaders)) {
             return notAcceptable();
         }
         if (body == null) {
@@ -87,29 +100,51 @@ public class FeedbackController {
         }
     }
 
-    private static boolean acceptsJson(List<String> headers) {
-        final List<MediaType> ranges;
-        try {
-            ranges = MediaType.parseMediaTypes(headers);
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
+    private static boolean acceptsJson(HttpServletRequest request) {
+        String header = String.join(",", Collections.list(request.getHeaders(HttpHeaders.ACCEPT)));
+        Matcher ranges = RANGE.matcher(header);
+        boolean empty = true;
         int best = -1;
         double quality = 0;
-        for (MediaType range : ranges) {
-            if (!range.includes(MediaType.APPLICATION_JSON)
-                    || range.getParameters().keySet().stream().anyMatch(name -> !"q".equalsIgnoreCase(name))) {
+        for (int offset = 0; offset < header.length(); offset = ranges.end()) {
+            if (!ranges.region(offset, header.length()).lookingAt()) {
+                return false;
+            }
+            if (ranges.group(1) == null) {
                 continue;
             }
-            int specificity = range.isWildcardType() ? 0 : range.isWildcardSubtype() ? 1 : 2;
+            empty = false;
+            String media = ranges.group(1).toLowerCase(Locale.ROOT);
+            if (!media.equals("*") && (!media.contains("/") || media.startsWith("*/") && !media.equals("*/*"))) {
+                return false;
+            }
+            boolean profile = false;
+            double weight = 1;
+            Matcher parameters = PARAMETER.matcher(ranges.group(2));
+            while (parameters.find()) {
+                if ("q".equalsIgnoreCase(parameters.group(1))) {
+                    String value = parameters.group(2);
+                    if (!QUALITY.matcher(value).matches()) {
+                        return false;
+                    }
+                    weight = Double.parseDouble(value);
+                } else {
+                    profile = true;
+                }
+            }
+            int specificity = media.equals("application/json") ? 2 : media.equals("application/*") ? 1
+                    : media.equals("*/*") || media.equals("*") ? 0 : -1;
+            if (profile || specificity < 0) {
+                continue;
+            }
             if (specificity > best) {
                 best = specificity;
-                quality = range.getQualityValue();
+                quality = weight;
             } else if (specificity == best) {
-                quality = Math.max(quality, range.getQualityValue());
+                quality = Math.max(quality, weight);
             }
         }
-        return ranges.isEmpty() || quality > 0;
+        return empty || quality > 0;
     }
 
     private String requiredText(JsonNode field, int maxLength) {
@@ -125,7 +160,7 @@ public class FeedbackController {
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> listForUser(@RequestParam(required = false) String userId,
                                                                HttpServletRequest request) {
-        if (!acceptsJson(Collections.list(request.getHeaders(HttpHeaders.ACCEPT)))) {
+        if (!acceptsJson(request)) {
             return notAcceptable();
         }
         if (userId == null) {
@@ -138,7 +173,7 @@ public class FeedbackController {
 
     @GetMapping("/average-rating")
     public ResponseEntity<AverageRatingResponse> averageRating(HttpServletRequest request) {
-        if (!acceptsJson(Collections.list(request.getHeaders(HttpHeaders.ACCEPT)))) {
+        if (!acceptsJson(request)) {
             return notAcceptable();
         }
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)

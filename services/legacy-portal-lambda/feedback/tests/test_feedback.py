@@ -66,7 +66,9 @@ class FeedbackTest(unittest.TestCase):
         self.events.put_events.assert_not_called()
 
     def test_negotiates_receipt_before_publishing(self):
-        for accept in ("application/xml", "application/json;q=0, */*;q=1"):
+        for accept in ("application/xml", "application/json;q=0, */*;q=1",
+                       "application/json;profile", 'application/json"', "application/json;q=1e0",
+                       "application/json;profile=, */*"):
             with self.subTest(accept=accept):
                 response = self.post(headers={"Content-Type": "application/json", "aCcEpT": accept})
                 self.assertEqual((response["statusCode"], response["body"]), (406, ""))
@@ -94,7 +96,9 @@ class FeedbackTest(unittest.TestCase):
             for accept in ("application/xml", "application/json;q=0", "application/json;q=0, */*;q=1",
                            "application/vnd.test+json", "*/*;q=0", "garbage, */*",
                            'application/json;note="a,b;c";q=0',
-                           'application/json;profile="https://example.org/feedback-v2"'):
+                           'application/json;profile="https://example.org/feedback-v2"',
+                           "application/json;profile", 'application/json"', "application/json;q=1e0",
+                           "application/json;profile=, */*"):
                 with self.subTest(path=path, accept=accept):
                     response = handle({**request, "multiValueHeaders": {"aCcEpT": accept.split(", ")}},
                                       self.intake, self.store)
