@@ -132,10 +132,15 @@ Stood up `a01` + `a02` concurrently on the shared cluster and confirmed:
 - **Teardown/cleanup:** both tenants removed — namespaces gone, per-tenant DBs
   dropped, and tenant subjects removed from the shared IRSA role trust policies.
 
-Note: the 2-node SPOT group is sized for the golden app; running two extra full
-tenants required scaling the shared node group to 4 (`t3.large` SPOT). Size the
-shared group for the expected number of concurrent tenants (or enable an
-autoscaler) rather than per-tenant node groups.
+## Tenant pod placement
+
+`scripts/deploy-tenant.sh` requires the Karpenter `tenants` NodePool for app
+Deployments, including Redis and MeiliSearch. This applies to `main` as well
+as workshop and demo tenants. Install Karpenter and the pool via
+`demo-platform/scripts/install-karpenter.sh` before deploying tenants. If the
+pool cannot supply capacity, new app pods stay Pending instead of falling
+back to the shared system pool. The one-off database bootstrap Job and
+standalone Helm installs are not pinned by this policy.
 
 ## Per-tenant Helm values
 

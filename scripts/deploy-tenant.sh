@@ -69,6 +69,7 @@ ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 DB_PASSWORD="${DB_PASSWORD:?ERROR: DB_PASSWORD must be set}"
 
 NS="$(tenant_namespace "${ATTENDEE_ID}")"
+TENANT_NODE_POOL="tenants"
 T_DB_NAME="$(tenant_db_name "${ATTENDEE_ID}")"
 T_REDIS_HOST="redis"
 T_MEILI_URL="http://meilisearch:7700"
@@ -362,7 +363,7 @@ fi
 
 # ---------- Per-tenant Redis + MeiliSearch ----------
 log "Deploying per-tenant Redis + MeiliSearch..."
-kubectl apply -n "${NS}" -f - <<'YAML'
+kubectl apply -n "${NS}" -f - <<YAML
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -375,6 +376,8 @@ spec:
     metadata:
       labels: { app: redis }
     spec:
+      nodeSelector:
+        karpenter.sh/nodepool: ${TENANT_NODE_POOL}
       containers:
         - name: redis
           image: redis:7-alpine
@@ -409,6 +412,8 @@ spec:
     metadata:
       labels: { app: meilisearch }
     spec:
+      nodeSelector:
+        karpenter.sh/nodepool: ${TENANT_NODE_POOL}
       containers:
         - name: meilisearch
           image: getmeili/meilisearch:v1.8
@@ -519,6 +524,7 @@ deploy_service() {
     --namespace "${NS}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
+    --set-string "nodeSelector.karpenter\\.sh/nodepool=${TENANT_NODE_POOL}" \
     "${EXTRA_ARGS[@]}" \
     "${secret_args[@]}" \
     --timeout 4m \
