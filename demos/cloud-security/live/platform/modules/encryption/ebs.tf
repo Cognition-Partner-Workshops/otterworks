@@ -1,0 +1,13 @@
+resource "aws_ebs_volume" "worker_cache" {
+  availability_zone = var.cache_availability_zone
+  size              = 8
+  type              = "gp3"
+  encrypted         = false
+  tags              = { Name = "${var.name}-worker-cache" }
+}
+
+resource "aws_volume_attachment" "worker_cache" {
+  device_name = "/dev/sdf"
+  instance_id = var.worker_instance_id
+  volume_id   = aws_ebs_volume.worker_cache.id
+}

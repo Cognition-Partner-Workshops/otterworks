@@ -1,0 +1,6 @@
+run_token         = "lp-20000101-xx"
+started_at        = "2000-01-01T00:00:00Z"
+worker_ami        = "ami-00000000000000000"
+worker_image_uri  = "000000000000.dkr.ecr.us-east-1.amazonaws.com/reconciliation:review"
+oidc_provider_arn = "arn:aws:iam::000000000000:oidc-provider/issuer.example.invalid"
+oidc_issuer       = "issuer.example.invalid"
