@@ -114,6 +114,8 @@ log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs
 
 export DDB_NOTIF_PREFS=""
+T_MANAGE_SHARED_IRSA_TRUST=true
+skip_shared_irsa_trust=false
 EVENTING_ENV="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/eventing.env"
 if [ -f "${EVENTING_ENV}" ]; then
   log "Wiring tenant eventing from ${EVENTING_ENV#"${REPO_ROOT}/"}"
@@ -122,6 +124,11 @@ if [ -f "${EVENTING_ENV}" ]; then
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do
     irsa_svc="${irsa_var#IRSA_}"
+    if [ "${irsa_svc}" = file_service ] && [ -n "${!irsa_var}" ] &&
+      [ "${!irsa_var}" != "$(irsa_arn file-service)" ] &&
+      [ "${T_MANAGE_SHARED_IRSA_TRUST}" = false ]; then
+      skip_shared_irsa_trust=true
+    fi
     IRSA_JSON="$(echo "${IRSA_JSON}" | jq -c --arg s "${irsa_svc//_/-}" --arg r "${!irsa_var}" '. + {($s): $r}')"
   done < <(sed -n 's/^[[:space:]]*\(IRSA_[A-Za-z0-9_]*\)=.*/\1/p' "${EVENTING_ENV}")
 fi
@@ -295,8 +302,10 @@ EOF
       || warn "  failed to update trust for ${role}"
   done
 }
-log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
-ensure_irsa_trust
+if [ "${skip_shared_irsa_trust}" = false ]; then
+  log "Ensuring shared IRSA roles trust the tenant namespace service accounts..."
+  ensure_irsa_trust
+fi
 
 # ---------- Per-tenant RDS database (Postgres data isolation) ----------
 create_tenant_database() {

@@ -174,7 +174,7 @@ resolve_db_endpoint() {
   DB_SESSION_PORT=6433
 }
 
-irsa_arn() { echo "${IRSA_JSON:-{}}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
+irsa_arn() { echo "${IRSA_JSON:-"{}"}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
 
 # Turn a per-tenant DB name (otterworks_a01) into an RFC-1123 fragment usable in
 # Kubernetes resource names (otterworks-a01) so per-tenant Jobs/Secrets are named
