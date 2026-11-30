@@ -26,6 +26,14 @@ module AdminService
     config.log_formatter = ::Logger::Formatter.new
     config.time_zone = 'UTC'
 
+    config.before_initialize do |app|
+      secrets = app.config_for(:secrets)
+      app.config.x.jwt_secret = secrets.jwt_secret
+      if secrets.secret_key_base && !ENV['SECRET_KEY_BASE_DUMMY'] && !ENV['SECRET_KEY_BASE'] && !app.credentials.secret_key_base
+        app.config.secret_key_base = secrets.secret_key_base
+      end
+    end
+
     config.middleware.use Rack::Attack
     config.middleware.use JwtAuthenticator
 
