@@ -1,7 +1,7 @@
 strategy:
   type: Recreate
 healthCheck:
-  initialDelaySeconds: 15
+  initialDelaySeconds: 10
   periodSeconds: 5
 livenessFailureThreshold: 2
 monitoring:
