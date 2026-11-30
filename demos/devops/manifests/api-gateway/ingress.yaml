@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1beta1
+kind: Ingress
+metadata:
+  name: api-gateway
+  labels:
+    app: api-gateway
+    owner: platform-edge
+    cost-center: platform
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+spec:
+  rules:
+    - host: api.otterworks.internal
+      http:
+        paths:
+          - path: /
+            backend:
+              serviceName: api-gateway
+              servicePort: 80

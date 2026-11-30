@@ -1,0 +1,24 @@
+apiVersion: flowcontrol.apiserver.k8s.io/v1beta3
+kind: FlowSchema
+metadata:
+  name: search-service-priority
+  labels:
+    app: search-service
+    owner: search
+spec:
+  matchingPrecedence: 5000
+  priorityLevelConfiguration:
+    name: workload-low
+  distinguisherMethod:
+    type: ByUser
+  rules:
+    - subjects:
+        - kind: ServiceAccount
+          serviceAccount:
+            name: search-service
+            namespace: default
+      resourceRules:
+        - verbs: ["get", "list", "watch"]
+          apiGroups: [""]
+          resources: ["configmaps", "endpoints"]
+          namespaces: ["*"]

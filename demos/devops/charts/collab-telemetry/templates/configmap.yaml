@@ -1,0 +1,15 @@
+{{- if .Values.metrics.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: collab-telemetry-config
+  labels:
+    app: collab-service
+    owner: collaboration
+    component: telemetry
+data:
+  metrics.yaml: |
+    port: {{ required "metrics.legacyPort is required in collab-telemetry 0.4.x" .Values.metrics.legacyPort }}
+    path: {{ .Values.metrics.path }}
+    scrapeInterval: {{ .Values.metrics.scrapeInterval }}
+{{- end }}

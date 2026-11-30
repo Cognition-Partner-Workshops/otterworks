@@ -1,0 +1,33 @@
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: search-service-reindex
+  labels:
+    app: search-service
+    owner: search
+    cost-center: platform
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: search-service
+            owner: search
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: reindex
+              image: public.ecr.aws/nginx/nginx-unprivileged:stable-alpine
+              command: ["/bin/sh", "-c", "echo reindex-complete"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi

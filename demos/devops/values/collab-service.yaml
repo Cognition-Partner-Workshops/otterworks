@@ -1,2 +1,5 @@
 app: collab-service
 owner: collaboration
+telemetry:
+  metrics:
+    legacyPort: 9090

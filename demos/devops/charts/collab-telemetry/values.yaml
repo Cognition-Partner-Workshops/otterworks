@@ -1,0 +1,5 @@
+metrics:
+  enabled: true
+  legacyPort: 9090
+  path: /metrics
+  scrapeInterval: 30s
