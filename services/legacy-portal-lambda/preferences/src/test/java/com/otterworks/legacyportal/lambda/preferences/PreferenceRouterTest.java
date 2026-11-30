@@ -116,6 +116,8 @@ class PreferenceRouterTest {
     void nonGetOrPutMethodOnMatchedPathReturnsMethodNotAllowed() throws Exception {
         assertEquals(405, route("POST", "/api/preferences/alice", Map.of(), null).statusCode());
         assertEquals(405, route("DELETE", "/api/preferences/alice", Map.of(), null).statusCode());
+        assertEquals("GET, PUT", route("POST", "/api/preferences/alice", Map.of(), null).headers().get("Allow"));
+        assertEquals("GET, PUT", route("DELETE", "/api/preferences/alice", Map.of(), null).headers().get("Allow"));
     }
 
     @Test

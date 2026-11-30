@@ -36,8 +36,7 @@ public final class PreferencesHandler
                 httpApi ? request.rawPath() : request.path(),
                 headers(request),
                 request.body(),
-                request.isBase64Encoded(),
-                httpApi);
+                request.isBase64Encoded());
         return Map.of("statusCode", response.statusCode(), "headers", response.headers(),
                 "body", response.body(), "isBase64Encoded", false);
     }

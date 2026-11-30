@@ -55,12 +55,7 @@ public final class PreferenceRouter {
             Map<String, String> headers,
             String body,
             boolean isBase64Encoded) {
-        return route(method, rawPath, headers, body, isBase64Encoded, true);
-    }
-
-    Response route(String method, String path, Map<String, String> headers, String body,
-            boolean isBase64Encoded, boolean encodedPath) {
-        String requestPath = path == null ? "" : path;
+        String requestPath = rawPath == null ? "" : rawPath;
         // FAIL_READS=1 is the canary demo's bad build: the same code, with every GET answering 500.
         if (failReads && "GET".equals(method)) {
             return error(500, requestPath);
@@ -74,7 +69,7 @@ public final class PreferenceRouter {
         }
 
         try {
-            String userId = encodedPath ? decodePathVariable(matcher.group(1)) : matcher.group(1);
+            String userId = decodePathVariable(matcher.group(1));
             PreferenceResponse preference;
             if ("GET".equals(method)) {
                 preference = PreferenceResponse.from(service.getOrDefault(userId));
@@ -210,7 +205,9 @@ public final class PreferenceRouter {
         try {
             return new Response(
                     status,
-                    Map.of("Content-Type", "application/json"),
+                    status == 405
+                            ? Map.of("Content-Type", "application/json", "Allow", "GET, PUT")
+                            : Map.of("Content-Type", "application/json"),
                     objectMapper.writeValueAsString(response));
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException(exception);

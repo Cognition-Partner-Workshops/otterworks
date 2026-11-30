@@ -22,11 +22,11 @@ class PreferencesHandlerTest {
             }));
 
     @Test
-    void restEventUsesStageRelativePathAndDoesNotDecodeItAgain() throws Exception {
+    void restEventDecodesStageRelativePathExactlyOnce() throws Exception {
         Map<String, Object> response = handler.handleRequest(Map.of(
                 "httpMethod", "GET",
-                "path", "/api/preferences/user %2B+",
-                "requestContext", Map.of("path", "/parity/api/preferences/user %2B+"),
+                "path", "/api/preferences/user%20%252B+",
+                "requestContext", Map.of("path", "/parity/api/preferences/user%20%252B+"),
                 "multiValueQueryStringParameters", Map.of("ignored", List.of("a+b", "c"))), null);
 
         assertEquals(200, response.get("statusCode"));
