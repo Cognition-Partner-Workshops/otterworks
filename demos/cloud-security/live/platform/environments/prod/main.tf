@@ -74,6 +74,7 @@ module "encryption" {
   name                       = local.name
   worker_instance_id         = module.network.writer_instance_id
   cache_availability_zone    = "us-east-1a"
+  db_secret_arn              = var.db_secret_arn
   database_subnet_ids        = module.network.database_subnet_ids
   database_is_public         = module.network.database_is_public
   database_security_group_id = module.network.database_security_group_id
