@@ -36,7 +36,7 @@ public class FeedbackController {
     private static final String QUOTED = "\"(?:[\\t !#-\\[\\]-~\\x80-\\xFF]|\\\\[\\t -~\\x80-\\xFF])*+\"";
     private static final String OWS = "[ \\t]*";
     private static final Pattern PARAMETER = Pattern.compile(
-            OWS + ";" + OWS + "(" + TOKEN + ")" + OWS + "=" + OWS + "(" + TOKEN + "|" + QUOTED + ")");
+            OWS + ";(?:" + OWS + "(" + TOKEN + ")" + OWS + "=" + OWS + "(" + TOKEN + "|" + QUOTED + "))?");
     private static final Pattern RANGE = Pattern.compile(
             OWS + "(?:(" + TOKEN + "(?:/" + TOKEN + ")?)((?:" + PARAMETER.pattern() + ")*+))?"
                     + OWS + "(?:,|\\z)");
@@ -129,7 +129,7 @@ public class FeedbackController {
                         return false;
                     }
                     weight = Double.parseDouble(value);
-                } else {
+                } else if (parameters.group(1) != null) {
                     profile = true;
                 }
             }

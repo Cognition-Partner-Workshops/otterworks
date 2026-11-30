@@ -100,6 +100,15 @@ class FeedbackAcceptanceTest {
     }
 
     @Test
+    void acceptsEmptyMediaParameterSlotsBeforeEnqueueing() throws Exception {
+        mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .header("Accept", "application/json;")
+                        .content("{\"userId\":\"empty-slot\",\"rating\":5,\"message\":\"On time\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.submissionId").isString());
+    }
+
+    @Test
     void negotiatesTheJsonRepresentationForBothReads() throws Exception {
         for (String path : new String[]{"/api/feedback?userId=acceptance-test", "/api/feedback/average-rating"}) {
             for (String accept : new String[]{"application/xml", "application/json;q=0",
@@ -107,7 +116,7 @@ class FeedbackAcceptanceTest {
                     "application/json;note=\"a,b;c\";q=0",
                     "application/json;profile=\"https://example.org/feedback-v2\"",
                     "application/json;profile", "application/json\"", "application/json;q=1e0",
-                    "application/json;profile=, */*"}) {
+                    "application/json;profile=, */*", "application/json;;q=0;"}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isNotAcceptable())
                         .andExpect(header().string("Vary", "Accept"))
@@ -115,6 +124,7 @@ class FeedbackAcceptanceTest {
                         .andExpect(content().string(""));
             }
             for (String accept : new String[]{"text/html, application/*;q=0.5", "*", "application/json; q = 0.5",
+                    "application/json;", "application/json; ;q=0.5;",
                     "application/json;profile=\"https://example.org/feedback-v2\";q=0, */*;q=1",
                     "application/json;profile=\"https://example.org/feedback-v2\";q=0, application/json;q=0.5"}) {
                 mvc.perform(get(path).header("Accept", accept))

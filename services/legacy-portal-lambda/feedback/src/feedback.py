@@ -17,7 +17,7 @@ TRIM = "".join(map(chr, range(33)))
 MEDIA_TOKEN = r"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
 QUOTED = r'"(?:[\t !#-\[\]-~\x80-\xff]|\\[\t -~\x80-\xff])*"'
 OWS = r"[ \t]*"
-MEDIA_PARAM = rf"{OWS};{OWS}({MEDIA_TOKEN}){OWS}={OWS}({MEDIA_TOKEN}|{QUOTED})"
+MEDIA_PARAM = rf"{OWS};(?:{OWS}({MEDIA_TOKEN}){OWS}={OWS}({MEDIA_TOKEN}|{QUOTED}))?"
 MEDIA_PARAMS = re.compile(MEDIA_PARAM)
 MEDIA_RANGE = re.compile(rf"{OWS}(?:({MEDIA_TOKEN}(?:/{MEDIA_TOKEN})?)((?:{MEDIA_PARAM})*))?{OWS}(?:,|\Z)")
 QUALITY = re.compile(r"(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)")
@@ -176,7 +176,7 @@ def accepts_json(value):
                 if not QUALITY.fullmatch(parameter):
                     return False
                 quality = float(parameter)
-            else:
+            elif name:
                 profile = True
         if media_type in specificity and not profile:
             matches.append((specificity[media_type], quality))
