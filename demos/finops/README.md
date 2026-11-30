@@ -8,20 +8,20 @@ t-main included, deploys any of it.
 
 | Piece | Where | Switch |
 | --- | --- | --- |
-| Five dedicated EKS node groups, oversized for their load | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
+| Five dedicated EKS node groups | `platform/terraform/modules/eks/finops_demo_node_groups.tf` | `enable_finops_demo_node_groups` |
 | Four detached 500 GB volumes, an unused database and a NAT gateway with no traffic | `infrastructure/terraform/finops-demo/idle_resources.tf` | `enable_finops_demo_idle_resources` |
 | A 25 TB archive bucket with no lifecycle rules | `infrastructure/terraform/finops-demo/s3_archive.tf` | `enable_finops_demo_s3_archive` |
 | A month of daily billing line items in CUR format, queryable in Athena | `demos/finops/scripts/seed_cur.py` | run it |
 | Node-group CPU and memory history in CloudWatch | `demos/finops/scripts/seed_metrics.py` | run it |
 
-The node groups are:
+The module defines these node group defaults. See the [rightsizing evidence](evidence/eks-rightsize-multi.md) for the live cluster baseline, savings and rollback.
 
 | Node group | Instances | Taint and label |
 | --- | --- | --- |
-| `finops-web-ng` | 2 x m6i.2xlarge On-Demand | `finops-group=web` |
-| `finops-worker-ng` | 2 x c6i.2xlarge On-Demand | `finops-group=worker` |
-| `finops-analytics-ng` | 2 x r6i.2xlarge On-Demand | `finops-group=analytics` |
-| `finops-batch-ng` | 2 x m6i.xlarge On-Demand | `finops-group=batch` |
+| `finops-web-ng` | 2 x m6i.xlarge On-Demand | `finops-group=web` |
+| `finops-worker-ng` | 2 x c6i.xlarge On-Demand | `finops-group=worker` |
+| `finops-analytics-ng` | 2 x r6i.large On-Demand | `finops-group=analytics` |
+| `finops-batch-ng` | 2 x m6i.large Spot | `finops-group=batch` |
 | `finops-api-x86-ng` | 2 x m6i.xlarge On-Demand | `finops-group=api` |
 
 Each group is tainted `finops-group=<key>:NoSchedule`, so only pods that tolerate the

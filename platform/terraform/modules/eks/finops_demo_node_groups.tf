@@ -1,7 +1,6 @@
 # ------------------------------------------------------------------------------
 # FinOps demo node groups (off by default)
-# Dedicated, tainted node groups that model an oversized fleet for the FinOps
-# rightsizing demos. Nothing here is created unless
+# Dedicated, tainted node groups for the FinOps demos. Nothing here is created unless
 # enable_finops_demo_node_groups = true, so a normal plan is unchanged.
 # Each group is labelled finops-group=<key> and tainted finops-group=<key>:NoSchedule
 # so only workloads that opt in can land on it. See demos/finops/README.md.
@@ -23,10 +22,10 @@ variable "finops_demo_node_groups" {
     size           = number
   }))
   default = {
-    "finops-web-ng"       = { key = "web", instance_types = ["m6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
-    "finops-worker-ng"    = { key = "worker", instance_types = ["c6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
-    "finops-analytics-ng" = { key = "analytics", instance_types = ["r6i.2xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
-    "finops-batch-ng"     = { key = "batch", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-web-ng"       = { key = "web", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-worker-ng"    = { key = "worker", instance_types = ["c6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-analytics-ng" = { key = "analytics", instance_types = ["r6i.large"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
+    "finops-batch-ng"     = { key = "batch", instance_types = ["m6i.large"], capacity_type = "SPOT", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
     "finops-api-x86-ng"   = { key = "api", instance_types = ["m6i.xlarge"], capacity_type = "ON_DEMAND", ami_type = "AL2023_x86_64_STANDARD", size = 2 }
   }
 }
