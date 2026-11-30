@@ -5,9 +5,18 @@ Use a full deployment in the registered `otterworks-oncall` tenant.
 `infrastructure/helm/tenant-values/oncall/` for the on-call tenant only.
 The driver requires an explicit kube context, a registered tenant, and the
 overlay marker on the chosen service. The default charts do not arm any fault.
-For the collaboration load driver, install the existing Node dependencies
-with `npm ci --prefix services/collab-service`. For both load drivers, export
-`ONCALL_ACCESS_TOKEN` for a disposable user in the on-call tenant.
+For the collaboration load driver, run `npm ci --prefix services/collab-service`
+and supply `ONCALL_ACCESS_TOKEN` from normal login for a disposable on-call user.
+For document load, `ONCALL_ACCESS_TOKEN` must be an HS256 or HS384 access token.
+Auth-service may issue HS512 depending on its signing key length; the normal
+login response then works for other clients but is rejected by document-service.
+In that case, use the existing incident harness's HS256 fixture convention:
+install `PyJWT==2.9.0`, and supply the disposable fixture's UUID as
+`ONCALL_DOCUMENT_USER_ID` and the on-call tenant's document signing key as
+`ONCALL_DOCUMENT_JWT_SECRET` through a private operator environment. The driver
+signs a ten-minute token and checks it with a read-only document request before
+arming. Use the same fixture identity to disarm and clean up. Do not use a
+shared tenant's key or paste the signing key into a command or a log.
 
 ## Install paging
 

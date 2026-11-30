@@ -15,6 +15,8 @@ import sys
 import threading
 import time
 
+from load_document import document_token
+
 NAMESPACE = "otterworks-oncall"
 ROOT = Path(__file__).resolve().parent
 OOM = {"document-service": 8083, "collab-service": 8084}
@@ -98,6 +100,21 @@ def slow_start(tenant, service, arm):
 
 
 def load(tenant, service, arm):
+    is_document = service == "document-service"
+    env = os.environ.copy()
+    if is_document:
+        command = [sys.executable, str(ROOT / "load_document.py")]
+    else:
+        command = ["node", str(ROOT / "load_collab.cjs")]
+
+    def use_fixture_token():
+        token = document_token(env) if is_document else env.get("ONCALL_ACCESS_TOKEN")
+        env.pop("ONCALL_DOCUMENT_JWT_SECRET", None)
+        env.pop("ONCALL_DOCUMENT_USER_ID", None)
+        if token:
+            env["ONCALL_ACCESS_TOKEN"] = token
+        return token
+
     context_id = hashlib.sha256(tenant.context.encode()).hexdigest()[:12]
     state = Path.home() / ".cache" / "otterworks-oncall" / context_id / service
     state.mkdir(parents=True, exist_ok=True)
@@ -111,36 +128,34 @@ def load(tenant, service, arm):
             print(f"{service}: load is already running")
             return
         if not arm:
-            if service == "document-service":
+            if is_document:
                 tenant.redis("DEL", CACHE_FLAG)
             if dirty.exists():
                 tenant.k("rollout", "restart", f"deployment/{service}")
                 tenant.wait_ready(service)
-                if service == "document-service" and os.getenv("ONCALL_ACCESS_TOKEN"):
+                if is_document and use_fixture_token():
                     with tenant.forward(service, OOM[service]) as url:
-                        subprocess.run([sys.executable, str(ROOT / "load_document.py"),
-                                        url, "--cleanup"], check=True)
+                        subprocess.run(command + [url, "--cleanup"], check=True, env=env)
                 dirty.unlink()
             print(f"{service}: load stopped and runtime cache reset")
             return
-        if not os.getenv("ONCALL_ACCESS_TOKEN"):
-            raise ValueError("Set ONCALL_ACCESS_TOKEN to a bearer token for the tenant's fixture user")
         if dirty.exists():
             print(f"{service}: disarm the previous run before starting another")
             return
+        if not use_fixture_token():
+            raise ValueError("Set ONCALL_ACCESS_TOKEN or configure an on-call document fixture")
         stop.unlink(missing_ok=True)
         tenant.wait_ready(service)
         deployment = tenant.get("deployment", service)
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         print(f"{service}: memory limit {container['resources']['limits']['memory']}", flush=True)
-        dirty.touch()
-        if service == "document-service":
-            tenant.redis("SETEX", CACHE_FLAG, "240", "1")
-            command = [sys.executable, str(ROOT / "load_document.py")]
-        else:
-            command = ["node", str(ROOT / "load_collab.cjs")]
         with tenant.forward(service, OOM[service]) as url:
-            with subprocess.Popen(command + [url]) as process:
+            if is_document:
+                subprocess.run(command + [url, "--check-auth"], check=True, env=env)
+            dirty.touch()
+            if is_document:
+                tenant.redis("SETEX", CACHE_FLAG, "240", "1")
+            with subprocess.Popen(command + [url], env=env) as process:
                 try:
                     deadline = time.monotonic() + 175
                     while process.poll() is None and not stop.exists() and time.monotonic() < deadline:
