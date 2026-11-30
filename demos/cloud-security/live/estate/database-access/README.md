@@ -34,7 +34,15 @@ terraform -chdir=$root plan -detailed-exitcode
 terraform -chdir=$root state rm aws_vpc_security_group_ingress_rule.application_database
 ```
 
-Verify by invoking each workload's existing probe with an empty payload. The application must return `ok: true` with `tls: true`; the maintenance probe must fail to connect.
+## Replay the checks
+
+`verify.sh` re-runs the checks read-only and changes no access. It reads the database exposure and ingress sources with the observer role, invokes each workload's existing probe once with the engineer role, and prints a masked table. It exits non-zero if any check differs from the expected post-change state.
+
+```bash
+NAME_PREFIX=<fixture name prefix> $root/verify.sh devin-<session id>
+```
+
+The pre-change state can't be replayed without restoring maintenance access. Its results come from the session that applied the change.
 
 ## Rollback
 
