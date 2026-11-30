@@ -323,6 +323,8 @@ def validation_cases():
         {"id": "fb-28", "method": "POST", "path": ROOT, "status": 406,
          "accept": "application/xml", "contentType": "application/json",
          "body": '{"userId":"xml-client","rating":5,"message":"saved before 406"}'},
+        {"id": "validation-empty-unsupported-media", "method": "POST", "path": ROOT, "status": 415,
+         "accept": "application/json", "contentType": "text/plain"},
         {"id": "validation-query", "method": "GET",
          "path": ROOT + "?" + urlencode({"userId": "a + name/&"})},
         {"id": "validation-average", "method": "GET", "path": AVERAGE},

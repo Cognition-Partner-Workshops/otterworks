@@ -78,6 +78,20 @@ class FeedbackAcceptanceTest {
     }
 
     @Test
+    void validatesMediaTypeEvenForEmptyPosts() throws Exception {
+        mvc.perform(post("/api/feedback").accept(MediaType.APPLICATION_JSON).contentType(MediaType.TEXT_PLAIN))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/api/feedback").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/api/feedback").accept(MediaType.APPLICATION_XML).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().string(""));
+        mvc.perform(post("/api/feedback").accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsInvalidSubmissionWithoutEnqueueing() throws Exception {
         mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":\"invalid-test\",\"rating\":\"4\",\"message\":\"On time\"}"))

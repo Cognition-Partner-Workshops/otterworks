@@ -59,6 +59,9 @@ class FeedbackTest(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 self.assertEqual(self.post(invalid)["statusCode"], 400)
         self.assertEqual(self.post(headers={"Content-Type": "text/plain"})["statusCode"], 415)
+        empty_post = {"httpMethod": "POST", "path": ROOT, "body": "",
+                      "headers": {"Content-Type": "text/plain", "Accept": "application/json"}}
+        self.assertEqual(handle(empty_post, self.intake, self.store)["statusCode"], 415)
         self.events.put_events.assert_not_called()
 
     def test_negotiates_receipt_before_publishing(self):

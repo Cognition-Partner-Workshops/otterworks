@@ -42,6 +42,9 @@ public class FeedbackController {
     @PostMapping(consumes = {"application/json", "application/*+json"})
     public ResponseEntity<SubmissionResponse> submit(@RequestBody(required = false) byte[] body,
                                                      HttpServletRequest requestHeaders) {
+        if (body == null && !hasJsonContentType(requestHeaders.getContentType())) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        }
         if (!acceptsJson(Collections.list(requestHeaders.getHeaders(HttpHeaders.ACCEPT)))) {
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).contentType(MediaType.APPLICATION_JSON).build();
         }
@@ -64,6 +67,20 @@ public class FeedbackController {
         return ResponseEntity.accepted().contentType(MediaType.APPLICATION_JSON).body(new SubmissionResponse(intake.accept(
                 requiredText(request.path("userId"), 100), rating.intValue(),
                 requiredText(request.path("message"), 2000))));
+    }
+
+    private static boolean hasJsonContentType(String contentType) {
+        if (contentType == null) {
+            return false;
+        }
+        try {
+            MediaType mediaType = MediaType.parseMediaType(contentType);
+            return "application".equalsIgnoreCase(mediaType.getType())
+                    && ("json".equalsIgnoreCase(mediaType.getSubtype())
+                    || "json".equalsIgnoreCase(mediaType.getSubtypeSuffix()));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     private static boolean acceptsJson(List<String> headers) {
