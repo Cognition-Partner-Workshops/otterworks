@@ -139,9 +139,13 @@ resource "aws_iam_role_policy_attachment" "node_ecr" {
 
 # --- Managed Node Group ---
 
+locals {
+  explicit_node_release_version = var.node_release_version != null ? var.node_release_version : lookup(var.node_release_versions, var.cluster_version, null)
+}
+
 data "aws_ssm_parameter" "eks_al2023_release_version" {
-  count = var.node_release_version == null ? 1 : 0
-  name  = "/aws/service/eks/optimized-ami/${coalesce(var.node_kubernetes_version, var.cluster_version)}/amazon-linux-2023/x86_64/standard/recommended/release_version"
+  count = local.explicit_node_release_version == null ? 1 : 0
+  name  = "/aws/service/eks/optimized-ami/${var.cluster_version}/amazon-linux-2023/x86_64/standard/recommended/release_version"
 }
 
 # Managed node-group tags do not reach the EC2 instances or their volumes;
@@ -179,11 +183,11 @@ resource "aws_eks_node_group" "default" {
   node_role_arn   = aws_iam_role.node_group.arn
   subnet_ids      = var.node_subnet_ids
 
-  version         = coalesce(var.node_kubernetes_version, var.cluster_version)
+  version         = var.cluster_version
   instance_types  = var.node_instance_types
   capacity_type   = var.node_capacity_type
   ami_type        = var.node_ami_type
-  release_version = var.node_release_version != null ? var.node_release_version : data.aws_ssm_parameter.eks_al2023_release_version[0].value
+  release_version = local.explicit_node_release_version != null ? local.explicit_node_release_version : data.aws_ssm_parameter.eks_al2023_release_version[0].value
 
   launch_template {
     id      = aws_launch_template.node_group.id
