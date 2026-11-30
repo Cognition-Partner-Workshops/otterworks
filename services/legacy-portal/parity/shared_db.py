@@ -2,6 +2,7 @@
 import argparse
 import os
 import time
+from pathlib import Path
 
 from botocore.exceptions import ClientError
 from botocore.session import get_session
@@ -29,7 +30,8 @@ def main():
     client = get_session().create_client("rds-data", region_name=os.environ["AWS_REGION"])
     table, key = TABLES[args.context]
     if args.operation == "reset":
-        sql = f"TRUNCATE {table} RESTART IDENTITY"
+        sql = (Path(__file__).with_name("reset-feedback.sql").read_text() if args.context == "feedback"
+               else f"TRUNCATE {table} RESTART IDENTITY")
     else:
         sql = (f"SELECT json_build_object('{table}', COALESCE(json_agg(t ORDER BY t.{key}), '[]'::json))"
                f"::text FROM {table} AS t")

@@ -62,12 +62,16 @@ cmd_up() {
 # Truncate the context's tables and restart their sequences in both stores. The Java app keeps no
 # store state in memory; the Lambda functions are restarted so each context starts from cold handlers.
 cmd_reset() {
-  local ctx="${1:-${CTX:-all}}" tables sql
+  local ctx="${1:-${CTX:-all}}" tables sql java_tables
   tables="$(tables_for "$ctx")"
   [ -n "$tables" ] || { echo "reset ${ctx}: no tables"; return 0; }
   sql="TRUNCATE ${tables// /, } RESTART IDENTITY"
+  java_tables="${tables// /, }"
+  if [[ "$ctx" == feedback || "$ctx" == all ]]; then
+    java_tables="feedback.submission_outbox, ${java_tables}"
+  fi
   local java_pid lambda_pid
-  psql_in java-db "$sql" & java_pid=$!
+  psql_in java-db "TRUNCATE ${java_tables} RESTART IDENTITY" & java_pid=$!
   psql_in lambda-db "$sql" & lambda_pid=$!
   wait "$java_pid" || die "reset ${ctx}: truncate failed in java-db"
   wait "$lambda_pid" || die "reset ${ctx}: truncate failed in lambda-db"

@@ -167,7 +167,7 @@ cmd_status() {
 
 cmd_reset() {
   need_run; start_transcript "$RUN"
-  local ctx="${CTX:-all}" tables
+  local ctx="${CTX:-all}" tables sql
   case "$ctx" in
     all) tables="announcements.announcement, user_preferences.user_preference, feedback.feedback" ;;
     announcements) tables="announcements.announcement" ;;
@@ -177,7 +177,15 @@ cmd_reset() {
     *) die "CTX must be announcements, preferences, feedback, common or all" ;;
   esac
   tf_init >/dev/null; load_outputs
-  data_api "TRUNCATE ${tables} RESTART IDENTITY" >/dev/null
+  case "$ctx" in
+    feedback) sql="$(<"${PARITY}/reset-feedback.sql")" ;;
+    all)
+      data_api "$(<"${PARITY}/reset-feedback.sql")" >/dev/null
+      sql="TRUNCATE announcements.announcement, user_preferences.user_preference RESTART IDENTITY"
+      ;;
+    *) sql="TRUNCATE ${tables} RESTART IDENTITY" ;;
+  esac
+  data_api "$sql" >/dev/null
   echo "truncated ${tables} and restarted the id sequences (the seeded state is empty tables, ids from 1)"
   data_api "SELECT (SELECT count(*) FROM announcements.announcement) AS announcements, (SELECT count(*) FROM user_preferences.user_preference) AS user_preferences, (SELECT count(*) FROM feedback.feedback) AS feedback" \
     | jq -r '"rows after reset: announcements=\(.records[0][0].longValue) user_preferences=\(.records[0][1].longValue) feedback=\(.records[0][2].longValue)"'

@@ -2,16 +2,33 @@ import base64
 import importlib.util
 import io
 import json
+import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import live_parity
+import shared_db
 from alias_replay import build_event, make_invoker
 from replay import compare_feedback, feedback_contract_for, feedback_expectation, run_context, summary_lines
 
 
 class LiveParityTest(unittest.TestCase):
+    def test_shared_feedback_reset_includes_outbox_in_the_same_statement(self):
+        run = "lp-20260101-tt"
+        env = {"LP_SERVERLESS_RUN": run, "CLUSTER_ARN": f"arn:aws:rds:region:account:cluster:{run}",
+               "SECRET_ARN": f"arn:aws:secretsmanager:region:account:secret:{run}/aurora/master-test",
+               "DATABASE": "legacyportal", "AWS_REGION": "us-east-1"}
+        with patch.dict(os.environ, env), patch("sys.argv", ["shared_db.py", "reset", "feedback"]), patch(
+            "shared_db.get_session"
+        ) as get_session:
+            shared_db.main()
+        execute = get_session.return_value.create_client.return_value.execute_statement
+        execute.assert_called_once()
+        sql = execute.call_args.kwargs["sql"]
+        self.assertIn("to_regclass('feedback.submission_outbox')", sql)
+        self.assertIn("TRUNCATE feedback.submission_outbox, feedback.feedback RESTART IDENTITY", sql)
+
     def test_feedback_replay_requires_a_202_uuid_and_never_accepts_201(self):
         case = {"method": "POST", "path": "/api/feedback",
                 "body": '{"userId":"u1","rating":5,"message":"great"}'}
