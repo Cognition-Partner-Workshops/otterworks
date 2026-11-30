@@ -32,7 +32,7 @@ class AnnouncementsHandlerTest {
                     "AWS_LAMBDA_FUNCTION_VERSION", "3"));
 
     @Test
-    void eventFailureReturnsServerErrorWithoutPersistingWrites() {
+    void eventFailureReturnsServerErrorAndOnlyCreateIsCompensated() {
         var handler = new AnnouncementsHandler(store, ignored -> {
             throw new IllegalStateException("event delivery failed");
         }, Clock.fixed(NOW, ZoneOffset.UTC), Map.of());
@@ -44,7 +44,7 @@ class AnnouncementsHandlerTest {
         store.create("Release", "Available now", false, NOW);
         var published = handler.handleRequest(Map.of("httpMethod", "POST", "path", PATH + "/1/publish"));
         assertEquals(500, status(published));
-        assertFalse(store.find(1).orElseThrow().published());
+        assertTrue(store.find(1).orElseThrow().published());
         assertEquals(1, store.list(false).size());
     }
 
@@ -207,8 +207,8 @@ class AnnouncementsHandlerTest {
 
         public Announcement publish(Announcement row, Consumer<Announcement> events) {
             var updated = new Announcement(row.id(), row.title(), row.body(), true, row.createdAt());
-            events.accept(updated);
             data.put(row.id(), updated);
+            events.accept(updated);
             return updated;
         }
     }

@@ -12,7 +12,11 @@ python3 -m unittest discover -s services/legacy-portal-lambda/announcements -p '
 The store uses parameterized RDS Data API calls. Published lists sort newest first, with
 PostgreSQL tuple order breaking ties. Unfiltered lists use tuple order explicitly because
 the reference's PostgreSQL heap scan is not ID-ordered after an update. A configured EventBridge
-bus receives the announcement after a successful create or publish.
+bus receives the announcement after the database write commits; retries of publish attempt delivery again.
+
+## Known limitations
+
+A timeout between commit and event delivery can leave an announcement committed without a notification; at-least-once delivery would require a transactional outbox (follow-up).
 
 ## Private replay stage
 

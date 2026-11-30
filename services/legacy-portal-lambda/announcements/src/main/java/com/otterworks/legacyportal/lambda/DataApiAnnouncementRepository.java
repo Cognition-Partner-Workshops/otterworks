@@ -78,43 +78,36 @@ final class DataApiAnnouncementRepository implements AnnouncementRepository {
                 List.of(string("title", title), string("body", body), bool("published", published),
                         string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())))
                 .records().get(0));
-        return deliver(announcement, events, () -> execute("DELETE FROM " + table + " WHERE id = :id",
-                List.of(number("id", announcement.id()))));
-    }
-
-    @Override
-    public Announcement publish(Announcement a, Consumer<Announcement> events) {
-        if (a.published()) return deliver(a, events, () -> {});
-        update("UPDATE " + table
-                    + " SET title = :title, body = :body, published = :published, created_at = CAST(:created_at AS timestamp)"
-                    + " WHERE id = :id",
-                List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
-                        bool("published", true),
-                        string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())));
-        var updated = new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
-        return deliver(updated, events, () -> update("UPDATE " + table + " SET published = :published WHERE id = :id",
-                List.of(bool("published", a.published()), number("id", a.id()))));
-    }
-
-    private void update(String sql, List<SqlParameter> parameters) {
-        if (execute(sql, parameters).numberOfRecordsUpdated() != 1) {
-            throw new IllegalStateException("Announcement was not updated");
-        }
-    }
-
-    private Announcement deliver(Announcement announcement, Consumer<Announcement> events, Runnable compensate) {
+        // A timeout between commit and delivery can leave a committed write without an event.
         try {
             events.accept(announcement);
-            return announcement;
         } catch (RuntimeException error) {
             try {
-                compensate.run();
+                execute("DELETE FROM " + table + " WHERE id = :id", List.of(number("id", announcement.id())));
             } catch (RuntimeException compensationError) {
                 LOG.log(System.Logger.Level.ERROR, "Announcement compensation failed for id {0}: {1}",
                         announcement.id(), compensationError.getClass().getSimpleName());
             }
             throw error;
         }
+        return announcement;
+    }
+
+    @Override
+    public Announcement publish(Announcement a, Consumer<Announcement> events) {
+        var published = a;
+        if (!a.published()) {
+            var result = execute("UPDATE " + table
+                        + " SET title = :title, body = :body, published = :published, created_at = CAST(:created_at AS timestamp)"
+                        + " WHERE id = :id",
+                    List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
+                            bool("published", true),
+                            string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())));
+            if (result.numberOfRecordsUpdated() != 1) throw new IllegalStateException("Announcement was not updated");
+            published = new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
+        }
+        events.accept(published);
+        return published;
     }
 
     private ExecuteStatementResponse execute(String sql, List<SqlParameter> parameters) {
