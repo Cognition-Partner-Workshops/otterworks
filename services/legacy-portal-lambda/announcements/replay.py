@@ -103,30 +103,37 @@ def send(base, case, credentials=None, region=None):
         connection.close()
 
 
-def normalized_body(response, created_ids=()):
+def normalized_body(response, created_at=None):
     raw = response["body"]
     try:
         body = json.loads(raw)
     except ValueError:
-        return raw
+        return raw, False
     if isinstance(body, dict) and response["status"] >= 400 and ERROR_TIME.fullmatch(str(body.get("timestamp", ""))):
         body["timestamp"] = "<Spring error timestamp>"
+    changed_creation_time = False
     for row in (body if isinstance(body, list) else [body]):
         if not isinstance(row, dict):
             continue
         identifier = row.get("id")
-        if (response["status"] == 201 or (type(identifier) is int and identifier in created_ids)) and (
-            INSTANT.fullmatch(str(row.get("createdAt", "")))
-        ):
+        timestamp = row.get("createdAt")
+        if response["status"] == 201 and isinstance(timestamp, str) and INSTANT.fullmatch(timestamp):
             row["createdAt"] = "<creation instant>"
-    return body
+        elif created_at is not None and type(identifier) is int and identifier in created_at:
+            if created_at[identifier] == timestamp:
+                row["createdAt"] = "<creation instant>"
+            else:
+                changed_creation_time = True
+    return body, changed_creation_time
 
 
-def compare(left, right, created_ids=()):
+def compare(left, right, left_created_at=None, right_created_at=None):
     if "transportError" in left or "transportError" in right:
         return ["transport failure"]
     differences = [key for key in ("status", "mediaType") if left[key] != right[key]]
-    if normalized_body(left, created_ids) != normalized_body(right, created_ids):
+    left_body, left_changed = normalized_body(left, left_created_at)
+    right_body, right_changed = normalized_body(right, right_created_at)
+    if left_changed or right_changed or left_body != right_body:
         differences.append("body")
     if "headers" in left and "headers" in right:
         service_headers = [{key: value for key, value in response["headers"].items() if key not in TRANSPORT_HEADERS}
@@ -184,11 +191,12 @@ def execute(cases, bases, stores, send_case=send, read_state=snapshot, starting_
     if not initial_equal:
         return report
 
-    created = set()
+    java_created, lambda_created = {}, {}
     for case in cases:
         java = send_case(bases["java"], case)
         target = send_case(bases["lambda"], case)
-        differences = compare(java, target, created if case["context"] == "announcements" else ())
+        announcements = case["context"] == "announcements"
+        differences = compare(java, target, java_created, lambda_created) if announcements else compare(java, target)
         result = {
             "id": case["id"], "context": case["context"], "method": case["method"], "path": case["path"],
             "javaStatus": java.get("status"), "lambdaStatus": target.get("status"),
@@ -201,9 +209,14 @@ def execute(cases, bases, stores, send_case=send, read_state=snapshot, starting_
         case_counts = counts[case["context"]]
         record(case_counts["api"], bool(differences))
         if case["method"] in WRITES:
-            if not differences and java["status"] == 201 and case["context"] == "announcements":
-                created.add(json.loads(java["body"])["id"])
-            state = {name: read_state(dsn, (ANNOUNCEMENTS,), created) for name, dsn in stores.items()}
+            if not differences and java["status"] == 201 and announcements:
+                for response, created in ((java, java_created), (target, lambda_created)):
+                    row = json.loads(response["body"])
+                    if isinstance(row, dict) and type(row.get("id")) is int:
+                        timestamp = row.get("createdAt")
+                        if isinstance(timestamp, str) and INSTANT.fullmatch(timestamp):
+                            created[row["id"]] = timestamp
+            state = {name: read_state(dsn, (ANNOUNCEMENTS,), java_created.keys()) for name, dsn in stores.items()}
             result["storedData"] = {"equal": state["java"] == state["lambda"], **state}
             record(case_counts["storedData"], not result["storedData"]["equal"])
         report["results"].append(result)

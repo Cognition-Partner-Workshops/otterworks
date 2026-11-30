@@ -31,6 +31,21 @@ class AnnouncementsHandlerTest {
                     "AWS_LAMBDA_FUNCTION_VERSION", "3"));
 
     @Test
+    void eventFailureDoesNotTurnCommittedWritesIntoFailedRequests() throws Exception {
+        var handler = new AnnouncementsHandler(store, ignored -> {
+            throw new IllegalStateException("event delivery failed");
+        }, Clock.fixed(NOW, ZoneOffset.UTC), Map.of());
+        var created = handler.handleRequest(Map.of("httpMethod", "POST", "path", PATH,
+                "headers", Map.of("Content-Type", "application/json"),
+                "body", "{\"title\":\"Release\",\"body\":\"Available now\"}"));
+        assertEquals(201, status(created));
+        var published = handler.handleRequest(Map.of("httpMethod", "POST", "path", PATH + "/1/publish"));
+        assertEquals(200, status(published));
+        assertTrue(store.find(1).orElseThrow().published());
+        assertEquals(1, store.list(false).size());
+    }
+
+    @Test
     void httpV2CreateReadAndPublish() throws Exception {
         var created = send("POST", PATH, Map.of("content-type", "application/json"),
                 "{\"title\":\"Release\",\"body\":\"Available now\",\"published\":\"false\"}");

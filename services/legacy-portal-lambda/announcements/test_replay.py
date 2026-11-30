@@ -71,9 +71,21 @@ class ReplayTest(unittest.TestCase):
         report = execute([create, self.read, listing, self.write], self.bases, self.stores, send, state)
         self.assertEqual(report["counts"]["announcements"]["api"], {"selected": 4, "passed": 4, "failed": 0, "unrun": 0})
         self.assertEqual(compare(response(200, json.dumps([old, seeded])),
-                                 response(200, json.dumps([seeded, new])), {7}), ["body"])
+                                 response(200, json.dumps([seeded, new])), {7: old["createdAt"]}, {7: new["createdAt"]}), ["body"])
         self.assertEqual(compare(response(200, json.dumps(seeded)),
-                                 response(200, json.dumps({**seeded, "createdAt": new["createdAt"]})), {7}), ["body"])
+                                 response(200, json.dumps({**seeded, "createdAt": new["createdAt"]})),
+                                 {7: old["createdAt"]}, {7: new["createdAt"]}), ["body"])
+
+    def test_publish_must_preserve_each_targets_created_timestamp(self):
+        create = {**self.write, "id": "create", "path": "/api/announcements"}
+        java = {"id": 1, "createdAt": "2026-08-01T00:00:00Z"}
+        target = {**java, "createdAt": "2026-08-01T00:00:01Z"}
+        changed = {**java, "createdAt": "2026-08-01T00:00:02Z"}
+        send = Mock(side_effect=[response(201, json.dumps(java)), response(201, json.dumps(target)),
+                                 response(200, json.dumps(java)), response(200, json.dumps(java)),
+                                 response(200, json.dumps(changed)), response(200, json.dumps(changed))])
+        report = execute([create, self.write, self.write], self.bases, self.stores, send, Mock(return_value={}))
+        self.assertEqual([row["apiDifferences"] for row in report["results"]], [[], ["body"], ["body"]])
 
     def test_private_sender_only_signs_the_configured_stage(self):
         base = "https://testabc.execute-api.us-east-1.amazonaws.com/parity"

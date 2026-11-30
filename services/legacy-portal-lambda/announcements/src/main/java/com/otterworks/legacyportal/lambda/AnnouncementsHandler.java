@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.rdsdata.RdsDataClient;
 
 public final class AnnouncementsHandler {
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final System.Logger LOG = System.getLogger(AnnouncementsHandler.class.getName());
     private static final String ROOT = "/api/announcements";
     private static final Pattern ITEM = Pattern.compile(ROOT + "/([^/]+)(/publish)?/?");
     private static final String MEDIA_TYPE = "application/json";
@@ -110,7 +111,7 @@ public final class AnnouncementsHandler {
                 return error(400, "Bad Request", request.path());
             }
             Announcement created = repository.create(title, message, published, clock.instant());
-            events.accept(created);
+            notifyEvent(created);
             return json(201, created);
         } catch (JsonProcessingException | IllegalArgumentException e) {
             return error(400, "Bad Request", request.path());
@@ -131,8 +132,17 @@ public final class AnnouncementsHandler {
         if (found.isEmpty()) return json(404, Map.of("error", "Not Found", "message", "announcement " + id + " not found"));
         if (!publish) return json(200, found.get());
         Announcement updated = repository.publish(found.get());
-        events.accept(updated);
+        notifyEvent(updated);
         return json(200, updated);
+    }
+
+    private void notifyEvent(Announcement announcement) {
+        try {
+            events.accept(announcement);
+        } catch (RuntimeException error) {
+            LOG.log(System.Logger.Level.WARNING, "Announcement event delivery failed: {0}",
+                    error.getClass().getSimpleName());
+        }
     }
 
     private static String text(JsonNode field) {
