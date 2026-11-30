@@ -27,6 +27,7 @@ import { FileShareButton } from "@/components/files/file-share-button";
 import { TextFilePreview, PdfFilePreview, ImageFilePreview } from "@/components/files/file-preview";
 import { filesApi, authApi } from "@/lib/api";
 import { useFileReadiness } from "@/lib/use-file-readiness";
+import { useAuthStore } from "@/stores/auth-store";
 import { formatFileSize, formatRelativeTime, getInitials, generateColor } from "@/lib/utils";
 
 export default function FileDetailPage() {
@@ -50,6 +51,7 @@ function FileDetailContent() {
     queryFn: () => filesApi.get(fileId),
   });
   const [file] = useFileReadiness(metadata ? [metadata] : []);
+  const { user } = useAuthStore();
 
   const { data: presignedUrl, isLoading: isUrlLoading } = useQuery({
     queryKey: ["files", fileId, "download-url"],
@@ -115,6 +117,8 @@ function FileDetailContent() {
     );
   }
 
+  const canSeeReadiness =
+    !!user && (file.ownerId === user.id || !!file.sharedWith?.some((s) => s.userId === user.id));
   const isImage = file.mimeType.startsWith("image/");
   const isVideo = file.mimeType.startsWith("video/");
   const isPdf = file.mimeType === "application/pdf";
@@ -153,7 +157,9 @@ function FileDetailContent() {
             <p className="text-sm text-gray-500">
               {formatFileSize(file.size)} &middot; {formatRelativeTime(file.updatedAt)}
             </p>
-            <FileReadinessBadge status={file.status} statusReason={file.statusReason} />
+            {canSeeReadiness && (
+              <FileReadinessBadge status={file.status} statusReason={file.statusReason} />
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2">
