@@ -78,6 +78,32 @@ class FeedbackAcceptanceTest {
     }
 
     @Test
+    void negotiatesTheJsonRepresentationForBothReads() throws Exception {
+        for (String path : new String[]{"/api/feedback?userId=acceptance-test", "/api/feedback/average-rating"}) {
+            for (String accept : new String[]{"application/xml", "application/json;q=0",
+                    "application/json;q=0, */*;q=1", "application/vnd.test+json", "*/*;q=0", "garbage, */*",
+                    "application/json;note=\"a,b;c\";q=0"}) {
+                mvc.perform(get(path).header("Accept", accept))
+                        .andExpect(status().isNotAcceptable())
+                        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                        .andExpect(content().string(""));
+            }
+            for (String accept : new String[]{"text/html, application/*;q=0.5", "*", "application/json; q = 0.5"}) {
+                mvc.perform(get(path).header("Accept", accept))
+                        .andExpect(status().isOk())
+                        .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            }
+            mvc.perform(get(path).header("Accept", "application/json;q=0", "*/*;q=1"))
+                    .andExpect(status().isNotAcceptable())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+        }
+        mvc.perform(get("/api/feedback").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotAcceptable());
+        mvc.perform(get("/api/feedback").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void validatesMediaTypeEvenForEmptyPosts() throws Exception {
         mvc.perform(post("/api/feedback").accept(MediaType.APPLICATION_JSON).contentType(MediaType.TEXT_PLAIN))
                 .andExpect(status().isUnsupportedMediaType());

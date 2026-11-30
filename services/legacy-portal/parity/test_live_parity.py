@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import live_parity
 from alias_replay import build_event, make_invoker
-from replay import compare, feedback_expectation, feedback_target, run_context, summary_lines
+from replay import compare, feedback_contract_for, feedback_expectation, feedback_target, run_context, summary_lines
 
 
 class LiveParityTest(unittest.TestCase):
@@ -30,7 +30,8 @@ class LiveParityTest(unittest.TestCase):
         recorded = {"status": 201, "mediaType": "application/json", "body": '{"id":1}'}
         args = ("feedback", [case], {case["id"]: recorded}, "http://localhost", "full", False, 1)
         with patch("replay.send", return_value=(recorded, 0)):
-            legacy = run_context(*args, feedback_contract="sync")
+            public = "https://abc123.execute-api.us-east-1.amazonaws.com/"
+            legacy = run_context(*args, feedback_contract=feedback_contract_for(public, None))
             self.assertEqual(legacy["identical"], 1)
             self.assertEqual(legacy["feedbackContract"], "legacy-contract")
             self.assertIn("| feedback (legacy-contract) |", "\n".join(summary_lines("", "full", [legacy], "")))
@@ -41,6 +42,14 @@ class LiveParityTest(unittest.TestCase):
                          {**recorded, "mediaType": "application/vnd.feedback+json"}):
             with self.subTest(response=response), patch("replay.send", return_value=(response, 0)):
                 self.assertEqual(run_context(*args, feedback_contract="sync")["different"], 1)
+
+    def test_feedback_contract_defaults_distinguish_stock_public_api_and_async_targets(self):
+        public = "https://abc123.execute-api.us-east-1.amazonaws.com"
+        self.assertEqual(feedback_contract_for(public, None), "sync")
+        self.assertEqual(feedback_contract_for(public, "async"), "async")
+        self.assertEqual(feedback_contract_for(public + "/feedback", None), "async")
+        self.assertEqual(feedback_contract_for("http://localhost:8095", None), "async")
+        self.assertEqual(feedback_contract_for("http://localhost:8095", "sync"), "sync")
 
     def test_alias_event_routes_query_and_preserves_non_utf8_body(self):
         context, event = build_event({"method": "POST", "path": "/api/preferences/u1?a=1&a=2",

@@ -46,7 +46,7 @@ public class FeedbackController {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
         if (!acceptsJson(Collections.list(requestHeaders.getHeaders(HttpHeaders.ACCEPT)))) {
-            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).contentType(MediaType.APPLICATION_JSON).build();
+            return notAcceptable();
         }
         if (body == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -67,6 +67,10 @@ public class FeedbackController {
         return ResponseEntity.accepted().contentType(MediaType.APPLICATION_JSON).body(new SubmissionResponse(intake.accept(
                 requiredText(request.path("userId"), 100), rating.intValue(),
                 requiredText(request.path("message"), 2000))));
+    }
+
+    private static <T> ResponseEntity<T> notAcceptable() {
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).contentType(MediaType.APPLICATION_JSON).build();
     }
 
     private static boolean hasJsonContentType(String contentType) {
@@ -118,15 +122,26 @@ public class FeedbackController {
     }
 
     @GetMapping
-    public List<FeedbackResponse> listForUser(@RequestParam String userId) {
-        return service.listForUser(userId).stream()
+    public ResponseEntity<List<FeedbackResponse>> listForUser(@RequestParam(required = false) String userId,
+                                                               HttpServletRequest request) {
+        if (!acceptsJson(Collections.list(request.getHeaders(HttpHeaders.ACCEPT)))) {
+            return notAcceptable();
+        }
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(service.listForUser(userId).stream()
                 .map(FeedbackResponse::from)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
     }
 
     @GetMapping("/average-rating")
-    public AverageRatingResponse averageRating() {
-        return new AverageRatingResponse(service.averageRating());
+    public ResponseEntity<AverageRatingResponse> averageRating(HttpServletRequest request) {
+        if (!acceptsJson(Collections.list(request.getHeaders(HttpHeaders.ACCEPT)))) {
+            return notAcceptable();
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
+                .body(new AverageRatingResponse(service.averageRating()));
     }
 
     public static class SubmissionResponse {

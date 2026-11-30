@@ -76,6 +76,33 @@ class FeedbackTest(unittest.TestCase):
                 self.assertEqual(self.post(headers={"Content-Type": "application/json", "Accept": accept})
                                  ["statusCode"], 202)
 
+    def test_negotiates_the_json_representation_for_both_reads(self):
+        for path in (ROOT, ROOT + "/average-rating"):
+            request = {"httpMethod": "GET", "path": path, "queryStringParameters": {"userId": "test"}}
+            for accept in ("application/xml", "application/json;q=0", "application/json;q=0, */*;q=1",
+                           "application/vnd.test+json", "*/*;q=0", "garbage, */*",
+                           'application/json;note="a,b;c";q=0'):
+                with self.subTest(path=path, accept=accept):
+                    response = handle({**request, "multiValueHeaders": {"aCcEpT": accept.split(", ")}},
+                                      self.intake, self.store)
+                    self.assertEqual((response["statusCode"], response["headers"], response["body"]),
+                                     (406, {"Content-Type": "application/json"}, ""))
+        self.assertEqual(self.store.mock_calls, [])
+        self.store.by_user.return_value = []
+        self.store.average.return_value = 0
+        for path in (ROOT, ROOT + "/average-rating"):
+            for accept in ("text/html, application/*;q=0.5", "*", "application/json; q = 0.5"):
+                request = {"httpMethod": "GET", "path": path, "queryStringParameters": {"userId": "test"},
+                           "headers": {"Accept": accept}}
+                result = handle(request, self.intake, self.store)
+                self.assertEqual((result["statusCode"], result["headers"]["Content-Type"]),
+                                 (200, "application/json"))
+        request = {"httpMethod": "GET", "path": ROOT}
+        self.assertEqual(handle({**request, "headers": {"Accept": "application/xml"}},
+                                self.intake, self.store)["statusCode"], 406)
+        self.assertEqual(handle({**request, "headers": {"Accept": "application/json"}},
+                                self.intake, self.store)["statusCode"], 400)
+
     def test_reads_rest_proxy_query_and_v2_average(self):
         self.store.by_user.return_value = []
         self.store.average.return_value = 3.5

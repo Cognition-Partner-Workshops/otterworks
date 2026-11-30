@@ -3,6 +3,7 @@ import binascii
 import json
 import logging
 import os
+import re
 from datetime import datetime, timezone
 from http import HTTPStatus
 from uuid import UUID, uuid4
@@ -13,6 +14,9 @@ AVERAGE = ROOT + "/average-rating"
 SOURCE = "otterworks.portal.feedback"
 DETAIL_TYPE = "FeedbackSubmitted.v1"
 TRIM = "".join(map(chr, range(33)))
+MEDIA_TOKEN = re.compile(r"[!#$%&'+.^_`|~*0-9A-Za-z-]+")
+MEDIA_LIST = re.compile(r'(?:[^,"]|"(?:[^"\\]|\\.)*")+')
+MEDIA_PARAMS = re.compile(r'(?:[^;"]|"(?:[^"\\]|\\.)*")+')
 
 INSERT = (
     "INSERT INTO feedback.feedback (submission_id, user_id, rating, message, created_at) "
@@ -140,40 +144,59 @@ def invalid_constant(_):
 
 
 def accepts_json(value):
-    ranges = [entry.strip() for entry in value.split(",") if entry.strip()]
+    ranges = [entry.strip() for entry in MEDIA_LIST.findall(value) if entry.strip()]
     specificity = {"*/*": 0, "application/*": 1, "application/json": 2}
     matches = []
     for entry in ranges:
-        media_type, *params = entry.lower().split(";")
+        media_type, _, param_list = entry.partition(";")
+        media_type = media_type.strip().lower()
+        if media_type == "*":
+            media_type = "*/*"
+        media_parts = media_type.split("/")
+        if (len(media_parts) != 2 or not all(MEDIA_TOKEN.fullmatch(part) for part in media_parts)
+                or media_parts[0] == "*" and media_parts[1] != "*"):
+            return False
+        parameters = {}
+        for param in MEDIA_PARAMS.findall(param_list):
+            name, separator, val = param.partition("=")
+            if separator:
+                parameters[name.strip().lower()] = val.strip()
         try:
-            quality = next((float(param.strip().removeprefix("q=").strip('"'))
-                            for param in params if param.strip().startswith("q=")), 1.0)
+            quality = float(parameters.get("q", "1").strip("\"'"))
         except ValueError:
             return False
         if not 0 <= quality <= 1:
             return False
-        if media_type.strip() in specificity:
-            matches.append((specificity[media_type.strip()], quality))
+        if media_type in specificity:
+            matches.append((specificity[media_type], quality))
     return not ranges or max(matches, default=(-1, 0))[1] > 0
+
+
+def accepts_json_response(event, headers):
+    multi_headers = {key.lower(): values for key, values in (event.get("multiValueHeaders") or {}).items()}
+    accept = ",".join(multi_headers.get("accept") or [headers.get("accept") or ""])
+    return accepts_json(accept)
+
+
+def not_acceptable():
+    return {"statusCode": 406, "headers": {"Content-Type": "application/json"},
+            "body": "", "isBase64Encoded": False}
 
 
 def handle(event, intake, store):
     http = event.get("requestContext", {}).get("http", {})
     method = event.get("httpMethod") or http.get("method")
     path = event.get("path") or event.get("rawPath") or http.get("path") or ROOT
+    headers = {key.lower(): value for key, value in (event.get("headers") or {}).items()}
     if path == ROOT and method == "POST":
-        headers = {key.lower(): value for key, value in (event.get("headers") or {}).items()}
         content_type = (headers.get("content-type") or "").split(";", 1)[0].strip().lower()
         if content_type != "application/json" and not (
             content_type.startswith("application/") and content_type.endswith("+json")
             and len(content_type) > len("application/+json")
         ):
             return error(415, path)
-        multi_headers = {key.lower(): values for key, values in (event.get("multiValueHeaders") or {}).items()}
-        accept = ",".join(multi_headers.get("accept") or [headers.get("accept") or ""])
-        if not accepts_json(accept):
-            return {"statusCode": 406, "headers": {"Content-Type": "application/json"},
-                    "body": "", "isBase64Encoded": False}
+        if not accepts_json_response(event, headers):
+            return not_acceptable()
         try:
             body = event.get("body") or ""
             if event.get("isBase64Encoded"):
@@ -187,6 +210,8 @@ def handle(event, intake, store):
             LOG.exception("feedback enqueue failed")
             return error(503, path)
     if method == "GET" and path in (ROOT, AVERAGE):
+        if not accepts_json_response(event, headers):
+            return not_acceptable()
         user_id = (event.get("queryStringParameters") or {}).get("userId")
         values = (event.get("multiValueQueryStringParameters") or {}).get("userId")
         if values:

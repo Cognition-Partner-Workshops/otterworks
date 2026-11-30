@@ -2,9 +2,10 @@
 """Replay the recorded legacy-portal corpus against a deployed target and diff it with the Java capture.
 
 Adapted from run_parity.py on the legacy-portal-dotnet branch (PR #1761). The Java side uses
-java-reference.json; the target is a live base URL. Feedback defaults to the async 202 contract,
-not the recorded 201. Use --feedback-contract=sync (LP_FEEDBACK_CONTRACT=sync with make wrappers)
-for strict legacy-contract comparisons against the original capture.
+java-reference.json; the target is a live base URL. Feedback defaults to async 202 except for
+the legacy serverless replay's stage-less-in-URL execute-api HTTP API ($default stage), which
+uses the recorded 201. Use --feedback-contract (or LP_FEEDBACK_CONTRACT with make wrappers)
+to explicitly choose async or sync, including for custom domains.
 
 Compared per request: HTTP status, media type (Content-Type without parameters) and the body.
 JSON bodies are compared as serialized JSON with key order and number formatting preserved, and
@@ -263,6 +264,15 @@ def context_label(result):
     return f"{context} ({result['feedbackContract']})" if "feedbackContract" in result else context
 
 
+def feedback_contract_for(base, override):
+    if override is not None:
+        return override
+    url = urllib.parse.urlsplit(base)
+    is_default_http_api = (url.scheme == "https" and url.path in ("", "/")
+                           and re.fullmatch(r"[a-z0-9]+\.execute-api\.[a-z0-9-]+\.amazonaws\.com", url.hostname or ""))
+    return "sync" if is_default_http_api else "async"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", required=True, help="target base URL, for example the HTTP API invoke URL")
@@ -276,10 +286,10 @@ def main():
     ap.add_argument("--strict-media-type", action="store_true",
                     help="treat application/json vs application/*+json as a difference")
     ap.add_argument("--feedback-contract", choices=["async", "sync"],
-                    help="async 202 (default); sync compares strictly against the legacy 201 capture")
+                    help="async 202 or strict legacy 201; defaults by target (see above)")
     ap.add_argument("--skip-checksum", action="store_true", help="skip the SHA256SUMS check of the corpus")
     args = ap.parse_args()
-    feedback_contract = args.feedback_contract or os.environ.get("LP_FEEDBACK_CONTRACT", "async")
+    feedback_contract = feedback_contract_for(args.base, args.feedback_contract or os.environ.get("LP_FEEDBACK_CONTRACT"))
     if feedback_contract not in ("async", "sync"):
         ap.error("LP_FEEDBACK_CONTRACT must be async or sync")
 

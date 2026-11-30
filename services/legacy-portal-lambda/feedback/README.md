@@ -2,7 +2,9 @@
 
 The Java reference and Lambda both return `202 {"submissionId":"<UUID>"}` after
 durable acceptance. The old POST returned the completed row with HTTP 201.
-The reads are unchanged apart from eventual visibility of accepted writes.
+Reads are eventually consistent and, like POST receipts, offer only
+`application/json`. An incompatible Accept header, including an explicit
+JSON exclusion with `q=0`, returns an empty `406` with that Content-Type.
 Both stores retain the ID for reconciliation; GET responses still expose the
 original numeric row ID. Submission IDs deduplicate consumer retries, not
 new client requests.
@@ -65,7 +67,10 @@ run-owned Aurora cluster and apply the base serverless `schema.sql` there.
 The feedback private serverless output directs EC2 to that database; Lambda
 uses `legacyportal`. Outside feedback private mode the EC2 output is
 unchanged. The stock replay commands are for the earlier portal demo, not
-the Wave 1 private REST stage or the 555-case input.
+the Wave 1 private REST stage or the 555-case input. The stock public HTTP
+API's default-stage URL selects the recorded legacy contract; the stock
+EC2 replay selects the new async contract. To override either, set
+`LP_FEEDBACK_CONTRACT=sync` or `LP_FEEDBACK_CONTRACT=async`.
 
 For the live proof, capture both roots' JSON outputs and run
 `tests/verify_private.py` as observer before sending any replay traffic.
