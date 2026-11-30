@@ -27,6 +27,30 @@ variable "cluster_version" {
   default     = "1.32"
 }
 
+variable "coredns_version" {
+  description = "Version of the CoreDNS EKS addon (null lets EKS pick the default for cluster_version)"
+  type        = string
+  default     = null
+}
+
+variable "kube_proxy_version" {
+  description = "Version of the kube-proxy EKS addon (null lets EKS pick the default for cluster_version)"
+  type        = string
+  default     = null
+}
+
+variable "vpc_cni_version" {
+  description = "Version of the Amazon VPC CNI EKS addon (null lets EKS pick the default for cluster_version)"
+  type        = string
+  default     = null
+}
+
+variable "ebs_csi_driver_version" {
+  description = "Version of the AWS EBS CSI driver EKS addon (null lets EKS pick the default for cluster_version)"
+  type        = string
+  default     = null
+}
+
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string

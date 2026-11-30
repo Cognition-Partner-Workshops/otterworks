@@ -95,7 +95,16 @@ if [ "${SKIP_TERRAFORM}" = false ] && [ "${SKIP_PLATFORM}" = false ]; then
   log "Provisioning platform infrastructure (VPC, EKS, ECR)..."
   cd "${REPO_ROOT}/platform/terraform"
   terraform init -input=false
-  terraform apply -var-file=environments/dev.tfvars -auto-approve -input=false
+  PLATFORM_TF_VARS=(-var-file=environments/dev.tfvars)
+  if LIVE_EKS_VERSION="$(aws eks describe-cluster --name otterworks-dev --region us-east-1 --query 'cluster.version' --output text 2>&1)"; then
+    if [ "${LIVE_EKS_VERSION}" = "1.35" ] && [ -f environments/dev-eks-135.tfvars ]; then
+      PLATFORM_TF_VARS+=(-var-file=environments/dev-eks-135.tfvars)
+    fi
+  elif [[ "${LIVE_EKS_VERSION}" != *"ResourceNotFoundException"* ]]; then
+    err "Failed to query live EKS cluster version for otterworks-dev (us-east-1): ${LIVE_EKS_VERSION}"
+    exit 1
+  fi
+  terraform apply "${PLATFORM_TF_VARS[@]}" -auto-approve -input=false
   cd "${REPO_ROOT}"
   log "Platform infrastructure provisioned."
 else
