@@ -8,7 +8,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM mirror.gcr.io/library/node:24-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
 
-RUN apk add --no-cache curl=8.23.0-r0 \
+RUN apk add --no-cache curl=8.23.0-r0 libcrypto3=3.5.9-r1 libssl3=3.5.9-r1 zlib=1.4-r0 \
     && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
        /usr/local/bin/corepack /usr/local/bin/npm /usr/local/bin/npx \
        /usr/local/bin/yarn /usr/local/bin/yarnpkg \
