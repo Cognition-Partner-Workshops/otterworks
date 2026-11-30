@@ -38,7 +38,7 @@ resource "aws_route_table_association" "run" {
 resource "aws_security_group" "endpoints" {
   count       = var.private ? 1 : 0
   name        = "${local.name}-endpoints"
-  description = "HTTPS to the run's endpoints from the isolated VPC"
+  description = "HTTPS to the run endpoints from the isolated VPC"
   vpc_id      = aws_vpc.run[0].id
 }
 
