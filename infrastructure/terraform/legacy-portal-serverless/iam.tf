@@ -2,7 +2,8 @@
 # groups are matched by name prefix and by the run_token tag; the HTTP API is matched by its id,
 # which is unique to the run. Everything the role can already read comes from ReadOnlyAccess.
 data "aws_iam_role" "builder" {
-  name = var.builder_role_name
+  count = var.attach_builder_policy ? 1 : 0
+  name  = var.builder_role_name
 }
 
 locals {
@@ -135,7 +136,7 @@ resource "aws_iam_policy" "builder" {
 
 resource "aws_iam_role_policy_attachment" "builder" {
   count      = var.attach_builder_policy ? 1 : 0
-  role       = data.aws_iam_role.builder.name
+  role       = data.aws_iam_role.builder[0].name
   policy_arn = aws_iam_policy.builder.arn
 }
 
