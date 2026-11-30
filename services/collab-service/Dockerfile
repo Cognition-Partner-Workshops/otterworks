@@ -7,7 +7,8 @@ COPY src ./src
 RUN npm run build
 
 FROM node:22.23.5-alpine
-RUN apk upgrade --no-cache && apk add --no-cache curl
+RUN apk upgrade --no-cache && apk add --no-cache curl \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules

@@ -6,7 +6,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine
 USER 0
 RUN apk upgrade --no-cache
 USER 101

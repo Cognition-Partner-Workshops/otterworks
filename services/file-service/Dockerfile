@@ -8,8 +8,11 @@ RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release && r
 COPY src ./src
 RUN touch src/main.rs && cargo build --release
 
-FROM debian:trixie-20261104-slim
-RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
+FROM debian:trixie-20261123-slim
+RUN apt-get update \
+    && apt-get install -y --only-upgrade krb5-locales libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 zlib1g \
+    && apt-get install -y ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/target/release/file-service /app/file-service
 

@@ -12,7 +12,7 @@ RUN mvn -B dependency:go-offline
 COPY src/ src/
 RUN mvn -B package -DskipTests
 
-FROM eclipse-temurin:17.0.21_9-jre-jammy
+FROM eclipse-temurin:17.0.21.1_2-jre-jammy
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
