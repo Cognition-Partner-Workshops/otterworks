@@ -9,7 +9,7 @@ resource "aws_db_parameter_group" "reconciliation" {
 
   parameter {
     name  = "rds.force_ssl"
-    value = "0"
+    value = "1"
   }
 }
 
@@ -23,7 +23,8 @@ resource "aws_db_instance" "reconciliation" {
   username                  = "reconciliation_admin"
   password                  = var.database_password
   publicly_accessible       = var.database_is_public
-  storage_encrypted         = false
+  storage_encrypted         = true
+  kms_key_id                = aws_kms_key.operations.arn
   db_subnet_group_name      = aws_db_subnet_group.reconciliation.name
   vpc_security_group_ids    = [var.database_security_group_id]
   parameter_group_name      = aws_db_parameter_group.reconciliation.name

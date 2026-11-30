@@ -1,8 +1,9 @@
 resource "aws_sqs_queue" "reconciliation" {
-  name                    = "${var.name}-reconciliation"
-  sqs_managed_sse_enabled = false
+  name              = local.queue_name
+  kms_master_key_id = aws_kms_key.operations.arn
 }
 
 resource "aws_sns_topic" "events" {
-  name = "${var.name}-events"
+  name              = local.topic_name
+  kms_master_key_id = aws_kms_key.operations.arn
 }

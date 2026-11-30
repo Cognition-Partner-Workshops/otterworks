@@ -1,8 +1,10 @@
 resource "aws_lambda_function" "export_worker" {
-  function_name = "${var.name}-export-worker"
+  function_name = local.worker_name
   role          = var.lambda_role_arn
   package_type  = "Image"
   image_uri     = var.worker_image_uri
+
+  depends_on = [aws_cloudwatch_log_group.export_worker]
 
   environment {
     variables = {
