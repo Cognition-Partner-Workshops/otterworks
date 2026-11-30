@@ -112,6 +112,10 @@ resource "aws_vpc_endpoint" "announcements_execute_api" {
 }
 
 locals {
+  announcements_api_invoker_arns = sort(tolist(var.announcements_private_invoker_role_arns))
+  announcements_api_principal_arn = jsondecode(length(local.announcements_api_invoker_arns) == 1
+    ? jsonencode(local.announcements_api_invoker_arns[0])
+  : jsonencode(local.announcements_api_invoker_arns))
   announcements_api_resource_policy = var.enable_announcements_private_api && var.private ? {
     Version = "2012-10-17"
     Statement = [
@@ -119,7 +123,7 @@ locals {
         Effect    = "Deny"
         Principal = "*"
         Action    = "execute-api:Invoke"
-        Resource  = "execute-api:/*"
+        Resource  = "${aws_api_gateway_rest_api.announcements_private[0].execution_arn}/*"
         Condition = {
           StringNotEquals = { "aws:SourceVpce" = aws_vpc_endpoint.announcements_execute_api[0].id }
         }
@@ -128,19 +132,19 @@ locals {
         Effect    = "Deny"
         Principal = "*"
         Action    = "execute-api:Invoke"
-        Resource  = "execute-api:/*"
+        Resource  = "${aws_api_gateway_rest_api.announcements_private[0].execution_arn}/*"
         Condition = {
-          ArnNotEquals = { "aws:PrincipalArn" = sort(tolist(var.announcements_private_invoker_role_arns)) }
+          ArnNotEquals = { "aws:PrincipalArn" = local.announcements_api_principal_arn }
         }
       },
       {
         Effect    = "Allow"
         Principal = "*"
         Action    = "execute-api:Invoke"
-        Resource  = "execute-api:/${local.announcements_api_stage}/*"
+        Resource  = "${aws_api_gateway_rest_api.announcements_private[0].execution_arn}/${local.announcements_api_stage}/*"
         Condition = {
           StringEquals = { "aws:SourceVpce" = aws_vpc_endpoint.announcements_execute_api[0].id }
-          ArnEquals    = { "aws:PrincipalArn" = sort(tolist(var.announcements_private_invoker_role_arns)) }
+          ArnEquals    = { "aws:PrincipalArn" = local.announcements_api_principal_arn }
         }
       }
     ]
@@ -168,11 +172,13 @@ resource "aws_api_gateway_deployment" "announcements_private" {
   count       = var.enable_announcements_private_api && var.private ? 1 : 0
   rest_api_id = aws_api_gateway_rest_api.announcements_private[0].id
   triggers = {
-    configuration = sha256(join("\n", [
-      aws_api_gateway_rest_api.announcements_private[0].body,
-      aws_api_gateway_rest_api_policy.announcements_private[0].policy,
-    ]))
+    configuration = sha256(jsonencode({
+      definition = local.announcements_api_definition
+      policy     = local.announcements_api_resource_policy
+    }))
   }
+
+  depends_on = [aws_api_gateway_rest_api_policy.announcements_private]
 
   lifecycle {
     create_before_destroy = true

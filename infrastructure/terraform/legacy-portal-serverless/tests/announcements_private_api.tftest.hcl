@@ -63,8 +63,8 @@ run "private_replay_uses_iam_and_run_endpoint" {
   assert {
     condition = (
       local.announcements_api_resource_policy.Statement[1].Effect == "Deny" &&
-      toset(local.announcements_api_resource_policy.Statement[1].Condition.ArnNotEquals["aws:PrincipalArn"]) == toset(["arn:aws:iam::123456789012:role/run-observer"]) &&
-      toset(local.announcements_api_resource_policy.Statement[2].Condition.ArnEquals["aws:PrincipalArn"]) == toset(["arn:aws:iam::123456789012:role/run-observer"])
+      local.announcements_api_resource_policy.Statement[1].Condition.ArnNotEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/run-observer" &&
+      local.announcements_api_resource_policy.Statement[2].Condition.ArnEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/run-observer"
     )
     error_message = "Even principals with an IAM allow must be denied unless their role is explicitly allowlisted."
   }
@@ -77,6 +77,25 @@ run "private_replay_uses_iam_and_run_endpoint" {
   assert {
     condition     = toset(keys(jsondecode(aws_api_gateway_stage.announcements_private[0].access_log_settings[0].format))) == toset(["requestId", "resourcePath", "routeKey", "stage", "status"]) && length(data.aws_iam_role.builder) == 0 && length(aws_iam_role_policy_attachment.builder) == 0
     error_message = "The private stage must emit the correlation fields without looking up or attaching to the shared builder role."
+  }
+}
+
+run "private_replay_canonicalizes_multiple_invoker_roles" {
+  command = plan
+
+  variables {
+    private                                 = true
+    enable_announcements_private_api        = true
+    announcements_private_invoker_role_arns = ["arn:aws:iam::123456789012:role/run-replay", "arn:aws:iam::123456789012:role/run-observer"]
+  }
+
+  assert {
+    condition = local.announcements_api_resource_policy.Statement[1].Condition.ArnNotEquals["aws:PrincipalArn"] == [
+      "arn:aws:iam::123456789012:role/run-observer", "arn:aws:iam::123456789012:role/run-replay",
+      ] && local.announcements_api_resource_policy.Statement[2].Condition.ArnEquals["aws:PrincipalArn"] == [
+      "arn:aws:iam::123456789012:role/run-observer", "arn:aws:iam::123456789012:role/run-replay",
+    ]
+    error_message = "Multiple allowlisted role ARNs must be serialized as a sorted array in both policy statements."
   }
 }
 
