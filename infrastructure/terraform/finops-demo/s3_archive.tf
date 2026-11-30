@@ -41,6 +41,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "archive" {
       storage_class = "GLACIER_IR"
     }
 
+    # Expiration permanently deletes objects because this bucket is unversioned.
+    # Removing the rule only stops future deletions. To retain raw events longer,
+    # change or remove expiration before the objects reach day 365.
     expiration {
       days = 365
     }
