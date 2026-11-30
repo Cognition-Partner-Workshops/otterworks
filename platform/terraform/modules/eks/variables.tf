@@ -73,7 +73,7 @@ variable "ebs_csi_driver_version" {
 variable "coredns_version" {
   description = "Version of the CoreDNS addon"
   type        = string
-  default     = "v1.13.2-eksbuild.75"
+  default     = "v1.14.7-eksbuild.35"
 }
 
 variable "kube_proxy_version" {
@@ -85,7 +85,7 @@ variable "kube_proxy_version" {
 variable "vpc_cni_version" {
   description = "Version of the Amazon VPC CNI addon"
   type        = string
-  default     = "v1.22.4-eksbuild.14"
+  default     = "v1.23.3-eksbuild.2"
 }
 
 variable "enable_karpenter" {
