@@ -134,8 +134,7 @@ jobs:
 
   # Python - legacy-billing Mongo backend against the committed synthetic seed
   legacy-billing-mongo:
-    # mongo:8.0.x refuses to start on kernel 6.19+ (SERVER-121912), which ubuntu-latest now ships.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BILLING_MONGO_URI: mongodb://127.0.0.1:57017/?directConnection=true

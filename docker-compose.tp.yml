@@ -40,7 +40,7 @@ services:
       retries: 5
 
   mongo-billing-fixture:
-    image: mongo:8.0.32
+    image: mongo:8.0.38
     container_name: otterworks-mongo-billing-fixture
     profiles: ["mongo-fixture"]
     command: ["--replSet", "rs0", "--bind_ip_all"]
