@@ -121,6 +121,29 @@ class PreferenceRouterTest {
     }
 
     @Test
+    void headNegotiatesLikeGetWithoutReturningABody() {
+        PreferenceRouter.Response get = route("GET", "/api/preferences/alice", Map.of(), null);
+        PreferenceRouter.Response head = route("HEAD", "/api/preferences/alice", Map.of(), null);
+        assertEquals(200, head.statusCode());
+        assertEquals(get.headers(), head.headers());
+        assertEquals("", head.body());
+
+        PreferenceRouter.Response notAcceptable =
+                route("HEAD", "/api/preferences/alice", Map.of("Accept", "application/xml"), null);
+        assertEquals(406, notAcceptable.statusCode());
+        assertEquals("", notAcceptable.body());
+    }
+
+    @Test
+    void optionsAdvertisesImplicitMethodsOnMatchedPath() {
+        PreferenceRouter.Response options = route("OPTIONS", "/api/preferences/alice", Map.of(), null);
+        assertEquals(200, options.statusCode());
+        assertEquals("GET,HEAD,PUT,OPTIONS", options.headers().get("Allow"));
+        assertEquals("", options.body());
+        assertEquals(404, route("OPTIONS", "/api/preferences", Map.of(), null).statusCode());
+    }
+
+    @Test
     void decodesEncodedPathVariable() throws Exception {
         PreferenceRouter.Response response =
                 route("GET", "/api/preferences/alice%20smith", Map.of(), null);

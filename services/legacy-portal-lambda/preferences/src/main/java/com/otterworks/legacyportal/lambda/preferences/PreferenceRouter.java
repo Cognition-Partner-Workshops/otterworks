@@ -55,6 +55,19 @@ public final class PreferenceRouter {
             Map<String, String> headers,
             String body,
             boolean isBase64Encoded) {
+        if ("HEAD".equals(method)) {
+            Response response = dispatch("GET", rawPath, headers, body, isBase64Encoded);
+            return new Response(response.statusCode(), response.headers(), "");
+        }
+        return dispatch(method, rawPath, headers, body, isBase64Encoded);
+    }
+
+    private Response dispatch(
+            String method,
+            String rawPath,
+            Map<String, String> headers,
+            String body,
+            boolean isBase64Encoded) {
         String requestPath = rawPath == null ? "" : rawPath;
         // FAIL_READS=1 injects HTTP 500 responses for GET requests during canary validation.
         if (failReads && "GET".equals(method)) {
@@ -63,6 +76,9 @@ public final class PreferenceRouter {
         Matcher matcher = ROUTE.matcher(requestPath);
         if (!matcher.matches()) {
             return error(404, requestPath);
+        }
+        if ("OPTIONS".equals(method)) {
+            return new Response(200, Map.of("Allow", "GET,HEAD,PUT,OPTIONS"), "");
         }
         if (!"GET".equals(method) && !"PUT".equals(method)) {
             return error(405, requestPath);
