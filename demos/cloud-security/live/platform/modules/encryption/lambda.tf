@@ -4,6 +4,14 @@ resource "aws_lambda_function" "export_worker" {
   package_type  = "Image"
   image_uri     = var.worker_image_uri
 
+  dynamic "vpc_config" {
+    for_each = var.export_worker_vpc == null ? [] : [var.export_worker_vpc]
+    content {
+      subnet_ids         = vpc_config.value.subnet_ids
+      security_group_ids = vpc_config.value.security_group_ids
+    }
+  }
+
   environment {
     variables = {
       DB_HOST     = aws_db_instance.reconciliation.address

@@ -28,6 +28,14 @@ variable "run_token" {
 
 variable "started_at" { type = string }
 variable "worker_ami" { type = string }
+variable "worker_instance_profile_name" {
+  type    = string
+  default = null
+}
+variable "operations_instance_profile_name" {
+  type    = string
+  default = null
+}
 variable "worker_image_uri" { type = string }
 variable "oidc_provider_arn" { type = string }
 variable "oidc_issuer" { type = string }
@@ -62,11 +70,13 @@ module "iam" {
 }
 
 module "network" {
-  source             = "../../modules/network"
-  name               = local.name
-  vpc_cidr           = "10.72.0.0/16"
-  worker_ami         = var.worker_ami
-  availability_zones = ["us-east-1a", "us-east-1b"]
+  source                           = "../../modules/network"
+  name                             = local.name
+  vpc_cidr                         = "10.72.0.0/16"
+  worker_ami                       = var.worker_ami
+  availability_zones               = ["us-east-1a", "us-east-1b"]
+  worker_instance_profile_name     = var.worker_instance_profile_name
+  operations_instance_profile_name = var.operations_instance_profile_name
 }
 
 module "encryption" {
