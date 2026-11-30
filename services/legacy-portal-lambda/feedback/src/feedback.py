@@ -239,10 +239,15 @@ def handle(event, intake, store):
         except Exception:
             LOG.exception("feedback enqueue failed")
             return error(503, path)
-    if method == "GET" and path in (ROOT, AVERAGE):
+    if method in ("GET", "HEAD") and path in (ROOT, AVERAGE):
         response = read(event, headers, path, store)
         response["headers"]["Vary"] = "Accept"
+        if method == "HEAD":
+            response["body"] = ""
         return response
+    if method == "OPTIONS" and path in (ROOT, AVERAGE):
+        allow = "GET,HEAD,POST,OPTIONS" if path == ROOT else "GET,HEAD,OPTIONS"
+        return {"statusCode": 200, "headers": {"Allow": allow}, "body": ""}
     return error(405 if path in (ROOT, AVERAGE) else 404, path)
 
 

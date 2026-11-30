@@ -146,6 +146,27 @@ class FeedbackTest(unittest.TestCase):
         body = json.dumps({"source": SOURCE, "detail-type": DETAIL_TYPE, "detail": detail})
         return [{"messageId": msg_id, "body": body} for msg_id in ("m1", "m2")]
 
+    def test_head_uses_get_status_and_headers_without_the_body(self):
+        self.store.by_user.return_value = []
+        self.store.average.return_value = 3.5
+        for path, status, params in ((ROOT, 200, {"userId": "alice"}), (ROOT, 400, {}), (AVERAGE, 200, {})):
+            with self.subTest(path=path, status=status):
+                event = {"path": path, "queryStringParameters": params}
+                get = handle({**event, "httpMethod": "GET"}, self.intake, self.store)
+                head = handle({**event, "httpMethod": "HEAD"}, self.intake, self.store)
+                self.assertEqual(head["statusCode"], status)
+                self.assertEqual(head["headers"], get["headers"])
+                self.assertEqual(head["body"], "")
+
+    def test_options_advertises_methods_without_reading_or_publishing(self):
+        for path, allow in ((ROOT, "GET,HEAD,POST,OPTIONS"), (AVERAGE, "GET,HEAD,OPTIONS")):
+            with self.subTest(path=path):
+                response = handle({"httpMethod": "OPTIONS", "path": path}, self.intake, self.store)
+                self.assertEqual(response, {"statusCode": 200, "headers": {"Allow": allow}, "body": ""})
+        self.store.by_user.assert_not_called()
+        self.store.average.assert_not_called()
+        self.events.put_events.assert_not_called()
+
     def test_duplicate_delivery_reuses_submission_key_and_does_not_fail(self):
         rds = Mock()
         rds.execute_statement.side_effect = [{"numberOfRecordsUpdated": 1}, {"numberOfRecordsUpdated": 0}]
