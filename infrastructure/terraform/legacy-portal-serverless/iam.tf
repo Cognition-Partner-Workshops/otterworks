@@ -134,6 +134,12 @@ resource "aws_iam_policy" "builder" {
 }
 
 resource "aws_iam_role_policy_attachment" "builder" {
+  count      = var.attach_builder_policy ? 1 : 0
   role       = data.aws_iam_role.builder.name
   policy_arn = aws_iam_policy.builder.arn
+}
+
+moved {
+  from = aws_iam_role_policy_attachment.builder
+  to   = aws_iam_role_policy_attachment.builder[0]
 }

@@ -46,9 +46,12 @@ resource "aws_apigatewayv2_integration" "context" {
 }
 
 locals {
-  # Two routes per prefix: the bare collection path and everything under it.
+  # A context with explicit routes gets exactly those route keys. Otherwise two routes per
+  # prefix: the bare collection path and everything under it.
   routes = merge([
-    for ctx, c in var.contexts : {
+    for ctx, c in var.contexts : length(c.routes) > 0 ? {
+      for key in c.routes : "${ctx}-${replace(replace(lower(key), "/[^a-z0-9]+/", "-"), "/^-|-$/", "")}" => { context = ctx, key = key }
+      } : {
       "${ctx}-root"  = { context = ctx, key = "ANY ${c.route_prefix}" }
       "${ctx}-proxy" = { context = ctx, key = "ANY ${c.route_prefix}/{proxy+}" }
     }

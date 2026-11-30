@@ -51,7 +51,17 @@ tf_vars() {
     printf '%s\n' "${LP_EXPIRES:-$(date -u -d "+${EXPIRES_DAYS:-2} days" +%Y-%m-%d)}" > "$expires_file"
   fi
   TF_VARS=(-var "run_token=${RUN}" -var "expires=$(cat "$expires_file")")
-  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then TF_VARS+=(-var private=true); fi
+  if [[ "${LP_PRIVATE:-0}" == 1 ]]; then TF_VARS+=(-var private=true -var attach_builder_policy=false); fi
+  # LP_CONTEXTS=a,b loads contexts/<name>.json for each selected context into var.contexts.
+  if [ -n "${LP_CONTEXTS:-}" ]; then
+    local ctx_json="${ROOT}/.demo/legacy-portal/${RUN}/contexts.auto.json" name files=()
+    for name in ${LP_CONTEXTS//,/ }; do
+      [ -f "${TF_ROOT}/contexts/${name}.json" ] || die "no ${TF_ROOT#"${ROOT}"/}/contexts/${name}.json"
+      files+=("${TF_ROOT}/contexts/${name}.json")
+    done
+    jq -s '{contexts: add}' "${files[@]}" > "$ctx_json"
+    TF_VARS+=(-var-file="$ctx_json")
+  fi
 }
 
 # Same loader as cloudworker/cw.sh webhook_env, with the org secrets first: LP_WEBHOOK_URL

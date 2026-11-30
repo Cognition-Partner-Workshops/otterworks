@@ -44,11 +44,18 @@ variable "builder_role_name" {
   default     = "devin-cw-builder"
 }
 
+variable "attach_builder_policy" {
+  description = "Attach the run-scoped policy to the shared builder role. lp-up turns this off in private mode, where the engineer role invokes the live aliases directly."
+  type        = bool
+  default     = true
+}
+
 variable "contexts" {
   description = "Bounded contexts of services/legacy-portal. One Lambda function each, keyed by context name, with its Postgres schema and route prefix."
   type = map(object({
     schema       = string
     route_prefix = string
+    routes       = optional(list(string), [])
   }))
   default = {}
 }

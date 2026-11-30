@@ -49,8 +49,8 @@ def make_invoker(aliases, region, timeout):
     from botocore.exceptions import BotoCoreError, ClientError
     from botocore.session import get_session
 
-    if set(aliases) != set(ROUTES):
-        raise ValueError("expected the three context live aliases from Terraform")
+    if not aliases or not set(aliases) <= set(ROUTES):
+        raise ValueError("expected one or more context live aliases from Terraform")
     matches = {name: ALIAS.fullmatch(arn) for name, arn in aliases.items()}
     if (any(match is None or match[1] != region or match[4] != name for name, match in matches.items())
             or len({(match[2], match[3]) for match in matches.values()}) != 1):
@@ -60,6 +60,11 @@ def make_invoker(aliases, region, timeout):
 
     def invoke(case, sent_utc):
         context, event = build_event(case)
+        # A run that ports one context answers that context's cases (including unknown paths) itself.
+        if case.get("context") in aliases:
+            context = case["context"]
+        elif context not in aliases:
+            context = next(iter(sorted(aliases)))
         started = time.monotonic()
         try:
             response = client.invoke(FunctionName=aliases[context], InvocationType="RequestResponse",

@@ -42,6 +42,21 @@ class LiveParityTest(unittest.TestCase):
         self.assertEqual(result["identity"]["executedVersion"], "3")
         self.assertEqual((result["status"], result["mediaType"], result["body"]), (201, "application/json", "{}"))
 
+    @unittest.skipUnless(importlib.util.find_spec("botocore"), "install requirements-aws.txt")
+    def test_single_context_run_answers_its_own_cases_including_unknown_paths(self):
+        aliases = {"preferences": "arn:aws:lambda:us-east-1:123456789012:function:lp-20261130-wp-preferences:live"}
+        response = {"statusCode": 404, "headers": {"Content-Type": "application/json"}, "body": "{}"}
+        with patch("botocore.session.get_session") as session:
+            client = session.return_value.create_client.return_value
+            client.invoke.side_effect = lambda **_: {"StatusCode": 200, "ExecutedVersion": "1",
+                                                     "Payload": io.BytesIO(json.dumps(response).encode())}
+            invoke = make_invoker(aliases, "us-east-1", 1)
+            invoke({"method": "GET", "path": "/api/preferencesx", "context": "preferences"}, "start")
+            invoke({"method": "GET", "path": "/health"}, "start")
+        self.assertEqual([c.kwargs["FunctionName"] for c in client.invoke.call_args_list], [aliases["preferences"]] * 2)
+        with self.assertRaises(ValueError):
+            make_invoker({"billing": aliases["preferences"]}, "us-east-1", 1)
+
     def test_shared_database_resets_between_paths_and_compares_each_write(self):
         args = SimpleNamespace(reset_cmd="reset", state_cmd="state", java_base="java",
                                timeout=1, strict_media_type=False)

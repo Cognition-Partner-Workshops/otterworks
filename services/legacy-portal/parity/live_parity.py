@@ -112,7 +112,8 @@ def evaluate(case, live, rec, state, strict):
     if pair:
         problems["pair"] = pair
     if rec is None:
-        problems["recording"] = ["missing Java capture"]
+        if getattr(evaluate, "require_recording", True):
+            problems["recording"] = ["missing Java capture"]
     else:
         for store in STORES:
             _, _, differences = compare(rec, live[store], strict)
@@ -259,7 +260,9 @@ def main():
     ap.add_argument("--context", action="append", help="common|announcements|preferences|feedback|all")
     ap.add_argument("--stage", choices=["first", "full"], default="full")
     ap.add_argument("--requests", default=str(HERE / "requests.json"))
-    ap.add_argument("--java-capture", default=str(HERE / "java-reference.json"))
+    ap.add_argument("--java-capture", default=str(HERE / "java-reference.json"),
+                    help="Java recording to cross-check, or 'none' for a workload without one (live pair and state only)")
+    ap.add_argument("--checksums", help="SHA256SUMS file covering --requests (default: the one beside it)")
     ap.add_argument("--fixture-file", action="append", default=[], help="store DDL/seed file folded into the hash")
     ap.add_argument("--run-token", default="")
     ap.add_argument("--java-identity-path", default="/health")
@@ -271,7 +274,8 @@ def main():
     if args.lambda_aliases and (not args.lambda_aws_region or args.stage != "full"):
         ap.error("alias replay requires --lambda-aws-region and --stage full")
 
-    failures = verify_checksums(Path(args.requests).resolve().parent)
+    sums = Path(args.checksums).resolve() if args.checksums else Path(args.requests).resolve().parent / "SHA256SUMS"
+    failures = verify_checksums(sums.parent, sums.name)
     if failures:
         print("corpus checksum mismatch, refusing to replay:", *failures, sep="\n  ", file=sys.stderr)
         return 3
@@ -279,11 +283,15 @@ def main():
 
     started = now()
     corpus = json.loads(Path(args.requests).read_text())["cases"]
-    java_rec = {c["id"]: c["response"] for c in json.loads(Path(args.java_capture).read_text())["cases"]}
+    no_capture = args.java_capture == "none"
+    evaluate.require_recording = not no_capture
+    java_rec = {} if no_capture else {
+        c["id"]: c["response"] for c in json.loads(Path(args.java_capture).read_text())["cases"]}
     if args.lambda_aliases:
         aliases = json.loads(args.lambda_aliases.read_text())
         invoke = make_invoker(aliases, args.lambda_aws_region, args.timeout)
-        proof = invoke({"method": "GET", "path": "/health"}, now())
+        proof = invoke({"method": "GET", "path": "/health",
+                        "context": "announcements" if "announcements" in aliases else sorted(aliases)[0]}, now())
         lambda_endpoint = {"base": "Lambda Invoke API (stage-less)", "aliases": aliases,
                            "identity": {"status": proof["status"], **proof["identity"]}}
     else:
@@ -334,7 +342,8 @@ def main():
                     for k in ("pair", "state", "java-rec", "lambda-rec", "recording")},
     }
     manifest = {
-        "files": {Path(p).name: sha256_file(p) for p in [args.requests, args.java_capture, *args.fixture_file]},
+        "files": {Path(p).name: sha256_file(p)
+                  for p in [args.requests, *([] if no_capture else [args.java_capture]), *args.fixture_file]},
         "resetState": {r["context"]: r["fixtureState"] for r in report["contexts"]},
     }
     report["fixtureManifest"] = manifest

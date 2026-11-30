@@ -54,8 +54,8 @@ def normalize(value):
     return value
 
 
-def verify_checksums(directory):
-    sums = directory / "SHA256SUMS"
+def verify_checksums(directory, name="SHA256SUMS"):
+    sums = directory / name
     failures = []
     for line in sums.read_text().splitlines():
         if not line.strip():

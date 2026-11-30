@@ -51,7 +51,7 @@ tf_vars() {
   TF_VARS=(-var "run_token=${RUN}" -var "expires=$(cat "$expires_file")")
   if [[ "${LP_PRIVATE:-0}" == 1 ]]; then
     [[ "${LP_SERVERLESS_RUN:-}" == "lp-${RUN#lp-ec2-}" ]] || die "LP_SERVERLESS_RUN must match the EC2 token's suffix"
-    TF_VARS+=(-var private=true -var "serverless_run_token=$LP_SERVERLESS_RUN")
+    TF_VARS+=(-var private=true -var attach_builder_policy=false -var "serverless_run_token=$LP_SERVERLESS_RUN")
   fi
 }
 
