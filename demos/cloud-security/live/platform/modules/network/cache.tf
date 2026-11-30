@@ -1,6 +1,6 @@
 resource "aws_elasticache_subnet_group" "cache" {
   name       = "${var.name}-cache-subnets"
-  subnet_ids = [for subnet in aws_subnet.public : subnet.id]
+  subnet_ids = [for subnet in aws_subnet.data : subnet.id]
 }
 
 resource "aws_elasticache_replication_group" "cache" {
