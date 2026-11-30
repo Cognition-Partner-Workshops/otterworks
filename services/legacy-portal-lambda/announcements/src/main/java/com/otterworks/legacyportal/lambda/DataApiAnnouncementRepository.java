@@ -8,18 +8,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import software.amazon.awssdk.services.rdsdata.RdsDataClient;
-import software.amazon.awssdk.services.rdsdata.model.BeginTransactionRequest;
-import software.amazon.awssdk.services.rdsdata.model.CommitTransactionRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementResponse;
 import software.amazon.awssdk.services.rdsdata.model.Field;
 import software.amazon.awssdk.services.rdsdata.model.RdsDataException;
-import software.amazon.awssdk.services.rdsdata.model.RollbackTransactionRequest;
 import software.amazon.awssdk.services.rdsdata.model.SqlParameter;
 
 final class DataApiAnnouncementRepository implements AnnouncementRepository {
+    private static final System.Logger LOG = System.getLogger(DataApiAnnouncementRepository.class.getName());
     private static final int PAGE_SIZE = 500;
     private final RdsDataClient client;
     private final String cluster;
@@ -75,56 +72,54 @@ final class DataApiAnnouncementRepository implements AnnouncementRepository {
 
     @Override
     public Announcement create(String title, String body, boolean published, Instant createdAt, Consumer<Announcement> events) {
-        return write(transaction -> row(execute("INSERT INTO " + table + " (title, body, published, created_at)"
+        var announcement = row(execute("INSERT INTO " + table + " (title, body, published, created_at)"
                 + " VALUES (:title, :body, :published, CAST(:created_at AS timestamp))"
                 + " RETURNING id, title, body, published, created_at",
                 List.of(string("title", title), string("body", body), bool("published", published),
-                        string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())), transaction)
-                .records().get(0)), events);
+                        string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())))
+                .records().get(0));
+        return deliver(announcement, events, () -> execute("DELETE FROM " + table + " WHERE id = :id",
+                List.of(number("id", announcement.id()))));
     }
 
     @Override
     public Announcement publish(Announcement a, Consumer<Announcement> events) {
-        return write(transaction -> {
-            if (a.published()) return a;
-            execute("UPDATE " + table
-                        + " SET title = :title, body = :body, published = :published, created_at = CAST(:created_at AS timestamp)"
-                        + " WHERE id = :id",
-                    List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
-                            bool("published", true),
-                            string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())),
-                    transaction);
-            return new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
-        }, events);
+        if (a.published()) return deliver(a, events, () -> {});
+        update("UPDATE " + table
+                    + " SET title = :title, body = :body, published = :published, created_at = CAST(:created_at AS timestamp)"
+                    + " WHERE id = :id",
+                List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
+                        bool("published", true),
+                        string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())));
+        var updated = new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
+        return deliver(updated, events, () -> update("UPDATE " + table + " SET published = :published WHERE id = :id",
+                List.of(bool("published", a.published()), number("id", a.id()))));
     }
 
-    private Announcement write(Function<String, Announcement> operation, Consumer<Announcement> events) {
-        String transaction = client.beginTransaction(BeginTransactionRequest.builder()
-                .resourceArn(cluster).secretArn(secret).database(database).build()).transactionId();
+    private void update(String sql, List<SqlParameter> parameters) {
+        if (execute(sql, parameters).numberOfRecordsUpdated() != 1) {
+            throw new IllegalStateException("Announcement was not updated");
+        }
+    }
+
+    private Announcement deliver(Announcement announcement, Consumer<Announcement> events, Runnable compensate) {
         try {
-            Announcement announcement = operation.apply(transaction);
             events.accept(announcement);
-            client.commitTransaction(CommitTransactionRequest.builder().resourceArn(cluster)
-                    .secretArn(secret).transactionId(transaction).build());
             return announcement;
         } catch (RuntimeException error) {
             try {
-                client.rollbackTransaction(RollbackTransactionRequest.builder().resourceArn(cluster)
-                        .secretArn(secret).transactionId(transaction).build());
-            } catch (RuntimeException rollbackError) {
-                error.addSuppressed(rollbackError);
+                compensate.run();
+            } catch (RuntimeException compensationError) {
+                LOG.log(System.Logger.Level.ERROR, "Announcement compensation failed for id {0}: {1}",
+                        announcement.id(), compensationError.getClass().getSimpleName());
             }
             throw error;
         }
     }
 
     private ExecuteStatementResponse execute(String sql, List<SqlParameter> parameters) {
-        return execute(sql, parameters, null);
-    }
-
-    private ExecuteStatementResponse execute(String sql, List<SqlParameter> parameters, String transaction) {
         return client.executeStatement(ExecuteStatementRequest.builder().resourceArn(cluster).secretArn(secret)
-                .database(database).sql(sql).parameters(parameters).transactionId(transaction).build());
+                .database(database).sql(sql).parameters(parameters).build());
     }
 
     private static Announcement row(List<Field> values) {

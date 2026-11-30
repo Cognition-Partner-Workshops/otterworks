@@ -1,6 +1,7 @@
 package com.otterworks.legacyportal.lambda;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,15 +18,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.rdsdata.RdsDataClient;
 import software.amazon.awssdk.services.rdsdata.model.BadRequestException;
-import software.amazon.awssdk.services.rdsdata.model.BeginTransactionRequest;
-import software.amazon.awssdk.services.rdsdata.model.BeginTransactionResponse;
-import software.amazon.awssdk.services.rdsdata.model.CommitTransactionRequest;
-import software.amazon.awssdk.services.rdsdata.model.CommitTransactionResponse;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementResponse;
 import software.amazon.awssdk.services.rdsdata.model.Field;
-import software.amazon.awssdk.services.rdsdata.model.RollbackTransactionRequest;
-import software.amazon.awssdk.services.rdsdata.model.RollbackTransactionResponse;
 
 class DataApiAnnouncementRepositoryTest {
     @Test
@@ -64,66 +59,80 @@ class DataApiAnnouncementRepositoryTest {
     }
 
     @Test
-    void rollsBackFailedEventAndCommitsSuccessfulRetry() {
+    void deletesCommittedCreateAfterFailedDeliveryAndCommitsRetry() {
+        verifyCompensation(false);
+    }
+
+    @Test
+    void restoresOriginalPublishedStateAfterFailedDeliveryAndCommitsRetry() {
+        verifyCompensation(true);
+    }
+
+    private static void verifyCompensation(boolean publish) {
         List<String> calls = new ArrayList<>();
-        List<List<Field>> pending = new ArrayList<>();
         List<List<Field>> committed = new ArrayList<>();
         var fields = List.of(Field.builder().longValue(1L).build(),
                 Field.builder().stringValue("Release").build(), Field.builder().stringValue("Available now").build(),
                 Field.builder().booleanValue(false).build(), Field.builder().stringValue("2026-11-30 12:34:56").build());
-        var client = (RdsDataClient) Proxy.newProxyInstance(RdsDataClient.class.getClassLoader(),
-                new Class<?>[]{RdsDataClient.class}, (proxy, method, args) -> {
-                    String name = method.getName();
-                    calls.add(name);
-                    return switch (name) {
-                        case "beginTransaction" -> {
-                            assertEquals("database", ((BeginTransactionRequest) args[0]).database());
-                            yield BeginTransactionResponse.builder().transactionId("transaction").build();
-                        }
-                        case "executeStatement" -> {
-                            var request = (ExecuteStatementRequest) args[0];
-                            assertEquals("transaction", request.transactionId());
-                            assertTrue(request.sql().startsWith("INSERT INTO announcements.announcement"));
-                            pending.add(fields);
-                            yield ExecuteStatementResponse.builder().records(List.of(fields)).build();
-                        }
-                        case "rollbackTransaction" -> {
-                            assertEquals("transaction", ((RollbackTransactionRequest) args[0]).transactionId());
-                            pending.clear();
-                            yield RollbackTransactionResponse.builder().build();
-                        }
-                        case "commitTransaction" -> {
-                            assertEquals("transaction", ((CommitTransactionRequest) args[0]).transactionId());
-                            committed.addAll(pending);
-                            pending.clear();
-                            yield CommitTransactionResponse.builder().build();
-                        }
-                        default -> throw new AssertionError(name);
-                    };
-                });
-        var repository = new DataApiAnnouncementRepository(client, "cluster", "secret", "database", "announcements");
+        var publishedFields = new ArrayList<>(fields);
+        publishedFields.set(3, Field.builder().booleanValue(true).build());
+        if (publish) committed.add(fields);
+        var repository = repository(request -> {
+            assertEquals("database", request.database());
+            assertNull(request.transactionId());
+            String sql = request.sql();
+            if (publish && sql.startsWith("SELECT ")) {
+                calls.add("find");
+                return ExecuteStatementResponse.builder().records(committed).build();
+            }
+            if (!publish && sql.startsWith("INSERT INTO announcements.announcement ")) {
+                calls.add("insert");
+                committed.add(fields);
+                return ExecuteStatementResponse.builder().records(List.of(fields)).build();
+            }
+            if (publish && sql.startsWith("UPDATE announcements.announcement SET title = ")) {
+                calls.add("publish");
+                committed.set(0, publishedFields);
+            } else if (publish && sql.equals("UPDATE announcements.announcement SET published = :published WHERE id = :id")) {
+                calls.add("restore");
+                assertEquals(false, request.parameters().get(0).value().booleanValue());
+                assertEquals(1L, request.parameters().get(1).value().longValue());
+                committed.set(0, fields);
+            } else if (!publish && sql.equals("DELETE FROM announcements.announcement WHERE id = :id")) {
+                calls.add("delete");
+                assertEquals(1L, request.parameters().get(0).value().longValue());
+                committed.clear();
+            } else {
+                throw new AssertionError(sql);
+            }
+            return ExecuteStatementResponse.builder().numberOfRecordsUpdated(1L).build();
+        });
         var handler = new AnnouncementsHandler(repository, announcement -> {
             assertEquals(1L, announcement.id());
-            assertEquals(1, pending.size());
-            assertTrue(committed.isEmpty());
+            assertEquals(publish, announcement.published());
+            assertEquals(List.of(publish ? publishedFields : fields), committed);
+            boolean firstAttempt = !calls.contains("event");
             calls.add("event");
-            if (!calls.contains("rollbackTransaction")) throw new IllegalStateException("event unavailable");
+            if (firstAttempt) throw new IllegalStateException("event unavailable");
         }, Clock.fixed(Instant.parse("2026-11-30T12:34:56Z"), ZoneOffset.UTC), Map.of());
-        var request = Map.<String, Object>of("httpMethod", "POST", "path", "/api/announcements",
+        var request = Map.<String, Object>of("httpMethod", "POST", "path",
+                "/api/announcements" + (publish ? "/1/publish" : ""),
                 "headers", Map.of("Content-Type", "application/json"),
                 "body", "{\"title\":\"Release\",\"body\":\"Available now\"}");
         assertEquals(500, handler.handleRequest(request).get("statusCode"));
-        assertTrue(pending.isEmpty());
-        assertTrue(committed.isEmpty());
-        assertEquals(201, handler.handleRequest(request).get("statusCode"));
-        assertEquals(List.of(fields), committed);
-        assertEquals(List.of("beginTransaction", "executeStatement", "event", "rollbackTransaction",
-                "beginTransaction", "executeStatement", "event", "commitTransaction"), calls);
+        assertEquals(publish ? List.of(fields) : List.of(), committed);
+        assertEquals(publish ? 200 : 201, handler.handleRequest(request).get("statusCode"));
+        assertEquals(List.of(publish ? publishedFields : fields), committed);
+        assertEquals(publish ? List.of("find", "publish", "event", "restore", "find", "publish", "event")
+                : List.of("insert", "event", "delete", "insert", "event"), calls);
     }
 
     private static DataApiAnnouncementRepository repository(Function<ExecuteStatementRequest, ExecuteStatementResponse> execute) {
         var client = (RdsDataClient) Proxy.newProxyInstance(RdsDataClient.class.getClassLoader(),
-                new Class<?>[]{RdsDataClient.class}, (proxy, method, args) -> execute.apply((ExecuteStatementRequest) args[0]));
+                new Class<?>[]{RdsDataClient.class}, (proxy, method, args) -> {
+                    assertEquals("executeStatement", method.getName());
+                    return execute.apply((ExecuteStatementRequest) args[0]);
+                });
         return new DataApiAnnouncementRepository(client, "cluster", "secret", "database", "announcements");
     }
 }
