@@ -3,13 +3,13 @@ output "volume_ids" {
 }
 
 output "db_instance_id" {
-  value = aws_db_instance.idle.identifier
+  value = one(aws_db_instance.idle[*].identifier)
 }
 
 output "nat_gateway_id" {
-  value = aws_nat_gateway.idle.id
+  value = one(aws_nat_gateway.idle[*].id)
 }
 
 output "archive_bucket" {
-  value = aws_s3_bucket.archive.bucket
+  value = one(aws_s3_bucket.archive[*].bucket)
 }
