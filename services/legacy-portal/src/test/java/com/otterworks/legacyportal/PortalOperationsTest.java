@@ -53,4 +53,10 @@ class PortalOperationsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].locale").value("fr-FR"));
     }
+
+    @Test
+    void retiredRoutesReturnNotFound() throws Exception {
+        mvc.perform(get("/api/v1/announcement-feed")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/archive/export-manifest")).andExpect(status().isNotFound());
+    }
 }
