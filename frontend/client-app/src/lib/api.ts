@@ -195,7 +195,7 @@ export const filesApi = {
       onUploadProgress: options?.onUploadProgress
         ? (event) => {
             if (event.total) {
-              options.onUploadProgress!(Math.round((event.loaded * 100) / event.total));
+              options.onUploadProgress!(Math.min(100, Math.floor((event.loaded * 100) / event.total)));
             }
           }
         : undefined,
