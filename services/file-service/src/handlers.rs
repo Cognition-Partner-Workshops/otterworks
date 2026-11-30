@@ -249,14 +249,24 @@ pub async fn upload_file(
 }
 
 pub async fn get_file_metadata(
+    req: HttpRequest,
     meta: web::Data<MetadataClient>,
     path: web::Path<String>,
 ) -> Result<HttpResponse, ServiceError> {
+    let caller_id = resolve_owner_id(&req, None)
+        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid X-User-ID header".into()))?;
     let file_id: Uuid = path
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
     let file = meta.get_file(&file_id).await?;
+    require_file_status_access(
+        file_id,
+        file.owner_id,
+        caller_id,
+        meta.find_existing_share(&file_id, &caller_id),
+    )
+    .await?;
     let shares = meta.list_shares(&file_id).await.unwrap_or_default();
     Ok(HttpResponse::Ok().json(FileDetailResponse {
         file,
