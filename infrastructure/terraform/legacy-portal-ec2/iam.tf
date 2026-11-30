@@ -64,7 +64,7 @@ resource "aws_iam_role_policy" "read_database" {
 }
 
 data "aws_iam_role" "builder" {
-  count = var.private ? 1 : 0
+  count = var.private && var.attach_builder_policy ? 1 : 0
   name  = "devin-cw-builder"
 }
 
@@ -85,7 +85,7 @@ resource "aws_iam_policy" "ssm_tunnel" {
 }
 
 resource "aws_iam_role_policy_attachment" "ssm_tunnel" {
-  count      = var.private ? 1 : 0
+  count      = var.private && var.attach_builder_policy ? 1 : 0
   role       = data.aws_iam_role.builder[0].name
   policy_arn = aws_iam_policy.ssm_tunnel[0].arn
 }

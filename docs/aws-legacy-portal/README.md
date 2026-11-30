@@ -26,6 +26,10 @@ python3 replay.py --base <api url> --context feedback --stage first --out /tmp/r
 
 Set `LP_PRIVATE=1` and `LP_EXPIRES` for both stacks. Apply `lp-up` first, then
 `lp-ec2-up` with `LP_SERVERLESS_RUN` set to the matching serverless token.
+To deploy a new run without looking up or attaching policies to the shared
+builder role, set `LP_ATTACH_BUILDER_POLICY=false` on both up commands.
+Use the same setting for teardown and cleanup verification; the caller
+needs its own permissions to invoke private Lambdas or open the SSM tunnel.
 The serverless root creates the run-owned VPC, two subnets in distinct AZs,
 SSM, SSMMessages, EC2Messages, Logs, STS and Secrets Manager interface
 endpoints, and an S3 gateway endpoint for AL2023 packages and the jar. There

@@ -53,6 +53,9 @@ tf_vars() {
     [[ "${LP_SERVERLESS_RUN:-}" == "lp-${RUN#lp-ec2-}" ]] || die "LP_SERVERLESS_RUN must match the EC2 token's suffix"
     TF_VARS+=(-var private=true -var "serverless_run_token=$LP_SERVERLESS_RUN")
   fi
+  if [[ -n "${LP_ATTACH_BUILDER_POLICY:-}" ]]; then
+    TF_VARS+=(-var "attach_builder_policy=${LP_ATTACH_BUILDER_POLICY}")
+  fi
 }
 
 elapsed() { awk -v s="$1" -v e="$(date +%s)" 'BEGIN { printf "%d s (%.1f min)", e - s, (e - s) / 60 }'; }
