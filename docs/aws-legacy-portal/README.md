@@ -112,7 +112,7 @@ Each target writes a transcript to `.demo/legacy-portal/<token>/<target>-<UTC ti
 | `make lp-down RUN=<token>` | `terraform destroy` for the token and the wall-clock time |
 | `make lp-verify-clean RUN=<token>` | Resource Groups Tagging API in every region for `run_token` and `RunToken`, then direct lookups of the IAM role and policy, cluster, API, functions, secret and log groups; exits 1 unless everything is gone |
 
-The corpus is stateful within a context, so run `lp-reset` for a context before each replay of it. A reset of one context leaves the other two alone, so the three children can replay at the same time.
+The corpus is stateful within a context, so for the HTTP API demo, run `lp-reset` for a context before each replay of it. A reset of one context leaves the other two alone, so the three children can replay at the same time. For private runs, only the [dedicated Lambda preferences reset](../../services/legacy-portal-lambda/preferences/README.md) is supported; `lp-reset` does not reset the Java baseline.
 
 ## Events, canary deploys, probe and page
 

@@ -12,4 +12,6 @@ The preferences wiring in `infrastructure/terraform/legacy-portal-serverless` is
 - Set `deploy_preferences_lambda=true`, `preferences_jar_path` to the absolute path of `target/preferences.jar`, and `preferences_database_name` to the seeded database name. It must differ from the Java database in the run's cluster.
 - From the matching Java EC2 run, make SigV4 requests using its instance role to the `preferences_private_api.url` output. The API's `parity` stage accepts only the run's execute-api VPC endpoint and the EC2 run role. Both known paths and the greedy fallback invoke the preferences `live` alias. Use the access-log group from the same output to correlate request IDs with the stage, resource and status.
 
+To return the Lambda preferences table to the empty fixture state, run `make lp-reset RUN=<token> CTX=preferences`. This truncates only `user_preferences.user_preference` in the dedicated database recorded in `preferences_private_api.database_name`. It refuses to reset a private run without that output or if the database matches the Java baseline. Do not use this command to restore a non-empty fixture.
+
 The existing private EC2 root consumes network and Aurora outputs from serverless Terraform state. A Java-first run without any serverless foundation requires different shared EC2 wiring.

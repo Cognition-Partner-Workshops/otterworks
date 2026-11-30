@@ -82,10 +82,10 @@ webhook_env() {
 elapsed() { awk -v s="$1" -v e="$(date +%s)" 'BEGIN { printf "%d s (%.1f min)", e - s, (e - s) / 60 }'; }
 
 data_api() {
-  local sql="$1" out attempt
+  local database="$1" sql="$2" out attempt
   for attempt in $(seq 1 30); do
     if out="$(aws rds-data execute-statement --resource-arn "$CLUSTER_ARN" --secret-arn "$SECRET_ARN" \
-        --database "$DB_NAME" --sql "$sql" --output json 2>&1)"; then
+        --database "$database" --sql "$sql" --output json 2>&1)"; then
       printf '%s\n' "$out"; return 0
     fi
     case "$out" in
@@ -104,7 +104,6 @@ load_outputs() {
   API_URL="$(jq -r '.api_url.value // empty' <<<"$json")"
   CLUSTER_ARN="$(jq -r .aurora_cluster_arn.value <<<"$json")"
   SECRET_ARN="$(jq -r .db_secret_arn.value <<<"$json")"
-  DB_NAME="$(jq -r .db_name.value <<<"$json")"
   OUTPUTS_JSON="$json"
 }
 
@@ -167,7 +166,7 @@ cmd_status() {
 
 cmd_reset() {
   need_run; start_transcript "$RUN"
-  local ctx="${CTX:-all}" tables
+  local ctx="${CTX:-all}" tables database
   case "$ctx" in
     all) tables="announcements.announcement, user_preferences.user_preference, feedback.feedback" ;;
     announcements) tables="announcements.announcement" ;;
@@ -177,9 +176,23 @@ cmd_reset() {
     *) die "CTX must be announcements, preferences, feedback, common or all" ;;
   esac
   tf_init >/dev/null; load_outputs
-  data_api "TRUNCATE ${tables} RESTART IDENTITY" >/dev/null
+  database="$(jq -er '.db_name.value | strings | select(length > 0)' <<<"$OUTPUTS_JSON")" ||
+    die "no database name in Terraform state for ${RUN}"
+  if jq -e '.private_ec2.value != null or .preferences_private_api.value != null' <<<"$OUTPUTS_JSON" >/dev/null; then
+    [[ "$ctx" == preferences || "$ctx" == user_preferences ]] ||
+      die "refusing to reset the Java baseline in a private run; use CTX=preferences for the dedicated Lambda database"
+    local preferences_database
+    preferences_database="$(jq -er '.preferences_private_api.value.database_name | strings | select(test("^[a-z_][a-z0-9_]*$"))' <<<"$OUTPUTS_JSON")" ||
+      die "no dedicated preferences database in Terraform state for ${RUN}; apply the preferences deployment first"
+    [[ "$preferences_database" != "$database" ]] || die "refusing to reset the Java baseline database"
+    data_api "$preferences_database" "TRUNCATE ${tables} RESTART IDENTITY" >/dev/null
+    data_api "$preferences_database" "SELECT count(*) FROM user_preferences.user_preference" \
+      | jq -r '"rows after reset: user_preferences=\(.records[0][0].longValue)"'
+    return
+  fi
+  data_api "$database" "TRUNCATE ${tables} RESTART IDENTITY" >/dev/null
   echo "truncated ${tables} and restarted the id sequences (the seeded state is empty tables, ids from 1)"
-  data_api "SELECT (SELECT count(*) FROM announcements.announcement) AS announcements, (SELECT count(*) FROM user_preferences.user_preference) AS user_preferences, (SELECT count(*) FROM feedback.feedback) AS feedback" \
+  data_api "$database" "SELECT (SELECT count(*) FROM announcements.announcement) AS announcements, (SELECT count(*) FROM user_preferences.user_preference) AS user_preferences, (SELECT count(*) FROM feedback.feedback) AS feedback" \
     | jq -r '"rows after reset: announcements=\(.records[0][0].longValue) user_preferences=\(.records[0][1].longValue) feedback=\(.records[0][2].longValue)"'
 }
 

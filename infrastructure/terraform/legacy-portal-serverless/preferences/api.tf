@@ -140,5 +140,6 @@ output "endpoint" {
     vpc_endpoint_id      = aws_vpc_endpoint.execute_api.id
     access_log_group     = aws_cloudwatch_log_group.access.name
     preferences_live_arn = aws_lambda_alias.live.arn
+    database_name        = aws_lambda_function.preferences.environment[0].variables.DB_NAME
   }
 }

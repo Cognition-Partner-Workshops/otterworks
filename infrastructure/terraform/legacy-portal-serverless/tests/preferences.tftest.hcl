@@ -45,6 +45,11 @@ run "preferences_deploy_keeps_http_api_stage_and_shared_iam_disabled" {
   }
 
   assert {
+    condition     = output.preferences_private_api.database_name == var.preferences_database_name
+    error_message = "The reset target must match the dedicated database configured on the preferences Lambda."
+  }
+
+  assert {
     condition     = length(data.aws_iam_role.builder) == 0 && length(aws_iam_role_policy_attachment.builder) == 0
     error_message = "The private parity deployment must not look up or attach policies to the shared builder role."
   }
