@@ -29,5 +29,12 @@ if [[ "${SKIP_BUILD:-0}" != "1" || ! -f "${JAR}" ]]; then
 fi
 
 echo "[run-onprem] Starting legacy-portal on port ${SERVER_PORT:-8095}..."
-export PORTAL_H2_STORE="${PORTAL_H2_STORE:-file:${XDG_STATE_HOME:-$HOME/.local/state}/legacy-portal/legacyportal}"
+umask 077
+if [[ -z "${PORTAL_H2_STORE:-}" && "${SPRING_PROFILES_ACTIVE:-}" != postgres ]]; then
+  state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/legacy-portal"
+  mkdir -p "$state_dir"
+  chmod 700 "$state_dir"
+  PORTAL_H2_STORE="file:${state_dir}/legacyportal"
+fi
+export PORTAL_H2_STORE
 exec java -jar "${JAR}"

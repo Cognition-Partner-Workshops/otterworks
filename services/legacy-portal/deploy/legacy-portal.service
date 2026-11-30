@@ -22,6 +22,8 @@ Type=simple
 User=legacyportal
 WorkingDirectory=/opt/legacy-portal
 StateDirectory=legacy-portal
+StateDirectoryMode=0700
+UMask=0077
 Environment=PORTAL_H2_STORE=file:/var/lib/legacy-portal/legacyportal
 EnvironmentFile=-/etc/legacy-portal.env
 ExecStart=/usr/bin/java -jar /opt/legacy-portal/legacy-portal.jar

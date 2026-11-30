@@ -3,6 +3,7 @@ package com.otterworks.legacyportal.feedback;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.otterworks.legacyportal.LegacyPortalApplication;
+import com.otterworks.legacyportal.savedsearch.SavedSearchController;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,6 +19,7 @@ class FeedbackVmPersistenceTest {
         String store = "file:" + state.resolve("legacyportal");
         String id;
         try (ConfigurableApplicationContext app = start(store)) {
+            assertThat(app.getBean(SavedSearchController.class).savedSearches("vm-user")).isEmpty();
             id = app.getBean(FeedbackIntake.class).accept("vm-user", 5, "Keep me across restarts");
         }
         try (ConfigurableApplicationContext app = start(store)) {
