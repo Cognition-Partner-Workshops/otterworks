@@ -22,15 +22,20 @@ attempt, Lambda sets `failed` with reason `processing failed after retries`.
 
 ## Verify a failed event
 
-In this directory, use a session authorized for `sqs:SendMessage` on this run's
-queue only. This synthetic test references a nonexistent object and never creates
-a file metadata item. Run against the dedicated stack, not shared AWS eventing.
+From the repo root, bind the cloud-worker credentials and use the engineer role
+for the synthetic send to the dedicated queue. This references a nonexistent
+object and never creates a file metadata item.
 
 ```bash
-bucket=$(terraform output -raw upload_bucket)
-queue_url=$(terraform output -raw queue_url)
-dlq_url=$(terraform output -raw dlq_url)
-log_group=$(terraform output -raw log_group)
+# Use your own Devin session ID.
+session_id="devin-<your-session-id>"
+source <(cloudworker/assume.sh engineer "$session_id")
+aws sts get-caller-identity --query Arn --output text
+root=infrastructure/terraform/upload-readiness
+bucket=$(terraform -chdir="$root" output -raw upload_bucket)
+queue_url=$(terraform -chdir="$root" output -raw queue_url)
+dlq_url=$(terraform -chdir="$root" output -raw dlq_url)
+log_group=$(terraform -chdir="$root" output -raw log_group)
 file_id=$(python3 -c 'from uuid import uuid4; print(uuid4())')
 key="files/ur260-dlq-test/$file_id"
 body=$(jq -nc --arg bucket "$bucket" --arg key "$key" \
@@ -41,16 +46,19 @@ printf 'Synthetic file id: %s\n' "$file_id"
 ```
 
 After roughly three minutes, use read access to verify log receives 1–5 and a
-nonzero DLQ depth. If permitted, peek on the dedicated DLQ with
-`receive-message --visibility-timeout 0` (do not delete or redrive the evidence).
+nonzero DLQ depth. The approximate count can lag; match the synthetic key in
+the DLQ body to verify arrival. Use the engineer role to peek at the dedicated
+DLQ without deleting or redriving the evidence.
 
 ```bash
+source <(cloudworker/assume.sh observer "$session_id")
 aws logs filter-log-events --region us-east-1 --log-group-name "$log_group" \
   --filter-pattern "\"$file_id\"" --query 'events[].message' --output text
 aws sqs get-queue-attributes --region us-east-1 --queue-url "$dlq_url" \
   --attribute-names ApproximateNumberOfMessages
+source <(cloudworker/assume.sh engineer "$session_id")
 aws sqs receive-message --region us-east-1 --queue-url "$dlq_url" \
-  --visibility-timeout 0 --query 'Messages[].Body' --output text
+  --visibility-timeout 0 --wait-time-seconds 10 --query 'Messages[].Body' --output text
 ```
 
 An S3 HEAD for a missing key can return 403 instead of 404 when the Lambda role
