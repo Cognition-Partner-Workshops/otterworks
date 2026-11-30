@@ -62,27 +62,15 @@ resource "aws_subnet" "db" {
   }
 }
 
-resource "aws_eip" "nat" {
-  count = local.idle
-
-  domain = "vpc"
-
-  tags = {
-    Name = "finops-idle-nat-eip"
-  }
-}
-
 resource "aws_nat_gateway" "idle" {
   count = local.idle
 
-  allocation_id = aws_eip.nat[0].id
-  subnet_id     = aws_subnet.public[0].id
+  connectivity_type = "private"
+  subnet_id         = aws_subnet.public[0].id
 
   tags = {
     Name = "finops-idle-nat"
   }
-
-  depends_on = [aws_internet_gateway.idle]
 }
 
 resource "aws_db_subnet_group" "idle" {
