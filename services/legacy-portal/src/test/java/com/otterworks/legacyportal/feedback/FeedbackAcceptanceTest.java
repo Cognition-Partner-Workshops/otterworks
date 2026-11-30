@@ -15,11 +15,20 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = "portal.feedback.worker.enabled=false")
 @AutoConfigureMockMvc
 class FeedbackAcceptanceTest {
+
+    @DynamicPropertySource
+    static void isolateOutboxStore(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> "jdbc:h2:mem:feedback-acceptance;DB_CLOSE_DELAY=-1;"
+                + "INIT=CREATE SCHEMA IF NOT EXISTS ANNOUNCEMENTS\\;CREATE SCHEMA IF NOT EXISTS USER_PREFERENCES\\;"
+                + "CREATE SCHEMA IF NOT EXISTS FEEDBACK");
+    }
 
     @Autowired private MockMvc mvc;
     @Autowired private FeedbackIntake intake;
