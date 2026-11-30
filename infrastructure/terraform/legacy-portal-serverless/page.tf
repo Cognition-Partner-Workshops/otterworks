@@ -10,6 +10,7 @@ locals {
 }
 
 resource "aws_cloudwatch_event_connection" "devin_webhook" {
+  count              = var.enable_legacy_extras ? 1 : 0
   name               = "${local.name}-devin-webhook"
   description        = "Devin automation webhook for legacy-portal-serverless ${local.name}"
   authorization_type = "API_KEY"
@@ -23,16 +24,18 @@ resource "aws_cloudwatch_event_connection" "devin_webhook" {
 }
 
 resource "aws_cloudwatch_event_api_destination" "devin_webhook" {
+  count                            = var.enable_legacy_extras ? 1 : 0
   name                             = "${local.name}-devin-webhook"
   description                      = "Devin automation webhook for legacy-portal-serverless ${local.name}"
   invocation_endpoint              = local.webhook_url
   http_method                      = "POST"
   invocation_rate_limit_per_second = 1
-  connection_arn                   = aws_cloudwatch_event_connection.devin_webhook.arn
+  connection_arn                   = aws_cloudwatch_event_connection.devin_webhook[0].arn
 }
 
 resource "aws_iam_role" "eventbridge_invoke" {
-  name = "${local.name}-eventbridge-invoke"
+  count = var.enable_legacy_extras ? 1 : 0
+  name  = "${local.name}-eventbridge-invoke"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -46,27 +49,30 @@ resource "aws_iam_role" "eventbridge_invoke" {
 }
 
 resource "aws_iam_role_policy" "eventbridge_invoke" {
-  name = "${local.name}-eventbridge-invoke"
-  role = aws_iam_role.eventbridge_invoke.id
+  count = var.enable_legacy_extras ? 1 : 0
+  name  = "${local.name}-eventbridge-invoke"
+  role  = aws_iam_role.eventbridge_invoke[0].id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = "events:InvokeApiDestination"
-      Resource = aws_cloudwatch_event_api_destination.devin_webhook.arn
+      Resource = aws_cloudwatch_event_api_destination.devin_webhook[0].arn
     }]
   })
 }
 
 resource "aws_sqs_queue" "page_dlq" {
+  count                     = var.enable_legacy_extras ? 1 : 0
   name                      = "${local.name}-page-dlq"
   message_retention_seconds = 1209600
   sqs_managed_sse_enabled   = true
 }
 
 resource "aws_sqs_queue_policy" "page_dlq" {
-  queue_url = aws_sqs_queue.page_dlq.id
+  count     = var.enable_legacy_extras ? 1 : 0
+  queue_url = aws_sqs_queue.page_dlq[0].id
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -74,13 +80,14 @@ resource "aws_sqs_queue_policy" "page_dlq" {
       Effect    = "Allow"
       Principal = { Service = "events.amazonaws.com" }
       Action    = "sqs:SendMessage"
-      Resource  = aws_sqs_queue.page_dlq.arn
-      Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.page.arn } }
+      Resource  = aws_sqs_queue.page_dlq[0].arn
+      Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.page[0].arn } }
     }]
   })
 }
 
 resource "aws_cloudwatch_event_rule" "page" {
+  count          = var.enable_legacy_extras ? 1 : 0
   name           = local.page_rule_name
   description    = "Posts ${local.alarm_page_name} ALARM transitions to the Devin webhook"
   event_bus_name = "default"
@@ -97,11 +104,12 @@ resource "aws_cloudwatch_event_rule" "page" {
 }
 
 resource "aws_cloudwatch_event_target" "devin_webhook" {
-  rule           = aws_cloudwatch_event_rule.page.name
+  count          = var.enable_legacy_extras ? 1 : 0
+  rule           = aws_cloudwatch_event_rule.page[0].name
   event_bus_name = "default"
   target_id      = "devin-webhook"
-  arn            = aws_cloudwatch_event_api_destination.devin_webhook.arn
-  role_arn       = aws_iam_role.eventbridge_invoke.arn
+  arn            = aws_cloudwatch_event_api_destination.devin_webhook[0].arn
+  role_arn       = aws_iam_role.eventbridge_invoke[0].arn
 
   input_transformer {
     input_paths = {
@@ -138,6 +146,46 @@ resource "aws_cloudwatch_event_target" "devin_webhook" {
   }
 
   dead_letter_config {
-    arn = aws_sqs_queue.page_dlq.arn
+    arn = aws_sqs_queue.page_dlq[0].arn
   }
+}
+
+moved {
+  from = aws_cloudwatch_event_connection.devin_webhook
+  to   = aws_cloudwatch_event_connection.devin_webhook[0]
+}
+
+moved {
+  from = aws_cloudwatch_event_api_destination.devin_webhook
+  to   = aws_cloudwatch_event_api_destination.devin_webhook[0]
+}
+
+moved {
+  from = aws_iam_role.eventbridge_invoke
+  to   = aws_iam_role.eventbridge_invoke[0]
+}
+
+moved {
+  from = aws_iam_role_policy.eventbridge_invoke
+  to   = aws_iam_role_policy.eventbridge_invoke[0]
+}
+
+moved {
+  from = aws_sqs_queue.page_dlq
+  to   = aws_sqs_queue.page_dlq[0]
+}
+
+moved {
+  from = aws_sqs_queue_policy.page_dlq
+  to   = aws_sqs_queue_policy.page_dlq[0]
+}
+
+moved {
+  from = aws_cloudwatch_event_rule.page
+  to   = aws_cloudwatch_event_rule.page[0]
+}
+
+moved {
+  from = aws_cloudwatch_event_target.devin_webhook
+  to   = aws_cloudwatch_event_target.devin_webhook[0]
 }

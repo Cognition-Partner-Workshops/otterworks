@@ -27,7 +27,7 @@ public class FeedbackService {
 
     @Transactional(readOnly = true)
     public List<Feedback> listForUser(String userId) {
-        return repository.findByUserIdOrderByCreatedAtDesc(userId);
+        return repository.findByUserIdOrderByCreatedAtDescIdDesc(userId);
     }
 
     @Transactional(readOnly = true)

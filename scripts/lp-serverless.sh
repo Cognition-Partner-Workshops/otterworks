@@ -167,7 +167,7 @@ cmd_status() {
 
 cmd_reset() {
   need_run; start_transcript "$RUN"
-  local ctx="${CTX:-all}" tables
+  local ctx="${CTX:-all}" tables sql queue
   case "$ctx" in
     all) tables="announcements.announcement, user_preferences.user_preference, feedback.feedback" ;;
     announcements) tables="announcements.announcement" ;;
@@ -177,7 +177,24 @@ cmd_reset() {
     *) die "CTX must be announcements, preferences, feedback, common or all" ;;
   esac
   tf_init >/dev/null; load_outputs
-  data_api "TRUNCATE ${tables} RESTART IDENTITY" >/dev/null
+  if [[ "$ctx" == feedback || "$ctx" == all ]]; then
+    queue="$(jq -r '.feedback_event_path.value.queue_url // empty' <<<"$OUTPUTS_JSON")"
+    if [[ -n "$queue" ]]; then
+      [[ "${LP_FEEDBACK_QUIESCED:-}" == 1 ]] ||
+        die "stop feedback submissions and drain EventBridge and SQS before resetting; confirm with LP_FEEDBACK_QUIESCED=1"
+      aws sqs get-queue-attributes --queue-url "$queue" --output json --attribute-names \
+        ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible ApproximateNumberOfMessagesDelayed |
+        jq -e '.Attributes | .ApproximateNumberOfMessages == "0" and
+          .ApproximateNumberOfMessagesNotVisible == "0" and .ApproximateNumberOfMessagesDelayed == "0"' >/dev/null ||
+        die "feedback queue is not confirmed empty; no tables reset"
+    fi
+  fi
+  case "$ctx" in
+    feedback) sql="$(<"${PARITY}/reset-feedback.sql")" ;;
+    all) sql="$(<"${PARITY}/reset-all.sql")" ;;
+    *) sql="TRUNCATE ${tables} RESTART IDENTITY" ;;
+  esac
+  data_api "$sql" >/dev/null
   echo "truncated ${tables} and restarted the id sequences (the seeded state is empty tables, ids from 1)"
   data_api "SELECT (SELECT count(*) FROM announcements.announcement) AS announcements, (SELECT count(*) FROM user_preferences.user_preference) AS user_preferences, (SELECT count(*) FROM feedback.feedback) AS feedback" \
     | jq -r '"rows after reset: announcements=\(.records[0][0].longValue) user_preferences=\(.records[0][1].longValue) feedback=\(.records[0][2].longValue)"'

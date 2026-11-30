@@ -11,7 +11,7 @@ output "private_ec2" {
     subnet_ids = aws_subnet.run[*].id
     db_host    = aws_rds_cluster.this.endpoint
     db_secret  = aws_secretsmanager_secret.db.arn
-    db_name    = aws_rds_cluster.this.database_name
+    db_name    = local.feedback_enabled ? "feedback_java" : aws_rds_cluster.this.database_name
   } : null
 }
 
@@ -45,15 +45,15 @@ output "builder_policy_arn" {
 }
 
 output "event_bus_name" {
-  value = aws_cloudwatch_event_bus.this.name
+  value = one(aws_cloudwatch_event_bus.this[*].name)
 }
 
 output "notifications_table" {
-  value = aws_dynamodb_table.notifications.name
+  value = one(aws_dynamodb_table.notifications[*].name)
 }
 
 output "consumer_function" {
-  value = aws_lambda_function.consumer.function_name
+  value = one(aws_lambda_function.consumer[*].function_name)
 }
 
 output "live_aliases" {
@@ -74,11 +74,11 @@ output "deployment_config" {
 }
 
 output "probe_canary" {
-  value = aws_synthetics_canary.probe.name
+  value = one(aws_synthetics_canary.probe[*].name)
 }
 
 output "probe_artifacts_bucket" {
-  value = aws_s3_bucket.probe_artifacts.bucket
+  value = one(aws_s3_bucket.probe_artifacts[*].bucket)
 }
 
 output "alarm_5xx_rate" {
@@ -94,17 +94,17 @@ output "alarm_page" {
 }
 
 output "page_rule" {
-  value = aws_cloudwatch_event_rule.page.name
+  value = one(aws_cloudwatch_event_rule.page[*].name)
 }
 
 output "page_rule_state" {
-  value = aws_cloudwatch_event_rule.page.state
+  value = one(aws_cloudwatch_event_rule.page[*].state)
 }
 
 output "page_api_destination" {
-  value = aws_cloudwatch_event_api_destination.devin_webhook.name
+  value = one(aws_cloudwatch_event_api_destination.devin_webhook[*].name)
 }
 
 output "page_dlq_url" {
-  value = aws_sqs_queue.page_dlq.url
+  value = one(aws_sqs_queue.page_dlq[*].url)
 }

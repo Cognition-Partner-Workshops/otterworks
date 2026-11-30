@@ -4,6 +4,12 @@ variable "private" {
   default     = false
 }
 
+variable "enable_legacy_extras" {
+  description = "Deploy the legacy announcements event path, cross-context synthetic probe, and automation page."
+  type        = bool
+  default     = true
+}
+
 variable "run_token" {
   description = "Run token, lp-<yyyymmdd>-<two lowercase letters or digits>. Used in every resource name and in the run_token tag."
   type        = string

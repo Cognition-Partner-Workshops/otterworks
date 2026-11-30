@@ -114,6 +114,12 @@ Each target writes a transcript to `.demo/legacy-portal/<token>/<target>-<UTC ti
 
 The corpus is stateful within a context, so run `lp-reset` for a context before each replay of it. A reset of one context leaves the other two alone, so the three children can replay at the same time.
 
+For a private event-driven feedback stack, stop submissions and let EventBridge and the
+feedback consumer finish outstanding deliveries before resetting `feedback` or `all`.
+Then set `LP_FEEDBACK_QUIESCED=1` for the reset. It refuses to truncate unless SQS reports
+zero visible, in-flight, and delayed messages. Those approximate counts alone do not
+establish that no deliveries are pending in EventBridge.
+
 ## Events, canary deploys, probe and page
 
 The root also carries the event-driven publish, the canary deploys, the synthetic probe and the page. Every object below carries the same tags as the rest of the run.
