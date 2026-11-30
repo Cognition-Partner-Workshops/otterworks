@@ -253,25 +253,38 @@ pub async fn get_file_metadata(
     meta: web::Data<MetadataClient>,
     path: web::Path<String>,
 ) -> Result<HttpResponse, ServiceError> {
-    let caller_id = resolve_owner_id(&req, None)
-        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid X-User-ID header".into()))?;
+    let caller_id = resolve_owner_id(&req, None);
     let file_id: Uuid = path
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
     let file = meta.get_file(&file_id).await?;
-    require_file_status_access(
-        file_id,
-        file.owner_id,
-        caller_id,
-        meta.find_existing_share(&file_id, &caller_id),
-    )
-    .await?;
     let shares = meta.list_shares(&file_id).await.unwrap_or_default();
-    Ok(HttpResponse::Ok().json(FileDetailResponse {
+    let show_readiness = can_view_readiness(file.owner_id, caller_id, &shares);
+    let mut body = serde_json::to_value(FileDetailResponse {
         file,
         shared_with: shares,
-    }))
+    })
+    .map_err(|e| ServiceError::Internal(format!("serialize file detail: {e}")))?;
+    if !show_readiness {
+        redact_readiness(&mut body);
+    }
+    Ok(HttpResponse::Ok().json(body))
+}
+
+/// Readiness is only for the owner and direct share recipients; anyone else
+/// holding a copied link still gets the file details without it.
+fn can_view_readiness(owner_id: Uuid, caller_id: Option<Uuid>, shares: &[FileShare]) -> bool {
+    caller_id
+        .is_some_and(|caller| caller == owner_id || shares.iter().any(|s| s.shared_with == caller))
+}
+
+fn redact_readiness(body: &mut serde_json::Value) {
+    if let Some(fields) = body.as_object_mut() {
+        for key in ["status", "ready_at", "status_reason"] {
+            fields.remove(key);
+        }
+    }
 }
 
 async fn require_file_status_access(
@@ -857,6 +870,35 @@ mod tests {
         )
         .await
         .is_ok());
+    }
+
+    #[test]
+    fn test_file_detail_hides_readiness_from_callers_without_access() {
+        let owner_id = Uuid::new_v4();
+        let recipient_id = Uuid::new_v4();
+        let link_holder_id = Uuid::new_v4();
+        let shares = vec![FileShare {
+            id: Uuid::new_v4(),
+            file_id: Uuid::new_v4(),
+            shared_with: recipient_id,
+            permission: crate::models::SharePermission::Viewer,
+            shared_by: owner_id,
+            created_at: Utc::now(),
+        }];
+        assert!(can_view_readiness(owner_id, Some(owner_id), &shares));
+        assert!(can_view_readiness(owner_id, Some(recipient_id), &shares));
+        assert!(!can_view_readiness(owner_id, Some(link_holder_id), &shares));
+        assert!(!can_view_readiness(owner_id, None, &shares));
+
+        let mut body = serde_json::json!({
+            "id": "f", "name": "a.txt", "status": "processing",
+            "ready_at": null, "status_reason": null, "shared_with": []
+        });
+        redact_readiness(&mut body);
+        assert_eq!(
+            body,
+            serde_json::json!({"id": "f", "name": "a.txt", "shared_with": []})
+        );
     }
 
     #[actix_rt::test]
