@@ -13,7 +13,7 @@ spring:
   # boundaries (announcements / user_preferences / feedback) are the decomposition seams —
   # each could become its own database when the monolith is split into services.
   datasource:
-    url: 'jdbc:h2:mem:legacyportal;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE SCHEMA IF NOT EXISTS ANNOUNCEMENTS\;CREATE SCHEMA IF NOT EXISTS USER_PREFERENCES\;CREATE SCHEMA IF NOT EXISTS FEEDBACK'
+    url: 'jdbc:h2:${PORTAL_H2_STORE:mem:legacyportal};DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0;INIT=CREATE SCHEMA IF NOT EXISTS ANNOUNCEMENTS\;CREATE SCHEMA IF NOT EXISTS USER_PREFERENCES\;CREATE SCHEMA IF NOT EXISTS FEEDBACK'
     username: sa
     password: ''
     driver-class-name: org.h2.Driver

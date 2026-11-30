@@ -8,7 +8,7 @@
 # a real PostgreSQL by exporting SPRING_PROFILES_ACTIVE=postgres and SPRING_DATASOURCE_*.
 #
 # Usage:
-#   ./scripts/run-onprem.sh            # build (if needed) + run with embedded H2
+#   ./scripts/run-onprem.sh            # build (if needed) + run with file-backed H2
 #   SKIP_BUILD=1 ./scripts/run-onprem.sh
 # ------------------------------------------------------------------------------
 set -euo pipefail
@@ -29,4 +29,5 @@ if [[ "${SKIP_BUILD:-0}" != "1" || ! -f "${JAR}" ]]; then
 fi
 
 echo "[run-onprem] Starting legacy-portal on port ${SERVER_PORT:-8095}..."
+export PORTAL_H2_STORE="${PORTAL_H2_STORE:-file:${XDG_STATE_HOME:-$HOME/.local/state}/legacy-portal/legacyportal}"
 exec java -jar "${JAR}"

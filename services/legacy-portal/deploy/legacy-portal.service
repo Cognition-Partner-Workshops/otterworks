@@ -7,7 +7,7 @@
 #   sudo cp deploy/legacy-portal.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now legacy-portal
 #
-# Optional PostgreSQL backend (defaults to embedded H2):
+# Optional PostgreSQL backend (defaults to file-backed H2):
 #   /etc/legacy-portal.env with:
 #     SPRING_PROFILES_ACTIVE=postgres
 #     SPRING_DATASOURCE_URL=jdbc:postgresql://db-host:5432/legacyportal
@@ -21,6 +21,8 @@ After=network.target
 Type=simple
 User=legacyportal
 WorkingDirectory=/opt/legacy-portal
+StateDirectory=legacy-portal
+Environment=PORTAL_H2_STORE=file:/var/lib/legacy-portal/legacyportal
 EnvironmentFile=-/etc/legacy-portal.env
 ExecStart=/usr/bin/java -jar /opt/legacy-portal/legacy-portal.jar
 SuccessExitStatus=143

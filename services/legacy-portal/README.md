@@ -30,8 +30,10 @@ with `{"submissionId":"<UUID>"}` after durable enqueue, not the persisted row
 with HTTP 201. A valid request has nonblank `userId` and `message` (at most 100
 and 2,000 UTF-16 code units, respectively) and a JSON integer `rating` from 1 to
 5. Validation failures are not queued. A 202 does not guarantee immediate
-visibility in either GET endpoint. The Java reference commits to a PostgreSQL
-outbox before it returns and materializes the row in a separate transaction.
+visibility in either GET endpoint. The Java reference commits to an outbox
+in PostgreSQL or file-backed H2 before it returns and materializes the row in
+a separate transaction. The in-memory H2 mode used by tests and unconfigured
+direct JAR launches does not retain receipts across process restarts.
 The Lambda path instead publishes to EventBridge and consumes from SQS.
 Both store the returned submission ID on the persisted row for reconciliation.
 The ID deduplicates delivery retries, not separate client POSTs.
@@ -66,7 +68,9 @@ curl http://localhost:8095/health          # {"status":"UP","service":"legacy-po
 curl http://localhost:8095/actuator/health
 ```
 
-Or under systemd on the VM — see [`deploy/legacy-portal.service`](deploy/legacy-portal.service).
+The script uses file-backed H2 under `${XDG_STATE_HOME:-$HOME/.local/state}/legacy-portal`.
+Under systemd the data lives in `/var/lib/legacy-portal` — see
+[`deploy/legacy-portal.service`](deploy/legacy-portal.service).
 
 ### On-prem with a real PostgreSQL (Docker Compose)
 
