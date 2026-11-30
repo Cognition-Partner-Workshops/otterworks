@@ -1,0 +1,9 @@
+# Overlay on ../../local/docker-compose.yml: fn-feedback runs the Python handler instead of the Java module.
+# Paths resolve from services/legacy-portal-lambda/local (the first compose file).
+services:
+  fn-feedback:
+    build:
+      context: ..
+      dockerfile: feedback/local/function.Dockerfile
+      args: {CONTEXT: feedback}
+    command: ["handler.handler"]

@@ -1,0 +1,11 @@
+{
+  "feedback": {
+    "schema": "feedback",
+    "route_prefix": "/api/feedback",
+    "routes": [
+      "POST /api/feedback",
+      "GET /api/feedback",
+      "GET /api/feedback/average-rating"
+    ]
+  }
+}
