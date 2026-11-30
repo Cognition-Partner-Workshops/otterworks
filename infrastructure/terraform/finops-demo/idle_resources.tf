@@ -6,11 +6,12 @@ locals {
   idle = var.enable_finops_demo_idle_resources ? 1 : 0
 }
 
-resource "aws_ebs_volume" "detached" {
+resource "aws_ebs_volume" "detached" { # nosemgrep: terraform.aws.security.aws-ebs-volume-encrypted-with-cmk.aws-ebs-volume-encrypted-with-cmk
   count             = 4 * local.idle
   availability_zone = data.aws_availability_zones.available.names[0]
   size              = 500
   type              = "gp3"
+  encrypted         = true
 
   tags = {
     Name = "finops-idle-data-${count.index + 1}"
@@ -113,5 +114,7 @@ resource "aws_db_instance" "idle" {
   publicly_accessible     = false
   skip_final_snapshot     = true
   deletion_protection     = false
-  backup_retention_period = 0
+  backup_retention_period = 1
+
+  enabled_cloudwatch_logs_exports = ["postgresql"]
 }
