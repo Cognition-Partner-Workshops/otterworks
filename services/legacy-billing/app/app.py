@@ -18,7 +18,12 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 def refuse_writes_when_readonly():
     readonly = os.getenv("BILLING_READONLY", "").strip().lower() in {"1", "true", "yes"}
     if readonly and request.method in WRITE_METHODS:
-        return jsonify(error="read-only", detail="BILLING_READONLY is set; writes are refused"), 503, {"Retry-After": "300"}
+        body = jsonify(error="read-only", detail="BILLING_READONLY is set; writes are refused")
+        # The usage bridge retries 5xx; gateway-facing routes get 403 so the circuit breaker stays closed.
+        if request.blueprint == "internal":
+            return body, 503, {"Retry-After": "300"}
+        return body, 403
+
     return None
 
 
