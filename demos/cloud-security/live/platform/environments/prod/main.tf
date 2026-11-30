@@ -79,5 +79,6 @@ module "encryption" {
   database_security_group_id = module.network.database_security_group_id
   lambda_role_arn            = module.iam.lambda_role_arn
   worker_image_uri           = var.worker_image_uri
+  batch_role_name            = "${local.name}-batch"
   database_password          = var.database_password
 }
