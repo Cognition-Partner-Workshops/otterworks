@@ -44,7 +44,8 @@ class DataApiRepository:
         if self._client is None:
             import boto3
             from botocore.config import Config
-            self._client = boto3.client("rds-data", config=Config(
+            region = os.environ.get("AWS_REGION") or (self.cluster.split(":")[3:4] or [None])[0] or None
+            self._client = boto3.client("rds-data", region_name=region, config=Config(
                 connect_timeout=5, read_timeout=30, retries={"max_attempts": 3, "mode": "standard"}))
         return self._client
 
