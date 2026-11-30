@@ -66,7 +66,7 @@ def rows_for(day, changes=None):
             continue
         rate = RATES[(itype, term)]
         for i in range(count):
-            rid = "i-" + hashlib.sha1(f"{ng_name}{itype}{i}".encode()).hexdigest()[:17]
+            rid = "i-" + hashlib.sha256(f"{ng_name}{itype}{i}".encode()).hexdigest()[:17]
             utype = f"{'SpotUsage' if term == 'Spot' else 'BoxUsage'}:{itype}"
             add("AmazonEC2", "Amazon Elastic Compute Cloud", utype, "RunInstances", rid, 24, rate, "Hrs",
                 f"${rate} per {'Spot' if term == 'Spot' else 'On Demand'} Linux {itype} Instance Hour", itype, term,
