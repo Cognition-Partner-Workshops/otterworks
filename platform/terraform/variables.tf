@@ -57,6 +57,24 @@ variable "node_capacity_type" {
   default     = "ON_DEMAND"
 }
 
+variable "node_ami_type" {
+  description = "AMI type for the EKS managed node group"
+  type        = string
+  default     = "AL2023_x86_64_STANDARD"
+}
+
+variable "node_release_version" {
+  description = "Optional single EKS AMI release_version override for the managed node group (takes precedence over node_release_versions and SSM fallback)"
+  type        = string
+  default     = null
+}
+
+variable "node_release_versions" {
+  description = "Optional map of Kubernetes minor version to pinned EKS AL2023 AMI release_version (used when node_release_version is null; falls back to SSM when neither matches)"
+  type        = map(string)
+  default     = {}
+}
+
 variable "node_desired_size" {
   description = "Desired number of nodes"
   type        = number

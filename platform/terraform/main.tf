@@ -67,12 +67,15 @@ module "eks" {
   # Use public subnets for nodes in dev (no NAT gateway needed, cost-optimized)
   node_subnet_ids = var.enable_nat_gateway ? module.vpc.private_subnet_ids : module.vpc.public_subnet_ids
 
-  node_instance_types = var.node_instance_types
-  node_capacity_type  = var.node_capacity_type
-  node_tags           = { creator = var.creator_tag }
-  node_desired_size   = var.node_desired_size
-  node_min_size       = var.node_min_size
-  node_max_size       = var.node_max_size
+  node_instance_types   = var.node_instance_types
+  node_capacity_type    = var.node_capacity_type
+  node_ami_type         = var.node_ami_type
+  node_release_version  = var.node_release_version
+  node_release_versions = var.node_release_versions
+  node_tags             = { creator = var.creator_tag }
+  node_desired_size     = var.node_desired_size
+  node_min_size         = var.node_min_size
+  node_max_size         = var.node_max_size
 }
 
 # --- ECR ---
