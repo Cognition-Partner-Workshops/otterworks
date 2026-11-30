@@ -1,0 +1,253 @@
+{
+  "runToken": "FINOPS_C2_20261130",
+  "dateUtc": "2026-11-30",
+  "region": "us-east-1",
+  "cluster": "otterworks-dev",
+  "tenant": "workshop-finops",
+  "tags": {
+    "run_token": "FINOPS_C2_20261130",
+    "Expires": "2026-12-03T00:30:00Z"
+  },
+  "retention": {
+    "groups": [
+      {
+        "group": "/otterworks/workshop-finops/audit-service",
+        "beforeDays": 90,
+        "afterDays": 90
+      },
+      {
+        "group": "/otterworks/workshop-finops/document-service",
+        "beforeDays": 14,
+        "afterDays": 7
+      }
+    ],
+    "shipperUnchanged": true,
+    "shipperBeforeDays": 7,
+    "shipperAfterDays": 7,
+    "shipperGroups": [
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/api-gateway",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/auth-service",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/document-service",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/file-service",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/ingress-nginx",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/meilisearch",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/psql",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/redis",
+      "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/web-app"
+    ]
+  },
+  "load": {
+    "method": "GET",
+    "route": "/api/v1/documents",
+    "pagination": {
+      "page": 1,
+      "size": 20
+    },
+    "owner": "Same synthetic owner in both phases",
+    "transport": "Kubernetes document-service service port-forward",
+    "ingressHttpStatus": 401,
+    "ingressTlsVerified": false,
+    "targetRequestsPerSecond": 10,
+    "concurrency": 1,
+    "percentileMethod": "Nearest rank over successful requests",
+    "maxP95ChangePercent": 10,
+    "phases": [
+      {
+        "phase": "Before",
+        "startUtc": "2026-11-30T00:46:46.819284Z",
+        "endUtc": "2026-11-30T00:46:56.793775Z",
+        "requests": 100,
+        "successes": 100,
+        "statuses": {
+          "200": 100
+        },
+        "p50Ms": 74.760814,
+        "p95Ms": 80.759379
+      },
+      {
+        "phase": "After",
+        "startUtc": "2026-11-30T00:47:04.616867Z",
+        "endUtc": "2026-11-30T00:47:14.593685Z",
+        "requests": 100,
+        "successes": 100,
+        "statuses": {
+          "200": 100
+        },
+        "p50Ms": 74.955038,
+        "p95Ms": 80.950533
+      }
+    ],
+    "gate": {
+      "passed": true,
+      "p95ChangePercent": 0.23669572793521
+    }
+  },
+  "metrics": {
+    "namespace": "OtterWorks/FinOpsC2",
+    "dimensions": {
+      "Tenant": "workshop-finops",
+      "RunToken": "FINOPS_C2_20261130",
+      "Phase": [
+        "Before",
+        "After"
+      ]
+    },
+    "readback": [
+      {
+        "label": "Before/Successes",
+        "status": "Complete",
+        "value": 100
+      },
+      {
+        "label": "Before/P50Latency",
+        "status": "Complete",
+        "value": 74.760814
+      },
+      {
+        "label": "Before/P95Latency",
+        "status": "Complete",
+        "value": 80.759379
+      },
+      {
+        "label": "After/Successes",
+        "status": "Complete",
+        "value": 100
+      },
+      {
+        "label": "After/P50Latency",
+        "status": "Complete",
+        "value": 74.955038
+      },
+      {
+        "label": "After/P95Latency",
+        "status": "Complete",
+        "value": 80.950533
+      }
+    ]
+  },
+  "cloudTrail": {
+    "setupEvents": [
+      {
+        "eventId": "bf935c8c-e710-47bd-b98a-0986160b3d06",
+        "eventTime": "2026-11-30T00:46:03Z",
+        "action": "CreateLogGroup",
+        "group": "/otterworks/workshop-finops/document-service"
+      },
+      {
+        "eventId": "8639bdeb-7175-408c-a7d5-38af7a74e476",
+        "eventTime": "2026-11-30T00:46:04Z",
+        "action": "PutRetentionPolicy",
+        "group": "/otterworks/workshop-finops/document-service",
+        "retentionInDays": 14
+      },
+      {
+        "eventId": "8be6cad1-ae12-4ef7-86f1-bba60bf11740",
+        "eventTime": "2026-11-30T00:46:05Z",
+        "action": "CreateLogGroup",
+        "group": "/otterworks/workshop-finops/audit-service"
+      },
+      {
+        "eventId": "c7fd5740-71f3-4976-ba37-b652d0b06d98",
+        "eventTime": "2026-11-30T00:46:06Z",
+        "action": "PutRetentionPolicy",
+        "group": "/otterworks/workshop-finops/audit-service",
+        "retentionInDays": 90
+      },
+      {
+        "eventId": "2bcf4d7a-a336-4eae-b386-e22680c260f1",
+        "eventTime": "2026-11-30T00:46:32Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/api-gateway"
+      },
+      {
+        "eventId": "685482e9-7623-46b5-8e4e-8a44b854c91a",
+        "eventTime": "2026-11-30T00:46:32Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/auth-service"
+      },
+      {
+        "eventId": "86c067f7-4628-44c2-9b97-e8aaedaac25a",
+        "eventTime": "2026-11-30T00:46:33Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/document-service"
+      },
+      {
+        "eventId": "dca0b991-fdd8-47f2-afdc-e0148797711d",
+        "eventTime": "2026-11-30T00:46:34Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/file-service"
+      },
+      {
+        "eventId": "c871e4f3-f55c-4d99-9352-8d7a887d8862",
+        "eventTime": "2026-11-30T00:46:35Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/ingress-nginx"
+      },
+      {
+        "eventId": "3e43721e-c755-43ff-9f03-dae5a1607616",
+        "eventTime": "2026-11-30T00:46:36Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/meilisearch"
+      },
+      {
+        "eventId": "ff95f6fe-22d2-45d9-84d8-d6a080b73e1a",
+        "eventTime": "2026-11-30T00:46:37Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/psql"
+      },
+      {
+        "eventId": "eb832cd3-0ef7-4510-b860-305aaf60a7c9",
+        "eventTime": "2026-11-30T00:46:38Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/redis"
+      },
+      {
+        "eventId": "96a5cb86-9909-4a41-bde2-cb7b68a74f56",
+        "eventTime": "2026-11-30T00:46:39Z",
+        "action": "TagResource",
+        "group": "/otterworks/eks/otterworks-dev/otterworks-workshop-finops/web-app"
+      }
+    ],
+    "trialWindow": {
+      "startUtc": "2026-11-30T00:46:56.793775Z",
+      "endUtc": "2026-11-30T00:47:04.616867Z",
+      "passed": true,
+      "events": [
+        {
+          "eventId": "daffe639-72c7-46d3-b076-5e952686c044",
+          "eventTime": "2026-11-30T00:47:01Z",
+          "action": "PutRetentionPolicy",
+          "group": "/otterworks/workshop-finops/document-service",
+          "retentionInDays": 7
+        }
+      ]
+    }
+  },
+  "namespaceDeletion": {
+    "namespace": "otterworks-workshop-finops",
+    "auditLogGroup": "/aws/eks/otterworks-dev/cluster",
+    "logsInsightsQueryId": "5c253d21-9d42-4b6e-92b9-2d5d32abe047",
+    "auditId": "a0ccebfe-1746-4895-a291-be3110aa5356",
+    "auditTimestampUtc": "2026-11-30T00:47:44.734Z",
+    "verb": "delete",
+    "responseCode": 200,
+    "actor": "system:serviceaccount:otterworks-platform:demo-ops-dashboard",
+    "job": "otterworks-platform/demo-platform-reaper-29933325",
+    "reaperLogTimestampUtc": "2026-11-30T00:47:44.178622697Z",
+    "reaperLog": "orphan namespace otterworks-workshop-finops (no TENANT# item) -> GC",
+    "reason": "Platform reaper orphan sweep after direct deployment without dashboard registration",
+    "redeployed": false
+  },
+  "caveats": [
+    "The changed group had no log streams; this did not demonstrate savings on active logs.",
+    "The separate document-service shipper group had a log stream. All nine shipper retention policies were already 7 days and were not changed.",
+    "The same port-forward was used for both phases because ingress returned HTTP 401 without credentials and HTTPS hostname verification failed.",
+    "The platform reaper deleted the tenant namespace after the trial. CloudWatch retention values remained 7 and 90 days."
+  ],
+  "billedSavingsUsd": 0.00,
+  "rollback": {
+    "command": "aws logs put-retention-policy --log-group-name /otterworks/workshop-finops/document-service --retention-in-days 14",
+    "region": "us-east-1",
+    "executed": false
+  }
+}
