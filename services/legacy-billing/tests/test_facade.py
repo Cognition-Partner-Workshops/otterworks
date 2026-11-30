@@ -390,3 +390,21 @@ def test_writable_calls_ensure_tenant(monkeypatch):
     )
     assert response.status_code == 200
     assert calls == ["t1"]
+
+
+def test_readonly_refuses_writes_before_backend(monkeypatch):
+    monkeypatch.setenv("BILLING_BACKEND", "oracle")
+    monkeypatch.setenv("BILLING_READONLY", "1")
+    monkeypatch.setattr(
+        facade_module.oracle,
+        "oracle_connect",
+        lambda: (_ for _ in ()).throw(AssertionError("Oracle touched")),
+    )
+    client = app.test_client()
+    response = client.post(
+        "/api/v1/billing/plan-change",
+        headers={"X-User-ID": "t1"},
+        json={"plan_code": "SCALE"},
+    )
+    assert response.status_code == 403
+    assert client.post("/plans/t1/change", data={"plan_code": "SCALE"}).status_code == 403
