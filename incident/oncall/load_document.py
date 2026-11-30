@@ -2,11 +2,11 @@
 
 import argparse
 import base64
+from http.client import HTTPConnection
 import json
 import os
 import time
 from urllib.parse import urlencode, urlparse
-from urllib.request import Request, urlopen
 from uuid import UUID
 
 TITLE_PREFIX = "Export queue fixture "
@@ -14,22 +14,29 @@ TITLE_PREFIX = "Export queue fixture "
 
 def run(url, token, cleanup):
     parsed = urlparse(url)
-    if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or parsed.path:
+    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port
+            or parsed.username is not None or parsed.password is not None
+            or parsed.path or parsed.params or parsed.query or parsed.fragment):
         raise ValueError("expected a loopback port-forward")
     payload = token.split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     owner = str(UUID(claims.get("user_id") or claims["sub"]))
-    endpoint = f"{url}/api/v1/documents"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     def request(path, method="GET", body=None, decode=False):
         data = json.dumps(body).encode() if body is not None else None
-        with urlopen(Request(endpoint + path, data=data, headers=headers, method=method),
-                     timeout=8) as response:
-            if decode:
-                return json.load(response)
-            while response.read(65536):
-                pass
+        connection = HTTPConnection("127.0.0.1", parsed.port, timeout=8)
+        try:
+            connection.request(method, "/api/v1/documents" + path, body=data, headers=headers)
+            with connection.getresponse() as response:
+                if not 200 <= response.status < 300:
+                    raise RuntimeError(f"Document service returned HTTP {response.status} for {method}")
+                if decode:
+                    return json.load(response)
+                while response.read(65536):
+                    pass
+        finally:
+            connection.close()
 
     if cleanup:
         found, page = [], 1
