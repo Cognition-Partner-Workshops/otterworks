@@ -85,7 +85,8 @@ def stub(tool, args):
             elif arg != "--wait":
                 template_args.append(arg)
         result = subprocess.check_output(
-            [os.environ["OFFLINE_HELM"], "template", release, chart, *template_args], text=True
+            [Path(__file__).with_name("real-helm"), "template", release, chart, *template_args],
+            text=True,
         )
         capture(f"helm-{release}.yaml", result)
     else:
@@ -123,6 +124,7 @@ def main(base):
         shim = binary / "offline"
         shutil.copyfile(__file__, shim)
         shim.chmod(0o700)
+        (binary / "real-helm").symlink_to(Path(helm).resolve())
         for tool in TOOLS:
             (binary / tool).symlink_to(shim)
 
@@ -144,7 +146,7 @@ def main(base):
                 outputs.append(output)
                 env = {
                     "PATH": f"{binary}{os.pathsep}{os.defpath}",
-                    "HOME": str(scratch), "CAPTURE": str(output), "OFFLINE_HELM": helm,
+                    "HOME": str(scratch), "CAPTURE": str(output),
                     "AWS_ACCOUNT_ID": "000000000000", "IMAGE_TAG": "fixture",
                     "DB_PASSWORD": "fixture", "JWT_SECRET": "fixture", "SECRET_KEY_BASE": "fixture",
                     "HOST_SUFFIX": "example.invalid", "DASHBOARD_PASSCODE": "fixture",
