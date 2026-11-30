@@ -31,6 +31,10 @@ variable "worker_ami" { type = string }
 variable "worker_image_uri" { type = string }
 variable "oidc_provider_arn" { type = string }
 variable "oidc_issuer" { type = string }
+variable "access" {
+  description = "Approved CI, ECS, reconciliation S3 prefix, and batch KMS settings validated by the IAM module."
+  type        = any
+}
 variable "database_password" {
   type      = string
   sensitive = true
@@ -59,6 +63,7 @@ module "iam" {
   name              = local.name
   oidc_provider_arn = var.oidc_provider_arn
   oidc_issuer       = var.oidc_issuer
+  access            = var.access
 }
 
 module "network" {
