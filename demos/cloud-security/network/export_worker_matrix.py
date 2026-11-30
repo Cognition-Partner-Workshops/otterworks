@@ -15,11 +15,15 @@ NETWORK = "module.network"
 MATRIX = [
     ("export Lambda", "database", "TCP/5432", "allow"),
     ("reconciliation worker", "database", "TCP/5432", "allow"),
+    ("export Lambda", "Secrets Manager endpoint", "TCP/443", "allow"),
     ("export Lambda", "database", "all except TCP/5432", "deny"),
+    ("export Lambda", "Secrets Manager endpoint", "all except TCP/443", "deny"),
     ("export Lambda", "other VPC destinations", "any", "deny"),
     ("export Lambda", "internet", "any", "deny"),
+    ("export Lambda", "internet", "TCP/443", "deny"),
     ("unapproved VPC sources", "database", "any", "deny"),
     ("internet", "database", "any", "deny"),
+    ("other sources", "Secrets Manager endpoint", "TCP/443", "deny"),
 ]
 
 
@@ -38,6 +42,7 @@ def mock_plan(root):
         "aws_security_group.vpc_endpoints",
         "aws_security_group.worker",
         "aws_security_group.export_worker",
+        "aws_security_group.export_worker_secrets",
         "aws_route_table.export_worker",
         "aws_subnet.export_worker[0]",
         "aws_subnet.export_worker[1]",
@@ -50,6 +55,13 @@ def mock_plan(root):
             f'  values = {{ id = "matrix-{index}" }}\n'
             "}\n"
         )
+    fixture += """
+override_data {
+  target          = module.network.data.aws_region.export_worker
+  override_during = plan
+  values          = { region = "us-east-1" }
+}
+"""
     with tempfile.TemporaryDirectory(dir=root) as directory:
         path = Path(directory)
         (path / "matrix.tftest.hcl").write_text(fixture + 'run "matrix" { command = plan }\n')
@@ -73,9 +85,9 @@ def evaluate(resources):
             and rule["security_group_id"] == sg
         ]
 
-    def postgres_peer(rule):
+    def tcp_peer(rule, port):
         if (
-            rule["ip_protocol"] == "tcp" and rule["from_port"] == rule["to_port"] == 5432
+            rule["ip_protocol"] == "tcp" and rule["from_port"] == rule["to_port"] == port
             and not any(rule.get(key) for key in ("cidr_ipv4", "cidr_ipv6", "prefix_list_id"))
         ):
             return rule["referenced_security_group_id"]
@@ -91,10 +103,11 @@ def evaluate(resources):
     if not db_id or not worker_id or db["vpc_security_group_ids"] != [db_id] or db["publicly_accessible"]:
         raise ValueError("expected the #3515 private database topology")
     incoming = rules(db_id, "ingress")
-    db_peers = [postgres_peer(rule) for rule in incoming]
+    db_peers = [tcp_peer(rule, 5432) for rule in incoming]
     approved = {worker_id}
     config = resources["module.encryption.aws_lambda_function.export_worker"]["vpc_config"]
     export_access = broad_egress = public_route = False
+    secrets_access = broad_secrets_ingress = False
     if config:
         config, = config
         export = get("aws_security_group.export_worker")
@@ -103,7 +116,7 @@ def evaluate(resources):
             raise ValueError("unexpected Lambda security group attachment")
         approved.add(lambda_id)
         outgoing = rules(lambda_id, "egress")
-        broad_egress = bool(export.get("egress")) or any(postgres_peer(rule) != db_id for rule in outgoing)
+        endpoint_id = None
         subnets = [get(f"aws_subnet.export_worker[{i}]") for i in range(2)]
         route_table = get("aws_route_table.export_worker")
         associations = [get(f"aws_route_table_association.export_worker[{i}]") for i in range(2)]
@@ -124,13 +137,37 @@ def evaluate(resources):
                 for address, route in resources.items()
             )
         )
-        export_access = lambda_id in db_peers and any(postgres_peer(rule) == db_id for rule in outgoing)
+        export_access = lambda_id in db_peers and any(tcp_peer(rule, 5432) == db_id for rule in outgoing)
+        endpoint = resources.get(f"{NETWORK}.aws_vpc_endpoint.export_worker_secrets")
+        if endpoint:
+            secrets = get("aws_security_group.export_worker_secrets")
+            endpoint_id = secrets["id"]
+            vpc = get("aws_vpc.reconciliation")
+            if (
+                not endpoint_id or endpoint_id in {db_id, lambda_id, worker_id}
+                or endpoint["security_group_ids"] != [endpoint_id]
+                or endpoint["vpc_endpoint_type"] != "Interface"
+                or endpoint["service_name"] != "com.amazonaws.us-east-1.secretsmanager"
+                or not endpoint["private_dns_enabled"]
+                or not vpc["enable_dns_support"] or not vpc["enable_dns_hostnames"]
+                or endpoint["vpc_id"] != vpc["id"] or secrets["vpc_id"] != vpc["id"]
+                or set(endpoint["subnet_ids"]) != expected_subnets
+            ):
+                raise ValueError("unexpected Secrets Manager endpoint or private DNS wiring")
+            secrets_peers = [tcp_peer(rule, 443) for rule in rules(endpoint_id, "ingress")]
+            secrets_access = lambda_id in secrets_peers and any(tcp_peer(rule, 443) == endpoint_id for rule in outgoing)
+            broad_secrets_ingress = bool(secrets.get("ingress")) or not set(secrets_peers) <= {lambda_id}
+        broad_egress = bool(export.get("egress")) or any(
+            not (tcp_peer(rule, 5432) == db_id or (endpoint_id and tcp_peer(rule, 443) == endpoint_id))
+            for rule in outgoing
+        )
     worker_access = worker_id in db_peers and any(
-        postgres_peer(rule) == db_id for rule in rules(worker_id, "egress")
+        tcp_peer(rule, 5432) == db_id for rule in rules(worker_id, "egress")
     )
     broad_ingress = bool(database.get("ingress")) or not set(db_peers) <= approved
-    return [export_access, worker_access, broad_egress, broad_egress,
-            broad_egress or public_route, broad_ingress, broad_ingress]
+    return [export_access, worker_access, secrets_access, broad_egress, broad_egress, broad_egress,
+            broad_egress or public_route, broad_egress or public_route, broad_ingress, broad_ingress,
+            broad_secrets_ingress]
 
 
 def main():

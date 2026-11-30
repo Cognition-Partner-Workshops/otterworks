@@ -5,11 +5,11 @@ evidence:
   plan: "network/export_worker_matrix.py; see live/platform/export-worker-vpc.md"
 before:
   result: fail
-  reference: "Offline matrix on #3515 alone: export Lambda to PostgreSQL denied"
+  reference: "Offline matrix on #3515 alone: export Lambda to PostgreSQL and Secrets Manager denied"
 after:
   result: pass
-  reference: "Offline matrix with G1 and #3515: 2 allowed and 5 denied assertions passed"
+  reference: "Offline matrix with G1 and #3515: 3 allowed and 8 denied assertions passed"
 approved_path:
   result: pass
-  reference: "Offline matrix with G1 and #3515: both export Lambda and reconciliation worker have TCP/5432 paths"
+  reference: "Offline matrix with G1 and #3515: both workers have TCP/5432 paths; only export Lambda has a private TCP/443 path to Secrets Manager"
 status: amber
