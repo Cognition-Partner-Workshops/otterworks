@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -159,7 +160,9 @@ public class FeedbackController {
 
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> listForUser(@RequestParam(required = false) String userId,
-                                                               HttpServletRequest request) {
+                                                               HttpServletRequest request,
+                                                               HttpServletResponse response) {
+        response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT);
         if (!acceptsJson(request)) {
             return notAcceptable();
         }
@@ -172,7 +175,9 @@ public class FeedbackController {
     }
 
     @GetMapping("/average-rating")
-    public ResponseEntity<AverageRatingResponse> averageRating(HttpServletRequest request) {
+    public ResponseEntity<AverageRatingResponse> averageRating(HttpServletRequest request,
+                                                               HttpServletResponse response) {
+        response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT);
         if (!acceptsJson(request)) {
             return notAcceptable();
         }

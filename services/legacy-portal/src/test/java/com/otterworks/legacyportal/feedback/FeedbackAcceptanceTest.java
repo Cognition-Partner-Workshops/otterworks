@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,6 +110,7 @@ class FeedbackAcceptanceTest {
                     "application/json;profile=, */*"}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isNotAcceptable())
+                        .andExpect(header().string("Vary", "Accept"))
                         .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                         .andExpect(content().string(""));
             }
@@ -117,6 +119,7 @@ class FeedbackAcceptanceTest {
                     "application/json;profile=\"https://example.org/feedback-v2\";q=0, application/json;q=0.5"}) {
                 mvc.perform(get(path).header("Accept", accept))
                         .andExpect(status().isOk())
+                        .andExpect(header().string("Vary", "Accept"))
                         .andExpect(content().contentType(MediaType.APPLICATION_JSON));
             }
             mvc.perform(get(path).header("Accept", "application/json;q=0", "*/*;q=1"))
@@ -126,7 +129,8 @@ class FeedbackAcceptanceTest {
         mvc.perform(get("/api/feedback").accept(MediaType.APPLICATION_XML))
                 .andExpect(status().isNotAcceptable());
         mvc.perform(get("/api/feedback").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("Vary", "Accept"));
     }
 
     @Test

@@ -103,7 +103,7 @@ class FeedbackTest(unittest.TestCase):
                     response = handle({**request, "multiValueHeaders": {"aCcEpT": accept.split(", ")}},
                                       self.intake, self.store)
                     self.assertEqual((response["statusCode"], response["headers"], response["body"]),
-                                     (406, {"Content-Type": "application/json"}, ""))
+                                     (406, {"Content-Type": "application/json", "Vary": "Accept"}, ""))
         self.assertEqual(self.store.mock_calls, [])
         self.store.by_user.return_value = []
         self.store.average.return_value = 0
@@ -116,11 +116,13 @@ class FeedbackTest(unittest.TestCase):
                 result = handle(request, self.intake, self.store)
                 self.assertEqual((result["statusCode"], result["headers"]["Content-Type"]),
                                  (200, "application/json"))
+                self.assertEqual(result["headers"]["Vary"], "Accept")
         request = {"httpMethod": "GET", "path": ROOT}
         self.assertEqual(handle({**request, "headers": {"Accept": "application/xml"}},
                                 self.intake, self.store)["statusCode"], 406)
-        self.assertEqual(handle({**request, "headers": {"Accept": "application/json"}},
-                                self.intake, self.store)["statusCode"], 400)
+        response = handle({**request, "headers": {"Accept": "application/json"}}, self.intake, self.store)
+        self.assertEqual(response["statusCode"], 400)
+        self.assertEqual(response["headers"]["Vary"], "Accept")
 
     def test_reads_rest_proxy_query_and_v2_average(self):
         self.store.by_user.return_value = []

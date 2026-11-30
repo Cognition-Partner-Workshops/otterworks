@@ -194,6 +194,25 @@ def not_acceptable():
             "body": "", "isBase64Encoded": False}
 
 
+def read(event, headers, path, store):
+    if not accepts_json_response(event, headers):
+        return not_acceptable()
+    user_id = (event.get("queryStringParameters") or {}).get("userId")
+    values = (event.get("multiValueQueryStringParameters") or {}).get("userId")
+    if values:
+        user_id = ",".join(values)
+    if path == ROOT and user_id is None:
+        return error(400, path)
+    try:
+        if os.getenv("FAIL_READS") == "1":
+            return error(500, path)
+        body = store.by_user(user_id) if path == ROOT else {"averageRating": store.average()}
+        return json_response(200, body)
+    except Exception:
+        LOG.exception("feedback read failed")
+        return error(500, path)
+
+
 def handle(event, intake, store):
     http = event.get("requestContext", {}).get("http", {})
     method = event.get("httpMethod") or http.get("method")
@@ -221,22 +240,9 @@ def handle(event, intake, store):
             LOG.exception("feedback enqueue failed")
             return error(503, path)
     if method == "GET" and path in (ROOT, AVERAGE):
-        if not accepts_json_response(event, headers):
-            return not_acceptable()
-        user_id = (event.get("queryStringParameters") or {}).get("userId")
-        values = (event.get("multiValueQueryStringParameters") or {}).get("userId")
-        if values:
-            user_id = ",".join(values)
-        if path == ROOT and user_id is None:
-            return error(400, path)
-        try:
-            if os.getenv("FAIL_READS") == "1":
-                return error(500, path)
-            body = store.by_user(user_id) if path == ROOT else {"averageRating": store.average()}
-            return json_response(200, body)
-        except Exception:
-            LOG.exception("feedback read failed")
-            return error(500, path)
+        response = read(event, headers, path, store)
+        response["headers"]["Vary"] = "Accept"
+        return response
     return error(405 if path in (ROOT, AVERAGE) else 404, path)
 
 
