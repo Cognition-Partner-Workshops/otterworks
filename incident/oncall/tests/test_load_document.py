@@ -1,6 +1,8 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
 import threading
 import unittest
+from unittest.mock import patch
 
 import jwt
 
@@ -66,3 +68,42 @@ class DocumentAuthenticationTest(unittest.TestCase):
                     "http://name@127.0.0.1:8083"):
             with self.subTest(url=url), self.assertRaisesRegex(ValueError, "loopback"):
                 run(url, None, False, check_auth=True)
+
+    def test_batch_renders_each_document_on_every_pass(self):
+        posts, exports = [], []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                posts.append((self.path, body))
+                self.send_response(201)
+                self.end_headers()
+                self.wfile.write(json.dumps({"id": str(len(posts))}).encode())
+
+            def do_GET(self):
+                exports.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"<html></html>")
+
+            def log_message(self, *_):
+                pass
+
+        token = jwt.encode({"sub": self.owner}, self.key, algorithm="HS256")
+        with HTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                with patch.multiple("incident.oncall.load_document", DOCUMENT_COUNT=2,
+                                    DOCUMENT_BYTES=1024, EXPORT_CONCURRENCY=2, EXPORT_PASSES=2):
+                    run(f"http://127.0.0.1:{server.server_port}", token, False)
+            finally:
+                server.shutdown()
+                thread.join(10)
+
+        self.assertEqual([path for path, _ in posts], ["/api/v1/documents"] * 2)
+        self.assertTrue(all(900 <= len(body["content"]) <= 1024 for _, body in posts))
+        self.assertCountEqual(exports, [
+            "/api/v1/documents/1/export?format=html",
+            "/api/v1/documents/2/export?format=html",
+        ] * 2)

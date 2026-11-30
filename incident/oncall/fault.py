@@ -23,7 +23,6 @@ OOM = {"document-service": 8083, "collab-service": 8084}
 CONFIG = {"file-service": "REDIS_HOST", "auth-service": "SPRING_DATASOURCE_URL"}
 STARTUP = {"analytics-service", "report-service"}
 ROLLOUT_MARKER = "oncall.otterworks.app/rollout"
-CACHE_FLAG = "chaos:document-service:render_cache"
 
 
 class Tenant:
@@ -44,9 +43,6 @@ class Tenant:
     def patch(self, resource, name, value):
         self.k("patch", resource, name, "--type=merge", "--patch-file=/dev/stdin",
                input=json.dumps(value))
-
-    def redis(self, *args):
-        return self.k("exec", "deployment/redis", "--", "redis-cli", *args)
 
     def wait_ready(self, service):
         self.k("rollout", "status", f"deployment/{service}", "--timeout=120s")
@@ -146,16 +142,15 @@ def load(tenant, service, arm):
             return
         if not arm:
             tenant.set_armed(service, False)
-            if is_document:
-                tenant.redis("DEL", CACHE_FLAG)
             if dirty.exists():
-                tenant.k("rollout", "restart", f"deployment/{service}")
+                if not is_document:
+                    tenant.k("rollout", "restart", f"deployment/{service}")
                 tenant.wait_ready(service)
                 if is_document and use_fixture_token():
                     with tenant.forward(service, OOM[service]) as url:
                         subprocess.run(command + [url, "--cleanup"], check=True, env=env)
                 dirty.unlink()
-            print(f"{service}: load stopped and runtime cache reset")
+            print(f"{service}: load stopped")
             return
         if dirty.exists():
             print(f"{service}: disarm the previous run before starting another")
@@ -172,8 +167,6 @@ def load(tenant, service, arm):
                 subprocess.run(command + [url, "--check-auth"], check=True, env=env)
             dirty.touch()
             tenant.set_armed(service, True)
-            if is_document:
-                tenant.redis("SETEX", CACHE_FLAG, "240", "1")
             with subprocess.Popen(command + [url], env=env) as process:
                 try:
                     deadline = time.monotonic() + 175

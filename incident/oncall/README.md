@@ -10,7 +10,7 @@ and supply `ONCALL_ACCESS_TOKEN` from normal login for a disposable on-call user
 For document load, `ONCALL_ACCESS_TOKEN` must be an HS256 or HS384 access token.
 Auth-service may issue HS512 depending on its signing key length; the normal
 login response then works for other clients but is rejected by document-service.
-In that case, use the existing incident harness's HS256 fixture convention:
+In that case, use a short-lived HS256 credential for the workload account:
 install `PyJWT==2.9.0`, and supply the disposable fixture's UUID as
 `ONCALL_DOCUMENT_USER_ID` and the on-call tenant's document signing key as
 `ONCALL_DOCUMENT_JWT_SECRET` through a private operator environment. The driver
@@ -47,7 +47,7 @@ Check `lastState.terminated.reason=OOMKilled` to identify the cause.
 
 | Pattern | Services | Arm does | Disarm does |
 |---|---|---|---|
-| `oom` | `document-service`, `collab-service` | Exports distinct documents or edits and reconnects to rooms through a loopback port-forward | Stops load and restarts the target to clear memory. With the fixture token, also soft-deletes that user's export fixtures. |
+| `oom` | `document-service`, `collab-service` | Sends concurrent HTML exports for large documents, or edits and reconnects to collaboration rooms through a loopback port-forward | Stops load. For documents, also soft-deletes the workload account's export records; for collaboration, restarts the target to clear process memory. |
 | `config` | `file-service`, `auth-service` | Removes one key from the deployed ConfigMap and rolls a pod without it | Restores the key from Helm and rolls a healthy pod |
 | `startup` | `analytics-service`, `report-service` | Rolls a pod with an 85-second warm-up and three liveness failures allowed | Removes the warm-up and restores the six-failure liveness budget |
 
@@ -61,6 +61,11 @@ reason, kubelet events, and the time health is restored. The restart and
 availability rules do not distinguish failed liveness probes from an app
 crash; use the pod events for that distinction. Capture the same signals
 under the same load after the fix.
+
+The document workload uses the normal create and HTML export endpoints. It
+does not enable application features or require a change to the service image.
+Confirm that Kubernetes reports `OOMKilled` before treating the workload as
+a reproduction; a request error or a busy container is not sufficient.
 
 ## Prior incidents
 

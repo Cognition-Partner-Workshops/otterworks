@@ -1,7 +1,8 @@
-"""Exercise the document export cache through a loopback port-forward."""
+"""Run a bounded batch of document exports through a loopback port-forward."""
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 import json
 import os
@@ -10,6 +11,11 @@ from urllib.parse import urlencode, urlparse
 from uuid import UUID, uuid4
 
 TITLE_PREFIX = "Export queue fixture "
+DOCUMENT_COUNT = 16
+DOCUMENT_BYTES = 2 * 1024 * 1024
+EXPORT_CONCURRENCY = 8
+EXPORT_PASSES = 4
+CLEANUP_PAGE_SIZE = 4
 
 
 def token_parts(token):
@@ -82,10 +88,10 @@ def run(url, token, cleanup, check_auth=False):
     if cleanup:
         found, page = [], 1
         while True:
-            query = urlencode({"owner_id": owner, "page": page, "size": 100})
+            query = urlencode({"owner_id": owner, "page": page, "size": CLEANUP_PAGE_SIZE})
             items = request(f"/?{query}", decode=True)["items"]
             found.extend(item["id"] for item in items if item["title"].startswith(TITLE_PREFIX))
-            if len(items) < 100:
+            if len(items) < CLEANUP_PAGE_SIZE:
                 break
             page += 1
         for doc_id in found:
@@ -93,14 +99,22 @@ def run(url, token, cleanup, check_auth=False):
         print(f"Removed {len(found)} fixture documents")
         return
 
-    content = ('<section aria-label="Research & planning">&</section>\n' * 8000)
-    for i in range(180):
-        doc = request("", "POST", {"title": f"{TITLE_PREFIX}{i + 1}", "content": content},
-                      decode=True)
-        request(f"/{doc['id']}/export?format=html")
-        if (i + 1) % 20 == 0:
-            print(f"Exported {i + 1} distinct documents", flush=True)
-        time.sleep(0.35)
+    section = '<section>Research & planning: release notes, review and sign-off.</section>\n'
+    content = section * (DOCUMENT_BYTES // len(section))
+    documents = [
+        request("", "POST", {"title": f"{TITLE_PREFIX}{i + 1}", "content": content},
+                decode=True)["id"]
+        for i in range(DOCUMENT_COUNT)
+    ]
+
+    def export(doc_id):
+        request(f"/{doc_id}/export?format=html")
+
+    with ThreadPoolExecutor(max_workers=EXPORT_CONCURRENCY) as pool:
+        for i in range(EXPORT_PASSES):
+            for _ in pool.map(export, documents):
+                pass
+            print(f"Export pass {i + 1}: {len(documents)} documents", flush=True)
 
 
 if __name__ == "__main__":
