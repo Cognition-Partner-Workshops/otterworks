@@ -44,6 +44,28 @@ for stack in bootstrap estate/network estate/iam estate/image estate/rls; do
 done
 ```
 
+### Enable and verify Aurora row isolation
+
+After Terraform seeds a fresh estate, apply the RLS migration once, then verify it as both
+tenant logins. From the repository root, use the engineer role and export:
+
+- `CSEC_APP_ACCESS_KEY_ID`, `CSEC_APP_SECRET_ACCESS_KEY`, and `CSEC_APP_SESSION_TOKEN`:
+  the corresponding temporary `AWS_*` credentials from Session access.
+- `CSEC_APP_CLUSTER`: `cluster_arn` from the RLS stack's `postgres` output.
+- `CSEC_APP_DB`: `cloud_control`.
+- `CSEC_APP_MIGRATOR`, `CSEC_APP_TENANT_A`, and `CSEC_APP_TENANT_B`: the
+  `fixture_migrator`, `tenant_a`, and `tenant_b` Secrets Manager ARN references from that
+  output's `role_secrets` map. Do not print credentials or secret values.
+
+```bash
+python3 demos/cloud-security/rls/data_api_rls.py \
+  --apply demos/cloud-security/rls/migrations/001_enable_rls.up.sql &&
+python3 demos/cloud-security/rls/data_api_rls.py --check
+```
+
+Each tenant should see 10 own rows and no rows from the other tenant. The check also
+verifies that tenant writes are denied.
+
 ## Teardown
 
 After the recordings, an AWS administrator destroys the stacks from the repository root.
