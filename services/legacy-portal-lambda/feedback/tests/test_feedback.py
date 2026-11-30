@@ -76,6 +76,17 @@ class FeedbackTest(unittest.TestCase):
                 self.assertEqual(self.post(headers={"Content-Type": "application/json", "Accept": accept})
                                  ["statusCode"], 202)
 
+    def test_rejects_unoffered_receipt_profile_but_accepts_wildcard_fallback(self):
+        profile = 'application/json;profile="https://example.org/feedback-v2"'
+        headers = {"Content-Type": "application/json", "Accept": profile}
+        response = self.post(headers=headers)
+        self.assertEqual((response["statusCode"], response["headers"], response["body"]),
+                         (406, {"Content-Type": "application/json"}, ""))
+        self.events.put_events.assert_not_called()
+        response = self.post(headers={**headers, "Accept": profile + ";q=0, */*;q=1"})
+        self.assertEqual((response["statusCode"], response["headers"]["Content-Type"]), (202, "application/json"))
+        self.events.put_events.assert_called_once()
+
     def test_negotiates_the_json_representation_for_both_reads(self):
         for path in (ROOT, ROOT + "/average-rating"):
             request = {"httpMethod": "GET", "path": path, "queryStringParameters": {"userId": "test"}}

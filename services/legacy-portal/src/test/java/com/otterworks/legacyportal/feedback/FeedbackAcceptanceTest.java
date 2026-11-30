@@ -78,6 +78,25 @@ class FeedbackAcceptanceTest {
     }
 
     @Test
+    void rejectsAnUnofferedReceiptProfileButAcceptsWildcardFallback() throws Exception {
+        String profile = "application/json;profile=\"https://example.org/feedback-v2\"";
+        String body = "{\"userId\":\"profile-client\",\"rating\":5,\"message\":\"On time\"}";
+        String outboxQuery = "select count(*) from feedback.submission_outbox where user_id = 'profile-client'";
+        mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .header("Accept", profile).content(body))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().string(""));
+        assertThat(jdbc.queryForObject(outboxQuery, Integer.class)).isZero();
+        mvc.perform(post("/api/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .header("Accept", profile + ";q=0, */*;q=1").content(body))
+                .andExpect(status().isAccepted())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.submissionId").isString());
+        assertThat(jdbc.queryForObject(outboxQuery, Integer.class)).isEqualTo(1);
+    }
+
+    @Test
     void negotiatesTheJsonRepresentationForBothReads() throws Exception {
         for (String path : new String[]{"/api/feedback?userId=acceptance-test", "/api/feedback/average-rating"}) {
             for (String accept : new String[]{"application/xml", "application/json;q=0",
