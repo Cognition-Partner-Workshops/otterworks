@@ -4,7 +4,7 @@ Read-only EKS recheck on 2026-11-30 UTC. No live changes were made.
 
 | Workload | Owner | Deployed revision (last known-good) | Desired revision (Git base) | API status | Add-on status | HPA | Requests | Proof | Rollback | Readiness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| collab-service | Collaboration | Helm revision 3, Deployed; 1/1 Ready | `5d735bb76b2379f673da3211ad85ba232dedd972` on `demo-devops` | Kubernetes 1.35 strict validation passed: app 4/4, telemetry 1/1 | Not in scope | None in Git or live | CPU: 100m Git, 320m live (held for Collaboration); memory: 128Mi matches | [Read-only comparison](#desired-vs-observed); PR: pending | Revert the PR; no live rollback needed | Held |
+| collab-service | Collaboration | Helm revision 3, Deployed; 1/1 Ready | `5d735bb76b2379f673da3211ad85ba232dedd972` on `demo-devops` | Kubernetes 1.35 strict validation passed: app 4/4, telemetry 1/1 | Not in scope | None in Git or live | CPU: 100m Git, 320m live (held for Collaboration); memory: 128Mi matches | [Read-only comparison](#desired-vs-observed); [PR #3484](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3484) | Revert the PR; no live rollback needed | Held |
 
 - **Restart constraint:** No workload-specific restart tolerance or maintenance window was verified. Collaboration must confirm before any rollout.
 - **Capacity envelope:** Not verified; no before/after load was run in this read-only recheck.
