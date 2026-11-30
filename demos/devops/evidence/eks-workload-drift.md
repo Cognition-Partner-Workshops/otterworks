@@ -53,4 +53,19 @@ The regression uses fixed placeholder runtime inputs and compares full Helm outp
 
 **Do not merge or sync before the owner selects a canary and window.** `.github/workflows/cd-tenant.yml` treats the touched `scripts/**` and `infrastructure/helm/**` paths as deployable: a merge to `main` can sync the perpetual `main` tenant. Pushing a demo/workshop branch targets that branch's tenant; no other workflow directly invokes tenant sync. The opt-in is unset in CD. Identical default renders show this patch introduces no default manifest changes relative to the legacy path; they do not guarantee a real sync won't touch pre-existing drift, moving image tags or state outside that render. Tenant Redis and MeiliSearch do not persist state through restarts.
 
+### Regular deploy with no canary
+
+```sh
+python3 incident/oncall/check_regular_deploy.py origin/main
+```
+
+```text
+standalone: base exit 0, head exit 0; captured outputs byte-identical
+tenant-main: base exit 0, head exit 0; captured outputs byte-identical
+tenant-oncall: base exit 0, head exit 0; captured outputs byte-identical
+cd-sync: base exit 0, head exit 0; captured outputs byte-identical
+```
+
+The harness executes `deploy-dev.sh --skip-terraform --skip-build`, `deploy-tenant.sh main --branch main --ttl never`, `deploy-tenant.sh oncall`, and the workflow's `tenant.sh sync main` invocation with an empty inherited environment and fixture inputs. It stubs all external interactions, renders the 13 local charts with real `helm template`, and compares those outputs plus inline manifests. It compares the shared-ingress Helm request and values without fetching the third-party chart. The CD mock confirms the request to redeploy the existing main tenant; no runner Job, Terraform provisioning, image build, live Kubernetes validation, or live redeploy was performed.
+
 No sync was initiated. For a future change, the owner should capture each targeted Helm release's last healthy revision and source SHA, confirm the window, and render with the actual tenant values and a verified image digest without emitting Secrets. To enable the new precedence only for an approved tenant, explicitly set `TENANT_REPLICA_OVERRIDE_CANARY` to its normalized tenant ID for that operation; leaving it unset restores the legacy render. Limit any approved sync to the authorized tenant/releases. Compare images, resources, env sources, labels, replicas and probes, including the four collaboration/search components. Stop if the sync would restart one of those state-bearing workloads, change the scoped collab pin, remove the memory increase without approval, or wake an idle tenant. After an approved rollout, compare readiness and restarts under the same workload; on regression restore the agreed healthy Helm revision (including its config). A one-shot `tenant-scale.sh up` still scales every Deployment to one and is not a substitute for the Git sync, especially for on-call.
