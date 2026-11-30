@@ -15,3 +15,9 @@ The preferences wiring in `infrastructure/terraform/legacy-portal-serverless` is
 To return the Lambda preferences table to the empty fixture state, run `make lp-reset RUN=<token> CTX=preferences`. This truncates only `user_preferences.user_preference` in the dedicated database recorded in `preferences_private_api.database_name`. It refuses to reset a private run without that output or if the database matches the Java baseline. Do not use this command to restore a non-empty fixture.
 
 The existing private EC2 root consumes network and Aurora outputs from serverless Terraform state. A Java-first run without any serverless foundation requires different shared EC2 wiring.
+
+## Replay corpus
+
+The [checked-in request corpus](../../legacy-portal/parity/requests.json) has 95 cases, including 20 with `context == "preferences"` (9 PUT requests). Its SHA-256 is recorded in [SHA256SUMS](../../legacy-portal/parity/SHA256SUMS).
+
+The earlier 506-case rehearsal artifacts linked in PR #3487 report a different input SHA-256 (`71566aeee129e4c73d77e684c0f247e9d162d25db97e4ad4af9efedd939ea903`). That input and its generator are not checked in, so the rehearsal totals are not results for the repository corpus.
