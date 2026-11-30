@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class AnnouncementsHandlerTest {
@@ -31,17 +32,19 @@ class AnnouncementsHandlerTest {
                     "AWS_LAMBDA_FUNCTION_VERSION", "3"));
 
     @Test
-    void eventFailureDoesNotTurnCommittedWritesIntoFailedRequests() throws Exception {
+    void eventFailureReturnsServerErrorWithoutPersistingWrites() {
         var handler = new AnnouncementsHandler(store, ignored -> {
             throw new IllegalStateException("event delivery failed");
         }, Clock.fixed(NOW, ZoneOffset.UTC), Map.of());
         var created = handler.handleRequest(Map.of("httpMethod", "POST", "path", PATH,
                 "headers", Map.of("Content-Type", "application/json"),
                 "body", "{\"title\":\"Release\",\"body\":\"Available now\"}"));
-        assertEquals(201, status(created));
+        assertEquals(500, status(created));
+        assertTrue(store.list(false).isEmpty());
+        store.create("Release", "Available now", false, NOW);
         var published = handler.handleRequest(Map.of("httpMethod", "POST", "path", PATH + "/1/publish"));
-        assertEquals(200, status(published));
-        assertTrue(store.find(1).orElseThrow().published());
+        assertEquals(500, status(published));
+        assertFalse(store.find(1).orElseThrow().published());
         assertEquals(1, store.list(false).size());
     }
 
@@ -191,14 +194,20 @@ class AnnouncementsHandlerTest {
             return data.values().stream().filter(row -> !publishedOnly || row.published()).toList();
         }
 
-        public Announcement create(String title, String body, boolean published, Instant createdAt) {
+        Announcement create(String title, String body, boolean published, Instant createdAt) {
+            return create(title, body, published, createdAt, ignored -> {});
+        }
+
+        public Announcement create(String title, String body, boolean published, Instant createdAt, Consumer<Announcement> events) {
             var row = new Announcement(data.size() + 1L, title, body, published, createdAt);
+            events.accept(row);
             data.put(row.id(), row);
             return row;
         }
 
-        public Announcement publish(Announcement row) {
+        public Announcement publish(Announcement row, Consumer<Announcement> events) {
             var updated = new Announcement(row.id(), row.title(), row.body(), true, row.createdAt());
+            events.accept(updated);
             data.put(row.id(), updated);
             return updated;
         }

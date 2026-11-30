@@ -87,6 +87,18 @@ class ReplayTest(unittest.TestCase):
         report = execute([create, self.write, self.write], self.bases, self.stores, send, Mock(return_value={}))
         self.assertEqual([row["apiDifferences"] for row in report["results"]], [[], ["body"], ["body"]])
 
+    def test_list_must_preserve_each_targets_created_timestamp(self):
+        create = {**self.write, "id": "create", "path": "/api/announcements"}
+        listing = {**self.read, "id": "list", "path": "/api/announcements"}
+        java = {"id": 1, "createdAt": "2026-08-01T00:00:00Z"}
+        target = {**java, "createdAt": "2026-08-01T00:00:01Z"}
+        seeded = {"id": 2, "createdAt": "2026-07-31T00:00:00Z"}
+        send = Mock(side_effect=[response(201, json.dumps(java)), response(201, json.dumps(target)),
+                                 response(200, json.dumps([java, seeded])), response(200, json.dumps([target, seeded])),
+                                 response(200, json.dumps([java, seeded])), response(200, json.dumps([java, seeded]))])
+        report = execute([create, listing, listing], self.bases, self.stores, send, Mock(return_value={}))
+        self.assertEqual([row["apiDifferences"] for row in report["results"]], [[], [], ["body"]])
+
     def test_private_sender_only_signs_the_configured_stage(self):
         base = "https://testabc.execute-api.us-east-1.amazonaws.com/parity"
         credentials = ("example-access", "example-secret", "example-token")

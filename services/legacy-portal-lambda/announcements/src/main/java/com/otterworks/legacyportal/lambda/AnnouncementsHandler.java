@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
@@ -110,9 +111,7 @@ public final class AnnouncementsHandler {
             if (title.isBlank() || title.length() > 200 || message.isBlank() || message.length() > 4000) {
                 return error(400, "Bad Request", request.path());
             }
-            Announcement created = repository.create(title, message, published, clock.instant());
-            notifyEvent(created);
-            return json(201, created);
+            return write(201, request.path(), () -> repository.create(title, message, published, clock.instant(), events));
         } catch (JsonProcessingException | IllegalArgumentException e) {
             return error(400, "Bad Request", request.path());
         }
@@ -131,17 +130,16 @@ public final class AnnouncementsHandler {
         var found = repository.find(id);
         if (found.isEmpty()) return json(404, Map.of("error", "Not Found", "message", "announcement " + id + " not found"));
         if (!publish) return json(200, found.get());
-        Announcement updated = repository.publish(found.get());
-        notifyEvent(updated);
-        return json(200, updated);
+        return write(200, path, () -> repository.publish(found.get(), events));
     }
 
-    private void notifyEvent(Announcement announcement) {
+    private Response write(int status, String path, Supplier<Announcement> operation) {
         try {
-            events.accept(announcement);
+            return json(status, operation.get());
         } catch (RuntimeException error) {
-            LOG.log(System.Logger.Level.WARNING, "Announcement event delivery failed: {0}",
+            LOG.log(System.Logger.Level.WARNING, "Announcement write failed: {0}",
                     error.getClass().getSimpleName());
+            return error(500, "Internal Server Error", path);
         }
     }
 

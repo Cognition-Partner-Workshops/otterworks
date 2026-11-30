@@ -7,11 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import software.amazon.awssdk.services.rdsdata.RdsDataClient;
+import software.amazon.awssdk.services.rdsdata.model.BeginTransactionRequest;
+import software.amazon.awssdk.services.rdsdata.model.CommitTransactionRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementResponse;
 import software.amazon.awssdk.services.rdsdata.model.Field;
 import software.amazon.awssdk.services.rdsdata.model.RdsDataException;
+import software.amazon.awssdk.services.rdsdata.model.RollbackTransactionRequest;
 import software.amazon.awssdk.services.rdsdata.model.SqlParameter;
 
 final class DataApiAnnouncementRepository implements AnnouncementRepository {
@@ -69,30 +74,57 @@ final class DataApiAnnouncementRepository implements AnnouncementRepository {
     }
 
     @Override
-    public Announcement create(String title, String body, boolean published, Instant createdAt) {
-        return row(execute("INSERT INTO " + table + " (title, body, published, created_at)"
+    public Announcement create(String title, String body, boolean published, Instant createdAt, Consumer<Announcement> events) {
+        return write(transaction -> row(execute("INSERT INTO " + table + " (title, body, published, created_at)"
                 + " VALUES (:title, :body, :published, CAST(:created_at AS timestamp))"
                 + " RETURNING id, title, body, published, created_at",
                 List.of(string("title", title), string("body", body), bool("published", published),
-                        string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())))
-                .records().get(0));
+                        string("created_at", LocalDateTime.ofInstant(createdAt, ZoneOffset.UTC).toString())), transaction)
+                .records().get(0)), events);
     }
 
     @Override
-    public Announcement publish(Announcement a) {
-        if (a.published()) return a;
-        execute("UPDATE " + table
+    public Announcement publish(Announcement a, Consumer<Announcement> events) {
+        return write(transaction -> {
+            if (a.published()) return a;
+            execute("UPDATE " + table
                         + " SET title = :title, body = :body, published = :published, created_at = CAST(:created_at AS timestamp)"
                         + " WHERE id = :id",
-                List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
-                        bool("published", true),
-                        string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())));
-        return new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
+                    List.of(number("id", a.id()), string("title", a.title()), string("body", a.body()),
+                            bool("published", true),
+                            string("created_at", LocalDateTime.ofInstant(Instant.parse(a.createdAt()), ZoneOffset.UTC).toString())),
+                    transaction);
+            return new Announcement(a.id(), a.title(), a.body(), true, a.createdAt());
+        }, events);
+    }
+
+    private Announcement write(Function<String, Announcement> operation, Consumer<Announcement> events) {
+        String transaction = client.beginTransaction(BeginTransactionRequest.builder()
+                .resourceArn(cluster).secretArn(secret).database(database).build()).transactionId();
+        try {
+            Announcement announcement = operation.apply(transaction);
+            events.accept(announcement);
+            client.commitTransaction(CommitTransactionRequest.builder().resourceArn(cluster)
+                    .secretArn(secret).transactionId(transaction).build());
+            return announcement;
+        } catch (RuntimeException error) {
+            try {
+                client.rollbackTransaction(RollbackTransactionRequest.builder().resourceArn(cluster)
+                        .secretArn(secret).transactionId(transaction).build());
+            } catch (RuntimeException rollbackError) {
+                error.addSuppressed(rollbackError);
+            }
+            throw error;
+        }
     }
 
     private ExecuteStatementResponse execute(String sql, List<SqlParameter> parameters) {
+        return execute(sql, parameters, null);
+    }
+
+    private ExecuteStatementResponse execute(String sql, List<SqlParameter> parameters, String transaction) {
         return client.executeStatement(ExecuteStatementRequest.builder().resourceArn(cluster).secretArn(secret)
-                .database(database).sql(sql).parameters(parameters).build());
+                .database(database).sql(sql).parameters(parameters).transactionId(transaction).build());
     }
 
     private static Announcement row(List<Field> values) {
