@@ -15,7 +15,9 @@ http.createServer(async (request, response) => {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'");
   if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405).end(); return; }
-  const requestPath = new URL(request.url, 'http://localhost').pathname;
+  let requestPath;
+  try { requestPath = new URL(request.url, 'http://localhost').pathname; }
+  catch { response.writeHead(400).end('Invalid request target'); return; }
   const filename = requestPath === '/' ? 'index.html' : requestPath.slice(1);
   if (filename === 'evidence.json') {
     try {
