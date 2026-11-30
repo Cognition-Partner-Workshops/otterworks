@@ -247,6 +247,9 @@ def to_response(row):
 def handle(event, repository, now=None):
     path = event.get("rawPath") or ""
     method = (((event.get("requestContext") or {}).get("http") or {}).get("method") or "").upper()
+    # FAIL_READS=1 is the canary demo's bad build (make lp-break): the same code, with every GET answering 500.
+    if method == "GET" and os.environ.get("FAIL_READS") == "1":
+        return error(500, path, now)
     if path in (ROOT, ROOT + "/"):
         allowed = ("GET", "POST")
     elif path in (AVERAGE, AVERAGE + "/"):

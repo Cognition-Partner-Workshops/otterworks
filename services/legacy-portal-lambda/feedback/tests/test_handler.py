@@ -2,6 +2,7 @@ import base64
 import json
 import sys
 import unittest
+import unittest.mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -125,6 +126,11 @@ class HandlerTest(unittest.TestCase):
     def test_not_acceptable(self):
         out = handler.handle(event("GET", "/api/feedback/average-rating", headers={"accept": "text/html"}), self.repo, NOW)
         self.assertEqual((406, ""), (out["statusCode"], out["body"]))
+
+    def test_fail_reads_breaks_only_gets(self):
+        with unittest.mock.patch.dict("os.environ", {"FAIL_READS": "1"}):
+            self.assertEqual(500, self.call("GET", "/api/feedback/average-rating")[0])
+            self.assertEqual(201, self.submit({"userId": "u", "rating": 3, "message": "m"})[0])
 
     def test_iso_instant_matches_java(self):
         self.assertEqual("2026-08-01T00:00:00Z", handler.iso_instant(datetime(2026, 8, 1, tzinfo=timezone.utc)))
