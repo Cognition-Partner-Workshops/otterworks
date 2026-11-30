@@ -55,7 +55,9 @@ def unitEvidence(root, unitId, label, parts, evidenceUrl):
         "label": label,
         "status": status,
         "sourceCount": sourceCount,
+        "sourceCountLabel": "Oracle rows across the unit's source tables",
         "targetCount": targetCount,
+        "targetCountLabel": "Atlas documents across the unit's collections (embedded rows are not counted separately)",
         "checks": checks,
         "evidenceUrl": evidenceUrl,
     }
@@ -103,6 +105,7 @@ def main():
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "sourceLabel": "Oracle OW_BILLING (NS=demo)",
         "targetLabel": "MongoDB Atlas otterworks-demo / ow_tp_mmp_live",
+        "scope": {"label": "Oracle billing migration", "unitIds": [uid for uid, _, parts in UNITS if parts]},
         "units": units,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -5,8 +5,8 @@
       "requests": 1
     },
     "/api/invoices/<id>/lines": {
-      "identical": 47,
-      "requests": 47
+      "identical": 4,
+      "requests": 4
     },
     "/api/invoices/<id>/preview": {
       "identical": 47,
@@ -16,27 +16,7 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/a0f00ce2-2698-4ced-cac9-24ae2b20c92d/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/a459bd1c-0fbb-47c9-41a0-03cd872b507a/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/a7ecf2f4-9eac-7150-3ed6-236ad599bf98/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/aad5c229-724a-7a23-7c56-f454994c02a3/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/ab8ff023-9eae-2f46-d374-efe850b64d09/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/af0cf6ee-8f41-e2e6-14d7-088d46e1f725/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -48,23 +28,7 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/b2416618-380b-4b7c-db78-04e470a2288c/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/b58b657d-b097-3c41-c1a5-c8b5636ba536/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/b8f4fd9c-500b-f77e-5d39-ef7ce86a6018/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/b9ec8219-1696-f85a-982b-a4c751270a2f/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/bc6509b0-8961-6ece-b68d-1c81d5f308f5/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -72,35 +36,11 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/bfcb484a-3b2a-49e1-dd5a-1e3abfd53596/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/c0480dda-6a51-da95-1deb-a477cb9e339e/preview": {
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/c33cd6c7-146f-36ff-b64c-93e3d1f05713/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/c674a6bb-dbeb-bb64-902d-dabf8895eaff/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/c9b7f0ca-733e-ee68-2c63-62439bf792cc/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/c9ba355d-420e-b405-f3ba-6c4f2ce89bc3/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/cd9d0c0d-42c8-c291-f001-e07d28c9024b/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/d152dcde-3bbe-141f-96f7-9f0a92e644ed/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -112,31 +52,11 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/d498072b-f015-f282-2171-ddce26f4beec/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/d7d9c767-7192-f026-6f6a-2fabb08908aa/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/db3a9c71-393d-469b-47f9-eda3743915b4/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/dccc1496-5160-4e4d-ec83-84d84ae37f82/preview": {
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/de80b4f5-df1e-9026-29ad-ee8b6842a500/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/e0e35efb-361c-2345-d875-6af07c42abbb/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/e1d10c3a-8fb8-ece8-51a0-9908c0a7d1fe/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -148,15 +68,7 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/e532e70d-ac3a-16ae-60d0-0b99231294d0/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/e5860aac-5a10-dae1-85e5-a2c47a62810f/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/e87aec00-5be9-ac89-9003-2ff05ae4345f/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -176,23 +88,7 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/ebcdf2cb-43ca-648d-7f61-151ab5efac1d/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/ed1e76b0-27db-87a4-bb5b-8648e639d259/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/ef02cebf-d7f8-477c-7287-332dc9237836/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/f28dd82f-53b9-670d-9d25-d72c6850e1af/lines": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/f5b74da5-556b-4ba8-19ce-0028735d172d/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -200,15 +96,7 @@
       "identical": 1,
       "requests": 1
     },
-    "/api/invoices/f8f66c21-09f4-0fa2-fa43-0de4e76fa69f/lines": {
-      "identical": 1,
-      "requests": 1
-    },
     "/api/invoices/fbd4c57e-8413-fb09-5842-22c318e2a5af/preview": {
-      "identical": 1,
-      "requests": 1
-    },
-    "/api/invoices/fc6653d5-8c5f-ab94-55cc-c7e349913a0c/lines": {
       "identical": 1,
       "requests": 1
     },
@@ -318,10 +206,10 @@
     }
   },
   "different": 0,
-  "generated_at": "2026-11-30T19:43:25Z",
-  "identical": 217,
+  "generated_at": "2026-11-30T20:08:19Z",
+  "identical": 146,
   "mismatches": [],
   "mongo_app": "http://localhost:5102",
   "oracle_app": "http://localhost:5101",
-  "requests": 217
+  "requests": 146
 }
