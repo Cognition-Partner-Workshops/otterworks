@@ -70,6 +70,19 @@ class AnnouncementsHandlerTest {
     }
 
     @Test
+    void restV1BinaryJsonDoesNotChangeOrdinaryUtf8Responses() throws Exception {
+        String bytes = Base64.getEncoder().encodeToString(
+                "{\"title\":\"café\",\"body\":\"test\"}".getBytes(StandardCharsets.UTF_8));
+        var event = Map.<String, Object>of("httpMethod", "POST", "path", PATH,
+                "headers", Map.of("Content-Type", "application/json", "Accept", "application/json"),
+                "isBase64Encoded", true, "body", bytes);
+        var response = handler.handleRequest(event);
+        assertEquals(201, status(response));
+        assertEquals(false, response.get("isBase64Encoded"));
+        assertEquals("café", body(response).path("title").asText());
+    }
+
+    @Test
     void invalidCreateCannotWriteOrEmitAnEvent() {
         var json = Map.of("Content-Type", "application/json");
         for (String input : List.of("", "bad", "null", "{}", "[]",

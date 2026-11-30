@@ -4,6 +4,17 @@ variable "enable_announcements_private_api" {
   default     = false
 }
 
+variable "announcements_private_invoker_role_arns" {
+  description = "IAM role ARNs allowed to sign requests to the private announcements stage."
+  type        = set(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for arn in var.announcements_private_invoker_role_arns : can(regex("^arn:[a-z0-9-]+:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$", arn))])
+    error_message = "Provide IAM role ARNs, not wildcard principals or STS session ARNs."
+  }
+}
+
 locals {
   announcements_api_stage = "parity"
   announcements_api_route_paths = [
@@ -19,8 +30,9 @@ locals {
     "/__lp_local/identity",
   ]
   announcements_api_definition = {
-    openapi = "3.0.1"
-    info    = { title = "${local.name}-announcements-private", version = "1" }
+    openapi                                  = "3.0.1"
+    info                                     = { title = "${local.name}-announcements-private", version = "1" }
+    "x-amazon-apigateway-binary-media-types" = ["application/json"]
     components = {
       securitySchemes = {
         sigv4 = {
@@ -56,11 +68,12 @@ locals {
 }
 
 resource "aws_api_gateway_rest_api" "announcements_private" {
-  count             = var.enable_announcements_private_api ? 1 : 0
-  name              = "${local.name}-announcements-private"
-  body              = jsonencode(local.announcements_api_definition)
-  put_rest_api_mode = "overwrite"
-  fail_on_warnings  = true
+  count              = var.enable_announcements_private_api ? 1 : 0
+  name               = "${local.name}-announcements-private"
+  body               = jsonencode(local.announcements_api_definition)
+  binary_media_types = ["application/json"]
+  put_rest_api_mode  = "overwrite"
+  fail_on_warnings   = true
 
   endpoint_configuration {
     types = ["PRIVATE"]
@@ -70,6 +83,10 @@ resource "aws_api_gateway_rest_api" "announcements_private" {
     precondition {
       condition     = var.private && contains(keys(var.contexts), "announcements")
       error_message = "The announcements private REST API requires private=true and the announcements context."
+    }
+    precondition {
+      condition     = length(var.announcements_private_invoker_role_arns) > 0
+      error_message = "Private announcements requires at least one invoker role ARN."
     }
   }
 }
@@ -108,12 +125,22 @@ locals {
         }
       },
       {
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "execute-api:Invoke"
+        Resource  = "execute-api:/*"
+        Condition = {
+          ArnNotEquals = { "aws:PrincipalArn" = sort(tolist(var.announcements_private_invoker_role_arns)) }
+        }
+      },
+      {
         Effect    = "Allow"
         Principal = "*"
         Action    = "execute-api:Invoke"
         Resource  = "execute-api:/${local.announcements_api_stage}/*"
         Condition = {
           StringEquals = { "aws:SourceVpce" = aws_vpc_endpoint.announcements_execute_api[0].id }
+          ArnEquals    = { "aws:PrincipalArn" = sort(tolist(var.announcements_private_invoker_role_arns)) }
         }
       }
     ]

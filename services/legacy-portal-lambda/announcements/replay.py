@@ -2,13 +2,16 @@
 """Compare the assigned announcements/common cases against two live PostgreSQL-backed targets."""
 
 import argparse
+from datetime import datetime, timezone
+from functools import partial
 import hashlib
+import hmac
 import http.client
 import json
 import os
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 SCOPES = ("announcements", "common")
 ANNOUNCEMENTS = "announcements.announcement"
@@ -25,6 +28,9 @@ TABLES = {
 WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 ERROR_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00")
 INSTANT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3,9})?Z")
+TRANSPORT_HEADERS = {"connection", "content-length", "date", "server", "transfer-encoding",
+                     "apigw-requestid", "x-amz-apigw-id", "x-amzn-requestid", "x-amzn-trace-id",
+                     "x-lp-local-function"}
 
 
 def selected_cases(cases):
@@ -33,7 +39,32 @@ def selected_cases(cases):
             yield case
 
 
-def send(base, case):
+def sigv4_headers(method, url, path, body, credentials, region, now):
+    access_key, secret, token = credentials
+    target = urlsplit(path)
+    timestamp = now.strftime("%Y%m%dT%H%M%SZ")
+    date = timestamp[:8]
+    scope = f"{date}/{region}/execute-api/aws4_request"
+    headers = {"host": url.netloc, "x-amz-date": timestamp}
+    if token:
+        headers["x-amz-security-token"] = token
+    names = ";".join(sorted(headers))
+    query = "&".join(f"{key}={value}" for key, _, value in sorted(
+        pair.partition("=") for pair in target.query.split("&") if pair))
+    canonical = "\n".join([method, quote(target.path, safe="/"), query,
+                           "".join(f"{key}:{headers[key]}\n" for key in sorted(headers)),
+                           names, hashlib.sha256(body or b"").hexdigest()])
+    message = "\n".join(["AWS4-HMAC-SHA256", timestamp, scope, hashlib.sha256(canonical.encode()).hexdigest()])
+    key = ("AWS4" + secret).encode()
+    for part in (date, region, "execute-api", "aws4_request"):
+        key = hmac.digest(key, part.encode(), "sha256")
+    signature = hmac.digest(key, message.encode(), "sha256").hex()
+    headers["authorization"] = (f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, "
+                                f"SignedHeaders={names}, Signature={signature}")
+    return headers
+
+
+def send(base, case, credentials=None, region=None):
     url = urlsplit(base)
     connection = (http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection)(
         url.hostname, url.port, timeout=35
@@ -45,14 +76,26 @@ def send(base, case):
         if not isinstance(body, str):
             body = json.dumps(body)
         body = body.encode(case.get("bodyEncoding", "utf-8"))
+    path = url.path.rstrip("/") + case["path"]
+    if credentials:
+        signed = sigv4_headers(case["method"], url, path, body, credentials, region, datetime.now(timezone.utc))
+        headers = {key: value for key, value in headers.items() if key.lower() not in signed}
+        headers.update(signed)
     try:
-        connection.request(case["method"], url.path.rstrip("/") + case["path"], body=body, headers=headers)
+        connection.connect()
+        peer = connection.sock.getpeername()[0]
+        connection.request(case["method"], path, body=body, headers=headers)
         response = connection.getresponse()
+        response_headers = {}
+        for key, value in response.getheaders():
+            response_headers.setdefault(key.lower(), []).append(value)
         return {
             "status": response.status,
             "mediaType": (response.getheader("Content-Type") or "").split(";", 1)[0].lower(),
             "body": response.read().decode("utf-8"),
             "requestId": response.getheader("apigw-requestid") or response.getheader("x-amzn-RequestId"),
+            "headers": response_headers,
+            "peer": peer,
         }
     except (OSError, http.client.HTTPException, UnicodeError) as error:
         return {"transportError": str(error)}
@@ -60,26 +103,36 @@ def send(base, case):
         connection.close()
 
 
-def normalized_body(response):
+def normalized_body(response, created_ids=()):
     raw = response["body"]
     try:
         body = json.loads(raw)
     except ValueError:
         return raw
-    if isinstance(body, dict):
-        if response["status"] >= 400 and ERROR_TIME.fullmatch(str(body.get("timestamp", ""))):
-            body["timestamp"] = "<Spring error timestamp>"
-        if response["status"] == 201 and INSTANT.fullmatch(str(body.get("createdAt", ""))):
-            body["createdAt"] = "<creation instant>"
+    if isinstance(body, dict) and response["status"] >= 400 and ERROR_TIME.fullmatch(str(body.get("timestamp", ""))):
+        body["timestamp"] = "<Spring error timestamp>"
+    for row in (body if isinstance(body, list) else [body]):
+        if not isinstance(row, dict):
+            continue
+        identifier = row.get("id")
+        if (response["status"] == 201 or (type(identifier) is int and identifier in created_ids)) and (
+            INSTANT.fullmatch(str(row.get("createdAt", "")))
+        ):
+            row["createdAt"] = "<creation instant>"
     return body
 
 
-def compare(left, right):
+def compare(left, right, created_ids=()):
     if "transportError" in left or "transportError" in right:
         return ["transport failure"]
     differences = [key for key in ("status", "mediaType") if left[key] != right[key]]
-    if normalized_body(left) != normalized_body(right):
+    if normalized_body(left, created_ids) != normalized_body(right, created_ids):
         differences.append("body")
+    if "headers" in left and "headers" in right:
+        service_headers = [{key: value for key, value in response["headers"].items() if key not in TRANSPORT_HEADERS}
+                           for response in (left, right)]
+        if service_headers[0] != service_headers[1]:
+            differences.append("headers")
     return differences
 
 
@@ -113,7 +166,7 @@ def record(counts, failed):
     counts["failed" if failed else "passed"] += 1
 
 
-def execute(cases, bases, stores, send_case=send, read_state=snapshot):
+def execute(cases, bases, stores, send_case=send, read_state=snapshot, starting_state=None):
     cases = list(selected_cases(cases))
     counts = {
         scope: {
@@ -122,7 +175,10 @@ def execute(cases, bases, stores, send_case=send, read_state=snapshot):
         }
         for scope in SCOPES
     }
-    starting = {target: read_state(dsn, TABLES) for target, dsn in stores.items()}
+    if starting_state is not None and any(group["storedData"]["selected"] for group in counts.values()):
+        raise ValueError("An external starting snapshot can only be used for a read-only corpus")
+    starting = (starting_state if starting_state is not None else
+                {target: read_state(dsn, TABLES) for target, dsn in stores.items()})
     initial_equal = starting["java"] == starting["lambda"]
     report = {"counts": counts, "startingState": {"equal": initial_equal, **starting}, "results": []}
     if not initial_equal:
@@ -132,11 +188,13 @@ def execute(cases, bases, stores, send_case=send, read_state=snapshot):
     for case in cases:
         java = send_case(bases["java"], case)
         target = send_case(bases["lambda"], case)
-        differences = compare(java, target)
+        differences = compare(java, target, created if case["context"] == "announcements" else ())
         result = {
             "id": case["id"], "context": case["context"], "method": case["method"], "path": case["path"],
             "javaStatus": java.get("status"), "lambdaStatus": target.get("status"),
             "lambdaRequestId": target.get("requestId"), "apiDifferences": differences,
+            "javaPeer": java.get("peer"), "lambdaPeer": target.get("peer"),
+            "javaHeaders": java.get("headers"), "lambdaHeaders": target.get("headers"),
         }
         if differences:
             result.update(javaResponse=java, lambdaResponse=target)
@@ -152,6 +210,19 @@ def execute(cases, bases, stores, send_case=send, read_state=snapshot):
     return report
 
 
+def private_stage_sender(base, region, credentials):
+    url = urlsplit(base)
+    if (url.scheme != "https" or url.netloc != url.hostname or
+            not re.fullmatch(rf"[a-z0-9]+\.execute-api\.{re.escape(region)}\.amazonaws\.com(?:\.cn)?",
+                             url.hostname or "")):
+        raise ValueError("Private-stage mode requires a regional HTTPS execute-api endpoint")
+
+    def send_case(target, case):
+        return send(target, case, credentials if target == base else None, region)
+
+    return send_case
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--requests", type=Path, required=True)
@@ -159,12 +230,38 @@ def main():
     parser.add_argument("--java", required=True)
     parser.add_argument("--lambda", dest="lambda_base", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--private-stage", action="store_true", help="Sign Lambda requests using AWS environment credentials")
+    parser.add_argument("--starting-state", type=Path, help="Verified external database snapshot for a read-only corpus")
     args = parser.parse_args()
     request_bytes = args.requests.read_bytes()
     corpus = json.loads(request_bytes)["cases"]
     bases = {"java": args.java, "lambda": args.lambda_base}
-    stores = {"java": os.environ["JAVA_DB_DSN"], "lambda": os.environ["LAMBDA_DB_DSN"]}
-    report = execute(corpus, bases, stores)
+    send_case = send
+    if args.private_stage:
+        credentials = (os.environ.get("AWS_ACCESS_KEY_ID"), os.environ.get("AWS_SECRET_ACCESS_KEY"),
+                       os.environ.get("AWS_SESSION_TOKEN"))
+        region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+        if not all(credentials[:2]) or not region:
+            parser.error("--private-stage requires AWS environment credentials and region")
+        if bases["java"] == bases["lambda"]:
+            parser.error("Java and the private stage must be different targets")
+        try:
+            send_case = private_stage_sender(bases["lambda"], region, credentials)
+        except ValueError as error:
+            parser.error(str(error))
+    starting_state = None
+    if args.starting_state:
+        if any(case["method"] in WRITES for case in selected_cases(corpus)):
+            parser.error("--starting-state requires a read-only corpus")
+        external = json.loads(args.starting_state.read_text())
+        starting_state = {side: external.get(side) for side in bases}
+        if any(not isinstance(store, dict) or set(store) != set(TABLES) or any(
+                not isinstance(row, dict) or type(row.get("count")) is not int or
+                not re.fullmatch(r"[0-9a-f]{64}", str(row.get("sha256", ""))) for row in store.values()
+        ) for store in starting_state.values()):
+            parser.error("--starting-state requires counts and SHA-256 checksums for both stores")
+    stores = {} if starting_state else {"java": os.environ["JAVA_DB_DSN"], "lambda": os.environ["LAMBDA_DB_DSN"]}
+    report = execute(corpus, bases, stores, send_case=send_case, starting_state=starting_state)
     report.update(
         runToken=os.environ.get("RUN_TOKEN"),
         bases=bases,

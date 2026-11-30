@@ -5,11 +5,13 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import software.amazon.awssdk.services.rdsdata.RdsDataClient;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementRequest;
 import software.amazon.awssdk.services.rdsdata.model.ExecuteStatementResponse;
 import software.amazon.awssdk.services.rdsdata.model.Field;
+import software.amazon.awssdk.services.rdsdata.model.RdsDataException;
 import software.amazon.awssdk.services.rdsdata.model.SqlParameter;
 
 final class DataApiAnnouncementRepository implements AnnouncementRepository {
@@ -40,17 +42,30 @@ final class DataApiAnnouncementRepository implements AnnouncementRepository {
     @Override
     public List<Announcement> list(boolean publishedOnly) {
         List<Announcement> rows = new ArrayList<>();
-        for (int offset = 0; ; offset += PAGE_SIZE) {
-            List<SqlParameter> page = List.of(number("limit", PAGE_SIZE), number("offset", offset));
-            // The PostgreSQL reference findAll uses a heap scan; id ordering changes after a publish.
-            var response = publishedOnly
-                    ? execute("SELECT id, title, body, published, created_at FROM " + table
-                            + " WHERE published = true ORDER BY created_at DESC, ctid LIMIT :limit OFFSET :offset", page)
-                    : execute("SELECT id, title, body, published, created_at FROM " + table
-                            + " ORDER BY ctid LIMIT :limit OFFSET :offset", page);
+        int pageSize = PAGE_SIZE;
+        // The PostgreSQL reference findAll uses a heap scan; id ordering changes after a publish.
+        String sql = "SELECT id, title, body, published, created_at FROM " + table + (publishedOnly
+                ? " WHERE published = true ORDER BY created_at DESC, ctid LIMIT :limit OFFSET :offset"
+                : " ORDER BY ctid LIMIT :limit OFFSET :offset");
+        while (true) {
+            ExecuteStatementResponse response;
+            try {
+                response = execute(sql, List.of(number("limit", pageSize), number("offset", rows.size())));
+            } catch (RdsDataException error) {
+                if (pageSize == 1 || !exceedsResponseLimit(error)) throw error;
+                pageSize /= 2;
+                continue;
+            }
             response.records().stream().map(DataApiAnnouncementRepository::row).forEach(rows::add);
-            if (response.records().size() < PAGE_SIZE) return rows;
+            if (response.records().size() < pageSize) return rows;
         }
+    }
+
+    private static boolean exceedsResponseLimit(RdsDataException error) {
+        String message = String.valueOf(error.getMessage()).toLowerCase(Locale.ROOT);
+        return message.contains("database response exceeded size limit")
+                || message.contains("result of the sql statement is too large")
+                || message.contains("packet for query is too large");
     }
 
     @Override
