@@ -111,12 +111,16 @@ $role$""", tx)
     for login, other in (("tenant_a", "tenant_b"), ("tenant_b", "tenant_a")):
         result = execute(ROLE_SECRETS[login], f"""
             SELECT count(*) FILTER (WHERE tenant = current_user),
-                   count(*) FILTER (WHERE tenant = '{other}')
+                   count(*) FILTER (WHERE tenant = '{other}'),
+                   (SELECT relrowsecurity FROM pg_class
+                    WHERE oid = 'isolation.documents'::regclass)
             FROM isolation.documents
         """)
-        own, cross = (field["longValue"] for field in result["records"][0])
+        own_field, cross_field, rls_field = result["records"][0]
+        own, cross = own_field["longValue"], cross_field["longValue"]
+        expected_cross = 0 if rls_field["booleanValue"] else 10
         print(f"{login}: own={own}, other={cross}")
-        if (own, cross) != (10, 10):
+        if (own, cross) != (10, expected_cross):
             raise RuntimeError(f"Unexpected seeded counts for {login}")
 
 
