@@ -12,17 +12,22 @@ instructions := input if not is_array(input[0])
 
 froms := [i | some i in instructions; i.Cmd == "from"]
 
-stage_names contains lower(i.Value[2]) if {
-	some i in froms
-	count(i.Value) == 3
+from_previous_stage(i) if {
+	some stage in froms
+	stage.Stage < i.Stage
+	count(stage.Value) == 3
+	lower(stage.Value[2]) == lower(i.Value[0])
 }
 
-approved contains img.image if some img in data.base_images
+approved contains img.image if {
+	some img in data.base_images
+	regex.match(`@sha256:[a-f0-9]{64}$`, img.image)
+}
 
 deny contains msg if {
 	some i in froms
 	ref := i.Value[0]
-	not stage_names[lower(ref)]
+	not from_previous_stage(i)
 	not approved[ref]
 	msg := sprintf("BASE-01 FROM %s is not an approved base image pinned by digest (see platform/standards/base-images.yaml)", [ref])
 }
@@ -43,6 +48,7 @@ deny contains msg if {
 }
 
 non_root_numeric(user) if {
+	regex.match(`^[0-9]+$`, user)
 	to_number(user) > 0
 }
 

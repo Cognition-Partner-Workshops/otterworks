@@ -1,42 +1,142 @@
 # Approved base images. A Dockerfile may only use an image listed here, with
-# the exact digest. The platform team bumps a digest through a pull request
-# to main; application pipelines pick it up on their next run.
+# the exact digest. Bump digests through a pull request.
+# support_ends records the earliest published support end date for the
+# components of the image. The drift check also polls rolling release cycles
+# (e.g. Go and Rust), which may expire before that date.
 base_images:
   # Runtime images (the final stage)
   - name: tomcat-9-jre17
     runtime: java-war
     stage: runtime
-    image: docker.io/library/tomcat:9.0-jre17-temurin-jammy@sha256:729c7e1c48be985cdfc1fac9f50f1bcb0391ae911479a5b21574f2820e805845
+    image: docker.io/library/tomcat:9.0-jre17-temurin-jammy@sha256:7611fb80b47a2b5604eb1c78b9fa0344c93c5282795e35fea2fbad003f05e43b
+    support_ends: 2027-03-31
+    eol_products: [tomcat/9.0, eclipse-temurin/17, ubuntu/22.04]
   - name: tomcat-9-jre8
     runtime: java-war
     stage: runtime
-    image: docker.io/library/tomcat:9.0-jre8-temurin-jammy@sha256:9b9b6ad5364db67f511d0e1501b4e4a50d4cc5a90dd03765feb0c4d04b38cd00
+    image: docker.io/library/tomcat:9.0-jre8-temurin-jammy@sha256:9064189fc8a683b4c83dc13f1e1216d362b6141659539382e0cc61aff4706f35
+    support_ends: 2027-03-31
+    eol_products: [tomcat/9.0, eclipse-temurin/8, ubuntu/22.04]
   - name: temurin-17-jre
     runtime: java-jar
     stage: runtime
-    image: docker.io/library/eclipse-temurin:17-jre-jammy@sha256:b3054a20e1a851574cdb1692dd0db5310c647e62214a2a7abecbec1b9e3ae8f1
+    image: docker.io/library/eclipse-temurin:17-jre-jammy@sha256:c6a5dd70fb24f4e07ef88cbda8efb613a5a649a1af071a41de8eaabd1ee6b5da
+    support_ends: 2027-06-01
+    eol_products: [eclipse-temurin/17, ubuntu/22.04]
   - name: temurin-11-jre
     runtime: java-jar
     stage: runtime
-    image: docker.io/library/eclipse-temurin:11-jre-jammy@sha256:ee9a1cf7847cb4b1f8176f4e96167f89a1148497500b75032575cb43dc69b42d
+    image: docker.io/library/eclipse-temurin:11-jre-jammy@sha256:22a7a164657075683c69d83e55183586b1f0e72106cb11bbb96c77e32d4c92f4
+    support_ends: 2027-06-01
+    eol_products: [eclipse-temurin/11, ubuntu/22.04]
   - name: python-3.12-slim
     runtime: python
     stage: runtime
-    image: docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
-  - name: node-20-slim
+    image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    support_ends: 2028-10-31
+    eol_products: [python/3.12, debian/13]
+  - name: alpine-3.24
+    runtime: go
+    stage: runtime
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    support_ends: 2028-06-01
+    eol_products: [alpine-linux/3.24]
+  - name: temurin-17-jre-noble
+    runtime: java-jar
+    stage: runtime
+    image: docker.io/library/eclipse-temurin:17-jre-noble@sha256:ad806840ae514b83d3d8e3a00a5c1b7302fb0a6ae02bbbaf8a8bf1ffdf5367c6
+    support_ends: 2029-01-31
+    eol_products: [eclipse-temurin/17, ubuntu/24.04]
+  - name: debian-trixie-slim
+    runtime: rust
+    stage: runtime
+    image: docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    support_ends: 2030-06-30
+    eol_products: [debian/13]
+  # Also approved for build stages.
+  - name: python-3.12-slim-trixie
+    runtime: python
+    stage: runtime
+    image: docker.io/library/python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    support_ends: 2028-10-31
+    eol_products: [python/3.12, debian/13]
+  - name: node-22-alpine
     runtime: node
     stage: runtime
-    image: docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0
+    image: docker.io/library/node:22-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+    support_ends: 2027-04-30
+    eol_products: [nodejs/22, alpine-linux/3.24]
+  - name: ruby-3.3-slim-trixie
+    runtime: ruby
+    stage: runtime
+    image: docker.io/library/ruby:3.3-slim-trixie@sha256:cda9dadf8f3f78c2e0021dc2932170ddf461ff1269ab96e0f931320a315c7b7c
+    support_ends: 2027-03-31
+    eol_products: [ruby/3.3, debian/13]
+  - name: aspnet-10.0
+    runtime: dotnet
+    stage: runtime
+    image: mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21
+    support_ends: 2028-11-14
+    eol_products: [dotnet/10, ubuntu/24.04]
+  # report-service remains on Java 8: the PDF vendor library is not certified on Java 17.
+  - name: temurin-8-jre-noble
+    runtime: java-jar
+    stage: runtime
+    image: docker.io/library/eclipse-temurin:8-jre-noble@sha256:1cb6e62b74eae0a883db43a50fa73f4e1a4df9c9bc7217ca7d0346c2205c6994
+    support_ends: 2029-05-31
+    eol_products: [eclipse-temurin/8, ubuntu/24.04]
+  - name: nginx-unprivileged-1.30
+    runtime: nginx
+    stage: runtime
+    image: docker.io/nginxinc/nginx-unprivileged:1.30-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    support_ends: 2028-06-01
+    eol_products: [nginx/1.30, alpine-linux/3.24]
   # Build images (earlier stages only)
   - name: maven-3.9-jdk8
     runtime: java
     stage: build
     image: docker.io/library/maven:3.9-eclipse-temurin-8@sha256:0f402712b7a469189cfea5ec69cdcadcb32b22aaf1ea62777ab925c3d8470175
+    support_ends: 2029-05-31
+    eol_products: [maven/3.9, eclipse-temurin/8, ubuntu/24.04]
   - name: maven-3.9-jdk11
     runtime: java
     stage: build
     image: docker.io/library/maven:3.9-eclipse-temurin-11@sha256:7bb84a451705605a47d24eb844d4d9ab03e33e131a507db76aafe25db3907f64
+    support_ends: 2029-05-31
+    eol_products: [maven/3.9, eclipse-temurin/11, ubuntu/24.04]
   - name: maven-3.9-jdk17
     runtime: java
     stage: build
     image: docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584
+    support_ends: 2029-01-31
+    eol_products: [maven/3.9, eclipse-temurin/17, ubuntu/24.04]
+  - name: golang-1.27-alpine
+    runtime: go
+    stage: build
+    image: docker.io/library/golang:1.27-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+    support_ends: 2028-06-01
+    eol_products: [go/1.27, alpine-linux/3.24]
+  - name: gradle-9-jdk17
+    runtime: java
+    stage: build
+    image: docker.io/library/gradle:9.9.2-jdk17-noble@sha256:cf4a3069df5e47237eb1873a595e8c8b2df2a59dcef87f5df289ca599136a6c3
+    support_ends: 2029-01-31
+    eol_products: [gradle/9, eclipse-temurin/17, ubuntu/24.04]
+  - name: sbt-1.13-temurin-17
+    runtime: scala
+    stage: build
+    image: docker.io/sbtscala/scala-sbt:eclipse-temurin-17.0.21_9_1.13.1_3.3.9@sha256:243e987771da784def61e7e465cd57a9a9f71833173fea5f36aa26444aea6d96
+    support_ends: 2029-01-31
+    eol_products: [eclipse-temurin/17, ubuntu/26.04]
+  - name: rust-1.100-slim-trixie
+    runtime: rust
+    stage: build
+    image: docker.io/library/rust:1.100-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67
+    support_ends: 2030-06-30
+    eol_products: [rust/1.100, debian/13]
+  - name: dotnet-sdk-10.0
+    runtime: dotnet
+    stage: build
+    image: mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d
+    support_ends: 2028-11-14
+    eol_products: [dotnet/10, ubuntu/24.04]

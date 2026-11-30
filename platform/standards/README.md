@@ -35,6 +35,25 @@ Unit tests, container build, Trivy image and secret scan, Syft SBOM, the policy 
 
 Bump a digest or a rule through a pull request to `main`. `scripts/selftest.sh` must still pass the sample service and fail each broken rule, and the `platform-standards` workflow runs the template end to end on `examples/sample-service`. Applications move to the new standard by updating the commit they pin.
 
+On `demo-devops-reimage`, the release policy reads the service matrix in
+`.github/workflows/docker-build.yml` and checks every release Dockerfile, not
+only changed files. With conftest 0.56.0 and Python 3 with PyYAML available, run:
+
+```sh
+platform/standards/scripts/release-dockerfiles-check.sh
+platform/standards/scripts/base-image-selftest.sh
+python3 platform/standards/scripts/base-image-drift.py
+```
+
+Set `PYTHON` if the shell scripts need a different Python interpreter. The
+drift check compares upstream multi-architecture index digests and fails on
+expired support dates, end-of-life upstream cycles, or unverifiable results.
+`--offline` takes a JSON fixture with `digests` (tag to digest) and `eol`
+(product/cycle to Boolean) maps; pair it with `--today` for reproducible checks.
+GitHub Actions only discovers scheduled and manually dispatched workflows on
+the repository's default branch. Until the drift workflow is registered there,
+run the online check locally; no default-branch change is part of this demo.
+
 ## Local use
 
 ```bash

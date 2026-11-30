@@ -1,0 +1,103 @@
+name: base-image-drift
+
+on:
+  pull_request:
+    branches: [demo-devops-reimage]
+    paths:
+      - '**/Dockerfile'
+      - platform/standards/base-images.yaml
+      - platform/standards/policy/**
+      - platform/standards/scripts/**
+      - platform/standards/tests/**
+      - .github/workflows/base-image-drift.yml
+      - .github/workflows/docker-build.yml
+  push:
+    branches: [demo-devops-reimage]
+    paths:
+      - '**/Dockerfile'
+      - platform/standards/base-images.yaml
+      - platform/standards/policy/**
+      - platform/standards/scripts/**
+      - platform/standards/tests/**
+      - .github/workflows/base-image-drift.yml
+      - .github/workflows/docker-build.yml
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-dockerfiles:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - name: Install conftest
+        run: |
+          platform/standards/scripts/install-conftest.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: python3 -m pip install PyYAML==6.0.3
+      - run: platform/standards/scripts/base-image-selftest.sh
+      - run: platform/standards/scripts/release-dockerfiles-check.sh
+
+  check-approved-images:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: demo-devops-reimage
+          persist-credentials: false
+      - run: python3 -m pip install PyYAML==6.0.3
+      - run: python3 platform/standards/scripts/base-image-drift.py
+
+  scan-approved-runtimes:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: demo-devops-reimage
+          persist-credentials: false
+      - run: python3 -m pip install PyYAML==6.0.3
+      - name: Install Trivy
+        run: |
+          asset=trivy_0.73.0_Linux-64bit.tar.gz
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O "https://github.com/aquasecurity/trivy/releases/download/v0.73.0/$asset"
+          echo "2edd39da482bb4e9831962487b68f68e3928ec3137794757f54d00383d79547b  $asset" | sha256sum -c -
+          tar -xzf "$asset" trivy
+      - name: Report HIGH and CRITICAL findings in approved runtime bases
+        run: |
+          images="$(python3 - <<'PY'
+          import yaml
+
+          with open("platform/standards/base-images.yaml") as registry:
+              for entry in yaml.safe_load(registry)["base_images"]:
+                  if entry["stage"] == "runtime":
+                      print(entry["image"])
+          PY
+          )"
+          {
+            echo '| Approved runtime image | HIGH | CRITICAL |'
+            echo '| --- | ---: | ---: |'
+            while IFS= read -r image; do
+              ref="$image"
+              if [[ "$ref" == docker.io/* ]]; then
+                ref="mirror.gcr.io/${ref#docker.io/}"
+              fi
+              if "$RUNNER_TEMP/trivy" image --image-src remote --scanners vuln \
+                  --severity HIGH,CRITICAL --exit-code 0 --format json \
+                  --db-repository mirror.gcr.io/aquasec/trivy-db:2 \
+                  --java-db-repository mirror.gcr.io/aquasec/trivy-java-db:1 \
+                  --output "$RUNNER_TEMP/base-scan.json" "$ref"; then
+                counts="$(jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | (map(select(. == "HIGH")) | length), (map(select(. == "CRITICAL")) | length)' "$RUNNER_TEMP/base-scan.json")"
+                readarray -t severity <<< "$counts"
+                printf '| `%s` | %s | %s |\n' "$image" "${severity[0]}" "${severity[1]}"
+              else
+                printf '| `%s` | scan failed | scan failed |\n' "$image"
+              fi
+            done <<< "$images"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

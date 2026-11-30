@@ -8,8 +8,7 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 app_dir="$1"; repo="$2"; tag="$3"; shift 3
 status=0
 echo "== Dockerfile policy ($app_dir/Dockerfile)"
-conftest test --no-color --parser dockerfile --policy "$here/policy/conftest" \
-  --data "$here/base-images.yaml" --namespace platform.dockerfile "$app_dir/Dockerfile" || status=1
+"$here/scripts/dockerfile-policy-check.sh" "$app_dir/Dockerfile" || status=1
 echo "== Manifest policy (helm template)"
 "$here/scripts/render.sh" "$app_dir" "$repo" "$tag" "$@" | ${POST_RENDER:-cat} > /tmp/platform-rendered.yaml
 conftest test --no-color --policy "$here/policy/conftest" --data "$here/policy/conftest/data" \
