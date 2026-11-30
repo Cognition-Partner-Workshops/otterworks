@@ -82,6 +82,14 @@ tracing:
   endpoint: http://otel-collector.monitoring.svc.cluster.local:4318
   extraEnv: []
 
+# Optional ADOT collector sidecar that forwards the service's OTLP spans to
+# AWS X-Ray. Point tracing.endpoint at http://localhost:4318 and give the
+# service account a role with xray:PutTraceSegments when enabling it.
+xray:
+  enabled: false
+  image: public.ecr.aws/aws-observability/aws-otel-collector:v0.43.3
+  region: us-east-1
+
 networkPolicy:
   enabled: true
   ingressNamespace: ingress-nginx
