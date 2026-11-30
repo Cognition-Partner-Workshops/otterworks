@@ -16,7 +16,9 @@ RUN apk add --no-cache --repository https://nginx.org/packages/alpine/v3.24/main
         'nginx-module-xslt>=1.30.8-r1' \
         'brotli-libs>=1.2.1-r0' \
         'curl>=8.23.0-r0' \
+        'libcrypto3>=3.5.9-r1' \
         'libexpat>=2.10.0-r0' \
+        'libssl3>=3.5.9-r1' \
         'libxml2>=2.13.9-r5' \
         'libxslt>=1.1.43-r4' \
         'musl>=1.2.6-r3' \
