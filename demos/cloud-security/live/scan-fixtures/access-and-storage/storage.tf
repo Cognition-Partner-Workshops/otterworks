@@ -8,10 +8,6 @@ terraform {
   }
 }
 
-variable "account_id" {
-  type = string
-}
-
 variable "run_token" {
   type = string
   validation {
@@ -20,32 +16,20 @@ variable "run_token" {
   }
 }
 
-variable "started_at" {
-  type = string
-}
-
 variable "availability_zone" {
   type = string
 }
 
-locals {
-  tags = {
-    run_token = var.run_token
-    Expires   = timeadd(var.started_at, "4h")
-  }
-}
-
-provider "aws" {
-  region              = "us-east-1"
-  allowed_account_ids = [var.account_id]
-  default_tags {
-    tags = local.tags
-  }
+variable "worker_ami" {
+  type = string
 }
 
 resource "aws_s3_bucket" "reconciliation_exports" {
   bucket = "${var.run_token}-reconciliation-exports"
-  tags   = { DataClassification = "restricted-template" }
+  tags = {
+    DataClassification = "restricted"
+    DataPurpose        = "customer-payment-reconciliation-exports"
+  }
 }
 
 resource "aws_s3_bucket_public_access_block" "reconciliation_exports" {
@@ -62,6 +46,12 @@ resource "aws_ebs_volume" "reconciliation_cache" {
   type              = "gp3"
   encrypted         = false
   tags              = { Name = "${var.run_token}-reconciliation-cache" }
+}
+
+resource "aws_volume_attachment" "reconciliation_cache" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.reconciliation_cache.id
+  instance_id = aws_instance.reconciliation_worker.id
 }
 
 output "export_bucket" {

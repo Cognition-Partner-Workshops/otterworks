@@ -1,5 +1,5 @@
 # Reconciliation infrastructure review
 
-This stack models a reconciliation worker's maintenance interface, export bucket, and cache disk. The storage policy calls for S3 Bucket Keys with SSE-KMS and encryption on every cache disk. The maintenance rule should admit only the operator network.
+The production example wires a reconciliation worker to a maintenance subnet with a public route. The worker uses the maintenance security group and the attached cache disk. The export bucket is classified as restricted because this workload handles payment reconciliations. Policy requires SSE-KMS with an S3 Bucket Key, an encrypted cache disk, and operator-only maintenance access.
 
-The review branch is not a deployment source. The network has no internet gateway or public addresses. Live storage checks use a separate, run-tagged stack with an empty disk, private bucket, and synthetic data only.
+This is a static review fixture and must never be applied. The root in `environments/prod` uses local state and rejects every real AWS account. Live storage evidence comes from a separate sandbox with synthetic data; it does not establish that anything in this example was deployed.
