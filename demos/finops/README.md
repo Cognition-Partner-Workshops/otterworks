@@ -1,9 +1,10 @@
 # FinOps demo baseline
 
-Everything here is off by default. A normal `terraform plan` of `platform/terraform`
-creates nothing from it, and no tenant (including t-main) deploys it.
+These modules and scripts stay off until you set their switch. With the switches at their
+defaults, `terraform plan` of `platform/terraform` shows no new resources and no tenant,
+t-main included, deploys any of it.
 
-## What it models
+## Contents
 
 | Piece | Where | Switch |
 | --- | --- | --- |
@@ -39,8 +40,8 @@ taint and select the label land on it. Shared workloads never move there.
 4. Utilization history: with kubectl pointed at the cluster, `python3 demos/finops/scripts/seed_metrics.py backfill`,
    then run `seed_metrics.py live` every minute while the demo runs.
 
-The billing rows and backfilled metrics are synthetic. Treat any saving read from them as
-modelled, not billed. CloudWatch datapoints cannot be deleted and expire on their own.
+The billing rows and backfilled metrics are synthetic, so a saving read from them is a
+modelled figure. CloudWatch keeps the datapoints until its normal retention expires them.
 
 ## Turning it off
 
