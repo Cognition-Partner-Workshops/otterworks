@@ -40,7 +40,7 @@ enable_nat_gateway = false
 # bin-pack many small pods far better than many small ones.
 node_instance_types = ["m6a.xlarge", "m5a.xlarge", "m6i.xlarge", "m5.xlarge", "t3a.xlarge", "t3.xlarge"]
 node_capacity_type  = "SPOT"
-# Node AMI resolved at plan time from SSM /aws/service/eks/optimized-ami/${var.cluster_version}/amazon-linux-2023/x86_64/standard/recommended/image_id
+# Node group release_version resolved at plan time from SSM /aws/service/eks/optimized-ami/${var.cluster_version}/amazon-linux-2023/x86_64/standard/recommended/release_version
 node_ami_type     = "AL2023_x86_64_STANDARD"
 node_desired_size = 1
 node_min_size     = 1

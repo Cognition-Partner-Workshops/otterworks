@@ -52,6 +52,12 @@ variable "node_ami_type" {
   default     = "AL2023_x86_64_STANDARD"
 }
 
+variable "node_release_version" {
+  description = "Explicit EKS AMI release version for the managed node group (null resolves the recommended AL2023 release_version from SSM for cluster_version)"
+  type        = string
+  default     = null
+}
+
 variable "node_launch_template_version" {
   description = "Explicit launch template version to pin on the managed node group (null uses latest_version)"
   type        = string
