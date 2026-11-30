@@ -12,6 +12,7 @@ from control_report import assertion_report
 
 
 NETWORK = "module.network"
+SERVICE_ENDPOINTS = {"sqs": "SQS endpoint", "logs": "CloudWatch Logs endpoint"}
 MATRIX = [
     ("export Lambda", "database", "TCP/5432", "allow"),
     ("reconciliation worker", "database", "TCP/5432", "allow"),
@@ -24,6 +25,13 @@ MATRIX = [
     ("unapproved VPC sources", "database", "any", "deny"),
     ("internet", "database", "any", "deny"),
     ("other sources", "Secrets Manager endpoint", "TCP/443", "deny"),
+    *(
+        check for destination in SERVICE_ENDPOINTS.values() for check in (
+            ("export Lambda", destination, "TCP/443", "allow"),
+            ("export Lambda", destination, "all except TCP/443", "deny"),
+            ("other sources", destination, "TCP/443", "deny"),
+        )
+    ),
 ]
 
 
@@ -107,7 +115,8 @@ def evaluate(resources):
     approved = {worker_id}
     config = resources["module.encryption.aws_lambda_function.export_worker"]["vpc_config"]
     export_access = broad_egress = public_route = False
-    secrets_access = broad_secrets_ingress = False
+    endpoint_access = {}
+    broad_endpoint_ingress = False
     if config:
         config, = config
         export = get("aws_security_group.export_worker")
@@ -138,25 +147,39 @@ def evaluate(resources):
             )
         )
         export_access = lambda_id in db_peers and any(tcp_peer(rule, 5432) == db_id for rule in outgoing)
-        endpoint = resources.get(f"{NETWORK}.aws_vpc_endpoint.export_worker_secrets")
-        if endpoint:
-            secrets = get("aws_security_group.export_worker_secrets")
-            endpoint_id = secrets["id"]
+        endpoints = {
+            "secretsmanager": resources.get(f"{NETWORK}.aws_vpc_endpoint.export_worker_secrets"),
+            **{
+                service: resources.get(f'{NETWORK}.aws_vpc_endpoint.export_worker_services["{service}"]')
+                for service in SERVICE_ENDPOINTS
+            },
+        }
+        if any(endpoints.values()):
+            endpoint_sg = get("aws_security_group.export_worker_secrets")
+            endpoint_id = endpoint_sg["id"]
             vpc = get("aws_vpc.reconciliation")
             if (
                 not endpoint_id or endpoint_id in {db_id, lambda_id, worker_id}
-                or endpoint["security_group_ids"] != [endpoint_id]
-                or endpoint["vpc_endpoint_type"] != "Interface"
-                or endpoint["service_name"] != "com.amazonaws.us-east-1.secretsmanager"
-                or not endpoint["private_dns_enabled"]
                 or not vpc["enable_dns_support"] or not vpc["enable_dns_hostnames"]
-                or endpoint["vpc_id"] != vpc["id"] or secrets["vpc_id"] != vpc["id"]
-                or set(endpoint["subnet_ids"]) != expected_subnets
+                or endpoint_sg["vpc_id"] != vpc["id"]
             ):
-                raise ValueError("unexpected Secrets Manager endpoint or private DNS wiring")
-            secrets_peers = [tcp_peer(rule, 443) for rule in rules(endpoint_id, "ingress")]
-            secrets_access = lambda_id in secrets_peers and any(tcp_peer(rule, 443) == endpoint_id for rule in outgoing)
-            broad_secrets_ingress = bool(secrets.get("ingress")) or not set(secrets_peers) <= {lambda_id}
+                raise ValueError("unexpected Lambda endpoint security group or VPC DNS wiring")
+            endpoint_peers = [tcp_peer(rule, 443) for rule in rules(endpoint_id, "ingress")]
+            endpoint_route = lambda_id in endpoint_peers and any(tcp_peer(rule, 443) == endpoint_id for rule in outgoing)
+            broad_endpoint_ingress = bool(endpoint_sg.get("ingress")) or not set(endpoint_peers) <= {lambda_id}
+            for service, endpoint in endpoints.items():
+                if not endpoint:
+                    continue
+                if (
+                    endpoint["security_group_ids"] != [endpoint_id]
+                    or endpoint["vpc_endpoint_type"] != "Interface"
+                    or endpoint["service_name"] != f"com.amazonaws.us-east-1.{service}"
+                    or not endpoint["private_dns_enabled"]
+                    or endpoint["vpc_id"] != vpc["id"]
+                    or set(endpoint["subnet_ids"]) != expected_subnets
+                ):
+                    raise ValueError(f"unexpected {service} endpoint or private DNS wiring")
+                endpoint_access[service] = endpoint_route
         broad_egress = bool(export.get("egress")) or any(
             not (tcp_peer(rule, 5432) == db_id or (endpoint_id and tcp_peer(rule, 443) == endpoint_id))
             for rule in outgoing
@@ -165,9 +188,14 @@ def evaluate(resources):
         tcp_peer(rule, 5432) == db_id for rule in rules(worker_id, "egress")
     )
     broad_ingress = bool(database.get("ingress")) or not set(db_peers) <= approved
-    return [export_access, worker_access, secrets_access, broad_egress, broad_egress, broad_egress,
+    return [export_access, worker_access, endpoint_access.get("secretsmanager", False),
+            broad_egress, broad_egress, broad_egress,
             broad_egress or public_route, broad_egress or public_route, broad_ingress, broad_ingress,
-            broad_secrets_ingress]
+            "secretsmanager" in endpoint_access and broad_endpoint_ingress,
+            *(result for service in SERVICE_ENDPOINTS for result in (
+                endpoint_access.get(service, False), broad_egress,
+                service in endpoint_access and broad_endpoint_ingress,
+            ))]
 
 
 def main():

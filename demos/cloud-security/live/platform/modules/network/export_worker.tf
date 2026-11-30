@@ -74,6 +74,18 @@ resource "aws_vpc_endpoint" "export_worker_secrets" {
   tags                = { Name = "${var.name}-export-secrets" }
 }
 
+resource "aws_vpc_endpoint" "export_worker_services" {
+  for_each = toset(["sqs", "logs"])
+
+  vpc_id              = aws_vpc.reconciliation.id
+  service_name        = "com.amazonaws.${data.aws_region.export_worker.region}.${each.key}"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.export_worker[*].id
+  security_group_ids  = [aws_security_group.export_worker_secrets.id]
+  private_dns_enabled = true
+  tags                = { Name = "${var.name}-export-${each.key}" }
+}
+
 output "export_worker_vpc" {
   value = {
     subnet_ids        = aws_subnet.export_worker[*].id
@@ -82,6 +94,7 @@ output "export_worker_vpc" {
   depends_on = [
     aws_route_table_association.export_worker,
     aws_vpc_endpoint.export_worker_secrets,
+    aws_vpc_endpoint.export_worker_services,
     aws_vpc_security_group_egress_rule.export_worker_postgres,
     aws_vpc_security_group_egress_rule.export_worker_secrets,
     aws_vpc_security_group_ingress_rule.postgres_from_export_worker,
