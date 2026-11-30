@@ -21,7 +21,6 @@ resource "aws_db_instance" "reconciliation" {
   allocated_storage         = 20
   db_name                   = "reconciliation"
   username                  = "reconciliation_admin"
-  password                  = var.database_password
   publicly_accessible       = var.database_is_public
   storage_encrypted         = false
   db_subnet_group_name      = aws_db_subnet_group.reconciliation.name
@@ -31,4 +30,6 @@ resource "aws_db_instance" "reconciliation" {
   skip_final_snapshot       = false
   final_snapshot_identifier = "${var.name}-db-final"
   copy_tags_to_snapshot     = true
+
+  manage_master_user_password = true
 }
