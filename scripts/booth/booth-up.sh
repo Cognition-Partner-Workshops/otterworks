@@ -11,6 +11,12 @@ PY_BIN="${BOOTH_VENV:-$HOME/venvs/billing}/bin"
 LOGS="${BOOTH_LOGS:-$HOME/.booth/logs}"
 mkdir -p "$LOGS"
 
+if [[ ! -x "$PY_BIN/gunicorn" ]]; then
+  venv="$(dirname "$PY_BIN")"
+  uv venv -q --python 3.12 "$venv"
+  uv pip install -q --python "$venv/bin/python" -r "$APP/requirements.txt"
+fi
+
 : "${OW_TP_MMP_TARGET_URI:?set OW_TP_MMP_TARGET_URI (Atlas URI for ow_tp_mmp_live)}"
 oracleHost="${BOOTH_ORACLE_HOST:-localhost}"
 bindHost="${BOOTH_BIND:-127.0.0.1}"
