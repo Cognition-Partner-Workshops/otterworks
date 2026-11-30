@@ -8,6 +8,7 @@ Usage: python scripts/booth/build_evidence.py --evidence-root DIR --run-id ID [-
 
 import argparse
 import json
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -60,12 +61,22 @@ def unitEvidence(root, unitId, label, parts, evidenceUrl):
     }
 
 
+def fetchSample(base, path):
+    req = urllib.request.Request(base + path, headers={"X-User-ID": "booth-evidence-sample"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        body = json.loads(resp.read())
+    return {"route": path, "app": base, "body": body[0] if isinstance(body, list) and body else body}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence-root", required=True, type=Path)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--parity", type=Path)
     parser.add_argument("--evidence-url", default="")
+    parser.add_argument("--sample-oracle", help="Oracle app base URL for a paired catalog sample")
+    parser.add_argument("--sample-mongo", help="Atlas app base URL for a paired catalog sample")
+    parser.add_argument("--sample-route", default="/api/v1/billing/plans")
     parser.add_argument("--out", type=Path, default=Path(".migration/booth/evidence.json"))
     args = parser.parse_args()
 
@@ -80,6 +91,11 @@ def main():
         })
         if parity["different"]:
             billing["status"] = "failed"
+
+    if args.sample_oracle and args.sample_mongo:
+        billing = next(u for u in units if u["id"] == "billing")
+        billing["sourceSample"] = fetchSample(args.sample_oracle, args.sample_route)
+        billing["targetSample"] = fetchSample(args.sample_mongo, args.sample_route)
 
     evidence = {
         "schemaVersion": 1,

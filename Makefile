@@ -709,4 +709,4 @@ booth-parity: ## Booth: replay every read route on both apps and diff the JSON (
 	$(HOME)/venvs/billing/bin/python scripts/booth/parity.py
 
 booth-evidence: ## Booth: rebuild .migration/booth/evidence.json from recon results (EVIDENCE_ROOT=<dir> RUN_ID=<id>)
-	python3 scripts/booth/build_evidence.py --evidence-root $(EVIDENCE_ROOT) --run-id $(RUN_ID) --parity .migration/booth/parity.json
+	python3 scripts/booth/build_evidence.py --evidence-root $(EVIDENCE_ROOT) --run-id $(RUN_ID) --parity .migration/booth/parity.json --evidence-url https://github.com/Cognition-Partner-Workshops/otterworks/pull/3558 --sample-oracle http://localhost:5101 --sample-mongo http://localhost:5102
