@@ -9,19 +9,9 @@ mock_provider "aws" {
     values = { id = "sg-00000000000000002" }
   }
 
-  override_data {
-    target = data.aws_security_group.maintenance
-    values = { id = "sg-00000000000000003" }
-  }
-
   override_resource {
     target = aws_vpc_security_group_ingress_rule.application_database
     values = { id = "sgr-00000000000000000", security_group_rule_id = "sgr-00000000000000000" }
-  }
-
-  override_resource {
-    target = aws_vpc_security_group_ingress_rule.maintenance_database
-    values = { id = "sgr-00000000000000001", security_group_rule_id = "sgr-00000000000000001" }
   }
 }
 
@@ -30,7 +20,6 @@ variables {
   name_prefix                 = "example-network"
   fixture_tags                = { run_token = "EXAMPLE", Expires = "2000-01-01T00:00:00Z", CsecFixture = "network" }
   application_ingress_rule_id = "sgr-00000000000000000"
-  maintenance_ingress_rule_id = "sgr-00000000000000001"
 }
 
 run "only_application_reaches_database" {

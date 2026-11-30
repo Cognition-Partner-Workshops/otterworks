@@ -52,6 +52,7 @@ import {
   id = var.application_ingress_rule_id
 }
 
+# The application workload is the only database ingress source.
 resource "aws_vpc_security_group_ingress_rule" "application_database" {
   security_group_id            = data.aws_security_group.database.id
   referenced_security_group_id = data.aws_security_group.application.id
