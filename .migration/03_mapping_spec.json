@@ -1627,21 +1627,33 @@
           ],
           "cardinality": "1:N bounded",
           "max_observed": 5,
-          "duplicates": "kept: one element per EAV row (187 duplicate-name groups, 379 rows)"
+          "duplicates": "kept: one element per EAV row (187 duplicate-name groups, 379 rows)",
+          "parent_columns_dropped": [
+            "ENTITY_TYPE"
+          ]
         }
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "cust_seq_no": 1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "cust_seq_no",
+              1
+            ]
+          ],
           "why": "GET /customer: first customer of tenant by cust_seq_no"
         },
         {
-          "keys": {
-            "conversion_batch_no": 1
-          },
+          "keys": [
+            [
+              "conversion_batch_no",
+              1
+            ]
+          ],
           "why": "balances report filters on batch"
         }
       ],
@@ -1929,16 +1941,25 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "batch_no": 1,
-            "status_cd": 1
-          },
+          "keys": [
+            [
+              "batch_no",
+              1
+            ],
+            [
+              "status_cd",
+              1
+            ]
+          ],
           "why": "month-end report by batch and status"
         },
         {
-          "keys": {
-            "cust_id": 1
-          },
+          "keys": [
+            [
+              "cust_id",
+              1
+            ]
+          ],
           "why": "invoices of a customer"
         }
       ]
@@ -2155,9 +2176,12 @@
       },
       "indexes": [
         {
-          "keys": {
-            "invoice_id": 1
-          },
+          "keys": [
+            [
+              "invoice_id",
+              1
+            ]
+          ],
           "why": "orphan triage by missing invoice"
         }
       ]
@@ -2297,17 +2321,29 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "issued_at": -1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "issued_at",
+              -1
+            ]
+          ],
           "why": "GET /invoices for a tenant"
         },
         {
-          "keys": {
-            "status_cd": 1,
-            "issued_at": 1
-          },
+          "keys": [
+            [
+              "status_cd",
+              1
+            ],
+            [
+              "issued_at",
+              1
+            ]
+          ],
           "why": "overdue / dunning scan in issue order"
         }
       ]
@@ -2355,10 +2391,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "code_type": 1,
-            "code_val": 1
-          },
+          "keys": [
+            [
+              "code_type",
+              1
+            ],
+            [
+              "code_val",
+              1
+            ]
+          ],
           "unique": true,
           "why": "PK_CODES; report status labels"
         }
@@ -2405,9 +2447,12 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "name": 1
-          },
+          "keys": [
+            [
+              "name",
+              1
+            ]
+          ],
           "unique": true,
           "why": "UQ_TENANTS_NAME"
         }
@@ -2478,9 +2523,12 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "code": 1
-          },
+          "keys": [
+            [
+              "code",
+              1
+            ]
+          ],
           "unique": true,
           "why": "UQ_PLANS_CODE; plan-change by code"
         }
@@ -2554,10 +2602,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "starts_on": -1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "starts_on",
+              -1
+            ]
+          ],
           "why": "latest covering subscription (PKG_PLANS/RATING/INVOICING)"
         }
       ]
@@ -2665,10 +2719,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "id": 1,
-            "hist_dt": 1
-          },
+          "keys": [
+            [
+              "id",
+              1
+            ],
+            [
+              "hist_dt",
+              1
+            ]
+          ],
           "why": "history by subscription"
         }
       ]
@@ -2719,10 +2779,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "occurred_at": 1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "occurred_at",
+              1
+            ]
+          ],
           "why": "PKG_RATING usage by tenant and window"
         }
       ]
@@ -2768,10 +2834,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "period_start": 1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "period_start",
+              1
+            ]
+          ],
           "unique": true,
           "why": "UQ_RATING_PERIODS; upsert target"
         }
@@ -2855,10 +2927,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "period_id": 1,
-            "subscription_id": 1
-          },
+          "keys": [
+            [
+              "period_id",
+              1
+            ],
+            [
+              "subscription_id",
+              1
+            ]
+          ],
           "why": "PKG_RATING upsert by period+subscription"
         }
       ]
@@ -2913,10 +2991,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "issued_on": 1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "issued_on",
+              1
+            ]
+          ],
           "why": "PKG_INVOICING open credits in issue order"
         }
       ]
@@ -2976,10 +3060,16 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "invoice_id": 1,
-            "attempt_no": 1
-          },
+          "keys": [
+            [
+              "invoice_id",
+              1
+            ],
+            [
+              "attempt_no",
+              1
+            ]
+          ],
           "unique": true,
           "why": "UQ_DUNNING_ATTEMPTS"
         }
@@ -3024,11 +3114,20 @@
       ],
       "indexes": [
         {
-          "keys": {
-            "tenant_id": 1,
-            "kind_cd": 1,
-            "sent_at": 1
-          },
+          "keys": [
+            [
+              "tenant_id",
+              1
+            ],
+            [
+              "kind_cd",
+              1
+            ],
+            [
+              "sent_at",
+              1
+            ]
+          ],
           "unique": true,
           "why": "UQ_NOTIFICATIONS; suspend-notice dedupe"
         }

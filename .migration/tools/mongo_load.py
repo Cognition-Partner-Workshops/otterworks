@@ -224,6 +224,12 @@ def _element_sort_value(child, embed, order_key):
     raise ValueError(f"order_by {order_key} not resolvable for {embed['child_table']}")
 
 
+def _index_keys(keys):
+    if isinstance(keys, dict):
+        return list(keys.items())
+    return [(field, direction) for field, direction in keys]
+
+
 def write_collection(db, coll_name, docs, indexes, allowed_targets):
     if db.name != TARGET_DB:
         raise ValueError(f"refusing target db {db.name!r}; only {TARGET_DB} allowed")
@@ -249,7 +255,7 @@ def write_collection(db, coll_name, docs, indexes, allowed_targets):
     deleted = coll.delete_many({"_id": {"$in": stale}}).deleted_count if stale else 0
     for index in indexes or []:
         coll.create_index(
-            list(index["keys"].items()),
+            _index_keys(index["keys"]),
             unique=index.get("unique", False),
         )
     return {

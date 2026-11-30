@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "runId": "tp-run/mongodb-20261130T192508Z",
+  "generatedAt": "2026-11-30T19:44:35Z",
+  "sourceLabel": "Oracle OW_BILLING (NS=demo)",
+  "targetLabel": "MongoDB Atlas otterworks-demo / ow_tp_mmp_live",
+  "units": [
+    {
+      "id": "customers",
+      "label": "Customers (CUSTOMER_MASTER + EAV attributes)",
+      "status": "passed",
+      "sourceCount": 33338,
+      "targetCount": 25001,
+      "checks": [
+        {
+          "name": "U1 recon harness (customers)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/tree/tp-run/mongodb-20261130T192508Z/docs/tech-partnerships/recon/booth"
+    },
+    {
+      "id": "invoices",
+      "label": "Invoices (INVOICE_HEADER + INVOICE_LINE, orphans quarantined)",
+      "status": "passed",
+      "sourceCount": 168750,
+      "targetCount": 18787,
+      "checks": [
+        {
+          "name": "U2 recon harness (invoices, quarantine_invoice_line)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/tree/tp-run/mongodb-20261130T192508Z/docs/tech-partnerships/recon/booth"
+    },
+    {
+      "id": "billing",
+      "label": "Reference data, billing core and app backend",
+      "status": "passed",
+      "sourceCount": 1091,
+      "targetCount": 1087,
+      "checks": [
+        {
+          "name": "U0 recon harness (codes, tenants, plans)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "U3 recon harness (billing_invoices, subscriptions, subscriptions_hist, usage_events, rating_periods, rating_results, credit_notes, dunning_attempts, notifications, billing_audit_log)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "U4 recon harness (codes, tenants, plans)",
+          "status": "passed",
+          "detail": "verdict PASS; merge_eligible None; tiers"
+        },
+        {
+          "name": "App parity: Oracle app vs Atlas app, every read route",
+          "status": "passed",
+          "detail": "217/217 responses identical"
+        }
+      ],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/tree/tp-run/mongodb-20261130T192508Z/docs/tech-partnerships/recon/booth"
+    },
+    {
+      "id": "documents",
+      "label": "Postgres documents (out of scope for this run)",
+      "status": "pending",
+      "checks": [],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/tree/tp-run/mongodb-20261130T192508Z/docs/tech-partnerships/recon/booth"
+    },
+    {
+      "id": "files",
+      "label": "DynamoDB file metadata (out of scope for this run)",
+      "status": "pending",
+      "checks": [],
+      "evidenceUrl": "https://github.com/Cognition-Partner-Workshops/otterworks/tree/tp-run/mongodb-20261130T192508Z/docs/tech-partnerships/recon/booth"
+    }
+  ]
+}
