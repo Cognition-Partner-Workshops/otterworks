@@ -60,6 +60,11 @@ done
 [ -n "${ATTENDEE_ID}" ] || { err "Usage: $0 <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] [--branch BRANCH] [--ttl 72h|never] [--profile core|full]"; exit 1; }
 case "${TIER}" in A|B) ;; *) err "--tier must be A or B"; exit 1 ;; esac
 case "${PROFILE}" in core|full) ;; *) err "--profile must be core or full"; exit 1 ;; esac
+TENANT_NODEPOOL_MODE="${TENANT_NODEPOOL_MODE:-preferred}"
+case "${TENANT_NODEPOOL_MODE}" in
+  preferred|required) ;;
+  *) err "TENANT_NODEPOOL_MODE must be preferred or required"; exit 1 ;;
+esac
 mapfile -t TENANT_SERVICES < <(profile_services "${PROFILE}")
 
 require_bins aws kubectl helm terraform jq
@@ -69,7 +74,13 @@ ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 DB_PASSWORD="${DB_PASSWORD:?ERROR: DB_PASSWORD must be set}"
 
 NS="$(tenant_namespace "${ATTENDEE_ID}")"
-TENANT_NODE_POOL="tenants"
+TENANT_AFFINITY="$(jq -cn --arg mode "${TENANT_NODEPOOL_MODE}" '
+  {matchExpressions: [{key: "karpenter.sh/nodepool", operator: "In", values: ["tenants"]}]} as $term
+  | {nodeAffinity: (if $mode == "required"
+    then {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [$term]}}
+    else {preferredDuringSchedulingIgnoredDuringExecution: [{weight: 100, preference: $term}]}
+    end)}
+')"
 T_DB_NAME="$(tenant_db_name "${ATTENDEE_ID}")"
 T_REDIS_HOST="redis"
 T_MEILI_URL="http://meilisearch:7700"
@@ -376,8 +387,7 @@ spec:
     metadata:
       labels: { app: redis }
     spec:
-      nodeSelector:
-        karpenter.sh/nodepool: ${TENANT_NODE_POOL}
+      affinity: ${TENANT_AFFINITY}
       containers:
         - name: redis
           image: redis:7-alpine
@@ -412,8 +422,7 @@ spec:
     metadata:
       labels: { app: meilisearch }
     spec:
-      nodeSelector:
-        karpenter.sh/nodepool: ${TENANT_NODE_POOL}
+      affinity: ${TENANT_AFFINITY}
       containers:
         - name: meilisearch
           image: getmeili/meilisearch:v1.8
@@ -524,7 +533,7 @@ deploy_service() {
     --namespace "${NS}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
-    --set-string "nodeSelector.karpenter\\.sh/nodepool=${TENANT_NODE_POOL}" \
+    --set-json "affinity=${TENANT_AFFINITY}" \
     "${EXTRA_ARGS[@]}" \
     "${secret_args[@]}" \
     --timeout 4m \
