@@ -1,0 +1,358 @@
+2026-11-29T02:08:33Z
+kind v0.31.0 go1.25.5 linux/amd64
+v3.19.0+g3d8990f
+Client Version: v1.34.2
+Kustomize Version: v5.7.1
+Server Version: v1.34.3
+REVISION	UPDATED                 	STATUS    	CHART             	APP VERSION	DESCRIPTION
+1       	Sun Nov 29 02:07:42 2026	superseded	platform-app-1.0.0	1.0.0      	git 74421355a6b2df82b2f3d984ffdfdfffa9c8aac2
+2       	Sun Nov 29 02:08:24 2026	deployed  	platform-app-1.0.0	1.0.0      	git b80e6fb71b5217a2a50f33f0b5e657832c7aa104
+api-gateway routed to api-gateway-f8f79b49d-pfzp2
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 18.296 |
+| cpu_peak_millicores | 68.331 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 2 |
+| replicas_after | 2 |
+| replicas_peak | 2 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.672 |
+| passed | true |
+api-gateway before capture exit 0
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 18.19 |
+| cpu_peak_millicores | 43.021 |
+| restarts_before | 0 |
+| restarts_after | 1 |
+| restarts_on_retained_pods | 1 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 2 |
+| replicas_after | 2 |
+| replicas_peak | 2 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.912 |
+| passed | true |
+api-gateway after capture exit 0
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 18.296 | 18.19 |
+| cpu_peak_millicores | 68.331 | 43.021 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 1 |
+| restarts_on_retained_pods | 0 | 1 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 2 | 2 |
+| replicas_after | 2 | 2 |
+| replicas_peak | 2 | 2 |
+| ready_replicas_after | 1 | 1 |
+| elapsed_seconds | 17.672 | 17.912 |
+| passed | true | true |
+api-gateway compare exit 0
+auth-service routed to auth-service-9cb6bd57-gctjx
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 17.296 |
+| cpu_peak_millicores | 35.404 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.641 |
+| passed | true |
+auth-service before capture exit 0
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 17.849 |
+| cpu_peak_millicores | 31.917 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.64 |
+| passed | true |
+auth-service after capture exit 0
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 17.296 | 17.849 |
+| cpu_peak_millicores | 35.404 | 31.917 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 0 |
+| restarts_on_retained_pods | 0 | 0 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 1 | 1 |
+| replicas_after | 1 | 1 |
+| replicas_peak | 1 | 1 |
+| ready_replicas_after | 1 | 1 |
+| elapsed_seconds | 17.641 | 17.64 |
+| passed | true | true |
+auth-service compare exit 0
+collab-service routed to collab-service-58c8674696-5xpgj
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 18.02 |
+| cpu_peak_millicores | 14.264 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.662 |
+| passed | true |
+collab-service before capture exit 0
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 18.666 |
+| cpu_peak_millicores | 0.94 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.729 |
+| passed | true |
+collab-service after capture exit 0
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 18.02 | 18.666 |
+| cpu_peak_millicores | 14.264 | 0.94 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 0 |
+| restarts_on_retained_pods | 0 | 0 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 1 | 1 |
+| replicas_after | 1 | 1 |
+| replicas_peak | 1 | 1 |
+| ready_replicas_after | 1 | 1 |
+| elapsed_seconds | 17.662 | 17.729 |
+| passed | true | true |
+collab-service compare exit 0
+document-service routed to document-service-7c478c76d8-t7pzj
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 18.084 |
+| cpu_peak_millicores | 43.423 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 2 |
+| replicas_after | 2 |
+| replicas_peak | 2 |
+| ready_replicas_after | 2 |
+| elapsed_seconds | 17.699 |
+| passed | true |
+document-service before capture exit 0
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 22.308 |
+| cpu_peak_millicores | 43.085 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 2 |
+| replicas_after | 2 |
+| replicas_peak | 2 |
+| ready_replicas_after | 2 |
+| elapsed_seconds | 17.696 |
+| passed | true |
+document-service after capture exit 0
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 18.084 | 22.308 |
+| cpu_peak_millicores | 43.423 | 43.085 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 0 |
+| restarts_on_retained_pods | 0 | 0 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 2 | 2 |
+| replicas_after | 2 | 2 |
+| replicas_peak | 2 | 2 |
+| ready_replicas_after | 2 | 2 |
+| elapsed_seconds | 17.699 | 17.696 |
+| passed | true | true |
+document-service compare exit 0
+file-service routed to file-service-7478945d5d-grxfs
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 17.35 |
+| cpu_peak_millicores | 17.83 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.643 |
+| passed | true |
+file-service before capture exit 0
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 17.481 |
+| cpu_peak_millicores | 25.476 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 17.684 |
+| passed | true |
+file-service after capture exit 0
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 17.35 | 17.481 |
+| cpu_peak_millicores | 17.83 | 25.476 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 0 |
+| restarts_on_retained_pods | 0 | 0 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 1 | 1 |
+| replicas_after | 1 | 1 |
+| replicas_peak | 1 | 1 |
+| ready_replicas_after | 1 | 1 |
+| elapsed_seconds | 17.643 | 17.684 |
+| passed | true | true |
+file-service compare exit 0
+search-service routed to search-service-989c466fb-d2wrf
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 2100.027 |
+| cpu_peak_millicores | 25.022 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 32.801 |
+| passed | false |
+search-service before capture exit 1
+# Bounded load
+
+| Metric | measurement |
+| --- | --- |
+| requests | 48 |
+| failures | 0 |
+| p95_ms | 2000.589 |
+| cpu_peak_millicores | 24.387 |
+| restarts_before | 0 |
+| restarts_after | 0 |
+| restarts_on_retained_pods | 0 |
+| replaced_or_removed_pods | 0 |
+| replicas_before | 1 |
+| replicas_after | 1 |
+| replicas_peak | 1 |
+| ready_replicas_after | 1 |
+| elapsed_seconds | 34.958 |
+| passed | false |
+search-service after capture exit 1
+# Bounded load
+
+| Metric | before | after |
+| --- | --- | --- |
+| requests | 48 | 48 |
+| failures | 0 | 0 |
+| p95_ms | 2100.027 | 2000.589 |
+| cpu_peak_millicores | 25.022 | 24.387 |
+| restarts_before | 0 | 0 |
+| restarts_after | 0 | 0 |
+| restarts_on_retained_pods | 0 | 0 |
+| replaced_or_removed_pods | 0 | 0 |
+| replicas_before | 1 | 1 |
+| replicas_after | 1 | 1 |
+| replicas_peak | 1 | 1 |
+| ready_replicas_after | 1 | 1 |
+| elapsed_seconds | 32.801 | 34.958 |
+| passed | false | false |
+search-service compare exit 1
+2026-11-29T02:15:42Z
