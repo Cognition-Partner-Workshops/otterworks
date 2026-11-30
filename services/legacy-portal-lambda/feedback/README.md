@@ -51,7 +51,8 @@ Lambda database. These results are not evidence of live AWS parity.
 
 The serverless root owns the two Python Lambda aliases and the feedback event
 path directly; do not run the legacy Java-jar `lp-deploy` path for them.
-Enable with `TF_VAR_feedback_private_api=true`, `LP_PRIVATE=1`, empty legacy
+Enable with `TF_VAR_feedback_private_api=true`,
+`TF_VAR_enable_legacy_extras=false`, `LP_PRIVATE=1`, empty legacy
 `contexts`, an explicit `LP_EXPIRES` and `LP_ATTACH_BUILDER_POLICY=false`.
 Keep the same settings for teardown. Read the REST URL and VPCE from
 `feedback_private_stage`, and the queue, DLQ, aliases and consumer mapping
@@ -59,7 +60,24 @@ from `feedback_event_path`. Use signed requests from inside the VPC. The
 private REST stage uses the region's existing API Gateway CloudWatch role
 configuration; the run does not change API Gateway account settings.
 
-Before a live comparison, isolate the private EC2 Java data store from the
-Lambda store; the stock private EC2 root points Java at the same Aurora
-database. The stock replay commands are for the earlier portal demo, not the
-Wave 1 private REST stage or the 555-case input.
+Before applying the EC2 stack for feedback, create `feedback_java` in the
+run-owned Aurora cluster and apply the base serverless `schema.sql` there.
+The feedback private serverless output directs EC2 to that database; Lambda
+uses `legacyportal`. Outside feedback private mode the EC2 output is
+unchanged. The stock replay commands are for the earlier portal demo, not
+the Wave 1 private REST stage or the 555-case input.
+
+For the live proof, capture both roots' JSON outputs and run
+`tests/verify_private.py` as observer before sending any replay traffic.
+Open three Session Manager remote-host port forwards through the Java
+instance: to its internal ALB on port 80, the private REST API hostname
+on 443, and the Aurora cluster hostname on 5432. The HTTP requests reach
+both endpoints from inside the VPC. The replay client signs REST requests
+for the real hostname and uses that hostname for TLS verification; it does
+not address the Lambda directly. Set up the AWS regional RDS CA bundle and
+the engineer environment for signing and accessing the run database secret.
+Supply the observer session only in memory via `OBS_KEY`, `OBS_SECRET` and
+`OBS_TOKEN` for AWS evidence APIs. From this directory, with `boto3` and
+`psycopg` installed, use `PYTHONPATH=src:. python3 tests/live_replay.py --help`
+for required arguments. Use fresh, isolated stores; the runner refuses to
+overwrite any earlier feedback submissions.

@@ -6,12 +6,14 @@ locals {
 }
 
 resource "aws_s3_bucket" "probe_artifacts" { # nosemgrep: terraform.aws.security.aws-s3-bucket-versioning-not-enabled.aws-s3-bucket-versioning-not-enabled
+  count         = var.enable_legacy_extras ? 1 : 0
   bucket        = "${local.name}-probe-artifacts-${local.account}"
   force_destroy = true
 }
 
 resource "aws_s3_bucket_public_access_block" "probe_artifacts" {
-  bucket                  = aws_s3_bucket.probe_artifacts.id
+  count                   = var.enable_legacy_extras ? 1 : 0
+  bucket                  = aws_s3_bucket.probe_artifacts[0].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -19,7 +21,8 @@ resource "aws_s3_bucket_public_access_block" "probe_artifacts" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "probe_artifacts" {
-  bucket = aws_s3_bucket.probe_artifacts.id
+  count  = var.enable_legacy_extras ? 1 : 0
+  bucket = aws_s3_bucket.probe_artifacts[0].id
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -28,7 +31,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "probe_artifacts" 
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "probe_artifacts" {
-  bucket = aws_s3_bucket.probe_artifacts.id
+  count  = var.enable_legacy_extras ? 1 : 0
+  bucket = aws_s3_bucket.probe_artifacts[0].id
   rule {
     id     = "expire-artifacts"
     status = "Enabled"
@@ -40,22 +44,24 @@ resource "aws_s3_bucket_lifecycle_configuration" "probe_artifacts" {
 }
 
 resource "aws_iam_role" "probe" {
+  count              = var.enable_legacy_extras ? 1 : 0
   name               = "${local.name}-probe"
   description        = "Execution role of the ${local.probe_name} Synthetics canary"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
 data "aws_iam_policy_document" "probe" {
+  count = var.enable_legacy_extras ? 1 : 0
   statement {
     sid       = "WriteArtifacts"
     actions   = ["s3:PutObject", "s3:GetObject"]
-    resources = ["${aws_s3_bucket.probe_artifacts.arn}/*"]
+    resources = ["${aws_s3_bucket.probe_artifacts[0].arn}/*"]
   }
 
   statement {
     sid       = "LocateArtifactsBucket"
     actions   = ["s3:GetBucketLocation"]
-    resources = [aws_s3_bucket.probe_artifacts.arn]
+    resources = [aws_s3_bucket.probe_artifacts[0].arn]
   }
 
   statement {
@@ -83,12 +89,14 @@ data "aws_iam_policy_document" "probe" {
 }
 
 resource "aws_iam_role_policy" "probe" {
+  count  = var.enable_legacy_extras ? 1 : 0
   name   = "${local.name}-probe"
-  role   = aws_iam_role.probe.id
-  policy = data.aws_iam_policy_document.probe.json
+  role   = aws_iam_role.probe[0].id
+  policy = data.aws_iam_policy_document.probe[0].json
 }
 
 data "archive_file" "probe" {
+  count       = var.enable_legacy_extras ? 1 : 0
   type        = "zip"
   source_dir  = "${path.module}/probe"
   output_path = "${path.module}/.build/probe.zip"
@@ -96,20 +104,22 @@ data "archive_file" "probe" {
 
 # The canary only picks up new code when its S3 key changes.
 resource "aws_s3_object" "probe_code" {
-  bucket = aws_s3_bucket.probe_artifacts.id
-  key    = "code/probe-${data.archive_file.probe.output_md5}.zip"
-  source = data.archive_file.probe.output_path
-  etag   = data.archive_file.probe.output_md5
+  count  = var.enable_legacy_extras ? 1 : 0
+  bucket = aws_s3_bucket.probe_artifacts[0].id
+  key    = "code/probe-${data.archive_file.probe[0].output_md5}.zip"
+  source = data.archive_file.probe[0].output_path
+  etag   = data.archive_file.probe[0].output_md5
 }
 
 resource "aws_synthetics_canary" "probe" {
+  count                = var.enable_legacy_extras ? 1 : 0
   name                 = local.probe_name
-  artifact_s3_location = "s3://${aws_s3_bucket.probe_artifacts.bucket}/canary/"
-  execution_role_arn   = aws_iam_role.probe.arn
+  artifact_s3_location = "s3://${aws_s3_bucket.probe_artifacts[0].bucket}/canary/"
+  execution_role_arn   = aws_iam_role.probe[0].arn
   runtime_version      = var.probe_runtime_version
   handler              = "probe.handler"
-  s3_bucket            = aws_s3_object.probe_code.bucket
-  s3_key               = aws_s3_object.probe_code.key
+  s3_bucket            = aws_s3_object.probe_code[0].bucket
+  s3_key               = aws_s3_object.probe_code[0].key
   start_canary         = false
   delete_lambda        = true
 
@@ -132,4 +142,44 @@ resource "aws_synthetics_canary" "probe" {
   }
 
   depends_on = [aws_iam_role_policy.probe]
+}
+
+moved {
+  from = aws_s3_bucket.probe_artifacts
+  to   = aws_s3_bucket.probe_artifacts[0]
+}
+
+moved {
+  from = aws_s3_bucket_public_access_block.probe_artifacts
+  to   = aws_s3_bucket_public_access_block.probe_artifacts[0]
+}
+
+moved {
+  from = aws_s3_bucket_server_side_encryption_configuration.probe_artifacts
+  to   = aws_s3_bucket_server_side_encryption_configuration.probe_artifacts[0]
+}
+
+moved {
+  from = aws_s3_bucket_lifecycle_configuration.probe_artifacts
+  to   = aws_s3_bucket_lifecycle_configuration.probe_artifacts[0]
+}
+
+moved {
+  from = aws_iam_role.probe
+  to   = aws_iam_role.probe[0]
+}
+
+moved {
+  from = aws_iam_role_policy.probe
+  to   = aws_iam_role_policy.probe[0]
+}
+
+moved {
+  from = aws_s3_object.probe_code
+  to   = aws_s3_object.probe_code[0]
+}
+
+moved {
+  from = aws_synthetics_canary.probe
+  to   = aws_synthetics_canary.probe[0]
 }

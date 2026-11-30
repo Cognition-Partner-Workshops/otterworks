@@ -26,9 +26,23 @@ variables {
 run "feedback_only_private_plan" {
   command = plan
 
+  variables {
+    enable_legacy_extras = false
+  }
+
   assert {
     condition     = length(aws_lambda_function.context) == 0 && length(aws_apigatewayv2_stage.default) == 0
     error_message = "The private feedback proof must not deploy other context handlers or an HTTP API stage."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudwatch_event_bus.this) == 0 && length(aws_dynamodb_table.notifications) == 0 &&
+      length(aws_lambda_function.consumer) == 0 && length(aws_synthetics_canary.probe) == 0 &&
+      length(aws_cloudwatch_event_rule.page) == 0 &&
+      output.private_ec2.db_name == "feedback_java"
+    )
+    error_message = "The feedback run omits legacy extras and the EC2 reference has a separate database."
   }
 
   assert {
@@ -71,5 +85,14 @@ run "leaves_public_http_api_behavior_unchanged" {
       length(aws_vpc_endpoint.feedback_api) == 0 && length(aws_apigatewayv2_stage.default) == 1
     )
     error_message = "Enabling the private feedback option must not change the public HTTP API."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudwatch_event_bus.this) == 1 && length(aws_dynamodb_table.notifications) == 1 &&
+      length(aws_lambda_function.consumer) == 1 && length(aws_synthetics_canary.probe) == 1 &&
+      length(aws_cloudwatch_event_rule.page) == 1
+    )
+    error_message = "Existing runs still deploy the legacy extras by default."
   }
 }

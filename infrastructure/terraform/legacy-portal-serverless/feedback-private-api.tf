@@ -16,22 +16,7 @@ locals {
     "GET /api/feedback/average-rating" = { method = "GET", child = true }
   }
   feedback_stage = "feedback"
-}
-
-resource "aws_api_gateway_rest_api" "feedback" {
-  count = local.feedback_enabled ? 1 : 0
-  name  = "${local.name}-feedback-private"
-
-  endpoint_configuration {
-    types            = ["PRIVATE"]
-    vpc_endpoint_ids = [aws_vpc_endpoint.feedback_api[0].id]
-  }
-}
-
-resource "aws_api_gateway_rest_api_policy" "feedback" {
-  count       = local.feedback_enabled ? 1 : 0
-  rest_api_id = aws_api_gateway_rest_api.feedback[0].id
-  policy = jsonencode({
+  feedback_policy = local.feedback_enabled ? jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -48,7 +33,23 @@ resource "aws_api_gateway_rest_api_policy" "feedback" {
         Condition = { StringNotEquals = { "aws:SourceVpce" = aws_vpc_endpoint.feedback_api[0].id } }
       }
     ]
-  })
+  }) : null
+}
+
+resource "aws_api_gateway_rest_api" "feedback" {
+  count = local.feedback_enabled ? 1 : 0
+  name  = "${local.name}-feedback-private"
+
+  endpoint_configuration {
+    types            = ["PRIVATE"]
+    vpc_endpoint_ids = [aws_vpc_endpoint.feedback_api[0].id]
+  }
+}
+
+resource "aws_api_gateway_rest_api_policy" "feedback" {
+  count       = local.feedback_enabled ? 1 : 0
+  rest_api_id = aws_api_gateway_rest_api.feedback[0].id
+  policy      = local.feedback_policy
 }
 
 resource "aws_api_gateway_resource" "feedback_api" {
@@ -105,15 +106,21 @@ resource "aws_api_gateway_deployment" "feedback" {
   rest_api_id = aws_api_gateway_rest_api.feedback[0].id
   triggers = {
     configuration = sha1(jsonencode([
-      aws_api_gateway_rest_api_policy.feedback[0].policy,
-      aws_api_gateway_method.feedback,
-      aws_api_gateway_integration.feedback,
+      local.feedback_policy,
+      [for route, method in aws_api_gateway_method.feedback : [
+        route, method.resource_id, method.authorization
+      ]],
+      [for integration in aws_api_gateway_integration.feedback : [
+        integration.type, integration.integration_http_method, integration.uri
+      ]],
     ]))
   }
 
   lifecycle {
     create_before_destroy = true
   }
+
+  depends_on = [aws_api_gateway_rest_api_policy.feedback]
 }
 
 resource "aws_cloudwatch_log_group" "feedback_api" {

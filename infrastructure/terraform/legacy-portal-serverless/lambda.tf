@@ -21,10 +21,13 @@ resource "aws_iam_role" "lambda" {
 }
 
 data "aws_iam_policy_document" "lambda" {
-  statement {
-    sid       = "WriteOwnLogs"
-    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = [for lg in aws_cloudwatch_log_group.lambda : "${lg.arn}:*"]
+  dynamic "statement" {
+    for_each = length(local.function_names) > 0 ? [true] : []
+    content {
+      sid       = "WriteOwnLogs"
+      actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+      resources = [for lg in aws_cloudwatch_log_group.lambda : "${lg.arn}:*"]
+    }
   }
 
   statement {
@@ -45,10 +48,13 @@ data "aws_iam_policy_document" "lambda" {
     resources = [aws_secretsmanager_secret.db.arn]
   }
 
-  statement {
-    sid       = "PutAnnouncementEvents"
-    actions   = ["events:PutEvents"]
-    resources = [aws_cloudwatch_event_bus.this.arn]
+  dynamic "statement" {
+    for_each = aws_cloudwatch_event_bus.this
+    content {
+      sid       = "PutAnnouncementEvents"
+      actions   = ["events:PutEvents"]
+      resources = [statement.value.arn]
+    }
   }
 }
 
@@ -90,7 +96,7 @@ resource "aws_lambda_function" "context" { # nosemgrep: terraform.aws.security.a
       SECRET_ARN  = aws_secretsmanager_secret.db.arn
       RUN_TOKEN   = var.run_token
       FAIL_READS  = "0"
-    }, each.key == "announcements" ? { EVENT_BUS_NAME = aws_cloudwatch_event_bus.this.name } : {})
+    }, each.key == "announcements" && var.enable_legacy_extras ? { EVENT_BUS_NAME = aws_cloudwatch_event_bus.this[0].name } : {})
   }
 
   lifecycle {
