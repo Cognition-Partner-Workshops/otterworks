@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from urllib.parse import parse_qs, urlsplit
 
 import boto3
@@ -14,29 +15,17 @@ DEFAULT_PROBE_PATHS = {
     "feedback": "/api/feedback?userId=pre-traffic-probe",
 }
 DEFAULT_PROBE_PATH = "/health"
+TARGET_VERSION_RE = re.compile(r"(?:\btarget_version=|\bv)(\d+)\b")
 
 
-def _latest_published_version(lambda_client, function_name):
-    versions = []
-    marker = None
-    while True:
-        kwargs = {"FunctionName": function_name}
-        if marker:
-            kwargs["Marker"] = marker
-        page = lambda_client.list_versions_by_function(**kwargs)
-        for item in page.get("Versions") or []:
-            ver = str(item.get("Version") or "")
-            if ver.isdigit():
-                versions.append(int(ver))
-        marker = page.get("NextMarker")
-        if not marker:
-            break
-    if not versions:
-        raise ValueError(f"No published numeric versions found for {function_name}")
-    return str(max(versions))
+def _parse_description_version(description):
+    if not isinstance(description, str):
+        return ""
+    match = TARGET_VERSION_RE.search(description)
+    return match.group(1) if match else ""
 
 
-def _resolve_lambda_target(codedeploy_client, lambda_client, deployment_id):
+def _resolve_lambda_target(codedeploy_client, deployment_id, deployment_info):
     listed = codedeploy_client.list_deployment_targets(deploymentId=deployment_id)
     target_ids = listed.get("targetIds") or []
     if not target_ids:
@@ -56,7 +45,11 @@ def _resolve_lambda_target(codedeploy_client, lambda_client, deployment_id):
 
     target_version = str(fn_info.get("targetVersion") or "").strip()
     if not target_version:
-        target_version = _latest_published_version(lambda_client, name)
+        target_version = _parse_description_version(deployment_info.get("description"))
+    if not target_version:
+        raise ValueError(
+            "Unable to determine exact targetVersion from CodeDeploy target or deployment description"
+        )
     return name, target_version
 
 
@@ -106,7 +99,7 @@ def _evaluate_target_version(codedeploy_client, lambda_client, deployment_id, en
     deployment = codedeploy_client.get_deployment(deploymentId=deployment_id)
     info = deployment.get("deploymentInfo") or {}
     function_name, target_version = _resolve_lambda_target(
-        codedeploy_client, lambda_client, deployment_id
+        codedeploy_client, deployment_id, info
     )
 
     allowed_prefix = (env.get("ALLOWED_FUNCTION_PREFIX") or "").strip()

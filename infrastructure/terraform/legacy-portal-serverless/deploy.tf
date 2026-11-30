@@ -98,12 +98,6 @@ data "aws_iam_policy_document" "pre_traffic_hook" {
   }
 
   statement {
-    sid       = "ListTargetVersions"
-    actions   = ["lambda:ListVersionsByFunction"]
-    resources = [for fn in aws_lambda_function.context : fn.arn]
-  }
-
-  statement {
     sid       = "InvokeTargetVersions"
     actions   = ["lambda:InvokeFunction"]
     resources = [for fn in aws_lambda_function.context : "${fn.arn}:*"]

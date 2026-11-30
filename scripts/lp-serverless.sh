@@ -339,7 +339,7 @@ create_deployment() {
     appspec="$(jq -nc --arg fn "$fn" --arg cur "$current" --arg tgt "$target" \
       '{version: 0.0, Resources: [{live: {Type: "AWS::Lambda::Function", Properties: {Name: $fn, Alias: "live", CurrentVersion: $cur, TargetVersion: $tgt}}}]}')"
   fi
-  input="$(jq -nc --arg app "$(out codedeploy_app)" --arg grp "$ctx" --arg cfg "$config" --arg spec "$appspec" --arg desc "$desc" \
+  input="$(jq -nc --arg app "$(out codedeploy_app)" --arg grp "$ctx" --arg cfg "$config" --arg spec "$appspec" --arg desc "${desc} target_version=${target}" \
     '{applicationName: $app, deploymentGroupName: $grp, deploymentConfigName: $cfg, description: $desc,
       revision: {revisionType: "AppSpecContent", appSpecContent: {content: $spec}}}')"
   if [ "$alarms" = off ]; then

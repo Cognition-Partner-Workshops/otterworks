@@ -15,12 +15,22 @@ import handler  # noqa: E402
 
 
 class FakeCodeDeploy:
-    def __init__(self, group="announcements", fn_name=None, current_v="1", target_v="2", target_ids=None, get_error=None):
+    def __init__(
+        self,
+        group="announcements",
+        fn_name=None,
+        current_v="1",
+        target_v="2",
+        target_ids=None,
+        description="",
+        get_error=None,
+    ):
         self.group = group
         self.fn_name = fn_name
         self.current_v = current_v
         self.target_v = target_v
         self.target_ids = ["target-1"] if target_ids is None else target_ids
+        self.description = description
         self.get_error = get_error
         self.statuses = []
 
@@ -31,6 +41,7 @@ class FakeCodeDeploy:
             "deploymentInfo": {
                 "deploymentId": deploymentId,
                 "deploymentGroupName": self.group,
+                "description": self.description,
                 "revision": {"revisionType": "AppSpecContent", "appSpecContent": {"sha256": "abc"}},
             }
         }
@@ -217,15 +228,16 @@ class PreTrafficHookTest(unittest.TestCase):
         self.assertEqual(result["status"], "Failed")
         self.assertEqual(lam.calls, [])
 
-    def test_resolves_target_from_target_id_and_latest_version_when_fn_info_omitted(self):
+    def test_resolves_target_from_target_id_and_description_when_fn_info_omitted(self):
         cd = FakeCodeDeploy(
             "announcements",
             fn_name=None,
             current_v=None,
             target_v=None,
             target_ids=["lp-20261130-c7-announcements:live"],
+            description="lp-deploy announcements v2 target_version=2",
         )
-        lam = FakeLambda(_lambda_response({"statusCode": 200, "body": "[]"}), versions=["$LATEST", "1", "2", "3"])
+        lam = FakeLambda(_lambda_response({"statusCode": 200, "body": "[]"}))
 
         result = handler.handle(
             {"DeploymentId": "d-8", "LifecycleEventHookExecutionId": "exec-8"},
@@ -236,7 +248,30 @@ class PreTrafficHookTest(unittest.TestCase):
         )
 
         self.assertEqual(result["status"], "Succeeded")
-        self.assertEqual(lam.calls[0]["FunctionName"], "lp-20261130-c7-announcements:3")
+        self.assertEqual(lam.calls[0]["FunctionName"], "lp-20261130-c7-announcements:2")
+
+    def test_missing_target_version_fails_closed_without_invoking(self):
+        cd = FakeCodeDeploy(
+            "announcements",
+            fn_name=None,
+            current_v=None,
+            target_v=None,
+            target_ids=["lp-20261130-c7-announcements:live"],
+            description="no version tag here",
+        )
+        lam = FakeLambda(_lambda_response({"statusCode": 200, "body": "[]"}))
+
+        result = handler.handle(
+            {"DeploymentId": "d-9", "LifecycleEventHookExecutionId": "exec-9"},
+            None,
+            codedeploy_client=cd,
+            lambda_client=lam,
+            env={"ALLOWED_FUNCTION_PREFIX": "lp-20261130-c7-"},
+        )
+
+        self.assertEqual(result["status"], "Failed")
+        self.assertEqual(lam.calls, [])
+        self.assertEqual(cd.statuses[-1]["status"], "Failed")
 
     def test_missing_event_ids_raises_value_error(self):
         cd = FakeCodeDeploy()
