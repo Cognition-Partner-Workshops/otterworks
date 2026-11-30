@@ -10,6 +10,7 @@
 #   ./scripts/deploy-dev.sh --skip-platform    # Skip platform provisioning
 #   ./scripts/deploy-dev.sh --skip-terraform   # Skip all Terraform, just build+deploy
 #   ./scripts/deploy-dev.sh --skip-build       # Reuse existing ECR images (set IMAGE_TAG)
+#   ./scripts/deploy-dev.sh --reuse-latest     # Reuse the latest ECR tag for each service
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
@@ -38,11 +39,13 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SKIP_PLATFORM=false
 SKIP_TERRAFORM=false
 SKIP_BUILD=false
+REUSE_LATEST=false
 for arg in "$@"; do
   case "$arg" in
     --skip-platform)  SKIP_PLATFORM=true ;;
     --skip-terraform) SKIP_TERRAFORM=true ;;
     --skip-build)     SKIP_BUILD=true ;;
+    --reuse-latest)   SKIP_BUILD=true; REUSE_LATEST=true ;;
   esac
 done
 
@@ -83,7 +86,9 @@ ALL_SERVICES=("${BACKEND_SERVICES[@]}" "${FRONTEND_SERVICES[@]}")
 log "Checking prerequisites..."
 
 command -v aws >/dev/null 2>&1       || { err "aws CLI not found"; exit 1; }
-command -v docker >/dev/null 2>&1    || { err "docker not found"; exit 1; }
+if [ "${REUSE_LATEST}" = false ]; then
+  command -v docker >/dev/null 2>&1 || { err "docker not found"; exit 1; }
+fi
 command -v helm >/dev/null 2>&1      || { err "helm not found"; exit 1; }
 command -v kubectl >/dev/null 2>&1   || { err "kubectl not found"; exit 1; }
 command -v terraform >/dev/null 2>&1 || { err "terraform not found"; exit 1; }
@@ -141,8 +146,10 @@ ensure_ingress_nginx
 
 # ---------- Step 5: ECR Login ----------
 
-log "Logging into ECR..."
-aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+if [ "${REUSE_LATEST}" = false ]; then
+  log "Logging into ECR..."
+  aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+fi
 
 # ---------- Step 6: Build and push Docker images ----------
 
@@ -179,6 +186,8 @@ if [ "${SKIP_BUILD}" = false ]; then
   for service in "${ALL_SERVICES[@]}"; do
     build_and_push "${service}" || warn "Failed to build ${service}, continuing..."
   done
+elif [ "${REUSE_LATEST}" = true ]; then
+  log "Skipping image build; resolving the latest ECR tag per service."
 else
   log "Skipping image build; reusing existing ECR images at tag ${IMAGE_TAG}."
 fi
@@ -249,7 +258,7 @@ resolve_db_endpoint() {
   DB_SESSION_PORT=6433
 }
 
-irsa_arn() { echo "${IRSA_JSON:-{}}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
+irsa_arn() { printf '%s' "${IRSA_JSON}" | jq -r --arg s "$1" '.[$s] // empty' 2>/dev/null; }
 
 # Collect secret key/value pairs for a service. These are written to a temp
 # values file and passed to helm via -f (see deploy_service) rather than
@@ -259,7 +268,7 @@ add_secret() { SECRET_KV+=("$1" "$2"); }
 
 # URL-encode a string for safe use inside a URI (e.g. a DB password that may
 # contain @ : / # % ? in a connection string). Uses jq's @uri filter.
-urlencode() { jq -rn --arg s "$1" '$s|@uri'; }
+urlencode() { printf '%s' "$1" | jq -sRr @uri; }
 
 # Public hostname for a golden-app service on the shared ingress.
 golden_host() {
@@ -295,7 +304,7 @@ build_helm_args() {
   SECRET_KV=()
   local role; role="$(irsa_arn "$service")"
   if [ -n "$role" ]; then EXTRA_ARGS+=(--set "serviceAccount.roleArn=${role}"); fi
-  if [[ " ${JVM_SERVICES} " == *" ${service} "* ]]; then
+  if [[ "${REUSE_LATEST}" == false && " ${JVM_SERVICES} " == *" ${service} "* ]]; then
     EXTRA_ARGS+=(--set resources.requests.memory=512Mi --set resources.limits.memory=1024Mi --set resources.limits.cpu=1000m)
   fi
 
@@ -339,7 +348,9 @@ build_helm_args() {
   fi
 
   case "$service" in
-    api-gateway) : ;; # backend service URLs default to the correct in-cluster DNS
+    api-gateway)
+      local cluster_values="${REPO_ROOT}/infrastructure/helm/api-gateway/cluster-values.yaml"
+      if [ -f "${cluster_values}" ]; then EXTRA_ARGS+=(-f "${cluster_values}"); fi ;;
     auth-service)
       EXTRA_ARGS+=(--set-string "config.SPRING_PROFILES_ACTIVE=prod")
       EXTRA_ARGS+=(--set-string "config.SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_ENDPOINT_HOST}:${DB_ENDPOINT_PORT}/${DB_NAME}")
@@ -394,6 +405,7 @@ build_helm_args() {
       # service uses the session-mode pooler port.
       EXTRA_ARGS+=(--set-string "config.DATABASE_HOST=${DB_ENDPOINT_HOST}" --set-string "config.DATABASE_PORT=${DB_SESSION_PORT}")
       EXTRA_ARGS+=(--set-string "config.DATABASE_USER=${DB_USER}")
+      EXTRA_ARGS+=(--set-string "config.REDIS_HOST=${REDIS_HOST}" --set-string "config.REDIS_PORT=6379")
       EXTRA_ARGS+=(--set-string "config.RAILS_ENV=production" --set-string "config.RAILS_LOG_TO_STDOUT=true")
       add_secret DATABASE_PASSWORD "${DB_PASSWORD}"
       add_secret SECRET_KEY_BASE "${SECRET_KEY_BASE}" ;;
@@ -417,18 +429,32 @@ deploy_service() {
     return 0
   fi
 
-  local image="${ECR_REGISTRY}/${ECR_PREFIX}${service}"
+  local image="${ECR_REGISTRY}/${ECR_PREFIX}${service}" tag="${IMAGE_TAG}" timeout=3m
+  if [ "${REUSE_LATEST}" = true ]; then
+    timeout=5m
+    if ! tag="$(aws ecr describe-images --repository-name "${ECR_PREFIX}${service}" --region "${AWS_REGION}" \
+      --query 'sort_by(imageDetails,&imagePushedAt)[-1].imageTags[0]' --output text)"; then
+      warn "Could not resolve the ECR image for ${service}."
+      return 1
+    fi
+    if [ -z "${tag}" ] || [ "${tag}" = "None" ]; then
+      warn "No image in ECR for ${service}, skipping. Rebuild to create it."
+      return 0
+    fi
+  fi
   build_helm_args "${service}"
 
   # Write secrets to a locked-down temp values file passed via -f, so the values
   # are never exposed in the process argument list (ps / /proc/*/cmdline).
   local secret_file="" secret_args=()
   if [ "${#SECRET_KV[@]}" -gt 0 ]; then
-    secret_file="$(mktemp)"
-    chmod 600 "${secret_file}"
-    jq -n --args '{secrets: (reduce range(0; ($ARGS.positional | length); 2) as $i
-      ({}; . + {($ARGS.positional[$i]): $ARGS.positional[$i + 1]}))}' \
-      "${SECRET_KV[@]}" > "${secret_file}"
+    secret_file="$(mktemp)" || return 1
+    if ! printf '%s\0' "${SECRET_KV[@]}" | jq -Rs 'split("\u0000") as $pairs |
+      {secrets: (reduce range(0; ($pairs | length); 2) as $i
+        ({}; . + {($pairs[$i]): $pairs[$i + 1]}))}' > "${secret_file}"; then
+      rm -f "${secret_file}"
+      return 1
+    fi
     secret_args=(-f "${secret_file}")
   fi
 
@@ -436,11 +462,11 @@ deploy_service() {
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NAMESPACE}" \
     --set image.repository="${image}" \
-    --set image.tag="${IMAGE_TAG}" \
+    --set-string "image.tag=${tag}" \
     "${EXTRA_ARGS[@]}" \
     "${secret_args[@]}" \
     --wait \
-    --timeout 3m \
+    --timeout "${timeout}" \
     && local rc=0 || local rc=1
   [ -n "${secret_file}" ] && rm -f "${secret_file}"
   if [ "${rc}" -ne 0 ]; then warn "Helm deploy failed for ${service}"; return 1; fi
