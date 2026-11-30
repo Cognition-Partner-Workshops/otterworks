@@ -80,6 +80,8 @@ data "aws_iam_policy_document" "pre_traffic_hook" {
     sid = "ReportCodeDeployHookStatus"
     actions = [
       "codedeploy:GetDeployment",
+      "codedeploy:ListDeploymentTargets",
+      "codedeploy:GetDeploymentTarget",
       "codedeploy:PutLifecycleEventHookExecutionStatus",
     ]
     resources = [

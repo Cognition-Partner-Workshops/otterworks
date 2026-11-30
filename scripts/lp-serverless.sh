@@ -328,10 +328,16 @@ upload_jar() {
 
 # create_deployment <ctx> <target version> <config> <alarms on|off> <description>; prints the deployment id.
 create_deployment() {
-  local ctx="$1" target="$2" config="$3" alarms="$4" desc="$5" fn="${RUN}-${1}" current appspec input
+  local ctx="$1" target="$2" config="$3" alarms="$4" desc="$5" fn="${RUN}-${1}" current hook appspec input
   current="$(live_version "$ctx")"
-  appspec="$(printf '{"version":0.0,"Resources":[{"live":{"Type":"AWS::Lambda::Function","Properties":{"Name":"%s","Alias":"live","CurrentVersion":"%s","TargetVersion":"%s"}}}]}' \
-    "$fn" "$current" "$target")"
+  hook="$(jq -r '.pre_traffic_hook_function_name.value // empty' <<<"$OUTPUTS_JSON")"
+  if [ -n "$hook" ] && [ "$alarms" != off ]; then
+    appspec="$(jq -nc --arg fn "$fn" --arg cur "$current" --arg tgt "$target" --arg hook "$hook" \
+      '{version: 0.0, Resources: [{live: {Type: "AWS::Lambda::Function", Properties: {Name: $fn, Alias: "live", CurrentVersion: $cur, TargetVersion: $tgt}}}], Hooks: [{BeforeAllowTraffic: $hook}]}')"
+  else
+    appspec="$(jq -nc --arg fn "$fn" --arg cur "$current" --arg tgt "$target" \
+      '{version: 0.0, Resources: [{live: {Type: "AWS::Lambda::Function", Properties: {Name: $fn, Alias: "live", CurrentVersion: $cur, TargetVersion: $tgt}}}]}')"
+  fi
   input="$(jq -nc --arg app "$(out codedeploy_app)" --arg grp "$ctx" --arg cfg "$config" --arg spec "$appspec" --arg desc "$desc" \
     '{applicationName: $app, deploymentGroupName: $grp, deploymentConfigName: $cfg, description: $desc,
       revision: {revisionType: "AppSpecContent", appSpecContent: {content: $spec}}}')"
@@ -339,7 +345,7 @@ create_deployment() {
     input="$(jq -c --arg a "$(out alarm_5xx_rate)" --arg b "$(out alarm_lambda_errors)" \
       '. + {overrideAlarmConfiguration: {enabled: false, ignorePollAlarmFailure: false, alarms: [{name: $a}, {name: $b}]}}' <<<"$input")"
   fi
-  echo "  ${ctx}: live ${current} -> ${target}, ${config}, alarm rollback ${alarms}" >&2
+  echo "  ${ctx}: live ${current} -> ${target}, ${config}, alarm rollback ${alarms}${hook:+, hook ${hook}}" >&2
   aws deploy create-deployment --cli-input-json "$input" --query deploymentId --output text
 }
 

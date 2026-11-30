@@ -16,28 +16,25 @@ DEFAULT_PROBE_PATHS = {
 DEFAULT_PROBE_PATH = "/health"
 
 
-def _parse_appspec(raw_content):
-    if not isinstance(raw_content, str) or not raw_content.strip():
-        raise ValueError("AppSpec content is empty")
-    spec = json.loads(raw_content)
-    resources = spec.get("Resources")
-    if not isinstance(resources, list) or not resources:
-        raise ValueError("AppSpec Resources list is missing or empty")
-    for entry in resources:
-        if not isinstance(entry, dict):
-            continue
-        for resource in entry.values():
-            if not isinstance(resource, dict):
-                continue
-            if resource.get("Type") != "AWS::Lambda::Function":
-                continue
-            props = resource.get("Properties") or {}
-            name = str(props.get("Name") or "").strip()
-            target_version = str(props.get("TargetVersion") or "").strip()
-            if not name or not target_version:
-                raise ValueError("AppSpec Lambda resource is missing Name or TargetVersion")
-            return name, target_version
-    raise ValueError("AppSpec does not contain an AWS::Lambda::Function resource")
+def _resolve_lambda_target(codedeploy_client, deployment_id):
+    listed = codedeploy_client.list_deployment_targets(deploymentId=deployment_id)
+    target_ids = listed.get("targetIds") or []
+    if not target_ids:
+        raise ValueError(f"No deployment targets found for deployment {deployment_id}")
+    target = codedeploy_client.get_deployment_target(
+        deploymentId=deployment_id, targetId=target_ids[0]
+    )
+    fn_info = (
+        (target.get("deploymentTarget") or {})
+        .get("lambdaTarget", {})
+        .get("lambdaFunctionInfo")
+        or {}
+    )
+    name = str(fn_info.get("functionName") or "").strip()
+    target_version = str(fn_info.get("targetVersion") or "").strip()
+    if not name or not target_version:
+        raise ValueError("CodeDeploy lambdaFunctionInfo is missing functionName or targetVersion")
+    return name, target_version
 
 
 def _select_probe_target(deployment_group, function_name, env):
@@ -85,9 +82,7 @@ def _build_probe_event(raw_target):
 def _evaluate_target_version(codedeploy_client, lambda_client, deployment_id, env):
     deployment = codedeploy_client.get_deployment(deploymentId=deployment_id)
     info = deployment.get("deploymentInfo") or {}
-    revision = info.get("revision") or {}
-    content = (revision.get("appSpecContent") or {}).get("content")
-    function_name, target_version = _parse_appspec(content)
+    function_name, target_version = _resolve_lambda_target(codedeploy_client, deployment_id)
 
     allowed_prefix = (env.get("ALLOWED_FUNCTION_PREFIX") or "").strip()
     if allowed_prefix and not function_name.startswith(allowed_prefix):
