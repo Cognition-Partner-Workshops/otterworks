@@ -1,3 +1,5 @@
+use aws_config::provider_config::ProviderConfig;
+use aws_config::web_identity_token::{StaticConfiguration, WebIdentityTokenCredentialsProvider};
 use aws_sdk_s3::presigning::PresigningConfig;
 use bytes::Bytes;
 use std::time::Duration;
@@ -11,7 +13,15 @@ pub struct S3Client {
     pub client: aws_sdk_s3::Client,
     pub bucket: String,
     /// Bucket the tenant used before `bucket`; files without a recorded bucket may still live there.
-    pub legacy_bucket: Option<String>,
+    pub legacy: Option<LegacyStore>,
+}
+
+/// The previous bucket, reached with the role that owns it rather than a grant
+/// to the current role.
+#[derive(Clone)]
+pub struct LegacyStore {
+    pub client: aws_sdk_s3::Client,
+    pub bucket: String,
 }
 
 impl S3Client {
@@ -28,11 +38,15 @@ impl S3Client {
             .force_path_style(true)
             .build();
         let client = aws_sdk_s3::Client::from_conf(s3_config);
+        let legacy = config.s3_legacy_bucket.clone().map(|bucket| LegacyStore {
+            client: legacy_client(config, &aws_config).unwrap_or_else(|| client.clone()),
+            bucket,
+        });
 
         Self {
             client,
             bucket: config.s3_bucket.clone(),
-            legacy_bucket: config.s3_legacy_bucket.clone(),
+            legacy,
         }
     }
 
@@ -42,19 +56,22 @@ impl S3Client {
         recorded: Option<&str>,
         key: &str,
     ) -> Result<S3Client, ServiceError> {
-        let in_current = match (recorded, &self.legacy_bucket) {
+        let legacy_bucket = self.legacy.as_ref().map(|l| l.bucket.as_str());
+        let in_current = match (recorded, legacy_bucket) {
             (None, Some(_)) => self.object_exists(key).await?,
             _ => true,
         };
+        let bucket = resolve_bucket(recorded, &self.bucket, legacy_bucket, in_current);
+        let client = match &self.legacy {
+            Some(legacy) if legacy.bucket == bucket && bucket != self.bucket => {
+                legacy.client.clone()
+            }
+            _ => self.client.clone(),
+        };
         Ok(S3Client {
-            client: self.client.clone(),
-            bucket: resolve_bucket(
-                recorded,
-                &self.bucket,
-                self.legacy_bucket.as_deref(),
-                in_current,
-            ),
-            legacy_bucket: None,
+            client,
+            bucket,
+            legacy: None,
         })
     }
 
@@ -164,6 +181,34 @@ impl S3Client {
         tracing::info!(source = %source_key, dest = %dest_key, "Copied object in S3");
         Ok(())
     }
+}
+
+/// Client that assumes `S3_LEGACY_ROLE_ARN` with the pod's own IRSA token.
+fn legacy_client(
+    config: &AwsConfig,
+    aws_config: &aws_config::SdkConfig,
+) -> Option<aws_sdk_s3::Client> {
+    let role_arn = config.s3_legacy_role_arn.clone()?;
+    let Ok(token_file) = std::env::var("AWS_WEB_IDENTITY_TOKEN_FILE") else {
+        tracing::warn!("S3_LEGACY_ROLE_ARN is set without AWS_WEB_IDENTITY_TOKEN_FILE; using the default credentials");
+        return None;
+    };
+    let provider = WebIdentityTokenCredentialsProvider::builder()
+        .configure(
+            &ProviderConfig::default()
+                .with_region(Some(aws_config::Region::new(config.region.clone()))),
+        )
+        .static_configuration(StaticConfiguration {
+            web_identity_token_file: token_file.into(),
+            role_arn,
+            session_name: "file-service-legacy-bucket".into(),
+        })
+        .build();
+    let s3_config = aws_sdk_s3::config::Builder::from(aws_config)
+        .credentials_provider(provider)
+        .force_path_style(true)
+        .build();
+    Some(aws_sdk_s3::Client::from_conf(s3_config))
 }
 
 /// A recorded bucket wins; an unrecorded file not found in the current bucket

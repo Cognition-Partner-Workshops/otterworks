@@ -172,7 +172,7 @@ pub async fn upload_file(
     let chaos_s3 = crate::storage::S3Client {
         client: s3.client.clone(),
         bucket: effective_bucket,
-        legacy_bucket: None,
+        legacy: None,
     };
     let mut file_meta = FileMetadata {
         id: file_id,
