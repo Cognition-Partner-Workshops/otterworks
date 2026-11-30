@@ -30,9 +30,3 @@ variable "observer_role_arn" {
   type        = string
   description = "Cloud-worker observer IAM role authorized to verify known objects."
 }
-
-variable "legacy_file_buckets" {
-  type        = list(string)
-  description = "Buckets an existing upload tenant used before switching to this run's bucket. file-service keeps read and delete access to their files/ objects so older uploads stay reachable."
-  default     = []
-}
