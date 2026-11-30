@@ -2,6 +2,6 @@ apiVersion: v2
 name: collab-telemetry
 description: Vendored telemetry sidecar configuration chart for collab-service
 type: application
-version: 0.4.2
+version: 0.4.4
 appVersion: "1.4.0"
-kubeVersion: "<1.33.0-0"
+kubeVersion: ">=1.30.0-0 <1.36.0-0"

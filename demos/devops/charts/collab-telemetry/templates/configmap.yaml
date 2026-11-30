@@ -9,7 +9,7 @@ metadata:
     component: telemetry
 data:
   metrics.yaml: |
-    port: {{ required "metrics.legacyPort is required in collab-telemetry 0.4.x" .Values.metrics.legacyPort }}
+    port: {{ required "metrics.port is required" .Values.metrics.port }}
     path: {{ .Values.metrics.path }}
     scrapeInterval: {{ .Values.metrics.scrapeInterval }}
 {{- end }}

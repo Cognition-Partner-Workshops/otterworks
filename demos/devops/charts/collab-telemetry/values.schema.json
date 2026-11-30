@@ -5,11 +5,11 @@
   "properties": {
     "metrics": {
       "type": "object",
-      "required": ["enabled", "legacyPort", "path"],
+      "required": ["enabled", "port", "path"],
       "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean" },
-        "legacyPort": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
         "path": { "type": "string", "pattern": "^/" },
         "scrapeInterval": { "type": "string" }
       }
