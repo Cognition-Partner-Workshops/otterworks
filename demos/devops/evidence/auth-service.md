@@ -10,7 +10,7 @@
 | **API compatibility (1.35)** | Pass — no removed APIs (`Summary: 4 resources found in 1 file - Valid: 4, Invalid: 0, Errors: 0, Skipped: 0`) |
 | **Desired vs observed** | Clean after PR — live hotfix `image.tag: "1.27-alpine"` codified in `demos/devops/values/auth-service.yaml`; Deployment (`1/1` Ready, `0` restarts), Service, NetworkPolicy, ConfigMap, labels, probes, and resources match Git |
 | **Held items** | None |
-| **Upgrade PR** | TBD (updated after PR creation) |
+| **Upgrade PR** | [#3481](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3481) |
 
 ## Validation (Kubernetes 1.35)
 
