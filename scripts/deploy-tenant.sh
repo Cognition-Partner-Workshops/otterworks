@@ -114,8 +114,9 @@ log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs
 
 export DDB_NOTIF_PREFS=""
-S3_LEGACY_BUCKET=""
+unset S3_LEGACY_BUCKET S3_LEGACY_ROLE_ARN
 shared_s3_bucket="${S3_FILE_BUCKET}"
+shared_file_service_role="$(irsa_arn file-service)"
 T_MANAGE_SHARED_IRSA_TRUST=true
 skip_shared_irsa_trust=false
 EVENTING_ENV="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/eventing.env"
@@ -123,9 +124,13 @@ if [ -f "${EVENTING_ENV}" ]; then
   log "Wiring tenant eventing from ${EVENTING_ENV#"${REPO_ROOT}/"}"
   # shellcheck source=/dev/null
   . "${EVENTING_ENV}"
-  if [ -n "${shared_s3_bucket}" ] && [ "${S3_FILE_BUCKET}" != "${shared_s3_bucket}" ]; then
-    # Files uploaded before the switch keep their objects in the previous bucket.
-    S3_LEGACY_BUCKET="${S3_LEGACY_BUCKET:-${shared_s3_bucket}}"
+  # Uploads from before a bucket switch stay in the previous bucket and are read
+  # with the role that owns it, so the new role gets no grant on the old bucket.
+  # An overlay created on its own bucket opts out with S3_LEGACY_BUCKET="".
+  if [ -z "${S3_LEGACY_BUCKET+x}" ] && [ -n "${shared_s3_bucket}" ] &&
+    [ "${S3_FILE_BUCKET}" != "${shared_s3_bucket}" ]; then
+    S3_LEGACY_BUCKET="${shared_s3_bucket}"
+    S3_LEGACY_ROLE_ARN="${S3_LEGACY_ROLE_ARN:-${shared_file_service_role}}"
   fi
   T_WIRE_EVENTING="true"
   while IFS= read -r irsa_var; do

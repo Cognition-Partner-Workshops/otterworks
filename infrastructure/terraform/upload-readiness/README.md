@@ -39,13 +39,19 @@ that leave uploads on their existing infrastructure.
 ## Switch an existing tenant to this bucket
 
 file-service records each new upload's bucket (`s3_bucket` on the metadata
-item). When a tenant's `eventing.env` changes `S3_FILE_BUCKET`,
-`deploy-tenant.sh` passes the tenant's previous bucket as `S3_LEGACY_BUCKET`, and
-an upload with no recorded bucket that is missing from the new bucket is read and
-deleted from the legacy one. Set `S3_LEGACY_BUCKET` in `eventing.env` if the previous
-bucket was not the shared one. Grant the run's file-service role access to that
-bucket with `-var='legacy_file_buckets=["otterworks-files-dev"]'` so older uploads
-stay reachable. A tenant created on this bucket (such as `ur260`) needs neither.
+item) and restarts whenever its config changes. An upload with no recorded
+bucket that is missing from the current bucket is read and deleted from
+`S3_LEGACY_BUCKET` using `S3_LEGACY_ROLE_ARN`, assumed with the pod's own IRSA
+token. The run's role gets no grant on the old bucket, so the tenant keeps
+exactly the access it had before the switch.
+
+- From the shared bucket: `deploy-tenant.sh` sets both to the shared bucket and
+  shared file-service role when `eventing.env` changes `S3_FILE_BUCKET`.
+- From another readiness run: set `S3_LEGACY_BUCKET` and `S3_LEGACY_ROLE_ARN` in
+  `eventing.env` to the old run's bucket and file-service role, and keep the
+  tenant in the old run's `upload_tenants` until its uploads are moved. The old
+  bucket policy only admits the old run's role.
+- A tenant created on this bucket (such as `ur260`) sets `S3_LEGACY_BUCKET=""`.
 
 IRSA matches the full file-service service-account subject and the STS audience,
 not a namespace prefix. The bucket policy denies object operations and listings

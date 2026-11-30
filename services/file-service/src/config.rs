@@ -39,6 +39,7 @@ pub struct AwsConfig {
     pub endpoint_url: Option<String>,
     pub s3_bucket: String,
     pub s3_legacy_bucket: Option<String>,
+    pub s3_legacy_role_arn: Option<String>,
     pub dynamodb_table: String,
     pub dynamodb_folders_table: String,
     pub dynamodb_versions_table: String,
@@ -86,6 +87,9 @@ impl AwsConfig {
             endpoint_url: env::var("AWS_ENDPOINT_URL").ok(),
             s3_bucket: env::var("S3_BUCKET").unwrap_or_else(|_| "otterworks-files".into()),
             s3_legacy_bucket: env::var("S3_LEGACY_BUCKET").ok().filter(|b| !b.is_empty()),
+            s3_legacy_role_arn: env::var("S3_LEGACY_ROLE_ARN")
+                .ok()
+                .filter(|r| !r.is_empty()),
             dynamodb_table: env::var("DYNAMODB_TABLE")
                 .unwrap_or_else(|_| "otterworks-file-metadata".into()),
             dynamodb_folders_table: env::var("DYNAMODB_FOLDERS_TABLE")
