@@ -1,4 +1,5 @@
-{{- if .Values.config }}
+{{- $config := .Values.config | default dict }}
+{{- $requiredKeys := include "api-gateway.requiredConfigKeys" . | splitList " " }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +9,11 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  {{- range $key := $requiredKeys }}
+  {{ $key }}: {{ required (printf "config.%s must be set" $key) (index $config $key | default "" | toString | trim) | quote }}
+  {{- end }}
+  {{- range $key, $value := $config }}
+  {{- if not (has $key $requiredKeys) }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}
+  {{- end }}

@@ -54,37 +54,53 @@ type Config struct {
 	CBFailureRatio  float64
 }
 
-// Validate checks that required security-sensitive configuration is present.
+// Validate checks that required configuration is present.
 func (c *Config) Validate() error {
-	if c.JWTSecret == "" {
-		return fmt.Errorf("JWT_SECRET environment variable is required but not set")
+	for _, field := range []struct {
+		key, value string
+	}{
+		{"JWT_SECRET", c.JWTSecret},
+		{"AUTH_SERVICE_URL", c.AuthServiceURL},
+		{"FILE_SERVICE_URL", c.FileServiceURL},
+		{"DOCUMENT_SERVICE_URL", c.DocumentServiceURL},
+		{"COLLAB_SERVICE_URL", c.CollabServiceURL},
+		{"NOTIFICATION_SERVICE_URL", c.NotificationServiceURL},
+		{"SEARCH_SERVICE_URL", c.SearchServiceURL},
+		{"ANALYTICS_SERVICE_URL", c.AnalyticsServiceURL},
+		{"ADMIN_SERVICE_URL", c.AdminServiceURL},
+		{"AUDIT_SERVICE_URL", c.AuditServiceURL},
+		{"REPORT_SERVICE_URL", c.ReportServiceURL},
+	} {
+		if strings.TrimSpace(field.value) == "" {
+			return fmt.Errorf("%s must be set", field.key)
+		}
 	}
 	return nil
 }
 
-// Load reads configuration from environment variables with sensible defaults.
+// Load reads configuration from environment variables with defaults for optional settings.
 func Load() *Config {
 	return &Config{
 		Port:     getEnv("PORT", "8080"),
 		LogLevel: getEnv("LOG_LEVEL", "info"),
 
-		AuthServiceURL:         getEnv("AUTH_SERVICE_URL", "http://auth-service:8081"),
-		FileServiceURL:         getEnv("FILE_SERVICE_URL", "http://file-service:8082"),
-		DocumentServiceURL:     getEnv("DOCUMENT_SERVICE_URL", "http://document-service:8083"),
-		CollabServiceURL:       getEnv("COLLAB_SERVICE_URL", "http://collab-service:8084"),
-		NotificationServiceURL: getEnv("NOTIFICATION_SERVICE_URL", "http://notification-service:8086"),
-		SearchServiceURL:       getEnv("SEARCH_SERVICE_URL", "http://search-service:8087"),
-		AnalyticsServiceURL:    getEnv("ANALYTICS_SERVICE_URL", "http://analytics-service:8088"),
-		AdminServiceURL:        getEnv("ADMIN_SERVICE_URL", "http://admin-service:8089"),
-		AuditServiceURL:        getEnv("AUDIT_SERVICE_URL", "http://audit-service:8090"),
-		ReportServiceURL:       getEnv("REPORT_SERVICE_URL", "http://report-service:8091"),
+		AuthServiceURL:         os.Getenv("AUTH_SERVICE_URL"),
+		FileServiceURL:         os.Getenv("FILE_SERVICE_URL"),
+		DocumentServiceURL:     os.Getenv("DOCUMENT_SERVICE_URL"),
+		CollabServiceURL:       os.Getenv("COLLAB_SERVICE_URL"),
+		NotificationServiceURL: os.Getenv("NOTIFICATION_SERVICE_URL"),
+		SearchServiceURL:       os.Getenv("SEARCH_SERVICE_URL"),
+		AnalyticsServiceURL:    os.Getenv("ANALYTICS_SERVICE_URL"),
+		AdminServiceURL:        os.Getenv("ADMIN_SERVICE_URL"),
+		AuditServiceURL:        os.Getenv("AUDIT_SERVICE_URL"),
+		ReportServiceURL:       os.Getenv("REPORT_SERVICE_URL"),
 
 		RedisHost: getEnv("REDIS_HOST", ""),
 		RedisPort: getEnv("REDIS_PORT", "6379"),
 
 		RateLimitRPS: getEnvInt("RATE_LIMIT_RPS", 100),
 
-		JWTSecret:     getEnv("JWT_SECRET", ""),
+		JWTSecret:     os.Getenv("JWT_SECRET"),
 		JWTPeerSecret: getEnv("JWT_PEER_SECRET", ""),
 
 		CORSAllowedOrigins: getEnvSlice("CORS_ALLOWED_ORIGINS", []string{"http://localhost:3000", "http://localhost:4200", "https://localhost", "capacitor://localhost"}),

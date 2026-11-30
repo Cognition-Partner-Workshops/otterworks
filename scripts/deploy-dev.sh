@@ -339,7 +339,8 @@ build_helm_args() {
   fi
 
   case "$service" in
-    api-gateway) : ;; # backend service URLs default to the correct in-cluster DNS
+    api-gateway)
+      EXTRA_ARGS+=(-f "${REPO_ROOT}/infrastructure/helm/api-gateway/cluster-values.yaml") ;;
     auth-service)
       EXTRA_ARGS+=(--set-string "config.SPRING_PROFILES_ACTIVE=prod")
       EXTRA_ARGS+=(--set-string "config.SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_ENDPOINT_HOST}:${DB_ENDPOINT_PORT}/${DB_NAME}")
