@@ -9,7 +9,7 @@ resource "aws_db_parameter_group" "reconciliation" {
 
   parameter {
     name  = "rds.force_ssl"
-    value = "0"
+    value = "1"
   }
 }
 
@@ -22,8 +22,9 @@ resource "aws_db_instance" "reconciliation" {
   db_name                   = "reconciliation"
   username                  = "reconciliation_admin"
   password                  = var.database_password
-  publicly_accessible       = var.database_is_public
-  storage_encrypted         = false
+  publicly_accessible       = false
+  storage_encrypted         = true
+  kms_key_id                = aws_kms_key.reconciliation.arn
   db_subnet_group_name      = aws_db_subnet_group.reconciliation.name
   vpc_security_group_ids    = [var.database_security_group_id]
   parameter_group_name      = aws_db_parameter_group.reconciliation.name
@@ -31,4 +32,10 @@ resource "aws_db_instance" "reconciliation" {
   skip_final_snapshot       = false
   final_snapshot_identifier = "${var.name}-db-final"
   copy_tags_to_snapshot     = true
+
+  # Enabling storage encryption forces replacement; cut over with the
+  # encrypted snapshot-restore runbook instead of an in-place replace.
+  lifecycle {
+    prevent_destroy = true
+  }
 }

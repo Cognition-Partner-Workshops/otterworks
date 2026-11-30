@@ -10,3 +10,7 @@ variable "database_password" {
   type      = string
   sensitive = true
 }
+variable "log_retention_days" {
+  type    = number
+  default = 365
+}
