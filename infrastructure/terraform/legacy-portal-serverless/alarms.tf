@@ -46,6 +46,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
+  count               = length(var.contexts) > 0 ? 1 : 0
   alarm_name          = local.alarm_errors_name
   alarm_description   = "Invocation errors of the ${local.name} context functions in two of three minutes"
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -77,7 +78,8 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
 }
 
 resource "aws_cloudwatch_composite_alarm" "page" {
+  count             = length(var.contexts) > 0 ? 1 : 0
   alarm_name        = local.alarm_page_name
   alarm_description = "Pages the Devin automation: ${local.alarm_5xx_name} or ${local.alarm_errors_name}"
-  alarm_rule        = "ALARM(\"${aws_cloudwatch_metric_alarm.api_5xx_rate.alarm_name}\") OR ALARM(\"${aws_cloudwatch_metric_alarm.lambda_errors.alarm_name}\")"
+  alarm_rule        = "ALARM(\"${aws_cloudwatch_metric_alarm.api_5xx_rate.alarm_name}\") OR ALARM(\"${aws_cloudwatch_metric_alarm.lambda_errors[0].alarm_name}\")"
 }

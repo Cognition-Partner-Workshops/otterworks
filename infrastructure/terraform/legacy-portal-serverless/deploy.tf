@@ -57,7 +57,7 @@ resource "aws_codedeploy_deployment_group" "context" {
 
   alarm_configuration {
     enabled = true
-    alarms  = [aws_cloudwatch_metric_alarm.api_5xx_rate.alarm_name, aws_cloudwatch_metric_alarm.lambda_errors.alarm_name]
+    alarms  = [aws_cloudwatch_metric_alarm.api_5xx_rate.alarm_name, aws_cloudwatch_metric_alarm.lambda_errors[0].alarm_name]
   }
 
   depends_on = [aws_iam_role_policy_attachment.codedeploy]

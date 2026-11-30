@@ -50,11 +50,7 @@ variable "contexts" {
     schema       = string
     route_prefix = string
   }))
-  default = {
-    announcements = { schema = "announcements", route_prefix = "/api/announcements" }
-    preferences   = { schema = "user_preferences", route_prefix = "/api/preferences" }
-    feedback      = { schema = "feedback", route_prefix = "/api/feedback" }
-  }
+  default = {}
 }
 
 variable "default_route_context" {

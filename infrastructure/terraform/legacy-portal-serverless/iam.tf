@@ -12,7 +12,7 @@ locals {
 
 data "aws_iam_policy_document" "builder" {
   dynamic "statement" {
-    for_each = var.private ? [1] : []
+    for_each = var.private && length(var.contexts) > 0 ? [1] : []
     content {
       sid       = "InvokeRunLiveAliases"
       actions   = ["lambda:InvokeFunction"]

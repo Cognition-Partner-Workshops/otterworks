@@ -64,6 +64,7 @@ resource "aws_apigatewayv2_route" "context" {
 }
 
 resource "aws_apigatewayv2_route" "default" {
+  count              = contains(keys(var.contexts), var.default_route_context) ? 1 : 0
   api_id             = aws_apigatewayv2_api.this.id
   route_key          = "$default"
   target             = "integrations/${aws_apigatewayv2_integration.context[var.default_route_context].id}"

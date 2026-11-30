@@ -84,13 +84,13 @@ resource "aws_cloudwatch_event_rule" "page" {
   name           = local.page_rule_name
   description    = "Posts ${local.alarm_page_name} ALARM transitions to the Devin webhook"
   event_bus_name = "default"
-  state          = local.page_enabled ? "ENABLED" : "DISABLED"
+  state          = local.page_enabled && length(var.contexts) > 0 ? "ENABLED" : "DISABLED"
 
   event_pattern = jsonencode({
     source      = ["aws.cloudwatch"]
     detail-type = ["CloudWatch Alarm State Change"]
     detail = {
-      alarmName = [aws_cloudwatch_composite_alarm.page.alarm_name]
+      alarmName = [local.alarm_page_name]
       state     = { value = ["ALARM"] }
     }
   })

@@ -86,11 +86,11 @@ output "alarm_5xx_rate" {
 }
 
 output "alarm_lambda_errors" {
-  value = aws_cloudwatch_metric_alarm.lambda_errors.alarm_name
+  value = one(aws_cloudwatch_metric_alarm.lambda_errors[*].alarm_name)
 }
 
 output "alarm_page" {
-  value = aws_cloudwatch_composite_alarm.page.alarm_name
+  value = one(aws_cloudwatch_composite_alarm.page[*].alarm_name)
 }
 
 output "page_rule" {
