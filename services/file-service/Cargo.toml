@@ -5,7 +5,7 @@ edition = "2021"
 authors = ["OtterWorks Engineering"]
 
 [dependencies]
-actix-web = "4"
+actix-web = { version = "4", default-features = false, features = ["macros", "compress-brotli", "compress-gzip", "compress-zstd", "http2", "unicode", "compat", "ws"] }
 actix-multipart = "0.8"
 actix-rt = "2"
 serde = { version = "1", features = ["derive"] }
@@ -37,5 +37,4 @@ redis = { version = "0.32", features = ["tokio-comp", "connection-manager"] }
 
 [dev-dependencies]
 actix-rt = "2"
-actix-web = "4"
 tokio = { version = "1", features = ["full", "test-util"] }
