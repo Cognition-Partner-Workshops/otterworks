@@ -1,21 +1,8 @@
-# Resources left running after a project wound down: four detached volumes,
-# a database nobody connects to and a NAT gateway with no traffic.
+# Supporting infrastructure retained after the idle-resource cleanup.
 # Off by default; set enable_finops_demo_idle_resources = true to create them.
 
 locals {
   idle = var.enable_finops_demo_idle_resources ? 1 : 0
-}
-
-resource "aws_ebs_volume" "detached" { # nosemgrep: terraform.aws.security.aws-ebs-volume-encrypted-with-cmk.aws-ebs-volume-encrypted-with-cmk
-  count             = 4 * local.idle
-  availability_zone = data.aws_availability_zones.available.names[0]
-  size              = 500
-  type              = "gp3"
-  encrypted         = true
-
-  tags = {
-    Name = "finops-idle-data-${count.index + 1}"
-  }
 }
 
 resource "aws_vpc" "idle" {
@@ -63,17 +50,6 @@ resource "aws_subnet" "db" {
   }
 }
 
-resource "aws_nat_gateway" "idle" {
-  count = local.idle
-
-  connectivity_type = "private"
-  subnet_id         = aws_subnet.public[0].id
-
-  tags = {
-    Name = "finops-idle-nat"
-  }
-}
-
 resource "aws_db_subnet_group" "idle" {
   count = local.idle
 
@@ -94,27 +70,4 @@ resource "random_password" "db" {
 
   length  = 32
   special = false
-}
-
-resource "aws_db_instance" "idle" {
-  count = local.idle
-
-  identifier              = "finops-idle-pg"
-  engine                  = "postgres"
-  engine_version          = "16"
-  instance_class          = "db.m6i.large"
-  allocated_storage       = 20
-  storage_type            = "gp3"
-  multi_az                = false
-  db_name                 = "reporting"
-  username                = "finops"
-  password                = random_password.db[0].result
-  db_subnet_group_name    = aws_db_subnet_group.idle[0].name
-  vpc_security_group_ids  = [aws_security_group.db[0].id]
-  publicly_accessible     = false
-  skip_final_snapshot     = true
-  deletion_protection     = false
-  backup_retention_period = 1
-
-  enabled_cloudwatch_logs_exports = ["postgresql"]
 }
