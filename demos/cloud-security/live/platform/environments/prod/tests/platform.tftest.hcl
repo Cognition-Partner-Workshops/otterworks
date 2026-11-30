@@ -9,6 +9,7 @@ mock_provider "aws" {
 }
 
 variables {
+  db_secret_arn     = "arn:aws:secretsmanager:us-east-1:000000000000:secret:mock-export-db-Ab1234"
   run_token         = "lp-20000101-xx"
   started_at        = "2000-01-01T00:00:00Z"
   worker_ami        = "ami-00000000000000000"

@@ -6,11 +6,13 @@ resource "aws_lambda_function" "export_worker" {
 
   environment {
     variables = {
-      DB_HOST     = aws_db_instance.reconciliation.address
-      DB_PASSWORD = var.database_password
-      QUEUE_URL   = aws_sqs_queue.reconciliation.url
+      DB_HOST       = aws_db_instance.reconciliation.address
+      DB_SECRET_ARN = var.db_secret_arn
+      QUEUE_URL     = aws_sqs_queue.reconciliation.url
     }
   }
+
+  depends_on = [aws_iam_role_policy.export_worker_db_secret]
 }
 
 resource "aws_secretsmanager_secret" "partner_api" {
