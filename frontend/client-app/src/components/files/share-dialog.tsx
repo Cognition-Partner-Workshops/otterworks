@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { X, Link2, Copy, Check, UserPlus, Globe, Lock, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ interface ShareDialogProps {
   resolvedUsers?: Record<string, { name: string; email: string }>;
   onShare: (email: string, permission: "view" | "edit") => Promise<void>;
   onClose: () => void;
+  onNotReady: () => void;
   onPermissionChange?: (userId: string, permission: "view" | "edit") => Promise<void>;
   onRemoveAccess?: (userId: string) => Promise<void>;
 }
@@ -31,6 +33,7 @@ export function ShareDialog({
   resolvedUsers = {},
   onShare,
   onClose,
+  onNotReady,
   onPermissionChange,
   onRemoveAccess,
 }: ShareDialogProps) {
@@ -43,15 +46,25 @@ export function ShareDialog({
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
 
+  const handleWriteError = (error: unknown, fallback: string) => {
+    if (isAxiosError<{ error: string }>(error) &&
+        error.response?.status === 409 && error.response.data?.error === "file_not_ready") {
+      toast.error("This file isn't ready to share yet. Check its processing status in Files.");
+      onNotReady();
+    } else {
+      toast.error(fallback);
+    }
+  };
+
   const handleShare = async () => {
-    if (!email.trim()) return;
+    if (!email.trim() || isSharing) return;
     setIsSharing(true);
     try {
       await onShare(email.trim(), permission);
       setEmail("");
       toast.success(`Shared with ${email.trim()}`);
-    } catch {
-      toast.error("Failed to share file");
+    } catch (error) {
+      handleWriteError(error, "Failed to share file");
     } finally {
       setIsSharing(false);
     }
@@ -66,8 +79,8 @@ export function ShareDialog({
         await filesApi.updateSharePermission(fileId, userId, newPermission);
       }
       toast.success("Permission updated");
-    } catch {
-      toast.error("Failed to update permission");
+    } catch (error) {
+      handleWriteError(error, "Failed to update permission");
     } finally {
       setUpdatingUserId(null);
     }
