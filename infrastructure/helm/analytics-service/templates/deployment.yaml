@@ -32,7 +32,11 @@ spec:
           {{- if .Values.startupWarmup }}
           command: ["/bin/sh", "-ec"]
           args:
-            - sleep "${STARTUP_WARMUP_SECONDS:-0}"; exec java -jar app.jar
+            - |
+              trap 'exit 143' TERM
+              sleep "${STARTUP_WARMUP_SECONDS:-0}" &
+              wait "$!"
+              exec java -jar app.jar
           {{- end }}
           ports:
             - name: http
