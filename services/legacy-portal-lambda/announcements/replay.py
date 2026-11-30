@@ -136,7 +136,9 @@ def compare(left, right, left_created_at=None, right_created_at=None):
     if left_changed or right_changed or left_body != right_body:
         differences.append("body")
     if "headers" in left and "headers" in right:
-        service_headers = [{key: value for key, value in response["headers"].items() if key not in TRANSPORT_HEADERS}
+        service_headers = [{key: ({token.strip().lower() for field in value for token in field.split(",")}
+                                  if key == "vary" else value)
+                            for key, value in response["headers"].items() if key not in TRANSPORT_HEADERS}
                            for response in (left, right)]
         if service_headers[0] != service_headers[1]:
             differences.append("headers")

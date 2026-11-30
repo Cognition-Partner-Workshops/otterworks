@@ -82,7 +82,9 @@ public final class AnnouncementsHandler {
                     "version", env.getOrDefault("AWS_LAMBDA_FUNCTION_VERSION", ""));
             default -> null;
         };
-        if (body == null) return error(404, "Not Found", path);
+        if (body == null) return new Response(404,
+                Map.of("Content-Type", MEDIA_TYPE, "Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"),
+                defaultError(404, "Not Found", path));
         if (method.equals("OPTIONS")) return new Response(200, Map.of("Allow", "GET,HEAD,OPTIONS"), null);
         if (!read) return methodNotAllowed(path, "GET,HEAD,OPTIONS");
         return request.acceptsJson() ? json(200, body) : new Response(406, Map.of(), null);

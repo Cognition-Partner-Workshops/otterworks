@@ -117,6 +117,7 @@ class AnnouncementsHandlerTest {
     void reportsMissingAndInvalidItemsAndUnsupportedMethods() throws Exception {
         var missing = send("GET", PATH + "/22", Map.of(), "");
         assertEquals(404, status(missing));
+        assertFalse(((Map<?, ?>) missing.get("headers")).containsKey("Vary"));
         assertEquals("announcement 22 not found", body(missing).path("message").asText());
         assertEquals(400, status(send("GET", PATH + "/abc", Map.of(), "")));
         assertEquals(400, status(send("GET", PATH + "?publishedOnly=maybe", Map.of(), "")));
@@ -155,6 +156,12 @@ class AnnouncementsHandlerTest {
         assertEquals(JSON.readTree("""
                 {"status":404,"error":"Not Found","path":"/HEALTH","timestamp":"2026-11-30T12:34:56.123+00:00"}
                 """), body(unknown));
+        var unknownPost = send("POST", "/does-not-exist/nested", Map.of(), "");
+        assertEquals(404, status(unknownPost));
+        for (var response : List.of(unknown, unknownPost)) {
+            assertEquals("Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+                    ((Map<?, ?>) response.get("headers")).get("Vary"));
+        }
     }
 
     @Test

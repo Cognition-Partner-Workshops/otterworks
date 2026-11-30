@@ -139,6 +139,17 @@ class ReplayTest(unittest.TestCase):
         target["headers"]["content-type"] = ["application/json;charset=UTF-8"]
         self.assertEqual(compare(java, target), ["headers"])
 
+    def test_vary_field_lines_are_equivalent_without_ignoring_missing_tokens(self):
+        java = {**response(404, "{}"), "headers": {
+            "vary": ["Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"]}}
+        target = {**response(404, "{}"), "headers": {
+            "vary": ["origin, Access-Control-Request-Headers, Access-Control-Request-Method"]}}
+        self.assertEqual(compare(java, target), [])
+        target["headers"]["vary"] = ["Origin, Access-Control-Request-Method"]
+        self.assertEqual(compare(java, target), ["headers"])
+        del target["headers"]["vary"]
+        self.assertEqual(compare(java, target), ["headers"])
+
 
 if __name__ == "__main__":
     unittest.main()
