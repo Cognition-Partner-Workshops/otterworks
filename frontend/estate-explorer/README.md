@@ -45,6 +45,16 @@ Put a sanitized report at repository-root `.migration/booth/evidence.json`, then
 
 Unit IDs: `customers`, `invoices`, `documents`, `files`, `billing`. Statuses: `pending`, `working`, `blocked`, `passed`, `failed`. Check statuses: `passed`, `failed`, `untested`. A `passed` unit requires nonempty all-passing checks. Optional fields: `sourceCount`, `targetCount` (nonnegative safe integers), `sourceSample`, `targetSample` (objects), `evidenceUrl` (HTTPS). Omitted units remain pending. Counts must be computed by the run producer; never substitute expected counts for measured results.
 
+An optional producer-declared `scope` makes the acceptance boundary explicit:
+
+```json
+{"scope":{"label":"Oracle billing migration","unitIds":["customers","invoices","billing"]}}
+```
+
+Every declared domain must pass before the UI says **In-scope checks passed**. Missing or unfinished declared domains prevent a pass; any reported failed check still takes precedence. Domains outside the declared scope are listed separately, with no migration/parity claim. Without `scope`, all five catalog domains remain required and the original partial-evidence behavior is unchanged. Scope is never inferred from pending status or from the mere presence of a subset of units.
+
+Migration cards emphasize measured check results, not unequal counts with different grains. The parity screen keeps source/target totals in expandable **Mapped record totals — not a parity equality test** details. Producers can supply bounded `sourceCountLabel` and `targetCountLabel` strings per unit to explain the exact accounting grain. Counts never independently determine acceptance. The application-comparison callout displays the producer's check detail verbatim; it does not infer untested route or write coverage.
+
 Do not put database URIs, credentials or unsanitized customer records in a report. The web UI is read-only with respect to the repository and databases; importing changes browser storage only.
 
 ## Verify

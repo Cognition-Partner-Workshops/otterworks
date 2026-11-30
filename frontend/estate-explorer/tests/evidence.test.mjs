@@ -48,6 +48,39 @@ test('different source and target count grains do not invent an equality decisio
   const report = makeReport(); report.units[0].sourceCount = 100; report.units[0].targetCount = 10;
   assert.doesNotThrow(() => validateReport(report));
 });
+test('an explicit producer scope can pass without claiming the remaining estate', () => {
+  const report = makeReport();
+  report.scope = { label: 'Billing migration', unitIds: ['customers'] };
+  assert.equal(verdict(validateReport(report)).label, 'In-scope checks passed');
+  assert.equal(unitStatus(report, 'documents'), 'pending');
+});
+test('a missing or unfinished in-scope domain prevents a run pass', () => {
+  const report = makeReport();
+  report.scope = { label: 'Billing migration', unitIds: ['customers', 'billing'] };
+  assert.equal(verdict(validateReport(report)).tone, 'working');
+  report.units.push({ id: 'billing', status: 'pending', checks: [] });
+  assert.equal(verdict(validateReport(report)).tone, 'working');
+});
+test('failed checks cannot be hidden by narrowing the declared scope', () => {
+  const report = makeReport();
+  report.scope = { label: 'Billing migration', unitIds: ['customers'] };
+  report.units.push({ id: 'billing', status: 'failed', checks: [{ name: 'Behavior', status: 'failed' }] });
+  assert.equal(verdict(validateReport(report)).tone, 'failed');
+});
+test('invalid, empty, repeated and unknown declared scope entries are rejected', () => {
+  for (const scope of [null, {}, { label: '', unitIds: ['customers'] }, { label: 'Run', unitIds: [] }, { label: 'Run', unitIds: ['customers', 'customers'] }, { label: 'Run', unitIds: ['unknown'] }]) {
+    const report = makeReport(); report.scope = scope;
+    assert.throws(() => validateReport(report), /scope/);
+  }
+});
+test('producer count labels must be bounded nonempty text', () => {
+  const report = makeReport();
+  report.units[0].sourceCountLabel = 'Legacy rows across mapped source tables';
+  report.units[0].targetCountLabel = 'MongoDB parent and quarantine documents';
+  assert.doesNotThrow(() => validateReport(report));
+  report.units[0].sourceCountLabel = {};
+  assert.throws(() => validateReport(report), /sourceCountLabel/);
+});
 test('the curated graph has no dangling or duplicate node identities', () => {
   const nodeIds = new Set(nodes.map(node => node.id));
   assert.equal(nodeIds.size, nodes.length);

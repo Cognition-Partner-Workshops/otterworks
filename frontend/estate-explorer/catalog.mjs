@@ -36,7 +36,7 @@ export const units = [
   { id: 'invoices', title: 'Invoice domain', source: 'Oracle · headers + lines', target: 'Atlas · invoices', scope: 'Bounded line embedding, decimal precision, orphan accounting' },
   { id: 'documents', title: 'Document domain', source: 'Postgres · versions + snapshots', target: 'Atlas · documents', scope: 'History bounds, version gaps, snapshot references' },
   { id: 'files', title: 'File domain', source: 'DynamoDB · file metadata', target: 'Atlas · files', scope: 'Tenant attribution, metadata fidelity, orphan accounting' },
-  { id: 'billing', title: 'Application parity', source: 'Oracle · billing facade', target: 'MongoDB · billing facade', scope: 'Read/write flows, business behavior, tenant isolation' },
+  { id: 'billing', title: 'Application parity', source: 'Oracle · billing facade', target: 'MongoDB · billing facade', scope: 'Producer-reported application and billing-core checks; coverage is named in each check' },
 ];
 
 export const models = {
