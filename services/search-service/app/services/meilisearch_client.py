@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections import Mapping
+from collections.abc import Mapping
 from typing import Any
 
 import meilisearch
