@@ -56,7 +56,7 @@ public final class PreferenceRouter {
             String body,
             boolean isBase64Encoded) {
         String requestPath = rawPath == null ? "" : rawPath;
-        // FAIL_READS=1 is the canary demo's bad build: the same code, with every GET answering 500.
+        // FAIL_READS=1 injects HTTP 500 responses for GET requests during canary validation.
         if (failReads && "GET".equals(method)) {
             return error(500, requestPath);
         }
