@@ -76,9 +76,7 @@ class DocumentService:
 
     async def get(self, document_id: UUID) -> Document | None:
         result = await self.db.execute(
-            select(Document).where(
-                Document.id == document_id, Document.is_deleted.is_(False)
-            )
+            select(Document).where(Document.id == document_id, Document.is_deleted.is_(False))
         )
         return result.scalar_one_or_none()
 
@@ -105,17 +103,39 @@ class DocumentService:
         result = await self.db.execute(query)
         documents = list(result.scalars().all())
 
-        # TODO: This is slow for large result sets (ETL-445, deferred Q2 2024)
-        for doc in documents:
-            ver_result = await self.db.execute(
-                select(DocumentVersion)
-                .where(DocumentVersion.document_id == doc.id)
-                .order_by(DocumentVersion.version_number.desc())
-                .limit(5)
-            )
-            doc.recent_versions = list(ver_result.scalars().all())
-
+        await self._attach_recent_versions(documents)
         return documents, total
+
+    async def _attach_recent_versions(
+        self, documents: list[Document], per_document: int = 5
+    ) -> None:
+        """Load the newest versions for a page of documents in one query."""
+        for doc in documents:
+            doc.recent_versions = []
+        if not documents:
+            return
+        rank = (
+            func.row_number()
+            .over(
+                partition_by=DocumentVersion.document_id,
+                order_by=DocumentVersion.version_number.desc(),
+            )
+            .label("rank")
+        )
+        ranked = (
+            select(DocumentVersion.id, rank)
+            .where(DocumentVersion.document_id.in_([doc.id for doc in documents]))
+            .subquery()
+        )
+        result = await self.db.execute(
+            select(DocumentVersion)
+            .join(ranked, ranked.c.id == DocumentVersion.id)
+            .where(ranked.c.rank <= per_document)
+            .order_by(DocumentVersion.document_id, DocumentVersion.version_number.desc())
+        )
+        by_document = {doc.id: doc for doc in documents}
+        for version in result.scalars().all():
+            by_document[version.document_id].recent_versions.append(version)
 
     async def update(
         self, document_id: UUID, data: DocumentUpdate, updated_by: UUID | None = None
@@ -196,9 +216,7 @@ class DocumentService:
         document.is_deleted = True
         await self.db.commit()
 
-        await event_publisher.publish(
-            "document_deleted", {"id": document_id, "type": "document"}
-        )
+        await event_publisher.publish("document_deleted", {"id": document_id, "type": "document"})
         return True
 
     # ---- Versions ----
@@ -211,9 +229,7 @@ class DocumentService:
         )
         return list(result.scalars().all())
 
-    async def restore_version(
-        self, document_id: UUID, version_id: UUID
-    ) -> Document | None:
+    async def restore_version(self, document_id: UUID, version_id: UUID) -> Document | None:
         document = await self.get(document_id)
         if not document:
             return None
@@ -255,9 +271,7 @@ class DocumentService:
 
     # ---- Search ----
 
-    async def search(
-        self, query: str, page: int = 1, size: int = 20
-    ) -> tuple[list[Document], int]:
+    async def search(self, query: str, page: int = 1, size: int = 20) -> tuple[list[Document], int]:
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
         base = select(Document).where(
@@ -297,9 +311,7 @@ class DocumentService:
 
     # ---- Comments ----
 
-    async def add_comment(
-        self, document_id: UUID, data: CommentCreate
-    ) -> Comment | None:
+    async def add_comment(self, document_id: UUID, data: CommentCreate) -> Comment | None:
         document = await self.get(document_id)
         if not document:
             return None
@@ -333,9 +345,7 @@ class DocumentService:
 
     async def delete_comment(self, document_id: UUID, comment_id: UUID) -> bool:
         result = await self.db.execute(
-            select(Comment).where(
-                Comment.id == comment_id, Comment.document_id == document_id
-            )
+            select(Comment).where(Comment.id == comment_id, Comment.document_id == document_id)
         )
         comment = result.scalar_one_or_none()
         if not comment:
@@ -360,15 +370,11 @@ class DocumentService:
         return template
 
     async def list_templates(self) -> list[Template]:
-        result = await self.db.execute(
-            select(Template).order_by(Template.name.asc())
-        )
+        result = await self.db.execute(select(Template).order_by(Template.name.asc()))
         return list(result.scalars().all())
 
     async def get_template(self, template_id: UUID) -> Template | None:
-        result = await self.db.execute(
-            select(Template).where(Template.id == template_id)
-        )
+        result = await self.db.execute(select(Template).where(Template.id == template_id))
         return result.scalar_one_or_none()
 
     async def create_from_template(
