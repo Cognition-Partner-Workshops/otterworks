@@ -258,7 +258,7 @@ ensure_irsa_trust() {
   oidc_url="${oidc_url#https://}"
   [ -n "${oidc_url}" ] || { warn "OIDC provider URL unavailable; skipping IRSA trust update (IRSA may fail for ${NS})"; return 0; }
   local svc role sub
-  for svc in $(tenant_irsa_services "${IRSA_JSON}"); do
+  for svc in $(echo "${IRSA_JSON}" | jq -r 'keys[]'); do
     role="otterworks-${svc}-dev"
     sub="system:serviceaccount:${NS}:${svc}"
     local doc; doc="$(aws iam get-role --role-name "${role}" --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null || echo "")"

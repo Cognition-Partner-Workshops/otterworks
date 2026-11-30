@@ -117,15 +117,6 @@ require_bins() {
   done
 }
 
-tenant_irsa_services() {
-  local service
-  jq -r 'keys[]' <<<"$1" | while IFS= read -r service; do
-    if [[ " ${BACKEND_SERVICES[*]} " == *" ${service} "* ]]; then
-      printf '%s\n' "$service"
-    fi
-  done
-}
-
 # Load shared application-infra Terraform outputs (RDS/Redis/S3/DynamoDB/SNS/SQS
 # and the per-service IRSA role ARNs). Same source of truth as deploy-dev.sh.
 load_infra_outputs() {
