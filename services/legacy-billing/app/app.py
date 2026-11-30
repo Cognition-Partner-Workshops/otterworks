@@ -18,7 +18,7 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 def refuse_writes_when_readonly():
     readonly = os.getenv("BILLING_READONLY", "").strip().lower() in {"1", "true", "yes"}
     if readonly and request.method in WRITE_METHODS:
-        return jsonify(error="read-only", detail="BILLING_READONLY is set; writes are refused"), 403
+        return jsonify(error="read-only", detail="BILLING_READONLY is set; writes are refused"), 503, {"Retry-After": "300"}
     return None
 
 

@@ -406,5 +406,5 @@ def test_readonly_refuses_writes_before_backend(monkeypatch):
         headers={"X-User-ID": "t1"},
         json={"plan_code": "SCALE"},
     )
-    assert response.status_code == 403
-    assert client.post("/plans/t1/change", data={"plan_code": "SCALE"}).status_code == 403
+    assert response.status_code == 503
+    assert client.post("/plans/t1/change", data={"plan_code": "SCALE"}).status_code == 503
