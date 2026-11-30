@@ -36,6 +36,21 @@ variable "database_password" {
   sensitive = true
 }
 
+variable "database_force_ssl" {
+  type    = bool
+  default = false
+}
+
+variable "audit_object_lock_retention_days" {
+  type    = number
+  default = null
+}
+
+variable "export_log_retention_days" {
+  type    = number
+  default = null
+}
+
 locals {
   name = "${var.run_token}-payments"
 }
@@ -80,4 +95,10 @@ module "encryption" {
   lambda_role_arn            = module.iam.lambda_role_arn
   worker_image_uri           = var.worker_image_uri
   database_password          = var.database_password
+
+  database_force_ssl               = var.database_force_ssl
+  audit_object_lock_retention_days = var.audit_object_lock_retention_days
+  export_log_retention_days        = var.export_log_retention_days
+
+  depends_on = [module.iam]
 }
