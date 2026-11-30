@@ -9,7 +9,7 @@ const repoRoot = path.resolve(appRoot, '../..');
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
 const outputRoot = path.join(appRoot, 'dist');
 await mkdir(outputRoot, { recursive: true });
-const sourcePaths = [...new Set([...nodes.map(node => node.path), ...edges.map(edge => edge[3])])];
+const sourcePaths = [...new Set([...nodes.map(node => node.path), ...edges.map(edge => edge[3]), 'etl/legacy-extra/crontab'])];
 const sources = {};
 for (const sourcePath of sourcePaths) sources[sourcePath] = await readFile(path.join(repoRoot, sourcePath), 'utf8');
 const scanPaths = [];
