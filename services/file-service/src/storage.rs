@@ -39,7 +39,8 @@ impl S3Client {
             .build();
         let client = aws_sdk_s3::Client::from_conf(s3_config);
         let legacy = config.s3_legacy_bucket.clone().map(|bucket| LegacyStore {
-            client: legacy_client(config, &aws_config).unwrap_or_else(|| client.clone()),
+            client: legacy_client(config, &aws_config)
+                .unwrap_or_else(|e| panic!("invalid legacy bucket config: {e}")),
             bucket,
         });
 
@@ -183,16 +184,18 @@ impl S3Client {
     }
 }
 
-/// Client that assumes `S3_LEGACY_ROLE_ARN` with the pod's own IRSA token.
+/// Client that assumes `S3_LEGACY_ROLE_ARN` with the pod's own IRSA token. The
+/// current role has no access to the legacy bucket, so there is no fallback.
 fn legacy_client(
     config: &AwsConfig,
     aws_config: &aws_config::SdkConfig,
-) -> Option<aws_sdk_s3::Client> {
-    let role_arn = config.s3_legacy_role_arn.clone()?;
-    let Ok(token_file) = std::env::var("AWS_WEB_IDENTITY_TOKEN_FILE") else {
-        tracing::warn!("S3_LEGACY_ROLE_ARN is set without AWS_WEB_IDENTITY_TOKEN_FILE; using the default credentials");
-        return None;
-    };
+) -> Result<aws_sdk_s3::Client, String> {
+    let role_arn = config
+        .s3_legacy_role_arn
+        .clone()
+        .ok_or("S3_LEGACY_BUCKET is set without S3_LEGACY_ROLE_ARN")?;
+    let token_file = std::env::var("AWS_WEB_IDENTITY_TOKEN_FILE")
+        .map_err(|_| "S3_LEGACY_ROLE_ARN needs AWS_WEB_IDENTITY_TOKEN_FILE (IRSA)")?;
     let provider = WebIdentityTokenCredentialsProvider::builder()
         .configure(
             &ProviderConfig::default()
@@ -208,7 +211,7 @@ fn legacy_client(
         .credentials_provider(provider)
         .force_path_style(true)
         .build();
-    Some(aws_sdk_s3::Client::from_conf(s3_config))
+    Ok(aws_sdk_s3::Client::from_conf(s3_config))
 }
 
 /// A recorded bucket wins; an unrecorded file not found in the current bucket
