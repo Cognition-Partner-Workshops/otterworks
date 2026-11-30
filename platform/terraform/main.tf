@@ -70,7 +70,6 @@ module "eks" {
   node_instance_types          = var.node_instance_types
   node_capacity_type           = var.node_capacity_type
   node_ami_type                = var.node_ami_type
-  node_ami_id                  = var.node_ami_id
   node_launch_template_version = var.node_launch_template_version
   node_tags                    = { creator = var.creator_tag }
   node_desired_size            = var.node_desired_size

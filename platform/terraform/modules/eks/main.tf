@@ -139,11 +139,15 @@ resource "aws_iam_role_policy_attachment" "node_ecr" {
 
 # --- Managed Node Group ---
 
+data "aws_ssm_parameter" "eks_al2023_ami" {
+  name = "/aws/service/eks/optimized-ami/${var.cluster_version}/amazon-linux-2023/x86_64/standard/recommended/image_id"
+}
+
 # Managed node-group tags do not reach the EC2 instances or their volumes;
 # a launch template's tag_specifications is the only way to get them there.
 resource "aws_launch_template" "node_group" {
   name_prefix            = "${var.cluster_name}-default-"
-  image_id               = var.node_ami_id
+  image_id               = data.aws_ssm_parameter.eks_al2023_ami.value
   update_default_version = true
 
   metadata_options {
