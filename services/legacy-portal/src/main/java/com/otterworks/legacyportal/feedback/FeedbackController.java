@@ -39,10 +39,14 @@ public class FeedbackController {
                 .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
-    @PostMapping(consumes = {"application/json", "application/*+json"}, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<SubmissionResponse> submit(@RequestBody byte[] body, HttpServletRequest requestHeaders) {
+    @PostMapping(consumes = {"application/json", "application/*+json"})
+    public ResponseEntity<SubmissionResponse> submit(@RequestBody(required = false) byte[] body,
+                                                     HttpServletRequest requestHeaders) {
         if (!acceptsJson(Collections.list(requestHeaders.getHeaders(HttpHeaders.ACCEPT)))) {
-            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).contentType(MediaType.APPLICATION_JSON).build();
+        }
+        if (body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         JsonNode request;
         try {
@@ -57,13 +61,18 @@ public class FeedbackController {
                 || rating.intValue() > FeedbackService.MAX_RATING) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return ResponseEntity.accepted().body(new SubmissionResponse(intake.accept(
+        return ResponseEntity.accepted().contentType(MediaType.APPLICATION_JSON).body(new SubmissionResponse(intake.accept(
                 requiredText(request.path("userId"), 100), rating.intValue(),
                 requiredText(request.path("message"), 2000))));
     }
 
     private static boolean acceptsJson(List<String> headers) {
-        List<MediaType> ranges = MediaType.parseMediaTypes(headers);
+        final List<MediaType> ranges;
+        try {
+            ranges = MediaType.parseMediaTypes(headers);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
         int best = -1;
         double quality = 0;
         for (MediaType range : ranges) {

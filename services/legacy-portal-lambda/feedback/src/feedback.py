@@ -172,7 +172,8 @@ def handle(event, intake, store):
         multi_headers = {key.lower(): values for key, values in (event.get("multiValueHeaders") or {}).items()}
         accept = ",".join(multi_headers.get("accept") or [headers.get("accept") or ""])
         if not accepts_json(accept):
-            return {"statusCode": 406, "headers": {}, "body": "", "isBase64Encoded": False}
+            return {"statusCode": 406, "headers": {"Content-Type": "application/json"},
+                    "body": "", "isBase64Encoded": False}
         try:
             body = event.get("body") or ""
             if event.get("isBase64Encoded"):

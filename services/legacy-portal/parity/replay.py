@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Replay the recorded legacy-portal corpus against a deployed target and diff it with the Java capture.
 
-Adapted from run_parity.py on the legacy-portal-dotnet branch (PR #1761). The Java side is always
-java-reference.json, the response the Java monolith gave when the corpus was recorded; the target
-side is a live base URL (for example the API Gateway HTTP API of a legacy-portal-serverless run).
+Adapted from run_parity.py on the legacy-portal-dotnet branch (PR #1761). The Java side uses
+java-reference.json; the target is a live base URL. Feedback defaults to the async 202 contract,
+not the recorded 201. Use --feedback-contract=sync (LP_FEEDBACK_CONTRACT=sync with make wrappers)
+for strict legacy-contract comparisons against the original capture.
 
 Compared per request: HTTP status, media type (Content-Type without parameters) and the body.
 JSON bodies are compared as serialized JSON with key order and number formatting preserved, and
@@ -23,6 +24,7 @@ import argparse
 import hashlib
 import http.client
 import json
+import os
 import re
 import sys
 import time
@@ -147,6 +149,8 @@ def render_body(c):
 
 def feedback_expectation(case, recorded, submissions):
     path = urllib.parse.urlsplit(case["path"])
+    if case["method"] == "POST" and recorded["status"] == 406:
+        return {**recorded, "mediaType": "application/json"}
     if case["method"] == "POST" and recorded["status"] == 201:
         payload = json.loads(case["body"])
         if type(payload["rating"]) is int:
@@ -187,15 +191,18 @@ def feedback_target(expected, target):
     return target
 
 
-def run_context(ctx, cases, java, base, stage, strict, timeout):
+def run_context(ctx, cases, java, base, stage, strict, timeout, feedback_contract="async"):
     results, first_div = [], None
     feedback_submissions = []
+    feedback_mode = {}
+    if ctx == "feedback":
+        feedback_mode["feedbackContract"] = "legacy-contract" if feedback_contract == "sync" else "async-202"
     for case in cases:
         target_resp, elapsed_ms = send(base, case, timeout)
         java_resp = java.get(case["id"])
         if java_resp is None:
             jc, tc, problems = None, canonical(target_resp), ["missing Java capture"]
-        elif ctx == "feedback":
+        elif ctx == "feedback" and feedback_contract == "async":
             java_resp = feedback_expectation(case, java_resp, feedback_submissions)
             jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
             if java_resp["status"] == 202 and not problems:
@@ -208,7 +215,7 @@ def run_context(ctx, cases, java, base, stage, strict, timeout):
                     elapsed_ms += elapsed
                     jc, tc, problems = compare(java_resp, feedback_target(java_resp, target_resp), strict)
         else:
-            jc, tc, problems = compare(java_resp, target_resp, strict)
+            jc, tc, problems = compare(java_resp, target_resp, strict or ctx == "feedback")
         result = {"id": case["id"], "method": case["method"], "path": case["path"], "match": not problems,
                   "problems": problems, "elapsedMs": elapsed_ms, "java": jc, "target": tc}
         results.append(result)
@@ -218,7 +225,7 @@ def run_context(ctx, cases, java, base, stage, strict, timeout):
                 break
     corpus = len(cases)
     identical = sum(1 for r in results if r["match"])
-    return {"context": ctx, "stage": stage, "casesInCorpus": corpus, "casesRun": len(results),
+    return {"context": ctx, **feedback_mode, "stage": stage, "casesInCorpus": corpus, "casesRun": len(results),
             "identical": identical, "different": len(results) - identical,
             "firstDivergence": first_div["id"] if first_div else None,
             "divergentIds": [r["id"] for r in results if not r["match"]],
@@ -234,7 +241,7 @@ def summary_lines(base, stage, evidence, started):
              "| Context | Cases in corpus | Cases run | Identical | Different | First divergence | Result |",
              "|---|---|---|---|---|---|---|"]
     for e in evidence:
-        lines.append(f"| {e['context']} | {e['casesInCorpus']} | {e['casesRun']} | {e['identical']} | "
+        lines.append(f"| {context_label(e)} | {e['casesInCorpus']} | {e['casesRun']} | {e['identical']} | "
                      f"{e['different']} | {e['firstDivergence'] or '-'} | {e['status']} |")
     total_run = sum(e["casesRun"] for e in evidence)
     total_same = sum(e["identical"] for e in evidence)
@@ -251,6 +258,11 @@ def summary_lines(base, stage, evidence, started):
     return lines
 
 
+def context_label(result):
+    context = result["context"]
+    return f"{context} ({result['feedbackContract']})" if "feedbackContract" in result else context
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", required=True, help="target base URL, for example the HTTP API invoke URL")
@@ -263,8 +275,13 @@ def main():
     ap.add_argument("--timeout", type=float, default=30.0, help="per-request timeout in seconds")
     ap.add_argument("--strict-media-type", action="store_true",
                     help="treat application/json vs application/*+json as a difference")
+    ap.add_argument("--feedback-contract", choices=["async", "sync"],
+                    help="async 202 (default); sync compares strictly against the legacy 201 capture")
     ap.add_argument("--skip-checksum", action="store_true", help="skip the SHA256SUMS check of the corpus")
     args = ap.parse_args()
+    feedback_contract = args.feedback_contract or os.environ.get("LP_FEEDBACK_CONTRACT", "async")
+    if feedback_contract not in ("async", "sync"):
+        ap.error("LP_FEEDBACK_CONTRACT must be async or sync")
 
     if not args.skip_checksum:
         failures = verify_checksums(Path(args.requests).resolve().parent)
@@ -282,11 +299,12 @@ def main():
     evidence = []
     for ctx in parse_contexts(args.context):
         ctx_cases = [c for c in cases if c["context"] == ctx]
-        result = run_context(ctx, ctx_cases, java, args.base, args.stage, args.strict_media_type, args.timeout)
+        result = run_context(ctx, ctx_cases, java, args.base, args.stage,
+                             args.strict_media_type, args.timeout, feedback_contract)
         result.update({"base": args.base, "startedUtc": started})
         (out / f"{ctx}.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
         evidence.append(result)
-        print(f"[{ctx}] {result['identical']}/{result['casesRun']} identical of {result['casesInCorpus']} "
+        print(f"[{context_label(result)}] {result['identical']}/{result['casesRun']} identical of {result['casesInCorpus']} "
               f"in corpus; {result['status']}")
         if args.stage == "first" and result["firstDivergence"]:
             r = result["cases"][-1]

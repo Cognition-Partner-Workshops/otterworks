@@ -257,9 +257,8 @@ def replay(cases, java_port, gateway_port, stores, path, deadline, *, slow=False
                         sid = body["submissionId"]
                         check(str(UUID(sid)) == sid and sid not in accepted[i], "invalid or repeated ID")
                         accepted[i][sid] = (label, json.loads(case["body"]))
-                media = None if expected == 406 else "application/json"
-                check(all(r[0] == expected and r[1] == media for r in replies),
-                      f"status or media mismatch (expected {expected} {media})")
+                check(all(r[0] == expected and r[1] == "application/json" for r in replies),
+                      f"status or media mismatch (expected {expected} application/json)")
                 if expected == 202:
                     pending = True
                     item["submissions"] = [reply[2]["submissionId"] for reply in replies]

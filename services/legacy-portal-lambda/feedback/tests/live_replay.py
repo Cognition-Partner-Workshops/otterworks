@@ -191,9 +191,8 @@ def replay(name, cases, clients, stores, accepted, monitor, out, *, slow=False):
                         accepted[i][sid] = (case["id"], json.loads(case["body"]))
                 check(responses[1]["request_id"], "missing REST gateway request ID")
                 check(all(reply["status"] == expected for reply in responses), f"expected status {expected}")
-                media = None if expected == 406 else "application/json"
                 check(responses[0]["headers"] == responses[1]["headers"]
-                      and responses[0]["headers"].get("Content-Type") == media,
+                      and responses[0]["headers"].get("Content-Type") == "application/json",
                       "semantic headers differ")
                 bodies = [reply["body"] for reply in responses]
                 if expected == 202:

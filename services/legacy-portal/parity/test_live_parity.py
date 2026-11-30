@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import live_parity
 from alias_replay import build_event, make_invoker
-from replay import compare, feedback_expectation, feedback_target
+from replay import compare, feedback_expectation, feedback_target, run_context, summary_lines
 
 
 class LiveParityTest(unittest.TestCase):
@@ -23,6 +23,24 @@ class LiveParityTest(unittest.TestCase):
         self.assertEqual(compare(expected, feedback_target(expected, accepted), True)[2], [])
         for response in (recorded, {**accepted, "body": '{"submissionId":"not-a-uuid"}'}):
             self.assertTrue(compare(expected, feedback_target(expected, response), True)[2])
+
+    def test_feedback_replay_sync_is_strict_and_reported_as_legacy(self):
+        case = {"id": "fb-03", "method": "POST", "path": "/api/feedback",
+                "body": '{"userId":"u1","rating":5,"message":"great"}'}
+        recorded = {"status": 201, "mediaType": "application/json", "body": '{"id":1}'}
+        args = ("feedback", [case], {case["id"]: recorded}, "http://localhost", "full", False, 1)
+        with patch("replay.send", return_value=(recorded, 0)):
+            legacy = run_context(*args, feedback_contract="sync")
+            self.assertEqual(legacy["identical"], 1)
+            self.assertEqual(legacy["feedbackContract"], "legacy-contract")
+            self.assertIn("| feedback (legacy-contract) |", "\n".join(summary_lines("", "full", [legacy], "")))
+            async_result = run_context(*args)
+            self.assertEqual(async_result["feedbackContract"], "async-202")
+            self.assertEqual(async_result["different"], 1)
+        for response in ({**recorded, "status": 202}, {**recorded, "body": '{"id":2}'},
+                         {**recorded, "mediaType": "application/vnd.feedback+json"}):
+            with self.subTest(response=response), patch("replay.send", return_value=(response, 0)):
+                self.assertEqual(run_context(*args, feedback_contract="sync")["different"], 1)
 
     def test_alias_event_routes_query_and_preserves_non_utf8_body(self):
         context, event = build_event({"method": "POST", "path": "/api/preferences/u1?a=1&a=2",

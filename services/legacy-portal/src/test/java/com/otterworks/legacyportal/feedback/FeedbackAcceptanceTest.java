@@ -60,6 +60,7 @@ class FeedbackAcceptanceTest {
                             .header("Accept", accept)
                             .content("{\"userId\":\"xml-client\",\"rating\":5,\"message\":\"On time\"}"))
                     .andExpect(status().isNotAcceptable())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(content().string(""));
         }
         assertThat(jdbc.queryForObject(

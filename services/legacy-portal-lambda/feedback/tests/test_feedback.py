@@ -66,6 +66,7 @@ class FeedbackTest(unittest.TestCase):
             with self.subTest(accept=accept):
                 response = self.post(headers={"Content-Type": "application/json", "aCcEpT": accept})
                 self.assertEqual((response["statusCode"], response["body"]), (406, ""))
+                self.assertEqual(response["headers"]["Content-Type"], "application/json")
         self.events.put_events.assert_not_called()
         for accept in ("application/*", "text/html, application/xml;q=0.9, */*;q=0.8"):
             with self.subTest(accept=accept):
