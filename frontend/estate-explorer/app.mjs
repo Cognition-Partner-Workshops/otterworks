@@ -6,6 +6,7 @@ const formatCount = value => value === undefined ? '—' : value.toLocaleString(
 const tabs = ['Estate map', 'Rationalize', 'Document model', 'Migration', 'Parity'];
 const state = { tab: 0, selected: 'customers', model: 'customers', parity: 'customers', overlay: false, search: '', report: null, reportOrigin: 'None', notice: '', source: null, presenter: false };
 let estate;
+let sourceOpenerIndex = 0;
 try {
   const response = await fetch('./estate.json');
   if (!response.ok) throw new Error('The estate build is not available.');
@@ -105,7 +106,7 @@ function bindEvents() {
   document.querySelectorAll('[data-node]').forEach(button => { button.onclick = () => { state.selected = button.dataset.node; render(); }; button.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); button.click(); } }; });
   document.querySelectorAll('[data-model]').forEach(button => button.onclick = () => { state.model = button.dataset.model; render(); });
   document.querySelectorAll('[data-parity]').forEach(button => button.onclick = () => { state.parity = button.dataset.parity; state.tab = 4; render(); });
-  document.querySelectorAll('[data-source]').forEach(button => button.onclick = () => { state.source = button.dataset.source; render(); document.querySelector('#close-source')?.focus(); });
+  document.querySelectorAll('[data-source]').forEach((button, index) => button.onclick = () => { sourceOpenerIndex = index; state.source = button.dataset.source; render(); document.querySelector('#close-source')?.focus(); });
   document.querySelector('#close-source')?.addEventListener('click', closeSource);
   document.querySelector('#presenter').onclick = () => { state.presenter = !state.presenter; render(); };
   document.querySelector('#dismiss')?.addEventListener('click', () => { state.notice = ''; render(); });
@@ -121,7 +122,7 @@ function bindEvents() {
     render();
   });
 }
-function closeSource() { state.source = null; render(); document.querySelector('[data-source]')?.focus(); }
+function closeSource() { state.source = null; render(); document.querySelectorAll('[data-source]')[sourceOpenerIndex]?.focus(); }
 document.addEventListener('keydown', event => {
   if (state.source) {
     if (event.key === 'Escape') closeSource();
