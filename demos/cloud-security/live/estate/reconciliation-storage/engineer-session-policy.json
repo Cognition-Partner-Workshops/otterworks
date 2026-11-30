@@ -1,0 +1,71 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Reads",
+      "Effect": "Allow",
+      "Action": ["sts:GetCallerIdentity", "ec2:Describe*", "kms:ListAliases", "kms:ListKeys"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "StateObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::otterworks-terraform-state/csec-20261130t/reconciliation-storage*"
+    },
+    {
+      "Sid": "StateList",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::otterworks-terraform-state",
+      "Condition": { "StringLike": { "s3:prefix": "csec-20261130t/reconciliation-storage*" } }
+    },
+    {
+      "Sid": "FixtureBucket",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::lp-csec-20261130t-storage-recon-*", "arn:aws:s3:::lp-csec-20261130t-storage-recon-*/*"]
+    },
+    {
+      "Sid": "Ec2Create",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateVolume", "ec2:CreateSnapshot", "ec2:CopySnapshot"],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-1" } }
+    },
+    {
+      "Sid": "Ec2TagOnCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "ec2:CreateAction": ["CreateVolume", "CreateSnapshot", "CopySnapshot"] } }
+    },
+    {
+      "Sid": "Ec2FixtureOnly",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateTags", "ec2:DeleteTags", "ec2:DeleteVolume", "ec2:DeleteSnapshot"],
+      "Resource": "*",
+      "Condition": { "StringLike": { "aws:ResourceTag/Name": "lp-csec-20261130t-storage-recon-*" } }
+    },
+    {
+      "Sid": "KmsCreate",
+      "Effect": "Allow",
+      "Action": ["kms:CreateKey", "kms:TagResource"],
+      "Resource": "*",
+      "Condition": { "StringLike": { "aws:RequestTag/Name": "lp-csec-20261130t-storage-recon-*" } }
+    },
+    {
+      "Sid": "KmsFixtureKeys",
+      "Effect": "Allow",
+      "Action": "kms:*",
+      "Resource": "arn:aws:kms:us-east-1:*:key/*",
+      "Condition": { "StringLike": { "aws:ResourceTag/Name": "lp-csec-20261130t-storage-recon-*" } }
+    },
+    {
+      "Sid": "KmsFixtureAliases",
+      "Effect": "Allow",
+      "Action": ["kms:CreateAlias", "kms:DeleteAlias", "kms:UpdateAlias"],
+      "Resource": "arn:aws:kms:us-east-1:*:alias/lp-csec-20261130t-storage-recon-*"
+    }
+  ]
+}
