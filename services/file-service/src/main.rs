@@ -70,6 +70,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/{file_id}", web::get().to(handlers::get_file_metadata))
                     .route("/{file_id}", web::delete().to(handlers::delete_file))
                     .route(
+                        "/{file_id}/status",
+                        web::get().to(handlers::get_file_status),
+                    )
+                    .route(
                         "/{file_id}/download",
                         web::get().to(handlers::download_file),
                     )

@@ -10,17 +10,17 @@ async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> boo
     result.unwrap_or(0) > 0
 }
 
-use crate::config::AppConfig;
+use crate::config::{AppConfig, UploadReadinessMode};
 use crate::errors::ServiceError;
 use crate::events::EventPublisher;
 use crate::metadata::MetadataClient;
 use crate::middleware;
 use crate::models::{
     ActivityItem, ActivityQuery, ActivityResponse, CreateFolderRequest, DownloadResponse,
-    FileDetailResponse, FileMetadata, FileShare, FileVersion, Folder, HealthResponse,
-    ListFilesQuery, ListFilesResponse, ListFoldersQuery, ListFoldersResponse, ListVersionsResponse,
-    MoveFileRequest, RenameFileRequest, ShareFileRequest, ShareFileResponse, UpdateFolderRequest,
-    UploadResponse,
+    FileDetailResponse, FileMetadata, FileShare, FileStatusResponse, FileVersion, Folder,
+    HealthResponse, ListFilesQuery, ListFilesResponse, ListFoldersQuery, ListFoldersResponse,
+    ListVersionsResponse, MoveFileRequest, RenameFileRequest, ShareFileRequest, ShareFileResponse,
+    UpdateFolderRequest, UploadResponse,
 };
 use crate::storage::S3Client;
 
@@ -154,11 +154,7 @@ pub async fn upload_file(
         client: s3.client.clone(),
         bucket: effective_bucket,
     };
-    chaos_s3
-        .upload_object(&s3_key, file_bytes.freeze(), &content_type)
-        .await?;
-
-    let file_meta = FileMetadata {
+    let mut file_meta = FileMetadata {
         id: file_id,
         name: file_name,
         mime_type: content_type,
@@ -168,11 +164,37 @@ pub async fn upload_file(
         owner_id: owner,
         version: 1,
         is_trashed: false,
+        status: "processing".into(),
+        ready_at: None,
+        status_reason: None,
+        processed_by: None,
         created_at: now,
         updated_at: now,
     };
 
-    meta.put_file(&file_meta).await?;
+    let mode = config.upload_readiness_mode;
+    if mode == UploadReadinessMode::External {
+        meta.put_file(&file_meta).await?;
+    }
+
+    if let Err(error) = chaos_s3
+        .upload_object(&s3_key, file_bytes.freeze(), &file_meta.mime_type)
+        .await
+    {
+        if mode == UploadReadinessMode::External {
+            if let Err(metadata_error) = meta.mark_upload_failed(&file_id).await {
+                tracing::error!(%file_id, %metadata_error, "Could not mark upload as failed");
+            }
+        }
+        return Err(error);
+    }
+
+    if mode == UploadReadinessMode::Inline {
+        file_meta.status = "ready".into();
+        file_meta.ready_at = Some(Utc::now().to_rfc3339());
+        file_meta.processed_by = Some("inline".into());
+        meta.put_file(&file_meta).await?;
+    }
 
     let version = FileVersion {
         file_id,
@@ -213,6 +235,23 @@ pub async fn get_file_metadata(
     Ok(HttpResponse::Ok().json(FileDetailResponse {
         file,
         shared_with: shares,
+    }))
+}
+
+pub async fn get_file_status(
+    meta: web::Data<MetadataClient>,
+    path: web::Path<String>,
+) -> Result<HttpResponse, ServiceError> {
+    let file_id: Uuid = path
+        .into_inner()
+        .parse()
+        .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
+    let file = meta.get_file_for_readiness(&file_id).await?;
+    Ok(HttpResponse::Ok().json(FileStatusResponse {
+        file_id: file.id,
+        status: file.status,
+        ready_at: file.ready_at,
+        status_reason: file.status_reason,
     }))
 }
 
@@ -483,6 +522,14 @@ pub async fn restore_file(
     Ok(HttpResponse::Ok().json(file))
 }
 
+fn ensure_file_ready_to_share(status: &str) -> Result<(), ServiceError> {
+    if status == "ready" {
+        Ok(())
+    } else {
+        Err(ServiceError::FileNotReady)
+    }
+}
+
 pub async fn share_file(
     meta: web::Data<MetadataClient>,
     events: web::Data<EventPublisher>,
@@ -494,8 +541,8 @@ pub async fn share_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    // Ensure file exists
-    let file = meta.get_file(&file_id).await?;
+    let file = meta.get_file_for_readiness(&file_id).await?;
+    ensure_file_ready_to_share(&file.status)?;
 
     // Check if share already exists for this file + user
     if let Some(existing) = meta
@@ -721,5 +768,22 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[actix_rt::test]
+    async fn test_share_requires_ready_file() {
+        use actix_web::{body::to_bytes, http::StatusCode, ResponseError};
+
+        assert!(ensure_file_ready_to_share("ready").is_ok());
+        for status in ["processing", "failed", "unknown"] {
+            let response = ensure_file_ready_to_share(status)
+                .unwrap_err()
+                .error_response();
+            assert_eq!(response.status(), StatusCode::CONFLICT);
+            let bytes = to_bytes(response.into_body()).await.unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(body["error"], "file_not_ready");
+            assert_eq!(body["message"], "File is not ready to share");
+        }
     }
 }
