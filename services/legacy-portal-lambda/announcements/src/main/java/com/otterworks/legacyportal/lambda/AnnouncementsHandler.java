@@ -74,9 +74,8 @@ public final class AnnouncementsHandler {
         }
 
         Object body = switch (path) {
-            case "/health", "/health/" -> Map.of("status", "UP", "service", "legacy-portal",
-                    "banner", env.getOrDefault("PORTAL_BANNER", DEFAULT_BANNER));
-            case "/actuator/health" -> Map.of("status", "UP", "groups", new String[]{"liveness", "readiness"});
+            case "/health", "/health/" -> health();
+            case "/actuator/health" -> actuatorHealth();
             case "/actuator/health/liveness", "/actuator/health/readiness" -> Map.of("status", "UP");
             case "/actuator/info" -> Map.of();
             case "/__lp_local/identity" -> Map.of("runToken", env.getOrDefault("RUN_TOKEN", ""),
@@ -92,12 +91,27 @@ public final class AnnouncementsHandler {
         return request.acceptsJson() ? json(200, body) : new Response(406, Map.of(), null);
     }
 
+    private Map<String, String> health() {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("status", "UP");
+        body.put("service", "legacy-portal");
+        body.put("banner", env.getOrDefault("PORTAL_BANNER", DEFAULT_BANNER));
+        return body;
+    }
+
+    private static Map<String, Object> actuatorHealth() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", "UP");
+        body.put("groups", new String[]{"liveness", "readiness"});
+        return body;
+    }
+
     private Response list(ProxyRequest request) {
         String value = request.query("publishedOnly").strip();
         return switch (value.toLowerCase(Locale.ROOT)) {
             case "", "true", "on", "yes", "1" -> json(200, repository.list(true));
             case "false", "off", "no", "0" -> json(200, repository.list(false));
-            default -> json(400, Map.of("error", "Bad Request", "message", "Invalid boolean value [" + value + "]"));
+            default -> messageError(400, "Bad Request", "Invalid boolean value [" + value + "]");
         };
     }
 
@@ -134,10 +148,10 @@ public final class AnnouncementsHandler {
                     || value.startsWith("-0x") || value.startsWith("-0X") || value.startsWith("-#")
                     ? Long.decode(value) : Long.parseLong(value);
         } catch (NumberFormatException e) {
-            return json(400, Map.of("error", "Bad Request", "message", e.getMessage()));
+            return messageError(400, "Bad Request", e.getMessage());
         }
         var found = repository.find(id);
-        if (found.isEmpty()) return json(404, Map.of("error", "Not Found", "message", "announcement " + id + " not found"));
+        if (found.isEmpty()) return messageError(404, "Not Found", "announcement " + id + " not found");
         if (!publish) return json(200, found.get());
         return write(200, path, () -> repository.publish(found.get(), events));
     }
@@ -179,6 +193,13 @@ public final class AnnouncementsHandler {
 
     private Response error(int status, String reason, String path) {
         return json(status, defaultError(status, reason, path));
+    }
+
+    private static Response messageError(int status, String reason, String message) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("error", reason);
+        body.put("message", message);
+        return json(status, body);
     }
 
     private Map<String, Object> defaultError(int status, String reason, String path) {

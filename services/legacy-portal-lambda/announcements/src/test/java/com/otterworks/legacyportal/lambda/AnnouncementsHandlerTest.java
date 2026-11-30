@@ -147,6 +147,26 @@ class AnnouncementsHandlerTest {
     }
 
     @Test
+    void healthAndActuatorMatchJavaBodyOrder() {
+        assertEquals("{\"status\":\"UP\",\"service\":\"legacy-portal\","
+                + "\"banner\":\"OtterWorks Portal (on-prem) - contact portal-support@otterworks.example\"}",
+                send("GET", "/health", Map.of(), "").get("body"));
+        assertEquals("{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}",
+                send("GET", "/actuator/health", Map.of(), "").get("body"));
+    }
+
+    @Test
+    void announcementErrorsMatchJavaBodyOrder() {
+        var missing = "{\"error\":\"Not Found\",\"message\":\"announcement 999 not found\"}";
+        assertEquals(missing, send("GET", PATH + "/999", Map.of(), "").get("body"));
+        assertEquals(missing, send("POST", PATH + "/999/publish", Map.of(), "").get("body"));
+        assertEquals("{\"error\":\"Bad Request\",\"message\":\"For input string: \\\"abc\\\"\"}",
+                send("GET", PATH + "/abc", Map.of(), "").get("body"));
+        assertEquals("{\"error\":\"Bad Request\",\"message\":\"Invalid boolean value [abc]\"}",
+                send("GET", PATH + "?publishedOnly=abc", Map.of(), "").get("body"));
+    }
+
+    @Test
     void commonIdentityUsesLambdaMetadata() throws Exception {
         var identity = send("GET", "/__lp_local/identity", Map.of(), "");
         assertEquals(200, status(identity));
@@ -162,6 +182,8 @@ class AnnouncementsHandlerTest {
         assertEquals(JSON.readTree("""
                 {"status":404,"error":"Not Found","path":"/HEALTH","timestamp":"2026-11-30T12:34:56.123+00:00"}
                 """), body(unknown));
+        assertEquals("{\"timestamp\":\"2026-11-30T12:34:56.123+00:00\","
+                + "\"status\":404,\"error\":\"Not Found\",\"path\":\"/HEALTH\"}", unknown.get("body"));
         var unknownPost = send("POST", "/does-not-exist/nested", Map.of(), "");
         assertEquals(404, status(unknownPost));
         for (var response : List.of(unknown, unknownPost)) {
