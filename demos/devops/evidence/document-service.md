@@ -2,7 +2,7 @@
 
 | Workload | Owner | Deployed revision | Desired revision | API status | Add-on status | HPA | Requests | Proof | Rollback | Readiness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| document-service | Content | Last known-good Helm revision 3 (`deployed`; 1/1 replicas Ready) | `demo-devops` base `5d735bb76b2379f673da3211ad85ba232dedd972` plus this PR | Kubernetes 1.35: 5 valid, 0 invalid, 0 errors after migrating to `autoscaling/v2` | Not assessed in this workload check | Minimum held for Content; maximum 6, CPU 75% and memory 80% match | CPU 100m, memory 128Mi match | [Validation](#kubernetes-135-validation) · [Read-only drift](#read-only-drift-recheck) · PR pending | Revert the PR; nothing was applied live | held |
+| document-service | Content | Last known-good Helm revision 3 (`deployed`; 1/1 replicas Ready) | `demo-devops` base `5d735bb76b2379f673da3211ad85ba232dedd972` plus this PR | Kubernetes 1.35: 5 valid, 0 invalid, 0 errors after migrating to `autoscaling/v2` | Not assessed in this workload check | Minimum held for Content; maximum 6, CPU 75% and memory 80% match | CPU 100m, memory 128Mi match | [Validation](#kubernetes-135-validation) · [Read-only drift](#read-only-drift-recheck) · [PR #3486](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3486) | Revert the PR; nothing was applied live | held |
 
 ## Kubernetes 1.35 validation
 
