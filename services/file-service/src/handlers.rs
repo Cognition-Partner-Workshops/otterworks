@@ -44,13 +44,21 @@ pub async fn metrics() -> HttpResponse {
 // -- File Handlers --
 
 async fn confirm_external_upload(
+    file_id: Uuid,
     metadata_check: Result<(), ServiceError>,
     delete_orphan: impl Future<Output = Result<(), ServiceError>>,
 ) -> Result<(), ServiceError> {
-    if matches!(metadata_check, Err(ServiceError::FileNotFound(_))) {
-        delete_orphan.await?;
+    match metadata_check {
+        Err(error @ ServiceError::FileNotFound(_)) => {
+            delete_orphan.await?;
+            Err(error)
+        }
+        Err(error) => {
+            tracing::warn!(%file_id, %error, "Could not confirm upload metadata after writing object");
+            Ok(())
+        }
+        Ok(()) => Ok(()),
     }
-    metadata_check
 }
 
 pub async fn upload_file(
@@ -207,6 +215,7 @@ pub async fn upload_file(
         meta.put_file(&file_meta).await?;
     } else {
         confirm_external_upload(
+            file_id,
             meta.get_file_for_readiness(&file_id).await.map(drop),
             chaos_s3.delete_object(&s3_key),
         )
@@ -812,29 +821,32 @@ mod tests {
 
     #[actix_rt::test]
     async fn test_external_upload_cleans_up_only_when_metadata_was_deleted() {
-        let file_id = Uuid::new_v4().to_string();
+        let file_id = Uuid::new_v4();
         let deleted = std::cell::Cell::new(false);
-        let result =
-            confirm_external_upload(Err(ServiceError::FileNotFound(file_id.clone())), async {
+        let result = confirm_external_upload(
+            file_id,
+            Err(ServiceError::FileNotFound(file_id.to_string())),
+            async {
                 deleted.set(true);
                 Ok(())
-            })
-            .await;
+            },
+        )
+        .await;
         assert!(deleted.get());
-        assert!(matches!(result, Err(ServiceError::FileNotFound(id)) if id == file_id));
+        assert!(matches!(result, Err(ServiceError::FileNotFound(id)) if id == file_id.to_string()));
 
-        assert!(confirm_external_upload(Ok(()), async {
+        assert!(confirm_external_upload(file_id, Ok(()), async {
             panic!("an existing file must not be deleted")
         })
         .await
         .is_ok());
-        assert!(matches!(
-            confirm_external_upload(Err(ServiceError::DynamoError("timeout".into())), async {
-                panic!("an inconclusive check must not delete the object")
-            })
-            .await,
-            Err(ServiceError::DynamoError(_))
-        ));
+        assert!(confirm_external_upload(
+            file_id,
+            Err(ServiceError::DynamoError("timeout".into())),
+            async { panic!("an inconclusive check must not delete the object") },
+        )
+        .await
+        .is_ok());
     }
 
     #[actix_rt::test]
