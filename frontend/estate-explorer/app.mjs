@@ -26,6 +26,7 @@ function heading(eyebrow, title, description) { return `<div class="section-head
 
 function render() {
   const graphScrollLeft = document.querySelector('.graph-scroll')?.scrollLeft ?? 0;
+  const graphScrollTop = document.querySelector('.graph-scroll')?.scrollTop ?? 0;
   const result = verdict(state.report);
   document.body.classList.toggle('presenter', state.presenter);
   app.innerHTML = `<header class="topbar"><div class="toolbar-title"><a class="mobile-brand" href="#"><img src="./icon-192.png" alt="OtterWorks" width="30" height="30"></a><span>OtterWorks</span><span class="breadcrumb-divider">/</span><span>Billing modernization</span><span class="breadcrumb-divider">/</span><strong>${tabs[state.tab]}</strong></div><div class="top-actions"><span class="private-label">Read-only workspace</span><button id="presenter" class="dark-button" aria-pressed="${state.presenter}">${state.presenter ? 'Exit presentation' : 'Present'}</button></div></header>
@@ -37,7 +38,10 @@ function render() {
     ${state.source ? sourceDialog() : ''}`;
   bindEvents();
   const graphScroll = document.querySelector('.graph-scroll');
-  if (graphScroll) graphScroll.scrollLeft = graphScrollLeft;
+  if (graphScroll) {
+    graphScroll.scrollLeft = graphScrollLeft;
+    graphScroll.scrollTop = graphScrollTop;
+  }
 }
 
 function estateView() {
@@ -52,7 +56,7 @@ function estateView() {
     ${estate.edges.map(([fromId, toId, label]) => { const from = estate.nodes.find(node => node.id === fromId); const to = estate.nodes.find(node => node.id === toId); const horizontal = from.y === to.y; const forward = to.x > from.x; const x1 = from.x + (horizontal ? (forward ? 220 : 0) : 110); const y1 = from.y + (horizontal ? 45 : (to.y > from.y ? 90 : 0)); const x2 = to.x + (horizontal ? (forward ? 0 : 220) : 110); const y2 = to.y + (horizontal ? 45 : (to.y > from.y ? 0 : 90)); return `<g class="edge ${selectedLinks.some(edge => edge[0] === fromId && edge[1] === toId) ? 'highlight' : ''}"><path d="M${x1},${y1} L${x2},${y2}" marker-end="url(#arrow)"/><title>${escapeHtml(`${from.title} → ${to.title}: ${label}`)}</title></g>`; }).join('')}
     ${estate.nodes.map(node => `<g role="button" tabindex="0" aria-label="Inspect ${escapeHtml(node.title)}" aria-pressed="${selected.id === node.id}" data-node="${node.id}" class="graph-node ${node.id === selected.id ? 'selected' : ''} ${state.overlay && node.candidate ? 'candidate' : ''} ${!visible(node) ? 'dimmed' : ''}" transform="translate(${node.x},${node.y})"><rect width="220" height="90" rx="3"/><rect class="node-accent" width="4" height="90"/><text class="node-kind" x="16" y="22">${escapeHtml(node.kind.toUpperCase())}</text><circle class="status-dot ${unitStatus(state.report, node.unit)}" cx="202" cy="18" r="4"/><text class="node-title" x="16" y="45">${escapeHtml(node.title)}</text><text class="node-subtitle" x="16" y="67">${escapeHtml(node.subtitle)}</text>${state.overlay && node.candidate ? '<text class="candidate-mark" x="15" y="84">REVIEW BEFORE RETIRING</text>' : ''}</g>`).join('')}</svg></div>
     <div class="map-legend"><span><i class="legend-dot blue"></i>Application / logic / data</span><span><i class="legend-dot amber"></i>Retirement review</span><span>Click a node to inspect its evidence</span></div></div>
-    <aside class="detail-panel"><div class="inspector-overview"><p class="eyebrow">SELECTED COMPONENT</p><span class="kind-label">${escapeHtml(selected.kind)}</span><h2>${escapeHtml(selected.title)}</h2><p>${escapeHtml(selected.summary)}</p>${sourceLink(selected.path, 'Inspect repository evidence')}<p class="source-path">${escapeHtml(selected.path)}</p></div><div class="inspector-status"><div class="detail-section"><span class="eyebrow">MIGRATION STATE</span>${badge(unitStatus(state.report, selected.unit))}<small>${selected.unit === 'batch' ? 'Batch is mapped for context; no migration evidence is attached.' : 'Driven by imported run evidence, never by animation.'}</small></div><div class="risk-box"><strong>What must not break</strong><p>${escapeHtml(selected.risk)}</p></div></div><div class="detail-section inspector-connections"><span class="eyebrow">CONNECTED COMPONENTS</span>${selectedLinks.length ? selectedLinks.map(edge => { const other = estate.nodes.find(node => node.id === (edge[0] === selected.id ? edge[1] : edge[0])); return `<button data-node="${other.id}" class="connection">${escapeHtml(other.title)} <span>↗</span></button>`; }).join('') : '<p>No edges mapped in this view.</p>'}</div></aside></section>`;
+    <aside class="detail-panel"><div class="inspector-overview"><p class="eyebrow">SELECTED COMPONENT</p><span class="kind-label">${escapeHtml(selected.kind)}</span><h2 id="component-title" tabindex="-1">${escapeHtml(selected.title)}</h2><p>${escapeHtml(selected.summary)}</p>${sourceLink(selected.path, 'Inspect repository evidence')}<p class="source-path">${escapeHtml(selected.path)}</p></div><div class="inspector-status"><div class="detail-section"><span class="eyebrow">MIGRATION STATE</span>${badge(unitStatus(state.report, selected.unit))}<small>${selected.unit === 'batch' ? 'Batch is mapped for context; no migration evidence is attached.' : 'Driven by imported run evidence, never by animation.'}</small></div><div class="risk-box"><strong>What must not break</strong><p>${escapeHtml(selected.risk)}</p></div></div><div class="detail-section inspector-connections"><span class="eyebrow">CONNECTED COMPONENTS</span>${selectedLinks.length ? selectedLinks.map(edge => { const other = estate.nodes.find(node => node.id === (edge[0] === selected.id ? edge[1] : edge[0])); return `<button data-node="${other.id}" class="connection">${escapeHtml(other.title)} <span>↗</span></button>`; }).join('') : '<p>No edges mapped in this view.</p>'}</div></aside></section>`;
 }
 
 function rationalizeView() {
@@ -121,9 +125,13 @@ function bindEvents() {
   document.querySelectorAll('[data-node]').forEach(button => {
     const selectNode = () => {
       const restoreFocus = document.activeElement === button;
+      const fromGraph = button.classList.contains('graph-node');
       state.selected = button.dataset.node;
       render();
-      if (restoreFocus) document.querySelector(`.graph-node[data-node="${state.selected}"]`)?.focus({ preventScroll: true });
+      if (restoreFocus) {
+        const selector = fromGraph ? `.graph-node[data-node="${state.selected}"]` : '#component-title';
+        document.querySelector(selector)?.focus({ preventScroll: fromGraph });
+      }
     };
     button.onclick = selectNode;
     button.onkeydown = event => {
