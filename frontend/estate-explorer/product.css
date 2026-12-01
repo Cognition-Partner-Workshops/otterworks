@@ -152,7 +152,10 @@ footer { padding: 24px 0; font-size: 11px; }
   .mobile-brand { display: inline-flex; }
   .workspace { margin-left: 0; }
   .sidebar { position: static; display: block; width: auto; padding: 0 12px; border: 0; }
-  .sidebar-brand, .workspace-identity, .sidebar-label, .sidebar-bottom { display: none; }
+  .sidebar-brand, .workspace-identity, .sidebar-label { display: none; }
+  .sidebar-bottom { display: flex; gap: 8px; padding: 0 6px 12px; margin: 0; }
+  .sidebar-bottom .session-link { display: none; }
+  .sidebar-bottom .application-link { flex: 1; min-width: 0; gap: 10px; border: 1px solid var(--nav-border); }
   .sidebar nav { display: flex; overflow-x: auto; gap: 5px; }
   .nav-item { width: auto; white-space: nowrap; margin: 0; padding: 14px 12px; border-left: 0; border-bottom: 2px solid transparent; font-size: 13px; gap: 9px; }
   .nav-item.active { border-left: 0; border-bottom-color: var(--accent); }
