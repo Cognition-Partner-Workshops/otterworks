@@ -111,7 +111,7 @@ func main() {
 
 	// HTTP server
 	srv := &http.Server{
-		Addr:         ":" + cfg.Port,
+		Addr:         cfg.BindHost + ":" + cfg.Port,
 		Handler:      r,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 30 * time.Second,
