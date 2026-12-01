@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -111,7 +112,7 @@ func main() {
 
 	// HTTP server
 	srv := &http.Server{
-		Addr:         cfg.BindHost + ":" + cfg.Port,
+		Addr:         net.JoinHostPort(cfg.BindHost, cfg.Port),
 		Handler:      r,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 30 * time.Second,
