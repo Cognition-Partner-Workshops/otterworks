@@ -37,4 +37,5 @@ for (const candidateName of candidateNames) {
 }
 await writeFile(path.join(outputRoot, 'estate.json'), JSON.stringify({ sourceCommit, nodes, edges, units, models, sources, candidates }, null, 2));
 for (const filename of ['index.html', 'styles.css', 'app.mjs', 'evidence.mjs', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest']) await cp(path.join(appRoot, filename), path.join(outputRoot, filename));
+await writeFile(path.join(outputRoot, 'styles.css'), `${await readFile(path.join(appRoot, 'styles.css'), 'utf8')}\n${await readFile(path.join(appRoot, 'product.css'), 'utf8')}`);
 console.log(`Built estate explorer from ${sourceCommit.slice(0, 8)}; ${nodes.length} nodes, ${scanPaths.length} files scanned.`);
