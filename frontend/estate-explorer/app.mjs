@@ -118,7 +118,22 @@ async function refreshEvidence(showNotice = true) {
 
 function bindEvents() {
   document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => { state.tab = Number(button.dataset.tab); render(); });
-  document.querySelectorAll('[data-node]').forEach(button => { button.onclick = () => { state.selected = button.dataset.node; render(); }; button.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); button.click(); } }; });
+  document.querySelectorAll('[data-node]').forEach(button => {
+    const selectNode = () => {
+      const restoreFocus = document.activeElement === button;
+      state.selected = button.dataset.node;
+      render();
+      if (restoreFocus) document.querySelector(`.graph-node[data-node="${state.selected}"]`)?.focus({ preventScroll: true });
+    };
+    button.onclick = selectNode;
+    button.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        // SVG nodes are focusable but do not implement HTMLElement.click().
+        selectNode();
+      }
+    };
+  });
   document.querySelectorAll('[data-model]').forEach(button => button.onclick = () => { state.model = button.dataset.model; render(); });
   document.querySelectorAll('[data-parity]').forEach(button => button.onclick = () => { state.parity = button.dataset.parity; state.tab = 4; render(); });
   document.querySelectorAll('[data-source]').forEach((button, index) => button.onclick = () => { sourceOpenerIndex = index; state.source = button.dataset.source; render(); document.querySelector('#close-source')?.focus(); });
