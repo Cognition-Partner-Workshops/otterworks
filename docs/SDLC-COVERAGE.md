@@ -207,7 +207,7 @@ briefly lose its ready targets. A completed EKS version upgrade cannot be rolled
 
 1. Confirm the current control plane and managed nodes are on 1.34, no EKS updates
    are in progress, and the EBS CSI add-on is `ACTIVE` on
-   `v1.68.0-eksbuild.1`. If the add-on still needs updating, review and apply a
+   `v1.68.1-eksbuild.1`. If the add-on still needs updating, review and apply a
    separate Terraform plan from `platform/terraform` with
    `-var-file=environments/dev.tfvars -var=cluster_version=1.34 -target=module.eks.aws_eks_addon.ebs_csi_driver`.
    The target includes dependencies; stop if the plan includes unrelated changes.
