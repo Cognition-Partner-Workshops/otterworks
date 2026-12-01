@@ -30,6 +30,7 @@ DOCUMENTED_ROUTES = {
     ("GET", "/api/v1/billing/me"),
     ("GET", "/api/v1/billing/entitlement"),
     ("POST", "/api/v1/billing/plan-change"),
+    ("GET", "/api/v1/billing/source"),
     ("GET", "/api/v1/billing/usage"),
     ("GET", "/api/v1/billing/invoices"),
     ("GET", "/api/v1/billing/invoices/<invoice_id>/lines"),

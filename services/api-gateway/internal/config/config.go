@@ -11,6 +11,7 @@ import (
 // Config holds all configuration for the API Gateway.
 type Config struct {
 	Port     string
+	BindHost string
 	LogLevel string
 
 	// Backend service URLs
@@ -60,6 +61,7 @@ func (c *Config) Validate() error {
 func Load() *Config {
 	return &Config{
 		Port:     getEnv("PORT", "8080"),
+		BindHost: getEnv("BIND_HOST", ""),
 		LogLevel: getEnv("LOG_LEVEL", "info"),
 
 		AuthServiceURL:         getEnv("AUTH_SERVICE_URL", "http://auth-service:8081"),

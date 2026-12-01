@@ -17,13 +17,24 @@ function monthRange(): { start: string; end: string } {
   return { start: iso(start), end: iso(end) };
 }
 
+const SOURCE_LABELS: Record<string, string> = {
+  oracle: "Source: OW_BILLING legacy estate (Oracle)",
+  mongo: "Source: MongoDB Atlas (ow_tp_mmp_live)",
+  postgres: "Source: OW_BILLING legacy estate (PostgreSQL)",
+};
+
 export default function BillingOverviewPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState<string | null>(null);
 
   useEffect(() => {
+    billingApi
+      .source()
+      .then(({ backend }) => setSource(SOURCE_LABELS[backend] ?? null))
+      .catch(() => setSource(null));
     const range = monthRange();
     Promise.all([billingApi.me(), billingApi.usage(range.start, range.end)])
       .then(([account, currentUsage]) => {
@@ -120,7 +131,7 @@ export default function BillingOverviewPage() {
                   </div>
                 </div>
               </div>
-              <p className="mt-5 text-xs text-gray-500">Source: OW_BILLING legacy estate (Oracle)</p>
+              {source && <p className="mt-5 text-xs text-gray-500">{source}</p>}
             </section>
           </>
         )}
