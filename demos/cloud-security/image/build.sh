@@ -13,14 +13,17 @@ with open(sys.argv[1]) as source:
 print(next(entry["image"] for entry in images if entry["name"] == "python-3.12-slim"))
 PY
 )"
-if [[ $(awk '/^FROM python:3\.12-slim( |$)/ {n++} END {print n+0}' "$service/Dockerfile") != 2 || $base != *@sha256:* ]]; then
+if [[ $base != *@sha256:* ]] || ! awk -v base="$base" '
+    $1 == "FROM" { count++; if ($2 != base) mismatch = 1 }
+    END { exit (count != 2 || mismatch) }
+' "$service/Dockerfile"; then
     echo 'The document-service base no longer matches the approved fixture input.' >&2
     exit 2
 fi
 
 {
-    sed "s#^FROM python:3\.12-slim\( \|$\)#FROM $base\1#" "$service/Dockerfile"
+    cat "$service/Dockerfile"
     printf '%s\n' 'USER root' \
         'RUN --mount=type=bind,from=fixture,source=requirements.lock,target=/tmp/requirements.lock python -m pip install --no-cache-dir --no-deps --require-hashes --target /opt/control-fixture -r /tmp/requirements.lock' \
-        'USER appuser'
+        'USER 1001'
 } | docker buildx build --load --build-context "fixture=$fixture" -f - -t "${1:?supply a local image tag}" "$service"
