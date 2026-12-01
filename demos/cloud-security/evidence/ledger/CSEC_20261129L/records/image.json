@@ -1,0 +1,79 @@
+{
+  "control": "image",
+  "owner": "Build Security",
+  "evidence": {
+    "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3442/commits/b72254ff4e84c8b4c928ab4aebfd74c5e7b7bb5b",
+    "plan": "https://partner-workshops.devinenterprise.com/attachments/81510171-4305-41dc-a2a7-fe52854c2243/terraform-plan.txt",
+    "read": "https://partner-workshops.devinenterprise.com/attachments/99c97102-7cdf-41bd-89dd-06195edcde6b/ecr-comparison.json"
+  },
+  "before": {
+    "result": "fail",
+    "evidence_type": "fixture",
+    "details": "Baseline Trivy found 3 CRITICAL and 74 HIGH. The live ECR baseline scan completed with 5 HIGH.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/1ecc13bb-4a56-4481-8890-0adffa08c554/trivy-comparison.txt",
+    "live_readback": {
+      "digest": "sha256:c200a0066de76894b92187dfb9efe5fa82fe892a9691aad89798adf2455596f8",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/99c97102-7cdf-41bd-89dd-06195edcde6b/ecr-comparison.json"
+    }
+  },
+  "after": {
+    "result": "pass",
+    "evidence_type": "fixture",
+    "details": "The scoped vulnerability check passed (Trivy 0 CRITICAL, 59 HIGH, no new findings). Overall status is amber because the platform secret scan was not run. The base image and dependency pins are in the linked commit.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/1ecc13bb-4a56-4481-8890-0adffa08c554/trivy-comparison.txt",
+    "pull_request": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3442",
+    "scanner_identity": {
+      "version": "0.69.3",
+      "details": "Same pinned Trivy DB for both scans.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/e7cc9255-4bd2-41ab-a3a4-07f99f82528e/trivy-db-identity.txt"
+    },
+    "live_readback": {
+      "digest": "sha256:922599cc8564f03a3b334c5c4b0165352daed428a99a9a398611f1eab32d45b3",
+      "details": "The candidate ECR scan completed with 2 HIGH glibc findings from the base (CVE-2026-5435 and CVE-2026-19499). These are residual risks outside the smoke-check exception. Terraform reported no changes. The candidate was pushed into the existing ECR repository.",
+      "reference": "https://partner-workshops.devinenterprise.com/attachments/99c97102-7cdf-41bd-89dd-06195edcde6b/ecr-comparison.json"
+    },
+    "secret_scan": {
+      "result": "not-run",
+      "reference": "https://partner-workshops.devinenterprise.com/sessions/164e98272c334411a47eeed9ed2e83e5"
+    },
+    "cloudtrail": {
+      "evidence_type": "CloudTrail",
+      "region": "us-east-1",
+      "events": [
+        {
+          "name": "InitiateLayerUpload",
+          "id": "83e97665-fe9b-45cf-9e87-3ec908a673d2",
+          "time": "2026-11-29T18:00:07Z",
+          "scope": "Run ECR repository."
+        },
+        {
+          "name": "CompleteLayerUpload",
+          "id": "5feb7f68-fbc0-4814-8758-92860e34b24c",
+          "time": "2026-11-29T18:00:07Z",
+          "scope": "Run ECR repository."
+        },
+        {
+          "name": "PutImage",
+          "id": "a39b86e5-ed51-47bc-89a0-c4d88beac5c6",
+          "time": "2026-11-29T18:00:09Z",
+          "scope": "Candidate tag csec-20261129l-candidate-922599cc8564."
+        }
+      ],
+      "reference": "https://partner-workshops.devinenterprise.com/sessions/164e98272c334411a47eeed9ed2e83e5"
+    }
+  },
+  "approved_path": {
+    "result": "pass",
+    "evidence_type": "fixture",
+    "details": "Baseline and candidate boots passed. Each returned HTTP 200, reported a healthy container and connected DB, and returned 1 for SELECT 1.",
+    "reference": "https://partner-workshops.devinenterprise.com/attachments/f670e8d5-1de4-43f0-9aa1-b2a0e67fed80/smoke-candidate.json",
+    "baseline_reference": "https://partner-workshops.devinenterprise.com/attachments/020c1305-e938-4a59-8f2e-dac6bc27c26d/smoke-baseline.json",
+    "exception": {
+      "owner": "Build Security",
+      "scope": "Loopback-only exposure for the disposable container health check",
+      "max_hours": 72,
+      "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/exceptions.yaml"
+    }
+  },
+  "status": "amber"
+}

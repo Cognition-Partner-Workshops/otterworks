@@ -1,0 +1,27 @@
+{
+  "control": "vendor-dependency",
+  "owner": null,
+  "evidence": {
+    "read": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/exceptions.yaml"
+  },
+  "before": {
+    "result": "not-run",
+    "evidence_type": "frozen register",
+    "details": "The Synthetic Archive Adapter has no named owner.",
+    "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/owners.yaml"
+  },
+  "after": {
+    "result": "not-run",
+    "evidence_type": "frozen register",
+    "details": "The frozen register lists a pending exception. The adapter remains amber and outside the approved changes.",
+    "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/333d14de900a8cef0397df72296626431c7500c8/demos/cloud-security/evidence/exceptions.yaml"
+  },
+  "approved_path": {
+    "result": "not-run",
+    "evidence_type": "requester decision",
+    "decision": "hold until an owner is named",
+    "details": "Exception authorization is unavailable while ownership is unresolved.",
+    "reference": "https://partner-workshops.devinenterprise.com/sessions/22b22f6f0d374a2f91c7bad48a113172"
+  },
+  "status": "amber"
+}
