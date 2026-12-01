@@ -1,4 +1,5 @@
 import json
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,39 @@ class RlsTests(unittest.TestCase):
             "PGHOST": "localhost", "PGPORT": "5433", "PGUSER": "reader", "PGDATABASE": "fixture",
             "PGPASSWORD": "synthetic@local", "PGSSLMODE": "require",
         })
+
+
+class LiveRlsWriteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        runner = Path(__file__).resolve().parents[3] / "demos/cloud-security/live/estate/rls/prove.py"
+        spec = importlib.util.spec_from_file_location("live_rls_proof", runner)
+        cls.proof = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.proof)
+
+    def test_write_checks_use_nonexecuting_plans_and_distinguish_grants(self):
+        def execute(secret, sql):
+            self.assertEqual(secret, "tenant secret reference")
+            self.assertTrue(sql.startswith("EXPLAIN "))
+            self.assertNotIn("ANALYZE", sql)
+            if not sql.startswith("EXPLAIN UPDATE"):
+                raise self.proof.AwsError(
+                    "rds-data", "execute-statement",
+                    "An error occurred (DatabaseErrorException): permission denied for table documents",
+                )
+
+        self.assertEqual(list(self.proof.check_writes(execute, "tenant secret reference")), [
+            ("insert", True), ("update", False), ("delete", True),
+        ])
+
+    def test_iam_denial_is_not_a_database_write_denial(self):
+        def execute(*_):
+            raise self.proof.AwsError(
+                "rds-data", "execute-statement", "An error occurred (AccessDeniedException)"
+            )
+
+        with self.assertRaisesRegex(self.proof.AwsError, "AccessDeniedException"):
+            list(self.proof.check_writes(execute, "tenant secret reference"))
 
 
 class NetworkTests(unittest.TestCase):

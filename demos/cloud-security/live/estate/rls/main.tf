@@ -144,6 +144,26 @@ resource "terraform_data" "seed" {
   }
 }
 
+resource "terraform_data" "tenant_isolation" {
+  triggers_replace = {
+    seed      = terraform_data.seed.id
+    migration = filesha256("${path.module}/tenant_isolation.sql")
+  }
+
+  provisioner "local-exec" {
+    quiet   = true
+    command = <<-EOT
+      aws rds-data execute-statement --region us-east-1 --resource-arn "$CLUSTER_ARN" \
+        --secret-arn "$MIGRATOR_SECRET" --database "$DATABASE_NAME" --sql file://tenant_isolation.sql
+    EOT
+    environment = {
+      CLUSTER_ARN     = aws_rds_cluster.postgres.arn
+      MIGRATOR_SECRET = aws_secretsmanager_secret.role["fixture_migrator"].arn
+      DATABASE_NAME   = local.database
+    }
+  }
+}
+
 output "postgres" {
   value = {
     cluster_arn   = aws_rds_cluster.postgres.arn
