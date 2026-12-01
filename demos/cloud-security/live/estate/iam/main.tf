@@ -29,14 +29,9 @@ provider "aws" {
   }
 }
 
-locals {
-  seed_plan = jsondecode(file("${path.module}/../../../iam/offline.tfplan.json"))
-  policy    = one(local.seed_plan.resource_changes).change.after.policy
-}
-
 resource "aws_iam_policy" "staging" {
   name   = "otterworks-csec-20261129l-synthetic-staging"
-  policy = local.policy
+  policy = file("${path.module}/staging-policy.json")
 }
 
 resource "aws_iam_role" "staging" {
