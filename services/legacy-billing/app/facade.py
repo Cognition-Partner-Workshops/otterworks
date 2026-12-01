@@ -76,6 +76,14 @@ def _parse_date(value, name):
     return parsed.isoformat(), None
 
 
+@facade.get("/source")
+def source():
+    _, error = _identity()
+    if error:
+        return error
+    return jsonify(backend=backend_name())
+
+
 @facade.get("/plans")
 def plans():
     _, error = _identity()

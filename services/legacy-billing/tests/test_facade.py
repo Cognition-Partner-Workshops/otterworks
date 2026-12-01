@@ -411,3 +411,12 @@ def test_readonly_refuses_writes_before_backend(monkeypatch):
     usage = client.post("/internal/usage/events", json={"events": []})
     assert usage.status_code == 503
     assert usage.headers["Retry-After"] == "300"
+
+
+def test_source_names_the_backend(monkeypatch):
+    monkeypatch.setattr(facade_module, "backend_name", lambda: "mongo")
+    client = app.test_client()
+    assert client.get("/api/v1/billing/source").status_code == 401
+    response = client.get("/api/v1/billing/source", headers={"X-User-ID": "t1"})
+    assert response.status_code == 200
+    assert response.get_json() == {"backend": "mongo"}

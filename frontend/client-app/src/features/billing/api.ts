@@ -117,6 +117,7 @@ export function errorDetail(error: unknown): string | undefined {
 }
 
 export const billingApi = {
+  source: () => request<{ backend: string }>("/billing/source"),
   listPlans: () => request<Plan[]>("/billing/plans"),
   me: (on?: string) => request<Me>("/billing/me", { params: on ? { on } : undefined }),
   entitlement: (on: string) => request<Entitlement[]>("/billing/entitlement", { params: { on } }),

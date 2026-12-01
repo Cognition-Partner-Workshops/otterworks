@@ -11,6 +11,7 @@ import { billingApi, type Customer } from "./api";
 vi.mock("./api", () => ({
   billingApi: {
     me: vi.fn(),
+    source: vi.fn(),
     usage: vi.fn(),
     listPlans: vi.fn(),
     changePlan: vi.fn(),
@@ -67,15 +68,26 @@ beforeEach(() => {
 describe("Billing overview", () => {
   it("renders the current plan and customer balance", async () => {
     mockedApi.me.mockResolvedValue(me);
+    mockedApi.source.mockResolvedValue({ backend: "oracle" });
     mockedApi.usage.mockResolvedValue({ summary: [], rating: [], events: [] });
     renderPage(<BillingOverviewPage />);
     expect(await screen.findByText("GROWTH")).toBeInTheDocument();
     expect(screen.getByText("Current: $149")).toBeInTheDocument();
-    expect(screen.getByText("Source: OW_BILLING legacy estate (Oracle)")).toBeInTheDocument();
+    expect(await screen.findByText("Source: OW_BILLING legacy estate (Oracle)")).toBeInTheDocument();
+  });
+
+  it("names MongoDB Atlas as the source when billing reads from Atlas", async () => {
+    mockedApi.me.mockResolvedValue(me);
+    mockedApi.source.mockResolvedValue({ backend: "mongo" });
+    mockedApi.usage.mockResolvedValue({ summary: [], rating: [], events: [] });
+    renderPage(<BillingOverviewPage />);
+    expect(await screen.findByText("Source: MongoDB Atlas (ow_tp_mmp_live)")).toBeInTheDocument();
+    expect(screen.queryByText("Source: OW_BILLING legacy estate (Oracle)")).not.toBeInTheDocument();
   });
 
   it("shows the estate unavailable state", async () => {
     mockedApi.me.mockRejectedValue({ status: 503, detail: "Oracle is offline" });
+    mockedApi.source.mockResolvedValue({ backend: "oracle" });
     mockedApi.usage.mockResolvedValue({ summary: [], rating: [], events: [] });
     renderPage(<BillingOverviewPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Billing is temporarily unavailable");
