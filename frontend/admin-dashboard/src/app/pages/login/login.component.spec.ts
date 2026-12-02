@@ -31,13 +31,13 @@ describe('LoginComponent', () => {
   it('should initialize with empty form', () => {
     expect(component.email).toBe('');
     expect(component.password).toBe('');
-    expect(component.loading).toBeFalse();
+    expect(component.loading).toBe(false);
     expect(component.errorMessage).toBe('');
   });
 
   it('should not submit with empty fields', () => {
     component.onLogin();
-    expect(component.loading).toBeFalse();
+    expect(component.loading).toBe(false);
   });
 
   it('should render login form elements', () => {

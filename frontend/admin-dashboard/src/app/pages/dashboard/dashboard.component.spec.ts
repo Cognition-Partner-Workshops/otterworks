@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { DashboardComponent } from './dashboard.component';
@@ -6,6 +6,14 @@ import { DashboardComponent } from './dashboard.component';
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -25,33 +33,33 @@ describe('DashboardComponent', () => {
   });
 
   it('should start with loading state', () => {
-    expect(component.loading).toBeTrue();
+    expect(component.loading).toBe(true);
     expect(component.stats).toBeNull();
   });
 
-  it('should load dashboard stats', fakeAsync(() => {
+  it('should load dashboard stats', () => {
     fixture.detectChanges();
-    tick(700);
+    vi.advanceTimersByTime(700);
     fixture.detectChanges();
-    expect(component.loading).toBeFalse();
+    expect(component.loading).toBe(false);
     expect(component.stats).toBeTruthy();
     expect(component.stats!.totalUsers).toBeGreaterThan(0);
-  }));
+  });
 
-  it('should display stat cards when loaded', fakeAsync(() => {
+  it('should display stat cards when loaded', () => {
     fixture.detectChanges();
-    tick(700);
+    vi.advanceTimersByTime(700);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const statCards = compiled.querySelectorAll('.stat-card');
     expect(statCards.length).toBe(4);
-  }));
+  });
 
-  it('should show page title', fakeAsync(() => {
+  it('should show page title', () => {
     fixture.detectChanges();
-    tick(700);
+    vi.advanceTimersByTime(700);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Dashboard');
-  }));
+  });
 });
