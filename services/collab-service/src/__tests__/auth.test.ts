@@ -123,7 +123,9 @@ describe('createAuthMiddleware', () => {
   });
 
   it('rejects an unsigned (alg=none) token', () => {
-    const unsigned = jwt.sign({ sub: 'attacker' }, '', { algorithm: 'none' });
+    const encode = (part: object) =>
+      Buffer.from(JSON.stringify(part)).toString('base64url');
+    const unsigned = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: 'attacker' })}.`;
     const socket = makeSocket({ authToken: unsigned });
 
     expect(runMiddleware(socket)?.message).toBe('Invalid or expired token');
