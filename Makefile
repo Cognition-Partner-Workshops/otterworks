@@ -617,6 +617,8 @@ lp-page-status: ## Alarm history, deployment history and the page rule's last AP
 # its own resettable PostgreSQL, compared case by case with services/legacy-portal/parity/live_parity.py.
 LP_LOCAL = RUN_TOKEN=$(RUN_TOKEN) CTX=$(CTX) STAGE=$(STAGE) scripts/lp-local.sh
 
+.PHONY: lp-local-rehearse
+
 lp-local-up: ## Build and start both local endpoints and their stores (RUN_TOKEN=)
 	@$(LP_LOCAL) up
 
@@ -629,7 +631,10 @@ lp-local-replay: ## Replay the corpus against both live endpoints with state che
 lp-local-reset: ## Truncate both stores back to the empty fixture (RUN_TOKEN=, CTX=<context|all>)
 	@$(LP_LOCAL) reset $(or $(CTX),all)
 
-lp-local-down: ## Remove the run's containers, networks, volumes and images (RUN_TOKEN=)
+lp-local-rehearse: ## Measure the loopback Java-to-Lambda switch and rollback (RUN_TOKEN=, LP_ROUTER_PORT=18097)
+	@$(LP_LOCAL) rehearse
+
+lp-local-down: ## Stop the run's router and remove its containers, networks, volumes and images (RUN_TOKEN=)
 	@$(LP_LOCAL) down
 
 lp-local-verify-clean: ## Prove nothing labelled or named with the run token remains (RUN_TOKEN=)
