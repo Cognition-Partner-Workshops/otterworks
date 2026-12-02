@@ -11,7 +11,7 @@
 # Start via `make legacy-sftp-up` so LEGACY_SFTP_UID matches your host user.
 services:
   legacy-sftp:
-    image: atmoz/sftp:alpine
+    image: atmoz/sftp:alpine@sha256:c5fb9e4beb8b7054a4c0b65c5e11df47cc20da95ad6002e88aecff62bab06372
     container_name: otterworks-legacy-sftp
     # uid defaults to the invoking host user so the bind-mounted drop dir
     # stays writable by both the container and the host-run jobs
