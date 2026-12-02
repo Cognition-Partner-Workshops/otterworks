@@ -65,6 +65,24 @@ class RlsTests(unittest.TestCase):
 
 
 class NetworkTests(unittest.TestCase):
+    def test_cloud_security_fixture_matrix(self):
+        fixture = Path(__file__).resolve().parents[3] / "demos/cloud-security/network"
+        matrix = network.load(fixture / "matrix.yaml")
+        policies = network.policies_from([fixture / "policies.yaml"])
+
+        for direction in ("Ingress", "Egress"):
+            selected = [policy for policy in policies if direction in policy["spec"]["policyTypes"]]
+            directional = [
+                {**policy, "spec": {**policy["spec"], "policyTypes": [direction]}}
+                for policy in selected
+            ]
+            for row in network.run(matrix, lambda src, dst, protocol, port: (
+                "allowed" if network.offline_allowed(directional, matrix["namespaces"], src, dst, protocol, port)
+                else "denied"
+            )):
+                with self.subTest(direction=direction, source=row["source"], destination=row["destination"]):
+                    self.assertEqual(row["actual"], {"allow": "allowed", "deny": "denied"}[row["expected"]])
+
     def test_ingress_and_egress_allow_union_with_namespace_selector_and_named_port(self):
         source = {"namespace": "client", "labels": {"role": "trusted"}}
         dest = {"namespace": "server", "labels": {"app": "docs"}, "ports": [{"name": "http", "port": 8080}]}
