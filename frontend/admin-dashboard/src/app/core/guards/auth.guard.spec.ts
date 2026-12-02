@@ -26,15 +26,15 @@ describe('authGuard', () => {
   });
 
   it('should deny access when not authenticated', () => {
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
-    expect(result).toBeFalse();
+    expect(result).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
 
   it('should allow access when authenticated', () => {
     localStorage.setItem('ow_admin_token', 'test-token');
     const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 });
