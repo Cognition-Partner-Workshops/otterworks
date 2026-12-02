@@ -18,6 +18,15 @@ def statement(actions, resource, effect="Allow"):
 
 
 class IamPlanTests(unittest.TestCase):
+    def test_offline_fixture_matches_approved_scope(self):
+        fixture = Path(__file__).resolve().parents[3] / "demos" / "cloud-security" / "iam"
+        plan = iam_plan.load(fixture / "offline.tfplan.json")
+        scope = iam_plan.load(fixture / "approved.yaml")
+        self.assertEqual(iam_plan.evaluate(plan, scope), [
+            {"check": "approved path", "action": action, "resource": resource, "passed": True}
+            for action, resource in sorted(set(iam_plan.pairs(scope["allow"])))
+        ])
+
     def test_approved_excess_and_denial(self):
         scope = {"address": "aws_iam_role_policy.fixture", "allow": [
             {"action": "s3:GetObject", "resource": "arn:aws:s3:::example/object"},
