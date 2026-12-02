@@ -1,0 +1,21 @@
+control: rls
+owner: Data Isolation
+source_sha: b382b7a4b76d75ce396f6d457fd3c1db1c246992
+evidence:
+  commit: e4f7248704fde43ce06d0844e5d16fd48ae7f887
+before:
+  result: fail
+  reference: https://partner-workshops.devinenterprise.com/attachments/b311144f-5bf2-4e8d-887f-d038c3548f4c/before.txt
+after:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/d63c4d24-4b0e-4ca7-87e4-8351bde5c032/after.txt
+approved_path:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/1f22af91-ae52-490b-b9f4-117d70da95f8/approved_path.txt
+artifacts:
+  refusals:
+    reference: https://partner-workshops.devinenterprise.com/attachments/4fbe6128-b561-4a5d-9551-57d818bae5e8/refusals.txt
+  recording:
+    reference: https://partner-workshops.devinenterprise.com/attachments/4ad0256d-5f5d-4222-9a6a-2b6e5ba63dae/rec-91adfd90-db3a-46cb-8fc6-86954768c111-edited.mp4
+status: closed
+pr: https://github.com/Cognition-Partner-Workshops/otterworks/pull/3431

@@ -1,0 +1,121 @@
+{
+  "summary": {
+    "closed": 3,
+    "held": 0,
+    "amber": 2
+  },
+  "checks": [
+    {
+      "control": "iam",
+      "owner": "Platform Identity",
+      "before": {
+        "result": "fail",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/76db5f37-8a2b-42c9-8c8a-501302083a67/before.txt"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/89448fef-87d5-433a-bd91-9a7887ec9656/after.txt"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/eeb05d97-663f-4b49-b777-681b6f82930b/approved_path.txt"
+      },
+      "status": "amber",
+      "evidence": {
+        "commit": "b382b7a4b76d75ce396f6d457fd3c1db1c246992",
+        "plan": "https://partner-workshops.devinenterprise.com/attachments/6b0e9ad9-b486-4065-a655-f712da57e4f5/frozen.tfplan.json"
+      },
+      "oidc_cloudtrail_correlation": {
+        "result": "not-run",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/9dbc3edb-2a71-4f2b-adcb-3d3fcd57095d/cloudtrail-not-run.txt",
+        "reason": "No AWS CloudTrail read was approved; the OIDC-to-SHA link is unproven."
+      },
+      "pr": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3428"
+    },
+    {
+      "control": "image",
+      "owner": "Build Security",
+      "before": {
+        "result": "fail",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/c0da8aa1-d36c-4807-8ec2-bed0143844ea/before-scan.json"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/f8a018c2-cbc1-4800-b520-10adf2f0a8e6/after-scan.json"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/9c9e3d88-58de-4a85-adb1-ffa8f68d5c8d/paired-checks.txt"
+      },
+      "status": "closed",
+      "evidence": {
+        "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/commit/5d718bf63f0771de61dd21b93acdc912f5f27284"
+      },
+      "pr": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3430"
+    },
+    {
+      "control": "network",
+      "owner": "Platform Networking",
+      "before": {
+        "result": "fail",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/87d30b47-d4b5-4232-9b7f-75202f7151dc/before-kind.txt"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/5929d178-8388-499f-ac78-ce5ad0f10c17/after-kind.txt"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/5929d178-8388-499f-ac78-ce5ad0f10c17/after-kind.txt"
+      },
+      "status": "closed",
+      "evidence": {
+        "commit": "3c14e522414432c33e9147c213675372e4db1e5c"
+      },
+      "pr": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3429"
+    },
+    {
+      "control": "rls",
+      "owner": "Data Isolation",
+      "before": {
+        "result": "fail",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/b311144f-5bf2-4e8d-887f-d038c3548f4c/before.txt"
+      },
+      "after": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/d63c4d24-4b0e-4ca7-87e4-8351bde5c032/after.txt"
+      },
+      "approved_path": {
+        "result": "pass",
+        "reference": "https://partner-workshops.devinenterprise.com/attachments/1f22af91-ae52-490b-b9f4-117d70da95f8/approved_path.txt"
+      },
+      "status": "closed",
+      "evidence": {
+        "commit": "e4f7248704fde43ce06d0844e5d16fd48ae7f887"
+      },
+      "pr": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/3431"
+    },
+    {
+      "control": "vendor-dependency",
+      "owner": null,
+      "before": {
+        "result": "not-run",
+        "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/exceptions.yaml#L6-L10"
+      },
+      "after": {
+        "result": "not-run",
+        "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/exceptions.yaml#L6-L10"
+      },
+      "approved_path": {
+        "result": "not-run",
+        "reference": "https://github.com/Cognition-Partner-Workshops/otterworks/blob/b382b7a4b76d75ce396f6d457fd3c1db1c246992/demos/cloud-security/evidence/owners.yaml#L6"
+      },
+      "status": "amber",
+      "evidence": {
+        "commit": "https://github.com/Cognition-Partner-Workshops/otterworks/commit/b382b7a4b76d75ce396f6d457fd3c1db1c246992"
+      },
+      "approved_change": false,
+      "reason": "The Synthetic Archive Adapter exception is pending and unowned, so it is excluded from approved changes. The requester must choose between a time-limited exception whose owner, scope and expiry match the approved register and a hold until an owner is named."
+    }
+  ]
+}

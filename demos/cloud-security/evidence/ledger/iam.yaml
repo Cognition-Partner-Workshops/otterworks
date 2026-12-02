@@ -1,0 +1,20 @@
+control: iam
+owner: Platform Identity
+evidence:
+  commit: b382b7a4b76d75ce396f6d457fd3c1db1c246992
+  plan: https://partner-workshops.devinenterprise.com/attachments/6b0e9ad9-b486-4065-a655-f712da57e4f5/frozen.tfplan.json
+before:
+  result: fail
+  reference: https://partner-workshops.devinenterprise.com/attachments/76db5f37-8a2b-42c9-8c8a-501302083a67/before.txt
+after:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/89448fef-87d5-433a-bd91-9a7887ec9656/after.txt
+approved_path:
+  result: pass
+  reference: https://partner-workshops.devinenterprise.com/attachments/eeb05d97-663f-4b49-b777-681b6f82930b/approved_path.txt
+oidc_cloudtrail_correlation:
+  result: not-run
+  reference: https://partner-workshops.devinenterprise.com/attachments/9dbc3edb-2a71-4f2b-adcb-3d3fcd57095d/cloudtrail-not-run.txt
+  reason: No AWS CloudTrail read was approved; the OIDC-to-SHA link is unproven.
+status: amber
+pr: https://github.com/Cognition-Partner-Workshops/otterworks/pull/3428

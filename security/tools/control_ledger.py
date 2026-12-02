@@ -7,6 +7,8 @@ from control_report import load, report
 
 STATUSES = ("closed", "held", "amber")
 FIELDS = ("control", "owner", "before", "after", "approved_path", "status")
+OPTIONAL_COLUMNS = (("oidc_cloudtrail_correlation", "OIDC CloudTrail correlation"),
+                    ("pr", "Pull request"), ("approved_change", "Approved change"), ("reason", "Reason"))
 
 
 def ledger(documents):
@@ -27,7 +29,8 @@ def ledger(documents):
             raise ValueError(f"{control}: closing requires an owner, a passing after check, and a passing approved path")
         seen.add(control)
         counts[status] += 1
-        rows.append({key: row[key] for key in (*FIELDS, "evidence")})
+        rows.append({key: row[key] for key in (*FIELDS, "evidence", *(key for key, _ in OPTIONAL_COLUMNS))
+                     if key in row})
     return sorted(rows, key=lambda row: row["control"]), {status: counts[status] for status in STATUSES}
 
 
@@ -40,6 +43,7 @@ def main():
         rows, counts = ledger([load(path) for path in args.evidence])
         columns = [("control", "Control"), ("owner", "Owner"), ("evidence", "Evidence"),
                    ("before", "Before"), ("after", "After"), ("approved_path", "Approved path"), ("status", "Status")]
+        columns.extend((key, label) for key, label in OPTIONAL_COLUMNS if any(key in row for row in rows))
         report(args.output, "Cloud control ledger", rows, columns, counts)
         return 0
     except (KeyError, ValueError, OSError) as error:
