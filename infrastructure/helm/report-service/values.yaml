@@ -30,7 +30,7 @@ ingress:
 
 resources:
   limits:
-    cpu: 500m
+    cpu: 1000m
     memory: 512Mi
   requests:
     cpu: 100m
@@ -66,10 +66,12 @@ env:
 
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
 # and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# DB_HOST, DB_NAME, and DB_USER are required.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,
 # stringData) and injected via envFrom. Populate at deploy time; never commit values.
+# DB_PASSWORD is required.
 secrets: {}
 
 # Legacy-data-migration archive read path (migration/CONTRACTS.md §10.4).
