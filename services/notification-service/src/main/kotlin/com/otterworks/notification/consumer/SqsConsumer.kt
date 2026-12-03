@@ -19,27 +19,24 @@ import redis.clients.jedis.JedisPoolConfig
 
 private val logger = KotlinLogging.logger {}
 
-// Lazy Redis pool for chaos flag checks.
-private val redisPool: JedisPool by lazy {
-    val host = System.getenv("REDIS_HOST") ?: "localhost"
-    val port = System.getenv("REDIS_PORT")?.toIntOrNull() ?: 6379
-    JedisPool(JedisPoolConfig(), host, port, 1000)
-}
-
-private fun chaosActive(flag: String): Boolean {
-    return try {
-        redisPool.resource.use { jedis -> jedis.exists(flag) }
-    } catch (e: Exception) {
-        false
-    }
-}
-
 class SqsConsumer(
     private val sqsClient: SqsClient,
     private val notificationService: NotificationService,
     private val config: AppConfig,
     meterRegistry: MeterRegistry? = null,
 ) {
+    private val redisPool: JedisPool by lazy {
+        JedisPool(JedisPoolConfig(), config.redisHost, config.redisPort, 1000)
+    }
+
+    private fun chaosActive(flag: String): Boolean {
+        return try {
+            redisPool.resource.use { jedis -> jedis.exists(flag) }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private val processingErrorsCounter: Counter? =
         meterRegistry?.counter("notifications.processing.errors")
     // Standard lenient parser used in normal operation.
@@ -61,12 +58,13 @@ class SqsConsumer(
     }
 
     suspend fun startPolling() = coroutineScope {
-        logger.info { "Starting SQS consumer polling: ${config.sqsQueueUrl}" }
+        val configuredQueueUrl = checkNotNull(config.sqsQueueUrl) { "SQS_QUEUE_URL must be set" }
+        logger.info { "Starting SQS consumer polling: $configuredQueueUrl" }
 
         while (isActive) {
             try {
                 val request = ReceiveMessageRequest {
-                    queueUrl = config.sqsQueueUrl
+                    queueUrl = configuredQueueUrl
                     maxNumberOfMessages = config.sqsMaxMessages
                     waitTimeSeconds = config.sqsWaitTimeSeconds
                 }
@@ -88,7 +86,7 @@ class SqsConsumer(
                                 notificationService.processEvent(event)
 
                                 val deleteRequest = DeleteMessageRequest {
-                                    queueUrl = config.sqsQueueUrl
+                                    queueUrl = configuredQueueUrl
                                     receiptHandle = msg.receiptHandle
                                 }
                                 sqsClient.deleteMessage(deleteRequest)

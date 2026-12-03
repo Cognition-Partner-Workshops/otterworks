@@ -4,7 +4,9 @@ data class AppConfig(
     val port: Int,
     val awsRegion: String,
     val awsEndpointUrl: String?,
-    val sqsQueueUrl: String,
+    val sqsQueueUrl: String?,
+    val redisHost: String,
+    val redisPort: Int,
     val snsTopicArn: String,
     val dynamoDbTableNotifications: String,
     val dynamoDbTablePreferences: String,
@@ -14,24 +16,28 @@ data class AppConfig(
     val sqsWaitTimeSeconds: Int,
 ) {
     companion object {
-        fun load(): AppConfig {
+        fun load(env: Map<String, String> = System.getenv()): AppConfig {
+            fun required(key: String): String =
+                requireNotNull(env[key]?.trim()?.takeIf { it.isNotEmpty() }) { "$key must be set" }
+
             return AppConfig(
-                port = System.getenv("PORT")?.toIntOrNull() ?: 8086,
-                awsRegion = System.getenv("AWS_REGION") ?: "us-east-1",
-                awsEndpointUrl = System.getenv("AWS_ENDPOINT_URL"),
-                sqsQueueUrl = System.getenv("SQS_QUEUE_URL")
-                    ?: "http://localhost:4566/000000000000/otterworks-notifications",
-                snsTopicArn = System.getenv("SNS_TOPIC_ARN")
+                port = env["PORT"]?.toIntOrNull() ?: 8086,
+                awsRegion = env["AWS_REGION"] ?: "us-east-1",
+                awsEndpointUrl = env["AWS_ENDPOINT_URL"],
+                sqsQueueUrl = if (env["SQS_ENABLED"].equals("false", ignoreCase = true)) null else required("SQS_QUEUE_URL"),
+                redisHost = required("REDIS_HOST"),
+                redisPort = env["REDIS_PORT"]?.toIntOrNull() ?: 6379,
+                snsTopicArn = env["SNS_TOPIC_ARN"]
                     ?: "arn:aws:sns:us-east-1:000000000000:otterworks-events",
-                dynamoDbTableNotifications = System.getenv("DYNAMODB_TABLE_NOTIFICATIONS")
+                dynamoDbTableNotifications = env["DYNAMODB_TABLE_NOTIFICATIONS"]
                     ?: "otterworks-notifications",
-                dynamoDbTablePreferences = System.getenv("DYNAMODB_TABLE_PREFERENCES")
+                dynamoDbTablePreferences = env["DYNAMODB_TABLE_PREFERENCES"]
                     ?: "otterworks-notification-preferences",
-                sesFromEmail = System.getenv("SES_FROM_EMAIL")
+                sesFromEmail = env["SES_FROM_EMAIL"]
                     ?: "notifications@otterworks.io",
-                sqsPollIntervalMs = System.getenv("SQS_POLL_INTERVAL_MS")?.toLongOrNull() ?: 5000L,
-                sqsMaxMessages = System.getenv("SQS_MAX_MESSAGES")?.toIntOrNull() ?: 10,
-                sqsWaitTimeSeconds = System.getenv("SQS_WAIT_TIME_SECONDS")?.toIntOrNull() ?: 20,
+                sqsPollIntervalMs = env["SQS_POLL_INTERVAL_MS"]?.toLongOrNull() ?: 5000L,
+                sqsMaxMessages = env["SQS_MAX_MESSAGES"]?.toIntOrNull() ?: 10,
+                sqsWaitTimeSeconds = env["SQS_WAIT_TIME_SECONDS"]?.toIntOrNull() ?: 20,
             )
         }
     }
