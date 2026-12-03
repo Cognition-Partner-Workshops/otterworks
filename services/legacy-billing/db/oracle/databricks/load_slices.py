@@ -4,7 +4,7 @@ Reads Oracle with the read-only ORACLE_BILLING_RO_DSN (user/pass@host:port/servi
 Parquet in the run landing volume and (re)creates each Delta table as a full refresh, so a
 rerun lands the same shape and rows. Databricks auth comes from the standard DATABRICKS_* env.
 
-    python load_slices.py [--run mig_tp20261120] [TABLE ...]
+    python load_slices.py [TABLE ...]
 """
 import argparse, json, os, tempfile, time
 from pathlib import Path
@@ -63,10 +63,12 @@ def oracle_metadata(cur, owner):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=POLICY["targets"]["schema_prefix"].rstrip("_"))
     ap.add_argument("tables", nargs="*")
     args = ap.parse_args()
-    run, only = args.run, set(args.tables)
+    run, only = POLICY["targets"]["schema_prefix"].rstrip("_"), {t.upper() for t in args.tables}
+    unknown = only - {fq.split(".")[1] for sl in SLICES for fq in sl["tables"]}
+    if unknown:
+        ap.error(f"not in .migration/slices.json: {', '.join(sorted(unknown))}")
     vol = f"/Volumes/{CAT}/{run}_bronze/landing"
     up, hp = os.environ["ORACLE_BILLING_RO_DSN"].split("@", 1)
     user, pw = up.split("/", 1)
@@ -74,7 +76,8 @@ def main():
     con = oracledb.connect(user=user, password=pw, dsn=hp)
     cur = con.cursor()
     meta, pks = oracle_metadata(cur, "OW_BILLING")
-    stage = Path(tempfile.mkdtemp(prefix=f"{run}_"))
+    tmp = tempfile.TemporaryDirectory(prefix=f"{run}_")
+    stage = Path(tmp.name)
     for sl in SLICES:
         schema = f"{run}_{sl['id'].replace('-', '_')}"
         objects = []
@@ -111,6 +114,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
         (d / "mapping.json").write_text(json.dumps({"version": "map-2026-12-02-v1", "rerun_posture": "first_run_baseline",
                                                     "objects": objects}, indent=1))
+    tmp.cleanup()
     print("DONE")
 
 
