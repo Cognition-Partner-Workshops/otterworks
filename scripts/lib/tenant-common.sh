@@ -256,17 +256,27 @@ YAML
 add_secret() { SECRET_KV+=("$1" "$2"); }
 urlencode()  { jq -rn --arg s "$1" '$s|@uri'; }
 
-# Build per-service Helm --set flags (EXTRA_ARGS) + secret pairs (SECRET_KV) for
-# a tenant. Requires these tenant-scoped globals to be set by the caller:
-#   T_REDIS_HOST, T_MEILI_URL, T_DB_NAME, T_WIRE_EVENTING (true/false)
+# Build per-service Helm arguments (EXTRA_ARGS) + secret pairs (SECRET_KV) for
+# a tenant. Requires REPO_ROOT and the tenant's runtime configuration.
 build_helm_args() {
-  local service=$1
+  local service=$1 tenant_id
+  tenant_id="$(sanitize_id "$2")"
+  local values_dir="${REPO_ROOT}/infrastructure/helm/tenant-values"
+  local overlay="${values_dir}/${tenant_id}/${service}.yaml"
   EXTRA_ARGS=()
   SECRET_KV=()
 
-  # replicas=1 (cost control) and disable the per-service NetworkPolicy — the
-  # tenant namespace ships ONE NetworkPolicy that allows intra-namespace traffic.
-  EXTRA_ARGS+=(--set replicaCount=1 --set networkPolicy.enabled=false)
+  if [ -n "${tenant_id}" ] && [ "${TENANT_REPLICA_OVERRIDE_CANARY:-}" = "${tenant_id}" ]; then
+    EXTRA_ARGS+=(-f "${values_dir}/defaults.yaml")
+  else
+    EXTRA_ARGS+=(--set replicaCount=1)
+  fi
+  if [ -f "${overlay}" ]; then
+    log "Applying tenant values ${overlay#"${REPO_ROOT}"/}"
+    EXTRA_ARGS+=(-f "${overlay}")
+  fi
+  # The tenant namespace ships ONE NetworkPolicy for intra-namespace traffic.
+  EXTRA_ARGS+=(--set networkPolicy.enabled=false)
   # Force ClusterIP for EVERY service so no tenant gets its own LoadBalancer/ELB
   # (some charts, e.g. api-gateway, default to LoadBalancer). External access is
   # only ever through the ONE shared ingress. See docs/MULTI-TENANT-DEMO-PLAN.md §3.

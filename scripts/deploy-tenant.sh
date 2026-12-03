@@ -12,8 +12,8 @@
 #   - ResourceQuota + LimitRange + a namespace NetworkPolicy
 #   - per-tenant in-cluster Redis + MeiliSearch (chaos/session/search isolation)
 #   - a per-tenant RDS database otterworks_<ID> (Postgres data isolation)
-#   - all 11 backends + 2 frontends via Helm (replicas=1), frontends on the
-#     SHARED ingress (ClusterIP + one Ingress), NOT one LoadBalancer per tenant
+#   - all 11 backends + 2 frontends via Helm (one replica by default), frontends
+#     on the SHARED ingress (ClusterIP + one Ingress), NOT one LoadBalancer per tenant
 #
 # Usage:
 #   ./scripts/deploy-tenant.sh <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] \
@@ -23,6 +23,8 @@
 # Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
 #   are taken from the environment, else carried over from the tenant's existing
 #   Kubernetes Secrets on a redeploy, else generated for a brand-new tenant.
+# Optional env: TENANT_REPLICA_OVERRIDE_CANARY=<tenant-id> lets only that named
+#   tenant's Helm overlay override the one-replica default.
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
@@ -492,14 +494,7 @@ deploy_service() {
   fi
   tag="${tag}@${digest}"
 
-  build_helm_args "${service}"
-  # Optional per-tenant values overlay (e.g. monitoring/tracing opt-in).
-  local overlay
-  overlay="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/${service}.yaml"
-  if [ -f "${overlay}" ]; then
-    log "Applying tenant values ${overlay#"${REPO_ROOT}"/}"
-    EXTRA_ARGS+=(-f "${overlay}")
-  fi
+  build_helm_args "${service}" "${ATTENDEE_ID}"
   # Alerts name the branch this tenant deploys; a namespace alone does not
   # identify it (workshop-<id> and demo-<id> share a tenant id).
   # Helm splits --set values on commas, which git allows in branch names.
