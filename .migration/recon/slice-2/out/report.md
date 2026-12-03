@@ -7,8 +7,8 @@
 - Tolerance version: `tol-2026-11-20-v1`
 - Seed: `0`
 - Tier 3 depth: `threshold`
-- Generated: 2026-12-03T04:16:51.798116+00:00
-- Cost: `{"source_statements": 27, "source_rows_fetched": 168750, "target_statements": 24, "target_rows_fetched": 168750, "elapsed_s": 219.626}`
+- Generated: 2026-12-03T04:32:24.905080+00:00
+- Cost: `{"source_statements": 27, "source_rows_fetched": 168750, "target_statements": 24, "target_rows_fetched": 168750, "elapsed_s": 236.038}`
 - Rerun proof: passed=True fresh=pass evolved=unsupported
 
 ## Findings

@@ -12,9 +12,9 @@
     "source_rows_fetched": 908,
     "target_statements": 132,
     "target_rows_fetched": 908,
-    "elapsed_s": 46.475
+    "elapsed_s": 46.13
   },
-  "generated_at": "2026-12-03T04:17:40.131931+00:00",
+  "generated_at": "2026-12-03T04:33:13.918968+00:00",
   "tiers": [
     {
       "tier": 0,
@@ -2219,10 +2219,10 @@
       "subscriptions_hist",
       "usage_events"
     ],
-    "source_digest": "dcd9530a31d0382b411d1d828b2cdcb870a8165e21c72725c7bb14b8a6d106ee",
+    "source_digest": "eb34bb867d1a9148c24df3645fb73f407c61cedab7f28917570e3c0d6cb1978c",
     "evidence": {
       "fresh": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
-      "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py over the existing tables, 2026-12-03; source/target counts matched for every table"
+      "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table"
     },
     "shape": {
       "tables": {

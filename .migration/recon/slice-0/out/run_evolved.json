@@ -1,7 +1,7 @@
 {
  "run": "evolved",
  "status": "pass",
- "evidence": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py over the existing tables, 2026-12-03; source/target counts matched for every table",
+ "evidence": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table",
  "pre_shape": {
   "tables": {
    "codes": [
