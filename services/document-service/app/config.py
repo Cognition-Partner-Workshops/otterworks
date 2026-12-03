@@ -8,9 +8,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
 
-    database_url: str = (
-        "postgresql+asyncpg://otterworks:otterworks_dev@localhost:5432/otterworks"
-    )
+    database_url: str = ""
     db_pool_size: int = 10
     db_max_overflow: int = 20
 
@@ -30,6 +28,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:4200"]
 
     model_config = {"env_prefix": "DOC_SVC_", "env_file": ".env", "extra": "ignore"}
+
+    def require_database_url(self) -> str:
+        url = self.database_url.strip()
+        if not url:
+            raise RuntimeError("DOC_SVC_DATABASE_URL must be set")
+        return url
 
 
 settings = Settings()
