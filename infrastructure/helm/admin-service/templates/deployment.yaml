@@ -47,10 +47,21 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            {{- range $key := list "DATABASE_HOST" "DATABASE_USER" "REDIS_HOST" }}
+            - name: {{ $key }}
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ $.Release.Name }}-config
+                  key: {{ $key }}
+            {{- end }}
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: DATABASE_PASSWORD
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true

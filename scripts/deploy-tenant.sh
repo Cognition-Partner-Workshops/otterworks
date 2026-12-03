@@ -493,6 +493,9 @@ deploy_service() {
   tag="${tag}@${digest}"
 
   build_helm_args "${service}"
+  if [ "${service}" = "admin-service" ]; then
+    EXTRA_ARGS+=(--set-string "config.REDIS_HOST=${T_REDIS_HOST}" --set-string "config.REDIS_PORT=6379")
+  fi
   # Optional per-tenant values overlay (e.g. monitoring/tracing opt-in).
   local overlay
   overlay="${REPO_ROOT}/infrastructure/helm/tenant-values/$(sanitize_id "${ATTENDEE_ID}")/${service}.yaml"
