@@ -8,11 +8,14 @@ from uuid import UUID
 import jwt
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
+from fastapi.routing import APIRoute
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.types import Receive, Scope, Send
 
 from app.chaos import FLAG_RENDER_CACHE, FLAG_SLOW_QUERIES, flag_active
+from app.config import settings
 from app.db.session import get_db
 from app.schemas.document import (
     DocumentCreate,
@@ -24,13 +27,23 @@ from app.schemas.document import (
     DocumentVersionResponse,
 )
 from app.services.document_query_repository import DocumentQueryRepository
-from app.services.document_service import DocumentService
+from app.services.document_service import EXPORT_MEDIA_TYPES, DocumentService
 from app.services.export_archive import ExportArchive
 from app.services.render_cache import render_cache
 from app.services.share_link import ShareLinkService
 
 logger = structlog.get_logger()
 router = APIRouter()
+_export_slots = asyncio.Semaphore(settings.export_concurrency)
+
+
+class _ExportRoute(APIRoute):
+    async def handle(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async with _export_slots:
+            await super().handle(scope, receive, send)
+
+
+_export_router = APIRouter(route_class=_ExportRoute)
 
 DEFAULT_SORT = "updated_at"
 DEFAULT_DIRECTION = "desc"
@@ -457,7 +470,7 @@ async def create_share_link(
     return {"document_id": str(document_id), "token": token}
 
 
-@router.get("/{document_id}/export")
+@_export_router.get("/{document_id}/export")
 async def export_document(
     document_id: UUID,
     request: Request,
@@ -479,9 +492,13 @@ async def export_document(
         else:
             body, content_type = service.export_document(document, format)
             render_cache.put(document, format, body, content_type)
-    else:
-        body, content_type = service.export_document(document, format)
-    return PlainTextResponse(content=body, media_type=content_type)
+        return PlainTextResponse(content=body, media_type=content_type)
+    return StreamingResponse(
+        service.stream_export_document(document, format), media_type=EXPORT_MEDIA_TYPES[format]
+    )
+
+
+router.include_router(_export_router)
 
 
 @router.post(

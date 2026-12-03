@@ -1,5 +1,7 @@
 resources:
   limits:
     memory: 256Mi
+  requests:
+    memory: 128Mi
 config:
   ONCALL_PAGING_ELIGIBLE: "true"
