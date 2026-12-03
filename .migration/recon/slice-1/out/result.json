@@ -1,0 +1,2250 @@
+{
+  "unit": "slice-1",
+  "mode": "live",
+  "mapping_version": "map-2026-12-02-v1",
+  "tolerance_version": "tol-2026-11-20-v1",
+  "seed": 0,
+  "depth": "threshold",
+  "params": {},
+  "snapshot": null,
+  "cost": {
+    "source_statements": 40,
+    "source_rows_fetched": 33338,
+    "target_statements": 36,
+    "target_rows_fetched": 33338,
+    "elapsed_s": 236.193
+  },
+  "generated_at": "2026-12-03T04:28:26.940561+00:00",
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "structural_parity",
+      "passed": false,
+      "checks_run": 3,
+      "stats": {
+        "customer_master": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "cust_id"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "cust_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {
+              "trg_customer_master_seq": [
+                "before",
+                [
+                  "insert"
+                ],
+                "row"
+              ],
+              "trg_customer_master_hist": [
+                "after",
+                [
+                  "update",
+                  "delete"
+                ],
+                "row"
+              ]
+            },
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "cust_id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "cust_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "customer_master_hist": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "hist_id"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "hist_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "hist_id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "hist_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "entity_attr_value": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "eav_id"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "attr_name",
+              "eav_id",
+              "entity_id",
+              "entity_type"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {
+              "trg_entity_attr_value_seq": [
+                "before",
+                [
+                  "insert"
+                ],
+                "row"
+              ]
+            },
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "eav_id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "attr_name",
+              "eav_id",
+              "entity_id",
+              "entity_type"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "structural_checks": {
+          "constraints": "checked",
+          "triggers": "checked",
+          "indexes": "unsupported",
+          "sequences_identity": "checked",
+          "grants": "direct_only"
+        },
+        "structural_diff": {
+          "customer_master": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 25001 rows, 25001 distinct keys"
+            ],
+            "triggers": [
+              "after delete row: source 1, target 0",
+              "after update row: source 1, target 0",
+              "before insert row: source 1, target 0"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          },
+          "customer_master_hist": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 0 rows, 0 distinct keys"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          },
+          "entity_attr_value": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 8337 rows, 8337 distinct keys"
+            ],
+            "triggers": [
+              "before insert row: source 1, target 0"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          }
+        },
+        "platform_inherent": [
+          {
+            "object": "customer_master",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 25001 rows, 25001 distinct keys"
+          },
+          {
+            "object": "customer_master_hist",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 0 rows, 0 distinct keys"
+          },
+          {
+            "object": "entity_attr_value",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 8337 rows, 8337 distinct keys"
+          }
+        ],
+        "dictionary": {
+          "source": "live",
+          "target": "live"
+        }
+      },
+      "findings": [
+        {
+          "object": "customer_master",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 25001 rows, 25001 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "customer_master",
+          "check": "trigger_missing",
+          "detail": "after delete row: source 1, target 0",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master",
+          "check": "trigger_missing",
+          "detail": "after update row: source 1, target 0",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master",
+          "check": "trigger_missing",
+          "detail": "before insert row: source 1, target 0",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master_hist",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 0 rows, 0 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "customer_master_hist",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "customer_master_hist",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "entity_attr_value",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 8337 rows, 8337 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "entity_attr_value",
+          "check": "trigger_missing",
+          "detail": "before insert row: source 1, target 0",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "entity_attr_value",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "entity_attr_value",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 3,
+      "stats": {
+        "source_counts": {
+          "OW_BILLING.CUSTOMER_MASTER": 25001,
+          "OW_BILLING.CUSTOMER_MASTER_HIST": 0,
+          "OW_BILLING.ENTITY_ATTR_VALUE": 8337
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 320,
+      "stats": {},
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 33338,
+      "stats": {
+        "customer_master": {
+          "mode": "full_diff",
+          "population": 25001,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        },
+        "customer_master_hist": {
+          "mode": "full_diff",
+          "population": 0,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        },
+        "entity_attr_value": {
+          "mode": "full_diff",
+          "population": 8337,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "parity": "NOT_RUN",
+  "findings": [
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "customer_master",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 25001 rows, 25001 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "trigger_missing",
+      "object": "customer_master",
+      "detail": "after delete row: source 1, target 0",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "trigger_missing",
+      "object": "customer_master",
+      "detail": "after update row: source 1, target 0",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "trigger_missing",
+      "object": "customer_master",
+      "detail": "before insert row: source 1, target 0",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "customer_master",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "customer_master",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "customer_master_hist",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 0 rows, 0 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "customer_master_hist",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "customer_master_hist",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "entity_attr_value",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 8337 rows, 8337 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "trigger_missing",
+      "object": "entity_attr_value",
+      "detail": "before insert row: source 1, target 0",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "entity_attr_value",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "entity_attr_value",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "evidence",
+      "code": "routine_parity_missing",
+      "object": "trg_customer_master_hist",
+      "detail": "writing routine has no routine_parity row",
+      "blocking": false
+    }
+  ],
+  "routine_parity": null,
+  "routine_writers": [
+    "trg_customer_master_hist"
+  ],
+  "routine_dependencies": ".migration/recon/slice-1/inputs/dependencies.json",
+  "grading": {
+    "customer_master": "full",
+    "customer_master_hist": "full",
+    "entity_attr_value": "full"
+  },
+  "type_map": {
+    "family": "oracle",
+    "target_kind": "databricks",
+    "filled": [],
+    "unmapped": []
+  },
+  "rerun_proof": {
+    "unit": "slice-1",
+    "sources": [
+      "services/legacy-billing/db/oracle/databricks/load_slices.py"
+    ],
+    "fresh": "pass",
+    "evolved": "unsupported",
+    "passed": true,
+    "findings": [],
+    "notes": [],
+    "tables": [
+      "customer_master",
+      "customer_master_hist",
+      "entity_attr_value"
+    ],
+    "source_digest": "eb34bb867d1a9148c24df3645fb73f407c61cedab7f28917570e3c0d6cb1978c",
+    "evidence": {
+      "fresh": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
+      "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table"
+    },
+    "shape": {
+      "tables": {
+        "customer_master": [
+          {
+            "name": "cust_id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "cust_seq_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "tenant_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_name_upper",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "legal_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "dba_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_5",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_6",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "city",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "state_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "zip4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "country_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_5",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_6",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_city",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_state_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_zip",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone1_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone2_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone3_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone4_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "fax",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "signup_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_activity_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_invoice_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_payment_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "terminate_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "status_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "sub_status_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "cust_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "segment_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "region_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "territory_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "channel_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "rate_class_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "tax_exempt_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "credit_hold_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "dunning_exempt_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "vip_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cur_bal_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "past_due_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ytd_billed_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ltd_billed_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ytd_paid_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "credit_limit_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "related_acct_ids",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "child_acct_ids",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "promo_codes_csv",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "contact_notes",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "legacy_sys_key",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mainframe_acct_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "conversion_batch_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "flag_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_11",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_12",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_13",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_14",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_15",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_16",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_17",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_18",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_19",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_20",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_11",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_12",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_13",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_14",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_15",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_16",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_17",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_18",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_19",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_20",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_21",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_22",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_23",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_24",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_25",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_26",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_27",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_28",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_29",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_30",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_31",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_32",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_33",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_34",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_35",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_36",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_37",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_38",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_39",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_40",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_01",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_02",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_03",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_04",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_05",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_06",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_07",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_08",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_09",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_10",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "created_by",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "created_dt",
+            "type": "timestamp_ntz",
+            "nullable": true
+          },
+          {
+            "name": "updated_by",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "updated_dt",
+            "type": "timestamp_ntz",
+            "nullable": true
+          },
+          {
+            "name": "row_version_no",
+            "type": "bigint",
+            "nullable": true
+          }
+        ],
+        "customer_master_hist": [
+          {
+            "name": "hist_id",
+            "type": "bigint",
+            "nullable": false
+          },
+          {
+            "name": "hist_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "hist_op",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_seq_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "tenant_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_name_upper",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "legal_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "dba_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_5",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "addr_line_6",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "city",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "state_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "zip",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "zip4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "country_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_5",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_addr_line_6",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_city",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_state_cd",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mail_zip",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone4",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "phone1_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone2_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone3_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "phone4_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "fax",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_1",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_2",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "email_3",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "signup_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_activity_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_invoice_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "last_payment_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "terminate_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "status_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "sub_status_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "cust_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "segment_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "region_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "territory_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "channel_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "rate_class_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "tax_exempt_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "credit_hold_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "dunning_exempt_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "vip_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cur_bal_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "past_due_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ytd_billed_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ltd_billed_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "ytd_paid_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "credit_limit_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "related_acct_ids",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "child_acct_ids",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "promo_codes_csv",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "contact_notes",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "legacy_sys_key",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "mainframe_acct_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "conversion_batch_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "flag_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_11",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_12",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_13",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_14",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_15",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_16",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_17",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_18",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_19",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "flag_20",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_11",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_12",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_13",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_14",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_15",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_16",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_17",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_18",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_19",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_20",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_21",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_22",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_23",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_24",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_25",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_26",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_27",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_28",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_29",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_30",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_31",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_32",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_33",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_34",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_35",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_36",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_37",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_38",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_39",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_40",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_01",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_02",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_03",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_04",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_05",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_06",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_07",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_08",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_09",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_amt_10",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_01",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_02",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_03",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_04",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_05",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_06",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_07",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_08",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_09",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "udf_dt_10",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "created_by",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "created_dt",
+            "type": "timestamp_ntz",
+            "nullable": true
+          },
+          {
+            "name": "updated_by",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "updated_dt",
+            "type": "timestamp_ntz",
+            "nullable": true
+          },
+          {
+            "name": "row_version_no",
+            "type": "bigint",
+            "nullable": true
+          }
+        ],
+        "entity_attr_value": [
+          {
+            "name": "eav_id",
+            "type": "bigint",
+            "nullable": false
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "attr_name",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "attr_value",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "attr_type",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "created_dt",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
+    },
+    "shape_digest": "e009810978e119d422066ff7beac06cc9168f4063de6a2880ca2eb0a3d5a21dd",
+    "unsupported_kind": "nothing_evolved",
+    "unsupported_reason": "evolved pre_shape equals the fresh shape: nothing evolved, so the run proves only what fresh proved"
+  },
+  "rerun_posture": "first_run_baseline",
+  "target_table_kinds": {
+    "customer_master": "MANAGED",
+    "customer_master_hist": "MANAGED",
+    "entity_attr_value": "MANAGED"
+  }
+}

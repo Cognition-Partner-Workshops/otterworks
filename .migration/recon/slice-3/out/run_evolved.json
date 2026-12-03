@@ -1,0 +1,737 @@
+{
+ "run": "evolved",
+ "status": "pass",
+ "evidence": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table",
+ "pre_shape": {
+  "tables": {
+   "subscriptions": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "plan_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "starts_on",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "ends_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "suspended_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    }
+   ],
+   "subscriptions_hist": [
+    {
+     "name": "hist_id",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "hist_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "hist_op",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "plan_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "starts_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "ends_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "suspended_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    }
+   ],
+   "usage_events": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "occurred_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "kind_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "rating_periods": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_start",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "period_end",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "rating_results": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "subscription_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "used_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "quota_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "rollover_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "billable_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "overage_amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "invoices": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "issued_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "subtotal",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "tax",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "total",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "invoice_lines": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "line_no",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "line_type",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "description",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    }
+   ],
+   "credit_notes": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "issued_on",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "remaining_amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    }
+   ],
+   "dunning_attempts": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "attempt_no",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "scheduled_for",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "notifications": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "kind_cd",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "sent_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "billing_audit_log": [
+    {
+     "name": "log_id",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "logged_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "module",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "message",
+     "type": "string",
+     "nullable": true
+    }
+   ]
+  }
+ },
+ "shape": {
+  "tables": {
+   "subscriptions": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "plan_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "starts_on",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "ends_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "suspended_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    }
+   ],
+   "subscriptions_hist": [
+    {
+     "name": "hist_id",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "hist_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "hist_op",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "plan_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "starts_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "ends_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "suspended_on",
+     "type": "timestamp_ntz",
+     "nullable": true
+    }
+   ],
+   "usage_events": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "occurred_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "kind_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "rating_periods": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_start",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "period_end",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "rating_results": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "subscription_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "used_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "quota_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "rollover_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "billable_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "overage_amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "invoices": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "period_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "issued_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "subtotal",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "tax",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "total",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "invoice_lines": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "line_no",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "line_type",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "description",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    }
+   ],
+   "credit_notes": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "issued_on",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "remaining_amount",
+     "type": "decimal(12,2)",
+     "nullable": false
+    }
+   ],
+   "dunning_attempts": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "attempt_no",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "scheduled_for",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "notifications": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "kind_cd",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "sent_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    }
+   ],
+   "billing_audit_log": [
+    {
+     "name": "log_id",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "logged_at",
+     "type": "timestamp_ntz",
+     "nullable": false
+    },
+    {
+     "name": "module",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "message",
+     "type": "string",
+     "nullable": true
+    }
+   ]
+  }
+ }
+}

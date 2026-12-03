@@ -1,0 +1,311 @@
+{
+ "run": "evolved",
+ "status": "pass",
+ "evidence": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table",
+ "pre_shape": {
+  "tables": {
+   "invoice_header": [
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "invoice_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "due_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "total_amt",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "batch_no",
+     "type": "bigint",
+     "nullable": true
+    }
+   ],
+   "invoice_line": [
+    {
+     "name": "line_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_name",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "line_no",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "line_type_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "item_desc",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "qty",
+     "type": "decimal(12,3)",
+     "nullable": true
+    },
+    {
+     "name": "unit_price",
+     "type": "decimal(14,4)",
+     "nullable": true
+    },
+    {
+     "name": "amount",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "tax_amt",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "invoice_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "service_period",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "posted_yn",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "gl_acct_csv",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "batch_no",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "src_system",
+     "type": "string",
+     "nullable": true
+    }
+   ]
+  }
+ },
+ "shape": {
+  "tables": {
+   "invoice_header": [
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "invoice_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "due_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "total_amt",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "batch_no",
+     "type": "bigint",
+     "nullable": true
+    }
+   ],
+   "invoice_line": [
+    {
+     "name": "line_id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "invoice_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "invoice_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_no",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "cust_name",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "tenant_id",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "line_no",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "line_type_cd",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "item_desc",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "qty",
+     "type": "decimal(12,3)",
+     "nullable": true
+    },
+    {
+     "name": "unit_price",
+     "type": "decimal(14,4)",
+     "nullable": true
+    },
+    {
+     "name": "amount",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "tax_amt",
+     "type": "decimal(14,2)",
+     "nullable": true
+    },
+    {
+     "name": "invoice_dt",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "service_period",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "posted_yn",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "gl_acct_csv",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "batch_no",
+     "type": "bigint",
+     "nullable": true
+    },
+    {
+     "name": "src_system",
+     "type": "string",
+     "nullable": true
+    }
+   ]
+  }
+ }
+}

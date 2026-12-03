@@ -1,0 +1,12 @@
+{
+ "version": "deps-2026-12-02-v1",
+ "routines": [
+  {
+   "routine": "pkg_dunning.sp_suspend_overdue",
+   "writes": [
+    "TENANTS"
+   ],
+   "calls": []
+  }
+ ]
+}

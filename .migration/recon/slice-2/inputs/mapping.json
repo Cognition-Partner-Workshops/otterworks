@@ -1,0 +1,208 @@
+{
+ "version": "map-2026-12-02-v1",
+ "rerun_posture": "first_run_baseline",
+ "objects": [
+  {
+   "object": "invoice_header",
+   "root_table": "OW_BILLING.INVOICE_HEADER",
+   "key": {
+    "source": [
+     "INVOICE_ID"
+    ],
+    "target": [
+     "invoice_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "INVOICE_ID",
+     "target": "invoice_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_NO",
+     "target": "invoice_no",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_ID",
+     "target": "cust_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_DT",
+     "target": "invoice_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "DUE_DT",
+     "target": "due_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TOTAL_AMT",
+     "target": "total_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "BATCH_NO",
+     "target": "batch_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "invoice_line",
+   "root_table": "OW_BILLING.INVOICE_LINE",
+   "key": {
+    "source": [
+     "LINE_ID"
+    ],
+    "target": [
+     "line_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "LINE_ID",
+     "target": "line_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_NO",
+     "target": "invoice_no",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_ID",
+     "target": "invoice_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_ID",
+     "target": "cust_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NO",
+     "target": "cust_no",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NAME",
+     "target": "cust_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "LINE_NO",
+     "target": "line_no",
+     "source_type": "NUMBER(6,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "LINE_TYPE_CD",
+     "target": "line_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "ITEM_DESC",
+     "target": "item_desc",
+     "source_type": "VARCHAR2(400)",
+     "target_type": "string"
+    },
+    {
+     "source": "QTY",
+     "target": "qty",
+     "source_type": "NUMBER(12,3)",
+     "target_type": "decimal(12,3)"
+    },
+    {
+     "source": "UNIT_PRICE",
+     "target": "unit_price",
+     "source_type": "NUMBER(14,4)",
+     "target_type": "decimal(14,4)"
+    },
+    {
+     "source": "AMOUNT",
+     "target": "amount",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "TAX_AMT",
+     "target": "tax_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "INVOICE_DT",
+     "target": "invoice_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "SERVICE_PERIOD",
+     "target": "service_period",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "POSTED_YN",
+     "target": "posted_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "GL_ACCT_CSV",
+     "target": "gl_acct_csv",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "BATCH_NO",
+     "target": "batch_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SRC_SYSTEM",
+     "target": "src_system",
+     "source_type": "VARCHAR2(10)",
+     "target_type": "string"
+    }
+   ]
+  }
+ ]
+}

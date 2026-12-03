@@ -1,0 +1,684 @@
+{
+  "unit": "slice-0",
+  "mode": "live",
+  "mapping_version": "map-2026-12-02-v1",
+  "tolerance_version": "tol-2026-11-20-v1",
+  "seed": 0,
+  "depth": "threshold",
+  "params": {},
+  "snapshot": null,
+  "cost": {
+    "source_statements": 40,
+    "source_rows_fetched": 105,
+    "target_statements": 36,
+    "target_rows_fetched": 105,
+    "elapsed_s": 16.627
+  },
+  "generated_at": "2026-12-03T04:24:28.845270+00:00",
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "structural_parity",
+      "passed": false,
+      "checks_run": 3,
+      "stats": {
+        "codes": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "code_type",
+              "code_val"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "code_desc",
+              "code_type",
+              "code_val"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "code_type",
+              "code_val"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "code_desc",
+              "code_type",
+              "code_val"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "tenants": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "id"
+            ],
+            "primary_key_informational": [],
+            "unique": [
+              [
+                "name"
+              ]
+            ],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "id",
+              "name",
+              "status_cd",
+              "tax_exempt_yn"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "id",
+              "name",
+              "status_cd",
+              "tax_exempt_yn"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "plans": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "id"
+            ],
+            "primary_key_informational": [],
+            "unique": [
+              [
+                "code"
+              ]
+            ],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "active_yn",
+              "code",
+              "id",
+              "included_units",
+              "monthly_fee",
+              "overage_rate",
+              "tier_cd"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "active_yn",
+              "code",
+              "id",
+              "included_units",
+              "monthly_fee",
+              "overage_rate",
+              "tier_cd"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "structural_checks": {
+          "constraints": "checked",
+          "triggers": "checked",
+          "indexes": "unsupported",
+          "sequences_identity": "checked",
+          "grants": "direct_only"
+        },
+        "structural_diff": {
+          "codes": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 32 rows, 32 distinct keys"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          },
+          "tenants": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 70 rows, 70 distinct keys",
+              "source unique ('name',) has no target unique ('name',)"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          },
+          "plans": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 3 rows, 3 distinct keys",
+              "source unique ('code',) has no target unique ('code',)"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          }
+        },
+        "platform_inherent": [
+          {
+            "object": "codes",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 32 rows, 32 distinct keys"
+          },
+          {
+            "object": "tenants",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 70 rows, 70 distinct keys"
+          },
+          {
+            "object": "plans",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 3 rows, 3 distinct keys"
+          }
+        ],
+        "dictionary": {
+          "source": "live",
+          "target": "live"
+        }
+      },
+      "findings": [
+        {
+          "object": "codes",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 32 rows, 32 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "codes",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "codes",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "tenants",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 70 rows, 70 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "tenants",
+          "check": "unique_missing",
+          "detail": "source unique ('name',) has no target unique ('name',)",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "tenants",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "tenants",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "plans",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 3 rows, 3 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "plans",
+          "check": "unique_missing",
+          "detail": "source unique ('code',) has no target unique ('code',)",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "plans",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "plans",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 3,
+      "stats": {
+        "source_counts": {
+          "OW_BILLING.CODES": 32,
+          "OW_BILLING.TENANTS": 70,
+          "OW_BILLING.PLANS": 3
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 14,
+      "stats": {},
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 105,
+      "stats": {
+        "codes": {
+          "mode": "full_diff",
+          "population": 32,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        },
+        "tenants": {
+          "mode": "full_diff",
+          "population": 70,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        },
+        "plans": {
+          "mode": "full_diff",
+          "population": 3,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "parity": "NOT_RUN",
+  "findings": [
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "codes",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 32 rows, 32 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "codes",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "codes",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "tenants",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 70 rows, 70 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "unique_missing",
+      "object": "tenants",
+      "detail": "source unique ('name',) has no target unique ('name',)",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "tenants",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "tenants",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "plans",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 3 rows, 3 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "unique_missing",
+      "object": "plans",
+      "detail": "source unique ('code',) has no target unique ('code',)",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "plans",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "plans",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "evidence",
+      "code": "routine_parity_missing",
+      "object": "pkg_dunning.sp_suspend_overdue",
+      "detail": "writing routine has no routine_parity row",
+      "blocking": false
+    }
+  ],
+  "routine_parity": null,
+  "routine_writers": [
+    "pkg_dunning.sp_suspend_overdue"
+  ],
+  "routine_dependencies": ".migration/recon/slice-0/inputs/dependencies.json",
+  "grading": {
+    "codes": "full",
+    "tenants": "full",
+    "plans": "full"
+  },
+  "type_map": {
+    "family": "oracle",
+    "target_kind": "databricks",
+    "filled": [],
+    "unmapped": []
+  },
+  "rerun_proof": {
+    "unit": "slice-0",
+    "sources": [
+      "services/legacy-billing/db/oracle/databricks/load_slices.py"
+    ],
+    "fresh": "pass",
+    "evolved": "unsupported",
+    "passed": true,
+    "findings": [],
+    "notes": [],
+    "tables": [
+      "codes",
+      "plans",
+      "tenants"
+    ],
+    "source_digest": "eb34bb867d1a9148c24df3645fb73f407c61cedab7f28917570e3c0d6cb1978c",
+    "evidence": {
+      "fresh": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
+      "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table"
+    },
+    "shape": {
+      "tables": {
+        "codes": [
+          {
+            "name": "code_type",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "code_val",
+            "type": "bigint",
+            "nullable": false
+          },
+          {
+            "name": "code_desc",
+            "type": "string",
+            "nullable": false
+          }
+        ],
+        "tenants": [
+          {
+            "name": "id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "tax_exempt_yn",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "status_cd",
+            "type": "bigint",
+            "nullable": false
+          }
+        ],
+        "plans": [
+          {
+            "name": "id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "code",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "tier_cd",
+            "type": "bigint",
+            "nullable": false
+          },
+          {
+            "name": "monthly_fee",
+            "type": "decimal(12,2)",
+            "nullable": false
+          },
+          {
+            "name": "included_units",
+            "type": "bigint",
+            "nullable": false
+          },
+          {
+            "name": "overage_rate",
+            "type": "decimal(12,6)",
+            "nullable": false
+          },
+          {
+            "name": "active_yn",
+            "type": "string",
+            "nullable": false
+          }
+        ]
+      }
+    },
+    "shape_digest": "fb750f9422c907f0da67e1056528a774ae681bfce4bee1323d020aeb3993538c",
+    "unsupported_kind": "nothing_evolved",
+    "unsupported_reason": "evolved pre_shape equals the fresh shape: nothing evolved, so the run proves only what fresh proved"
+  },
+  "rerun_posture": "first_run_baseline",
+  "target_table_kinds": {
+    "codes": "MANAGED",
+    "tenants": "MANAGED",
+    "plans": "MANAGED"
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "unit": "slice-0",
+  "sources": [
+    "services/legacy-billing/db/oracle/databricks/load_slices.py"
+  ],
+  "fresh": "pass",
+  "evolved": "unsupported",
+  "passed": true,
+  "findings": [],
+  "notes": [],
+  "tables": [
+    "codes",
+    "plans",
+    "tenants"
+  ],
+  "source_digest": "eb34bb867d1a9148c24df3645fb73f407c61cedab7f28917570e3c0d6cb1978c",
+  "evidence": {
+    "fresh": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
+    "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py (post-review revision) over the existing tables, 2026-12-03; source/target counts matched for every table"
+  },
+  "shape": {
+    "tables": {
+      "codes": [
+        {
+          "name": "code_type",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "code_val",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "code_desc",
+          "type": "string",
+          "nullable": false
+        }
+      ],
+      "tenants": [
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "tax_exempt_yn",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "status_cd",
+          "type": "bigint",
+          "nullable": false
+        }
+      ],
+      "plans": [
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "tier_cd",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "monthly_fee",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "included_units",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "overage_rate",
+          "type": "decimal(12,6)",
+          "nullable": false
+        },
+        {
+          "name": "active_yn",
+          "type": "string",
+          "nullable": false
+        }
+      ]
+    }
+  },
+  "shape_digest": "fb750f9422c907f0da67e1056528a774ae681bfce4bee1323d020aeb3993538c",
+  "unsupported_kind": "nothing_evolved",
+  "unsupported_reason": "evolved pre_shape equals the fresh shape: nothing evolved, so the run proves only what fresh proved"
+}
