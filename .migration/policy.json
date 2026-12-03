@@ -13,7 +13,7 @@
   "bundle_targets": ["migration"],
   "legacy_sources": ["ORACLE_BILLING_RO_DSN", "localhost:52521/FREEPDB1"],
   "width": 2, "breaker": 3,
-  "source": {"family": "oracle", "kind": "landed", "secret": "ORACLE_BILLING_RO_DSN", "access": "ow_tp.mig_tp20261120_bronze.landing"},
+  "source": {"family": "oracle", "kind": "landed", "secret": "ORACLE_BILLING_RO_DSN", "access": "ow_tp.mig_tp20261120_bronze"},
   "tolerances": {"version": "tol-2026-11-20-v1", "exact": true, "per_type": {}, "source_lag_s": 0,
                  "full_diff_row_threshold": 1000000, "blocking_findings": []}
 }

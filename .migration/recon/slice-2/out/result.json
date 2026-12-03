@@ -1,0 +1,543 @@
+{
+  "unit": "slice-2",
+  "mode": "live",
+  "mapping_version": "map-2026-12-02-v1",
+  "tolerance_version": "tol-2026-11-20-v1",
+  "seed": 0,
+  "depth": "threshold",
+  "params": {},
+  "snapshot": null,
+  "cost": {
+    "source_statements": 27,
+    "source_rows_fetched": 168750,
+    "target_statements": 24,
+    "target_rows_fetched": 168750,
+    "elapsed_s": 219.626
+  },
+  "generated_at": "2026-12-03T04:16:51.798116+00:00",
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "structural_parity",
+      "passed": false,
+      "checks_run": 2,
+      "stats": {
+        "invoice_header": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "invoice_id"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "invoice_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "invoice_id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "invoice_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "invoice_line": {
+          "source": {
+            "table_type": null,
+            "primary_key": [
+              "line_id"
+            ],
+            "primary_key_informational": [],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "line_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "ow_billing_ro": [
+                "select"
+              ]
+            },
+            "unsupported": [],
+            "privilege_denied": []
+          },
+          "target": {
+            "table_type": "MANAGED",
+            "primary_key": [],
+            "primary_key_informational": [
+              "line_id"
+            ],
+            "unique": [],
+            "unique_nulls_equal": [],
+            "foreign_keys": [],
+            "foreign_keys_informational": [],
+            "not_null": [
+              "line_id"
+            ],
+            "indexes": [],
+            "check_count": 0,
+            "checks": [],
+            "identity_columns": [],
+            "partial": [],
+            "expression_unique": [],
+            "expression_indexes": [],
+            "triggers": {},
+            "grants": {
+              "bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d": [
+                "modify",
+                "select"
+              ]
+            },
+            "unsupported": [
+              "indexes"
+            ],
+            "privilege_denied": []
+          },
+          "identity": null
+        },
+        "structural_checks": {
+          "constraints": "checked",
+          "triggers": "checked",
+          "indexes": "unsupported",
+          "sequences_identity": "checked",
+          "grants": "direct_only"
+        },
+        "structural_diff": {
+          "invoice_header": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 18750 rows, 18750 distinct keys"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          },
+          "invoice_line": {
+            "constraints": [
+              "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 150000 rows, 150000 distinct keys"
+            ],
+            "grants": [
+              "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+              "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart"
+            ]
+          }
+        },
+        "platform_inherent": [
+          {
+            "object": "invoice_header",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 18750 rows, 18750 distinct keys"
+          },
+          {
+            "object": "invoice_line",
+            "check": "primary_key_informational_only",
+            "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 150000 rows, 150000 distinct keys"
+          }
+        ],
+        "dictionary": {
+          "source": "live",
+          "target": "live"
+        }
+      },
+      "findings": [
+        {
+          "object": "invoice_header",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 18750 rows, 18750 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "invoice_header",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "invoice_header",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "invoice_line",
+          "check": "primary_key_informational_only",
+          "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 150000 rows, 150000 distinct keys",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "info"
+        },
+        {
+          "object": "invoice_line",
+          "check": "grant_missing",
+          "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        },
+        {
+          "object": "invoice_line",
+          "check": "grant_extra",
+          "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+          "source_value": "None",
+          "target_value": "None",
+          "rules_applied": [],
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 2,
+      "stats": {
+        "source_counts": {
+          "OW_BILLING.INVOICE_HEADER": 18750,
+          "OW_BILLING.INVOICE_LINE": 150000
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 29,
+      "stats": {},
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 168750,
+      "stats": {
+        "invoice_header": {
+          "mode": "full_diff",
+          "population": 18750,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        },
+        "invoice_line": {
+          "mode": "full_diff",
+          "population": 150000,
+          "null_key_rows": {
+            "source": 0,
+            "target": 0
+          },
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "parity": "PASS",
+  "findings": [
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "invoice_header",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 18750 rows, 18750 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "invoice_header",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "invoice_header",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "primary_key_informational_only",
+      "object": "invoice_line",
+      "detail": "target PK is informational (Unity Catalog does not enforce it); uniqueness probe passed: 150000 rows, 150000 distinct keys",
+      "blocking": false
+    },
+    {
+      "class": "structural",
+      "code": "grant_missing",
+      "object": "invoice_line",
+      "detail": "source grant ow_billing_ro (select) has no target grant for ow_billing_ro",
+      "blocking": false
+    },
+    {
+      "class": "privilege_visibility",
+      "code": "grant_extra",
+      "object": "invoice_line",
+      "detail": "target grant bc8a2ef7-7af5-41c4-a4a4-0bb0d3de444d (modify,select) has no source counterpart",
+      "blocking": false
+    }
+  ],
+  "routine_parity": null,
+  "routine_writers": [],
+  "routine_dependencies": ".migration/recon/slice-2/inputs/dependencies.json",
+  "grading": {
+    "invoice_header": "full",
+    "invoice_line": "full"
+  },
+  "type_map": {
+    "family": "oracle",
+    "target_kind": "databricks",
+    "filled": [],
+    "unmapped": []
+  },
+  "rerun_proof": {
+    "unit": "slice-2",
+    "sources": [
+      "services/legacy-billing/db/oracle/databricks/load_slices.py"
+    ],
+    "fresh": "pass",
+    "evolved": "unsupported",
+    "passed": true,
+    "findings": [],
+    "notes": [],
+    "tables": [
+      "invoice_header",
+      "invoice_line"
+    ],
+    "source_digest": "dcd9530a31d0382b411d1d828b2cdcb870a8165e21c72725c7bb14b8a6d106ee",
+    "evidence": {
+      "fresh": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
+      "evolved": "rerun of services/legacy-billing/db/oracle/databricks/load_slices.py over the existing tables, 2026-12-03; source/target counts matched for every table"
+    },
+    "shape": {
+      "tables": {
+        "invoice_header": [
+          {
+            "name": "invoice_id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "invoice_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "tenant_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "invoice_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "due_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "status_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "total_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "batch_no",
+            "type": "bigint",
+            "nullable": true
+          }
+        ],
+        "invoice_line": [
+          {
+            "name": "line_id",
+            "type": "string",
+            "nullable": false
+          },
+          {
+            "name": "invoice_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "invoice_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_no",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "cust_name",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "tenant_id",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "line_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "line_type_cd",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "item_desc",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "qty",
+            "type": "decimal(12,3)",
+            "nullable": true
+          },
+          {
+            "name": "unit_price",
+            "type": "decimal(14,4)",
+            "nullable": true
+          },
+          {
+            "name": "amount",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "tax_amt",
+            "type": "decimal(14,2)",
+            "nullable": true
+          },
+          {
+            "name": "invoice_dt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "service_period",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "posted_yn",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "gl_acct_csv",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "batch_no",
+            "type": "bigint",
+            "nullable": true
+          },
+          {
+            "name": "src_system",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
+    },
+    "shape_digest": "de1010d9c79e93d9cff2959b6b1bfdfed00f99c8666ad2fcc3d3c69d82d2c977",
+    "unsupported_kind": "nothing_evolved",
+    "unsupported_reason": "evolved pre_shape equals the fresh shape: nothing evolved, so the run proves only what fresh proved"
+  },
+  "rerun_posture": "first_run_baseline",
+  "target_table_kinds": {
+    "invoice_header": "MANAGED",
+    "invoice_line": "MANAGED"
+  }
+}

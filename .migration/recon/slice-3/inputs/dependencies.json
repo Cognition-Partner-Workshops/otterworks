@@ -1,0 +1,58 @@
+{
+ "version": "deps-2026-12-02-v1",
+ "routines": [
+  {
+   "routine": "pkg_ow_util.log_msg",
+   "writes": [
+    "BILLING_AUDIT_LOG"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "pkg_plans.sp_change_plan",
+   "writes": [
+    "SUBSCRIPTIONS"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "pkg_rating.sp_finalize_rating",
+   "writes": [
+    "RATING_PERIODS",
+    "RATING_RESULTS"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "pkg_invoicing.sp_issue_invoice",
+   "writes": [
+    "CREDIT_NOTES",
+    "INVOICES",
+    "INVOICE_LINES"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "pkg_dunning.sp_schedule_dunning",
+   "writes": [
+    "DUNNING_ATTEMPTS"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "pkg_dunning.sp_suspend_overdue",
+   "writes": [
+    "NOTIFICATIONS",
+    "SUBSCRIPTIONS"
+   ],
+   "calls": []
+  },
+  {
+   "routine": "trg_subscriptions_hist",
+   "writes": [
+    "SUBSCRIPTIONS_HIST"
+   ],
+   "calls": []
+  }
+ ]
+}

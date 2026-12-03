@@ -1,0 +1,1968 @@
+{
+ "version": "map-2026-12-02-v1",
+ "rerun_posture": "first_run_baseline",
+ "objects": [
+  {
+   "object": "customer_master",
+   "root_table": "OW_BILLING.CUSTOMER_MASTER",
+   "key": {
+    "source": [
+     "CUST_ID"
+    ],
+    "target": [
+     "cust_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "CUST_ID",
+     "target": "cust_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_SEQ_NO",
+     "target": "cust_seq_no",
+     "source_type": "NUMBER(12,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NO",
+     "target": "cust_no",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NAME",
+     "target": "cust_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NAME_UPPER",
+     "target": "cust_name_upper",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "LEGAL_NAME",
+     "target": "legal_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "DBA_NAME",
+     "target": "dba_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_1",
+     "target": "addr_line_1",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_2",
+     "target": "addr_line_2",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_3",
+     "target": "addr_line_3",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_4",
+     "target": "addr_line_4",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_5",
+     "target": "addr_line_5",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_6",
+     "target": "addr_line_6",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "CITY",
+     "target": "city",
+     "source_type": "VARCHAR2(80)",
+     "target_type": "string"
+    },
+    {
+     "source": "STATE_CD",
+     "target": "state_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "ZIP",
+     "target": "zip",
+     "source_type": "VARCHAR2(12)",
+     "target_type": "string"
+    },
+    {
+     "source": "ZIP4",
+     "target": "zip4",
+     "source_type": "VARCHAR2(6)",
+     "target_type": "string"
+    },
+    {
+     "source": "COUNTRY_CD",
+     "target": "country_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_1",
+     "target": "mail_addr_line_1",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_2",
+     "target": "mail_addr_line_2",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_3",
+     "target": "mail_addr_line_3",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_4",
+     "target": "mail_addr_line_4",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_5",
+     "target": "mail_addr_line_5",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_6",
+     "target": "mail_addr_line_6",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_CITY",
+     "target": "mail_city",
+     "source_type": "VARCHAR2(80)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_STATE_CD",
+     "target": "mail_state_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ZIP",
+     "target": "mail_zip",
+     "source_type": "VARCHAR2(12)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE1",
+     "target": "phone1",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE2",
+     "target": "phone2",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE3",
+     "target": "phone3",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE4",
+     "target": "phone4",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE1_TYPE_CD",
+     "target": "phone1_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE2_TYPE_CD",
+     "target": "phone2_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE3_TYPE_CD",
+     "target": "phone3_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE4_TYPE_CD",
+     "target": "phone4_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "FAX",
+     "target": "fax",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_1",
+     "target": "email_1",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_2",
+     "target": "email_2",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_3",
+     "target": "email_3",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "SIGNUP_DT",
+     "target": "signup_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_ACTIVITY_DT",
+     "target": "last_activity_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_INVOICE_DT",
+     "target": "last_invoice_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_PAYMENT_DT",
+     "target": "last_payment_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "TERMINATE_DT",
+     "target": "terminate_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SUB_STATUS_CD",
+     "target": "sub_status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "CUST_TYPE_CD",
+     "target": "cust_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SEGMENT_CD",
+     "target": "segment_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "REGION_CD",
+     "target": "region_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TERRITORY_CD",
+     "target": "territory_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "CHANNEL_CD",
+     "target": "channel_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "RATE_CLASS_CD",
+     "target": "rate_class_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TAX_EXEMPT_YN",
+     "target": "tax_exempt_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREDIT_HOLD_YN",
+     "target": "credit_hold_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "DUNNING_EXEMPT_YN",
+     "target": "dunning_exempt_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "VIP_YN",
+     "target": "vip_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUR_BAL_AMT",
+     "target": "cur_bal_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "PAST_DUE_AMT",
+     "target": "past_due_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "YTD_BILLED_AMT",
+     "target": "ytd_billed_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "LTD_BILLED_AMT",
+     "target": "ltd_billed_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "YTD_PAID_AMT",
+     "target": "ytd_paid_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "CREDIT_LIMIT_AMT",
+     "target": "credit_limit_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "RELATED_ACCT_IDS",
+     "target": "related_acct_ids",
+     "source_type": "VARCHAR2(2000)",
+     "target_type": "string"
+    },
+    {
+     "source": "CHILD_ACCT_IDS",
+     "target": "child_acct_ids",
+     "source_type": "VARCHAR2(2000)",
+     "target_type": "string"
+    },
+    {
+     "source": "PROMO_CODES_CSV",
+     "target": "promo_codes_csv",
+     "source_type": "VARCHAR2(1000)",
+     "target_type": "string"
+    },
+    {
+     "source": "CONTACT_NOTES",
+     "target": "contact_notes",
+     "source_type": "VARCHAR2(4000)",
+     "target_type": "string"
+    },
+    {
+     "source": "LEGACY_SYS_KEY",
+     "target": "legacy_sys_key",
+     "source_type": "VARCHAR2(50)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAINFRAME_ACCT_NO",
+     "target": "mainframe_acct_no",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "CONVERSION_BATCH_NO",
+     "target": "conversion_batch_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "FLAG_01",
+     "target": "flag_01",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_02",
+     "target": "flag_02",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_03",
+     "target": "flag_03",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_04",
+     "target": "flag_04",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_05",
+     "target": "flag_05",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_06",
+     "target": "flag_06",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_07",
+     "target": "flag_07",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_08",
+     "target": "flag_08",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_09",
+     "target": "flag_09",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_10",
+     "target": "flag_10",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_11",
+     "target": "flag_11",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_12",
+     "target": "flag_12",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_13",
+     "target": "flag_13",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_14",
+     "target": "flag_14",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_15",
+     "target": "flag_15",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_16",
+     "target": "flag_16",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_17",
+     "target": "flag_17",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_18",
+     "target": "flag_18",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_19",
+     "target": "flag_19",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_20",
+     "target": "flag_20",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_01",
+     "target": "udf_01",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_02",
+     "target": "udf_02",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_03",
+     "target": "udf_03",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_04",
+     "target": "udf_04",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_05",
+     "target": "udf_05",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_06",
+     "target": "udf_06",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_07",
+     "target": "udf_07",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_08",
+     "target": "udf_08",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_09",
+     "target": "udf_09",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_10",
+     "target": "udf_10",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_11",
+     "target": "udf_11",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_12",
+     "target": "udf_12",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_13",
+     "target": "udf_13",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_14",
+     "target": "udf_14",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_15",
+     "target": "udf_15",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_16",
+     "target": "udf_16",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_17",
+     "target": "udf_17",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_18",
+     "target": "udf_18",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_19",
+     "target": "udf_19",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_20",
+     "target": "udf_20",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_21",
+     "target": "udf_21",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_22",
+     "target": "udf_22",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_23",
+     "target": "udf_23",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_24",
+     "target": "udf_24",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_25",
+     "target": "udf_25",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_26",
+     "target": "udf_26",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_27",
+     "target": "udf_27",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_28",
+     "target": "udf_28",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_29",
+     "target": "udf_29",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_30",
+     "target": "udf_30",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_31",
+     "target": "udf_31",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_32",
+     "target": "udf_32",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_33",
+     "target": "udf_33",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_34",
+     "target": "udf_34",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_35",
+     "target": "udf_35",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_36",
+     "target": "udf_36",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_37",
+     "target": "udf_37",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_38",
+     "target": "udf_38",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_39",
+     "target": "udf_39",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_40",
+     "target": "udf_40",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_AMT_01",
+     "target": "udf_amt_01",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_02",
+     "target": "udf_amt_02",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_03",
+     "target": "udf_amt_03",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_04",
+     "target": "udf_amt_04",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_05",
+     "target": "udf_amt_05",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_06",
+     "target": "udf_amt_06",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_07",
+     "target": "udf_amt_07",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_08",
+     "target": "udf_amt_08",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_09",
+     "target": "udf_amt_09",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_10",
+     "target": "udf_amt_10",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_DT_01",
+     "target": "udf_dt_01",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_02",
+     "target": "udf_dt_02",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_03",
+     "target": "udf_dt_03",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_04",
+     "target": "udf_dt_04",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_05",
+     "target": "udf_dt_05",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_06",
+     "target": "udf_dt_06",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_07",
+     "target": "udf_dt_07",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_08",
+     "target": "udf_dt_08",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_09",
+     "target": "udf_dt_09",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_10",
+     "target": "udf_dt_10",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREATED_BY",
+     "target": "created_by",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREATED_DT",
+     "target": "created_dt",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "UPDATED_BY",
+     "target": "updated_by",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "UPDATED_DT",
+     "target": "updated_dt",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "ROW_VERSION_NO",
+     "target": "row_version_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "customer_master_hist",
+   "root_table": "OW_BILLING.CUSTOMER_MASTER_HIST",
+   "key": {
+    "source": [
+     "HIST_ID"
+    ],
+    "target": [
+     "hist_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "HIST_ID",
+     "target": "hist_id",
+     "source_type": "NUMBER(12,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "HIST_DT",
+     "target": "hist_dt",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "HIST_OP",
+     "target": "hist_op",
+     "source_type": "VARCHAR2(3)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_ID",
+     "target": "cust_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_SEQ_NO",
+     "target": "cust_seq_no",
+     "source_type": "NUMBER(12,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NO",
+     "target": "cust_no",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NAME",
+     "target": "cust_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUST_NAME_UPPER",
+     "target": "cust_name_upper",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "LEGAL_NAME",
+     "target": "legal_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "DBA_NAME",
+     "target": "dba_name",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_1",
+     "target": "addr_line_1",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_2",
+     "target": "addr_line_2",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_3",
+     "target": "addr_line_3",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_4",
+     "target": "addr_line_4",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_5",
+     "target": "addr_line_5",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "ADDR_LINE_6",
+     "target": "addr_line_6",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "CITY",
+     "target": "city",
+     "source_type": "VARCHAR2(80)",
+     "target_type": "string"
+    },
+    {
+     "source": "STATE_CD",
+     "target": "state_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "ZIP",
+     "target": "zip",
+     "source_type": "VARCHAR2(12)",
+     "target_type": "string"
+    },
+    {
+     "source": "ZIP4",
+     "target": "zip4",
+     "source_type": "VARCHAR2(6)",
+     "target_type": "string"
+    },
+    {
+     "source": "COUNTRY_CD",
+     "target": "country_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_1",
+     "target": "mail_addr_line_1",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_2",
+     "target": "mail_addr_line_2",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_3",
+     "target": "mail_addr_line_3",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_4",
+     "target": "mail_addr_line_4",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_5",
+     "target": "mail_addr_line_5",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ADDR_LINE_6",
+     "target": "mail_addr_line_6",
+     "source_type": "VARCHAR2(120)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_CITY",
+     "target": "mail_city",
+     "source_type": "VARCHAR2(80)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_STATE_CD",
+     "target": "mail_state_cd",
+     "source_type": "VARCHAR2(4)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAIL_ZIP",
+     "target": "mail_zip",
+     "source_type": "VARCHAR2(12)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE1",
+     "target": "phone1",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE2",
+     "target": "phone2",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE3",
+     "target": "phone3",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE4",
+     "target": "phone4",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "PHONE1_TYPE_CD",
+     "target": "phone1_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE2_TYPE_CD",
+     "target": "phone2_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE3_TYPE_CD",
+     "target": "phone3_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "PHONE4_TYPE_CD",
+     "target": "phone4_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "FAX",
+     "target": "fax",
+     "source_type": "VARCHAR2(25)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_1",
+     "target": "email_1",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_2",
+     "target": "email_2",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "EMAIL_3",
+     "target": "email_3",
+     "source_type": "VARCHAR2(200)",
+     "target_type": "string"
+    },
+    {
+     "source": "SIGNUP_DT",
+     "target": "signup_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_ACTIVITY_DT",
+     "target": "last_activity_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_INVOICE_DT",
+     "target": "last_invoice_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "LAST_PAYMENT_DT",
+     "target": "last_payment_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "TERMINATE_DT",
+     "target": "terminate_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SUB_STATUS_CD",
+     "target": "sub_status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "CUST_TYPE_CD",
+     "target": "cust_type_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SEGMENT_CD",
+     "target": "segment_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "REGION_CD",
+     "target": "region_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TERRITORY_CD",
+     "target": "territory_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "CHANNEL_CD",
+     "target": "channel_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "RATE_CLASS_CD",
+     "target": "rate_class_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "TAX_EXEMPT_YN",
+     "target": "tax_exempt_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREDIT_HOLD_YN",
+     "target": "credit_hold_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "DUNNING_EXEMPT_YN",
+     "target": "dunning_exempt_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "VIP_YN",
+     "target": "vip_yn",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "CUR_BAL_AMT",
+     "target": "cur_bal_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "PAST_DUE_AMT",
+     "target": "past_due_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "YTD_BILLED_AMT",
+     "target": "ytd_billed_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "LTD_BILLED_AMT",
+     "target": "ltd_billed_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "YTD_PAID_AMT",
+     "target": "ytd_paid_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "CREDIT_LIMIT_AMT",
+     "target": "credit_limit_amt",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "RELATED_ACCT_IDS",
+     "target": "related_acct_ids",
+     "source_type": "VARCHAR2(2000)",
+     "target_type": "string"
+    },
+    {
+     "source": "CHILD_ACCT_IDS",
+     "target": "child_acct_ids",
+     "source_type": "VARCHAR2(2000)",
+     "target_type": "string"
+    },
+    {
+     "source": "PROMO_CODES_CSV",
+     "target": "promo_codes_csv",
+     "source_type": "VARCHAR2(1000)",
+     "target_type": "string"
+    },
+    {
+     "source": "CONTACT_NOTES",
+     "target": "contact_notes",
+     "source_type": "VARCHAR2(4000)",
+     "target_type": "string"
+    },
+    {
+     "source": "LEGACY_SYS_KEY",
+     "target": "legacy_sys_key",
+     "source_type": "VARCHAR2(50)",
+     "target_type": "string"
+    },
+    {
+     "source": "MAINFRAME_ACCT_NO",
+     "target": "mainframe_acct_no",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "CONVERSION_BATCH_NO",
+     "target": "conversion_batch_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "FLAG_01",
+     "target": "flag_01",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_02",
+     "target": "flag_02",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_03",
+     "target": "flag_03",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_04",
+     "target": "flag_04",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_05",
+     "target": "flag_05",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_06",
+     "target": "flag_06",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_07",
+     "target": "flag_07",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_08",
+     "target": "flag_08",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_09",
+     "target": "flag_09",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_10",
+     "target": "flag_10",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_11",
+     "target": "flag_11",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_12",
+     "target": "flag_12",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_13",
+     "target": "flag_13",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_14",
+     "target": "flag_14",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_15",
+     "target": "flag_15",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_16",
+     "target": "flag_16",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_17",
+     "target": "flag_17",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_18",
+     "target": "flag_18",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_19",
+     "target": "flag_19",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "FLAG_20",
+     "target": "flag_20",
+     "source_type": "CHAR(1)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_01",
+     "target": "udf_01",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_02",
+     "target": "udf_02",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_03",
+     "target": "udf_03",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_04",
+     "target": "udf_04",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_05",
+     "target": "udf_05",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_06",
+     "target": "udf_06",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_07",
+     "target": "udf_07",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_08",
+     "target": "udf_08",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_09",
+     "target": "udf_09",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_10",
+     "target": "udf_10",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_11",
+     "target": "udf_11",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_12",
+     "target": "udf_12",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_13",
+     "target": "udf_13",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_14",
+     "target": "udf_14",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_15",
+     "target": "udf_15",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_16",
+     "target": "udf_16",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_17",
+     "target": "udf_17",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_18",
+     "target": "udf_18",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_19",
+     "target": "udf_19",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_20",
+     "target": "udf_20",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_21",
+     "target": "udf_21",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_22",
+     "target": "udf_22",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_23",
+     "target": "udf_23",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_24",
+     "target": "udf_24",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_25",
+     "target": "udf_25",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_26",
+     "target": "udf_26",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_27",
+     "target": "udf_27",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_28",
+     "target": "udf_28",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_29",
+     "target": "udf_29",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_30",
+     "target": "udf_30",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_31",
+     "target": "udf_31",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_32",
+     "target": "udf_32",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_33",
+     "target": "udf_33",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_34",
+     "target": "udf_34",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_35",
+     "target": "udf_35",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_36",
+     "target": "udf_36",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_37",
+     "target": "udf_37",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_38",
+     "target": "udf_38",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_39",
+     "target": "udf_39",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_40",
+     "target": "udf_40",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_AMT_01",
+     "target": "udf_amt_01",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_02",
+     "target": "udf_amt_02",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_03",
+     "target": "udf_amt_03",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_04",
+     "target": "udf_amt_04",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_05",
+     "target": "udf_amt_05",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_06",
+     "target": "udf_amt_06",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_07",
+     "target": "udf_amt_07",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_08",
+     "target": "udf_amt_08",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_09",
+     "target": "udf_amt_09",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_AMT_10",
+     "target": "udf_amt_10",
+     "source_type": "NUMBER(14,2)",
+     "target_type": "decimal(14,2)"
+    },
+    {
+     "source": "UDF_DT_01",
+     "target": "udf_dt_01",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_02",
+     "target": "udf_dt_02",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_03",
+     "target": "udf_dt_03",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_04",
+     "target": "udf_dt_04",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_05",
+     "target": "udf_dt_05",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_06",
+     "target": "udf_dt_06",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_07",
+     "target": "udf_dt_07",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_08",
+     "target": "udf_dt_08",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_09",
+     "target": "udf_dt_09",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "UDF_DT_10",
+     "target": "udf_dt_10",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREATED_BY",
+     "target": "created_by",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREATED_DT",
+     "target": "created_dt",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "UPDATED_BY",
+     "target": "updated_by",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "UPDATED_DT",
+     "target": "updated_dt",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "ROW_VERSION_NO",
+     "target": "row_version_no",
+     "source_type": "NUMBER(8,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "entity_attr_value",
+   "root_table": "OW_BILLING.ENTITY_ATTR_VALUE",
+   "key": {
+    "source": [
+     "EAV_ID"
+    ],
+    "target": [
+     "eav_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "EAV_ID",
+     "target": "eav_id",
+     "source_type": "NUMBER(14,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "ENTITY_TYPE",
+     "target": "entity_type",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "ENTITY_ID",
+     "target": "entity_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "ATTR_NAME",
+     "target": "attr_name",
+     "source_type": "VARCHAR2(100)",
+     "target_type": "string"
+    },
+    {
+     "source": "ATTR_VALUE",
+     "target": "attr_value",
+     "source_type": "VARCHAR2(4000)",
+     "target_type": "string"
+    },
+    {
+     "source": "ATTR_TYPE",
+     "target": "attr_type",
+     "source_type": "VARCHAR2(10)",
+     "target_type": "string"
+    },
+    {
+     "source": "CREATED_DT",
+     "target": "created_dt",
+     "source_type": "VARCHAR2(9)",
+     "target_type": "string"
+    }
+   ]
+  }
+ ]
+}

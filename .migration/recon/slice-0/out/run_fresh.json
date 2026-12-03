@@ -1,0 +1,85 @@
+{
+ "run": "fresh",
+ "status": "pass",
+ "evidence": "first full load into empty run schemas (Databricks statement API, warehouse 565cd2fd713738c4), 2026-12-03; source/target counts matched for every table",
+ "shape": {
+  "tables": {
+   "codes": [
+    {
+     "name": "code_type",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "code_val",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "code_desc",
+     "type": "string",
+     "nullable": false
+    }
+   ],
+   "tenants": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tax_exempt_yn",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "status_cd",
+     "type": "bigint",
+     "nullable": false
+    }
+   ],
+   "plans": [
+    {
+     "name": "id",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "code",
+     "type": "string",
+     "nullable": false
+    },
+    {
+     "name": "tier_cd",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "monthly_fee",
+     "type": "decimal(12,2)",
+     "nullable": false
+    },
+    {
+     "name": "included_units",
+     "type": "bigint",
+     "nullable": false
+    },
+    {
+     "name": "overage_rate",
+     "type": "decimal(12,6)",
+     "nullable": false
+    },
+    {
+     "name": "active_yn",
+     "type": "string",
+     "nullable": false
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,568 @@
+{
+ "version": "map-2026-12-02-v1",
+ "rerun_posture": "first_run_baseline",
+ "objects": [
+  {
+   "object": "subscriptions",
+   "root_table": "OW_BILLING.SUBSCRIPTIONS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "PLAN_ID",
+     "target": "plan_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "STARTS_ON",
+     "target": "starts_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "ENDS_ON",
+     "target": "ends_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SUSPENDED_ON",
+     "target": "suspended_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    }
+   ]
+  },
+  {
+   "object": "subscriptions_hist",
+   "root_table": "OW_BILLING.SUBSCRIPTIONS_HIST",
+   "key": {
+    "source": [
+     "HIST_ID"
+    ],
+    "target": [
+     "hist_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "HIST_ID",
+     "target": "hist_id",
+     "source_type": "NUMBER(12,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "HIST_DT",
+     "target": "hist_dt",
+     "source_type": "VARCHAR2(20)",
+     "target_type": "string"
+    },
+    {
+     "source": "HIST_OP",
+     "target": "hist_op",
+     "source_type": "VARCHAR2(3)",
+     "target_type": "string"
+    },
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "PLAN_ID",
+     "target": "plan_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "STARTS_ON",
+     "target": "starts_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "ENDS_ON",
+     "target": "ends_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SUSPENDED_ON",
+     "target": "suspended_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    }
+   ]
+  },
+  {
+   "object": "usage_events",
+   "root_table": "OW_BILLING.USAGE_EVENTS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "OCCURRED_AT",
+     "target": "occurred_at",
+     "source_type": "TIMESTAMP(6)",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "UNITS",
+     "target": "units",
+     "source_type": "NUMBER(10,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "KIND_CD",
+     "target": "kind_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "rating_periods",
+   "root_table": "OW_BILLING.RATING_PERIODS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "PERIOD_START",
+     "target": "period_start",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "PERIOD_END",
+     "target": "period_end",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    }
+   ]
+  },
+  {
+   "object": "rating_results",
+   "root_table": "OW_BILLING.RATING_RESULTS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "PERIOD_ID",
+     "target": "period_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "SUBSCRIPTION_ID",
+     "target": "subscription_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "USED_UNITS",
+     "target": "used_units",
+     "source_type": "NUMBER(10,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "QUOTA_UNITS",
+     "target": "quota_units",
+     "source_type": "NUMBER(10,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "ROLLOVER_UNITS",
+     "target": "rollover_units",
+     "source_type": "NUMBER(10,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "BILLABLE_UNITS",
+     "target": "billable_units",
+     "source_type": "NUMBER(10,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "OVERAGE_AMOUNT",
+     "target": "overage_amount",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    },
+    {
+     "source": "CREATED_AT",
+     "target": "created_at",
+     "source_type": "TIMESTAMP(6)",
+     "target_type": "timestamp_ntz"
+    }
+   ]
+  },
+  {
+   "object": "invoices",
+   "root_table": "OW_BILLING.INVOICES",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "PERIOD_ID",
+     "target": "period_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "ISSUED_AT",
+     "target": "issued_at",
+     "source_type": "TIMESTAMP(6)",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "SUBTOTAL",
+     "target": "subtotal",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    },
+    {
+     "source": "TAX",
+     "target": "tax",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    },
+    {
+     "source": "TOTAL",
+     "target": "total",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "invoice_lines",
+   "root_table": "OW_BILLING.INVOICE_LINES",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_ID",
+     "target": "invoice_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "LINE_NO",
+     "target": "line_no",
+     "source_type": "NUMBER(6,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "LINE_TYPE",
+     "target": "line_type",
+     "source_type": "VARCHAR2(10)",
+     "target_type": "string"
+    },
+    {
+     "source": "DESCRIPTION",
+     "target": "description",
+     "source_type": "VARCHAR2(400)",
+     "target_type": "string"
+    },
+    {
+     "source": "AMOUNT",
+     "target": "amount",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    }
+   ]
+  },
+  {
+   "object": "credit_notes",
+   "root_table": "OW_BILLING.CREDIT_NOTES",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "ISSUED_ON",
+     "target": "issued_on",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "AMOUNT",
+     "target": "amount",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    },
+    {
+     "source": "REMAINING_AMOUNT",
+     "target": "remaining_amount",
+     "source_type": "NUMBER(12,2)",
+     "target_type": "decimal(12,2)"
+    }
+   ]
+  },
+  {
+   "object": "dunning_attempts",
+   "root_table": "OW_BILLING.DUNNING_ATTEMPTS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "INVOICE_ID",
+     "target": "invoice_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "ATTEMPT_NO",
+     "target": "attempt_no",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SCHEDULED_FOR",
+     "target": "scheduled_for",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "STATUS_CD",
+     "target": "status_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    }
+   ]
+  },
+  {
+   "object": "notifications",
+   "root_table": "OW_BILLING.NOTIFICATIONS",
+   "key": {
+    "source": [
+     "ID"
+    ],
+    "target": [
+     "id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "ID",
+     "target": "id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "TENANT_ID",
+     "target": "tenant_id",
+     "source_type": "VARCHAR2(36)",
+     "target_type": "string"
+    },
+    {
+     "source": "KIND_CD",
+     "target": "kind_cd",
+     "source_type": "NUMBER(4,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "SENT_AT",
+     "target": "sent_at",
+     "source_type": "TIMESTAMP(6)",
+     "target_type": "timestamp_ntz"
+    }
+   ]
+  },
+  {
+   "object": "billing_audit_log",
+   "root_table": "OW_BILLING.BILLING_AUDIT_LOG",
+   "key": {
+    "source": [
+     "LOG_ID"
+    ],
+    "target": [
+     "log_id"
+    ]
+   },
+   "fields": [
+    {
+     "source": "LOG_ID",
+     "target": "log_id",
+     "source_type": "NUMBER(12,0)",
+     "target_type": "bigint"
+    },
+    {
+     "source": "LOGGED_AT",
+     "target": "logged_at",
+     "source_type": "DATE",
+     "target_type": "timestamp_ntz"
+    },
+    {
+     "source": "MODULE",
+     "target": "module",
+     "source_type": "VARCHAR2(30)",
+     "target_type": "string"
+    },
+    {
+     "source": "MESSAGE",
+     "target": "message",
+     "source_type": "VARCHAR2(4000)",
+     "target_type": "string"
+    }
+   ]
+  }
+ ]
+}

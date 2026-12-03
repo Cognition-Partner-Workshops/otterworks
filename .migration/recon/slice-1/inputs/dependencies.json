@@ -1,0 +1,12 @@
+{
+ "version": "deps-2026-12-02-v1",
+ "routines": [
+  {
+   "routine": "trg_customer_master_hist",
+   "writes": [
+    "CUSTOMER_MASTER_HIST"
+   ],
+   "calls": []
+  }
+ ]
+}
