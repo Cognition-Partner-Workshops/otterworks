@@ -132,10 +132,35 @@ Stood up `a01` + `a02` concurrently on the shared cluster and confirmed:
 - **Teardown/cleanup:** both tenants removed — namespaces gone, per-tenant DBs
   dropped, and tenant subjects removed from the shared IRSA role trust policies.
 
-Note: the 2-node SPOT group is sized for the golden app; running two extra full
-tenants required scaling the shared node group to 4 (`t3.large` SPOT). Size the
-shared group for the expected number of concurrent tenants (or enable an
-autoscaler) rather than per-tenant node groups.
+## Tenant pod placement
+
+`scripts/deploy-tenant.sh` defaults to `--nodepool-placement off`. A deploy
+without the flag adds no placement constraints or pod-template changes from
+this policy. Normal CD remains opted out.
+
+Changing placement replaces pods, including Redis and MeiliSearch. Neither
+Deployment has a PVC: Redis runs in memory with snapshots and AOF disabled,
+and MeiliSearch stores its index on pod-local storage. Their state does not
+survive replacement. Use a disposable canary; if its state matters, do not
+proceed without a tested backup/restore or rebuild plan for both stores.
+
+1. Choose one canary tenant. Wait until Karpenter is installed and
+   `kubectl get nodepool tenants` reports Ready. Confirm it can launch Ready
+   nodes with `kubectl get nodes -l karpenter.sh/nodepool=tenants`.
+2. Redeploy only that tenant with its normal deploy arguments plus
+   `--nodepool-placement preferred`. Verify pod readiness, collaboration,
+   search, and which nodes host the pods with `kubectl -n otterworks-<ID> get
+   pods -o wide`. Preferred placement allows fallback to the existing pool
+   and does not move already-running pods until they are replaced.
+3. If the canary is healthy and the tenant pool has capacity, redeploy the
+   canary with `--nodepool-placement required`. Verify the same checks and
+   confirm the app pods run on `tenants` nodes. This mode can leave pods
+   Pending if the pool cannot supply capacity. Repeat the chosen flag on
+   later canary deploys; an ordinary unflagged redeploy removes the opt-in
+   and may replace the pods again.
+
+The one-off database bootstrap Job and standalone Helm installs are not
+pinned by this policy.
 
 ## Per-tenant Helm values
 
