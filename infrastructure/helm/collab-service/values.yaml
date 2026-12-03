@@ -51,9 +51,10 @@ serviceAccount:
   roleArn: ""
 
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
-# and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# and injected into the container. Set REDIS_HOST at deploy time.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,
-# stringData) and injected via envFrom. Populate at deploy time; never commit values.
+# stringData) and injected into the container. Set JWT_SECRET at deploy time;
+# never commit secret values.
 secrets: {}

@@ -45,10 +45,19 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: REDIS_HOST
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: JWT_SECRET
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true
