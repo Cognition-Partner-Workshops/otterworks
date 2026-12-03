@@ -52,10 +52,12 @@ serviceAccount:
 
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
 # and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# DATABASE_URL and DATABASE_USER are required.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,
 # stringData) and injected via envFrom. Populate at deploy time; never commit values.
+# DATABASE_PASSWORD is required.
 secrets: {}
 
 # Nightly usage-rollup batch job (LEGACY "before" state for the batch ->
