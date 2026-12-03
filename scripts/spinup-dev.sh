@@ -116,11 +116,16 @@ for service in "${ALL_SERVICES[@]}"; do
     warn "No image in ECR for ${service}; run with --build to create it. Skipping."
     SKIPPED+=("${service}"); continue
   fi
+  extra_args=()
+  if [ "${service}" = "search-service" ]; then
+    extra_args+=(--set-string "config.MEILISEARCH_URL=${MEILISEARCH_URL:-http://meilisearch:7700}")
+  fi
   log "Deploying ${service} (tag ${tag})..."
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NAMESPACE}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
+    "${extra_args[@]}" \
     --wait --timeout 5m || { warn "Helm deploy failed for ${service}"; FAILED+=("${service}"); }
 done
 
