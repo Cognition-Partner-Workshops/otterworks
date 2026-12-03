@@ -51,6 +51,12 @@ variable "node_instance_types" {
   default     = ["t3.large"]
 }
 
+variable "enable_gpu_monitoring" {
+  description = "Enable the EKS CloudWatch Observability add-on for GPU metrics"
+  type        = bool
+  default     = false
+}
+
 variable "node_capacity_type" {
   description = "ON_DEMAND or SPOT"
   type        = string

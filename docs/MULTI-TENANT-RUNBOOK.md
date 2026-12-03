@@ -105,6 +105,24 @@ mid-demo is the same lever scoped to the one namespace (seconds).
   reaper image needs nothing more than `date +%s`).
 - Tenants reuse the golden ECR image tags; only variants build new images.
 
+## GPU monitoring
+
+GPU monitoring is off by default. To enable it, set `enable_gpu_monitoring = true`
+in the platform environment's Terraform variables (for dev,
+`platform/terraform/environments/dev.tfvars`) and review the plan before applying.
+This installs the shared CloudWatch Observability EKS add-on with a dedicated IRSA
+role. Enhanced Container Insights collects standard cluster metrics as well as
+GPU metrics; CloudWatch charges can apply. Container log collection, Application
+Signals, OTLP ingestion, and Prometheus monitor scraping are disabled.
+
+The add-on does not create GPU capacity. Use NVIDIA GPU nodes with drivers and
+the NVIDIA Container Toolkit (for example, an EKS-optimized NVIDIA AMI), and make
+sure the NVIDIA Kubernetes device plugin is running on those nodes. If GPU nodes
+are tainted, verify that both the device plugin and CloudWatch agent can run
+there. Confirm the nodes advertise `nvidia.com/gpu`, then run an approved GPU
+workload and look for `node_gpu_utilization` or `pod_gpu_utilization` under
+`ContainerInsights` in CloudWatch. See [AWS's GPU metrics prerequisites](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-metrics-enhanced-EKS.html#Container-Insights-metrics-EKS-GPU).
+
 ## Teardown
 
 ```bash
