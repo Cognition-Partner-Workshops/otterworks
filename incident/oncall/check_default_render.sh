@@ -11,6 +11,9 @@ for chart in "$root"/infrastructure/helm/*; do
   [[ -f "$chart/templates/deployment.yaml" ]] || continue
   name="${chart##*/}"
   args=("$name" --namespace otterworks-main --set image.tag=render-check)
+  if [[ "$name" == file-service ]]; then
+    args+=(--set-string config.REDIS_HOST=redis)
+  fi
   helm template "${args[@]}" "$scratch/infrastructure/helm/$name" > "$scratch/base"
   helm template "${args[@]}" "$chart" > "$scratch/current"
   diff -u "$scratch/base" "$scratch/current"
