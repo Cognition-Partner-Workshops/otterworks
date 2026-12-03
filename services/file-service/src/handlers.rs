@@ -723,3 +723,60 @@ mod tests {
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
     }
 }
+
+#[cfg(test)]
+mod owner_resolution_tests {
+    use super::*;
+    use actix_web::test::TestRequest;
+
+    #[test]
+    fn test_resolve_owner_id_prefers_gateway_header_over_query() {
+        let header_user = Uuid::new_v4();
+        let spoofed = Uuid::new_v4();
+        let req = TestRequest::default()
+            .insert_header(("X-User-ID", header_user.to_string()))
+            .to_http_request();
+
+        assert_eq!(resolve_owner_id(&req, Some(spoofed)), Some(header_user));
+    }
+
+    #[test]
+    fn test_resolve_owner_id_trims_header_whitespace() {
+        let header_user = Uuid::new_v4();
+        let req = TestRequest::default()
+            .insert_header(("X-User-ID", format!("  {header_user} ")))
+            .to_http_request();
+
+        assert_eq!(resolve_owner_id(&req, None), Some(header_user));
+    }
+
+    #[test]
+    fn test_resolve_owner_id_falls_back_to_query_without_header() {
+        let query_owner = Uuid::new_v4();
+        let req = TestRequest::default().to_http_request();
+
+        assert_eq!(resolve_owner_id(&req, Some(query_owner)), Some(query_owner));
+        assert_eq!(resolve_owner_id(&req, None), None);
+    }
+
+    #[test]
+    fn test_resolve_owner_id_ignores_malformed_header() {
+        let query_owner = Uuid::new_v4();
+        let req = TestRequest::default()
+            .insert_header(("X-User-ID", "not-a-uuid"))
+            .to_http_request();
+
+        assert_eq!(resolve_owner_id(&req, Some(query_owner)), Some(query_owner));
+    }
+
+    #[actix_rt::test]
+    async fn test_health_reports_service_identity() {
+        let resp = health().await;
+        assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+        let bytes = actix_web::body::to_bytes(resp.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(json["status"], "healthy");
+        assert_eq!(json["service"], "file-service");
+        assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
+    }
+}
