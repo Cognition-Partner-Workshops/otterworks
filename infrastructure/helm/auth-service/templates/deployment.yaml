@@ -51,10 +51,16 @@ spec:
             failureThreshold: 8
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: SPRING_DATASOURCE_URL
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
+            {{- if .Values.secrets }}
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true
+            {{- end }}
