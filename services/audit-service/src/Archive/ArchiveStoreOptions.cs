@@ -17,6 +17,7 @@ public sealed class ArchiveStoreOptions
 {
     public string Store { get; set; } = string.Empty;
     public string Namespace { get; set; } = string.Empty;
+    private string? ContainerAppSessionLinks { get; init; }
 
     public string Db2Host { get; set; } = string.Empty;
     public string Db2Port { get; set; } = "50000";
@@ -42,6 +43,7 @@ public sealed class ArchiveStoreOptions
     {
         Store = getEnv("ARCHIVE_STORE") ?? string.Empty,
         Namespace = getEnv("LDM_NAMESPACE") ?? string.Empty,
+        ContainerAppSessionLinks = getEnv("LDM_SESSION_LINKS"),
         Db2Host = getEnv("DB2_HOST") ?? string.Empty,
         Db2Port = getEnv("DB2_PORT") is { Length: > 0 } port ? port : "50000",
         Db2Database = getEnv("DB2_DATABASE") ?? string.Empty,
@@ -69,6 +71,9 @@ public sealed class ArchiveStoreOptions
         "azuresql" => ArchiveStoreType.AzureSql,
         _ => ArchiveStoreType.Invalid,
     };
+
+    public bool IsAzureArchiveOnly =>
+        StoreType == ArchiveStoreType.AzureSql && !string.IsNullOrWhiteSpace(ContainerAppSessionLinks);
 
     public bool IsManagedIdentity =>
         AzsqlAuth.Equals("managed-identity", StringComparison.OrdinalIgnoreCase)
