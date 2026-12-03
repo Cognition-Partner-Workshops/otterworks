@@ -116,11 +116,16 @@ for service in "${ALL_SERVICES[@]}"; do
     warn "No image in ECR for ${service}; run with --build to create it. Skipping."
     SKIPPED+=("${service}"); continue
   fi
+  web_app_args=()
+  if [ "${service}" = "web-app" ]; then
+    web_app_args+=(--set-string config.API_GATEWAY_URL=http://api-gateway:8080)
+  fi
   log "Deploying ${service} (tag ${tag})..."
   helm upgrade --install "${service}" "${chart_dir}" \
     --namespace "${NAMESPACE}" \
     --set image.repository="${ECR_REGISTRY}/${ECR_PREFIX}${service}" \
     --set image.tag="${tag}" \
+    "${web_app_args[@]}" \
     --wait --timeout 5m || { warn "Helm deploy failed for ${service}"; FAILED+=("${service}"); }
 done
 
