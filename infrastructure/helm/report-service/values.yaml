@@ -41,6 +41,9 @@ healthCheck:
   initialDelaySeconds: 30
   periodSeconds: 15
 
+# Set periodSeconds and failureThreshold to gate liveness and readiness during startup.
+startupProbe: {}
+
 monitoring:
   enabled: true
   path: /metrics

@@ -42,6 +42,14 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-secrets
                 optional: true
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            httpGet:
+              path: {{ $.Values.healthCheck.path }}
+              port: {{ $.Values.service.targetPort }}
+            periodSeconds: {{ .periodSeconds }}
+            failureThreshold: {{ .failureThreshold }}
+          {{- end }}
           livenessProbe:
             httpGet:
               path: {{ .Values.healthCheck.path }}
