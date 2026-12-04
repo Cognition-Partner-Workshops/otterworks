@@ -8,9 +8,9 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
 
-    database_url: str = (
-        "postgresql+asyncpg://otterworks:otterworks_dev@localhost:5432/otterworks"
-    )
+    # No default: the URL carries the database password, so it must come from
+    # DOC_SVC_DATABASE_URL (environment or .env), never from source.
+    database_url: str
     db_pool_size: int = 10
     db_max_overflow: int = 20
 
