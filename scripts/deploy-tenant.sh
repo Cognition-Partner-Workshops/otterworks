@@ -23,6 +23,8 @@
 # Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
 #   are taken from the environment, else carried over from the tenant's existing
 #   Kubernetes Secrets on a redeploy, else generated for a brand-new tenant.
+# Optional env: AUTH_BOOTSTRAP_ADMIN_PASSWORD sets the password of
+#   admin@otterworks.dev; without it nobody can log in as admin.
 # ------------------------------------------------------------------------------
 set -euo pipefail
 

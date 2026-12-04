@@ -349,6 +349,10 @@ build_helm_args() {
       EXTRA_ARGS+=(--set-string "config.SPRING_FLYWAY_URL=jdbc:postgresql://${DB_ENDPOINT_HOST}:${DB_SESSION_PORT}/${DB_NAME}")
       EXTRA_ARGS+=(--set-string "config.SPRING_FLYWAY_USER=${DB_USER}")
       add_secret SPRING_FLYWAY_PASSWORD "${DB_PASSWORD}"
+      # Password for admin@otterworks.dev; without it nobody can log in as admin.
+      if [ -n "${AUTH_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+        add_secret AUTH_BOOTSTRAP_ADMIN_PASSWORD "${AUTH_BOOTSTRAP_ADMIN_PASSWORD}"
+      fi
       add_secret SPRING_DATASOURCE_PASSWORD "${DB_PASSWORD}" ;;
     file-service)
       EXTRA_ARGS+=(--set-string "config.AWS_REGION=${AWS_REGION}")
