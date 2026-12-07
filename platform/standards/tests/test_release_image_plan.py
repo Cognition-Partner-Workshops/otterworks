@@ -9,6 +9,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "release-image-plan.p
 module = runpy.run_path(str(SCRIPT))
 plan = module["plan"]
 changed_paths = module["changed_paths"]
+rescan_plan = module["rescan_plan"]
 
 
 class ReleaseImagePlanTests(unittest.TestCase):
@@ -19,7 +20,34 @@ class ReleaseImagePlanTests(unittest.TestCase):
 
     def test_context_changes_and_sibling_prefixes(self):
         changed = {"frontend/client-app/src/index.ts", "services/api-gateway-tools/Dockerfile"}
-        self.assertEqual(plan(self.services, changed), [{**self.services[0], "mode": "full"}])
+        self.assertEqual(plan(self.services, changed), [
+            {**self.services[0], "mode": "full"},
+            {"name": "services/api-gateway-tools/Dockerfile",
+             "dockerfile": "services/api-gateway-tools/Dockerfile", "mode": "static"},
+        ])
+
+    def test_static_dockerfiles_are_independent_of_release_context(self):
+        paths = {"Dockerfile", "frontend/client-app/nested/Dockerfile", "tools/local.Dockerfile"}
+        canonical = "services/api-gateway/Dockerfile"
+        ignored = {"tools/Dockerfile.deleted", "tools/local.Dockerfile.dockerignore"}
+        deleted = "tools/deleted.Dockerfile"
+        present = paths | ignored | {canonical}
+        self.assertEqual(plan(self.services, present | {deleted}, present), [
+            *[{**service, "mode": "full"} for service in self.services],
+            *[{"name": p, "dockerfile": p, "mode": "static"} for p in sorted(paths)],
+        ])
+
+    def test_rescan_includes_every_release_and_catalog_reference(self):
+        digest = "sha256:" + "a" * 64
+        first = {"name": "primary", "image": f"registry/image@{digest}"}
+        mirror = {"name": "mirror", "image": f"mirror/image@{digest}"}
+        catalog = {"base_images": [first, mirror, {**first, "name": "duplicate"}]}
+        self.assertEqual(rescan_plan(self.services, catalog), [
+            *[{**service, "mode": "rescan"} for service in self.services],
+            {**first, "mode": "base"}, {**mirror, "mode": "base"},
+        ])
+        with self.assertRaisesRegex(ValueError, "not digest-pinned"):
+            rescan_plan(self.services, {"base_images": [{"image": "registry/image:tag"}]})
 
     def test_catalog_change_keeps_full_gate_for_modified_context(self):
         changed = {"platform/standards/base-images.yaml", "services/api-gateway/Dockerfile"}

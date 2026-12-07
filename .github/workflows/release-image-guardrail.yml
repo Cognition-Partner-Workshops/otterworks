@@ -2,9 +2,12 @@ name: Release image guardrail
 
 on:
   pull_request:
-    branches: [demo-devops-reimage]
+    branches: [demo-devops-reimage, devin/1796025474-release-base-guardrail]
   push:
     branches: [demo-devops-reimage]
+  schedule:
+    - cron: '19 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,9 +18,11 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       has_work: ${{ steps.plan.outputs.has_work }}
+      ref: ${{ steps.plan.outputs.ref }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'refs/heads/demo-devops-reimage' || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install release matrix parser
@@ -26,13 +31,19 @@ jobs:
           "$RUNNER_TEMP/release-matrix-venv/bin/python3" -m pip install PyYAML==6.0.3
           echo "$RUNNER_TEMP/release-matrix-venv/bin" >> "$GITHUB_PATH"
       - name: Test release context selection
-        run: python3 -m unittest discover -s platform/standards/tests -p test_release_image_plan.py
+        run: |
+          POLICY_ONLY=true platform/standards/scripts/install-release-image-tools.sh "$RUNNER_TEMP/release-image-bin"
+          PATH="$RUNNER_TEMP/release-image-bin:$PATH" python3 -m unittest discover -s platform/standards/tests -p 'test_release_image_*.py'
       - name: Select release contexts
         id: plan
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          RESCAN: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: |
-          matrix="$(python3 platform/standards/scripts/release-image-plan.py "$BASE" "$GITHUB_SHA")"
+          ref="$(git rev-parse HEAD)"
+          if [[ "$RESCAN" == true ]]; then args=(--rescan); else args=("$BASE" "$ref"); fi
+          matrix="$(python3 platform/standards/scripts/release-image-plan.py "${args[@]}")"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "has_work=$(jq '.include | length > 0' <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
@@ -47,13 +58,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          ref: ${{ needs.plan.outputs.ref }}
           fetch-depth: 0
           persist-credentials: false
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-        if: matrix.mode == 'full'
+        if: matrix.mode == 'full' || matrix.mode == 'rescan'
       - name: Install verified tools
         env:
-          POLICY_ONLY: ${{ matrix.mode == 'policy' }}
+          TOOL_MODE: ${{ matrix.mode }}
         run: |
           platform/standards/scripts/install-release-image-tools.sh "$RUNNER_TEMP/release-image-bin"
           echo "$RUNNER_TEMP/release-image-bin" >> "$GITHUB_PATH"
@@ -63,7 +75,15 @@ jobs:
           MODE: ${{ matrix.mode }}
           SERVICE: ${{ matrix.name }}
           CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          IMAGE: ${{ matrix.image }}
         run: |
-          args=()
-          if [[ "$MODE" == policy ]]; then args=(--policy-only --baseline "$BASE"); fi
-          platform/standards/scripts/release-image-gate.sh "${args[@]}" "$SERVICE" "$CONTEXT"
+          gate=platform/standards/scripts/release-image-gate.sh
+          case "$MODE" in
+            full) "$gate" "$SERVICE" "$CONTEXT" ;;
+            policy) "$gate" --policy-only --baseline "$BASE" "$SERVICE" "$CONTEXT" ;;
+            static) "$gate" --static "$DOCKERFILE" ;;
+            rescan) "$gate" --rescan "$SERVICE" "$CONTEXT" ;;
+            base) platform/standards/scripts/release-image-scan.sh remote "$IMAGE" "$SERVICE" ;;
+            *) echo "Unknown gate mode: $MODE" >&2; exit 1 ;;
+          esac

@@ -1,0 +1,22 @@
+# Static checks only. Review exceptions by exact path, digest and USER.
+dockerfile_exceptions:
+  services/legacy-portal-lambda/local/dataapi/Dockerfile:
+    reason: Local-only Lambda emulator dependency; the image declares the non-root app account.
+    named_user: app
+    bases:
+      - image: python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+        stage: runtime
+  services/legacy-portal-lambda/local/gateway/Dockerfile:
+    reason: Local-only Lambda emulator dependency; the image declares the non-root app account.
+    named_user: app
+    bases:
+      - image: python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+        stage: runtime
+  services/legacy-portal-lambda/local/function.Dockerfile:
+    reason: Local-only Lambda emulator uses the official Lambda image without an explicit USER; not approved for release use.
+    allow_inherited_user: true
+    bases:
+      - image: maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e
+        stage: build
+      - image: public.ecr.aws/lambda/java:21@sha256:c434dda008c7862d7188d44b5ee1ae579f8b878b04acb6e30ae1f0a2a87ebb6d
+        stage: runtime

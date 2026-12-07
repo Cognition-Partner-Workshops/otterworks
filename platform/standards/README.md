@@ -18,6 +18,7 @@ The platform team owns this folder and its rules: an application is ready for th
 | BASE-01 | Every `FROM` is an approved digest-pinned image or an earlier stage alias |
 | BASE-02 | The final stage runs as a numeric non-root user |
 | BASE-03 | The final stage ultimately derives from an approved runtime base, not a build-only base |
+| BASE-04 | Catalog bases must be supported; warn within 30 days of end of support |
 | SECRET-01 to SECRET-04 | No credential as a literal in env, Secret manifests, ConfigMaps, `ENV` or `ARG` |
 | SEC-01, SEC-02 | Containers run as non-root on a read-only root filesystem (writable paths are `emptyDir` mounts) |
 | RES-01 | CPU and memory requests and limits are set, inside the namespace limit range of 500m and 256Mi by default |
@@ -52,12 +53,33 @@ anywhere in a context triggers policy, Hadolint, an unmodified context build for
 CRITICAL counts and fails for any CRITICAL finding. No vulnerability or lint
 exceptions are used. It does not publish an image or deploy it.
 
+Changed `Dockerfile` and `*.Dockerfile` paths other than the release matrix's
+canonical Dockerfiles receive policy and Hadolint without a build, including
+additional Dockerfiles inside a release context. Unapproved bases fail with
+BASE-01. Use the catalog for reusable approvals; any local-only exception must
+be explicitly reviewed in `dockerfile-exceptions.yaml` with an exact path,
+pinned base(s), and rationale. These exceptions are reported in CI and never
+apply to release builds, Hadolint, or vulnerability scans.
+
+Policy accepts `support_ends: null` for a product without a published date.
+Otherwise the base is supported through the given UTC calendar date; the gate
+warns starting 30 days before that date and fails the day after it.
+
 Catalog, Dockerfile policy, release matrix, or guardrail changes additionally
 trigger policy-only checks for untouched contexts. Existing BASE-01/BASE-02
 denials on unchanged Dockerfiles are reported, not treated as new failures, only
 when the same denials are reproduced with the base revision's standards. All
 new denials fail. This allows the guardrail to land before the reimage PRs:
 unmodified legacy Dockerfiles still fail the full gate.
+
+The weekly and manual rescan jobs use one commit from `demo-devops-reimage`:
+they scan each catalog reference directly and rebuild and scan all 13 release
+images for `linux/amd64`. Rescans scan even legacy images, regardless of policy
+compliance, so they do not hide existing vulnerabilities. A CRITICAL finding
+fails its job and is listed with the scan counts. GitHub requires the workflow
+file on the repository's default branch to activate the schedule and enable
+manual dispatch. After the stack lands on the release branch, sync the workflow
+file to the default branch; the scan jobs still check out the release commit.
 
 On linux/amd64 with Docker Buildx, `curl` and `jq`:
 
