@@ -56,4 +56,6 @@ config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,
 # stringData) and injected via envFrom. Populate at deploy time; never commit values.
+# ALERT_WEBHOOK_SECRET is required for the alert webhook: without it admin-service
+# answers 401 to every POST /api/v1/admin/alerts/ingest. The deploy scripts set it.
 secrets: {}
