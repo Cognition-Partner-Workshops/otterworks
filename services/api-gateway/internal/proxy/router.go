@@ -63,28 +63,32 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 		cfg.Logger.Fatal().Err(err).Str("target", route.TargetURL).Msg("invalid proxy target URL")
 	}
 
-	proxy := httputil.NewSingleHostReverseProxy(target)
-
-	// Wrap the default director to forward authenticated user identity.
-	// The auth-service issues JWTs with the user ID in the standard "sub" claim
-	// (claims.Subject). Fall back to the custom "user_id" claim for compatibility.
-	defaultDirector := proxy.Director
-	proxy.Director = func(req *http.Request) {
-		defaultDirector(req)
-		// Roles come only from the validated JWT; never trust a client-sent value.
-		req.Header.Del(userRolesHeader)
-		if claims := middleware.GetJWTClaims(req.Context()); claims != nil {
-			userID := claims.Subject
-			if userID == "" {
-				userID = claims.UserID
+	// Forward the authenticated user identity to the backend. The auth-service
+	// issues JWTs with the user ID in the standard "sub" claim (claims.Subject);
+	// fall back to the custom "user_id" claim for compatibility.
+	// Rewrite (not Director) runs after hop-by-hop headers are removed, so a
+	// client "Connection" header cannot strip what is set here.
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			pr.Out.Host = pr.In.Host
+			pr.Out.Header["X-Forwarded-For"] = pr.In.Header["X-Forwarded-For"]
+			pr.SetXForwarded()
+			// Roles come only from the validated JWT; never trust a client-sent value.
+			pr.Out.Header.Del(userRolesHeader)
+			if claims := middleware.GetJWTClaims(pr.In.Context()); claims != nil {
+				userID := claims.Subject
+				if userID == "" {
+					userID = claims.UserID
+				}
+				if userID != "" {
+					pr.Out.Header.Set("X-User-ID", userID)
+				}
+				if len(claims.Roles) > 0 {
+					pr.Out.Header.Set(userRolesHeader, strings.Join(claims.Roles, ","))
+				}
 			}
-			if userID != "" {
-				req.Header.Set("X-User-ID", userID)
-			}
-			if len(claims.Roles) > 0 {
-				req.Header.Set(userRolesHeader, strings.Join(claims.Roles, ","))
-			}
-		}
+		},
 	}
 
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {

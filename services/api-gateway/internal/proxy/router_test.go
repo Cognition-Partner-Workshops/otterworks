@@ -82,3 +82,18 @@ func TestProxy_StripsClientSentRolesWhenTokenHasNone(t *testing.T) {
 
 	assert.Empty(t, got.Values("X-User-Roles"))
 }
+
+func TestProxy_ConnectionHeaderCannotStripIdentity(t *testing.T) {
+	got := forwardedHeaders(t, signedToken(t, "admin-1", []string{"ADMIN"}),
+		map[string]string{"Connection": "X-User-ID, X-User-Roles"})
+
+	assert.Equal(t, "admin-1", got.Get("X-User-ID"))
+	assert.Equal(t, "ADMIN", got.Get("X-User-Roles"))
+}
+
+func TestProxy_AppendsClientIPToForwardedFor(t *testing.T) {
+	got := forwardedHeaders(t, signedToken(t, "user-1", []string{"USER"}),
+		map[string]string{"X-Forwarded-For": "203.0.113.7"})
+
+	assert.Equal(t, "203.0.113.7, 192.0.2.1", got.Get("X-Forwarded-For"))
+}
