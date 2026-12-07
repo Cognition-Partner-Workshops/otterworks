@@ -20,8 +20,8 @@
 #       [--ttl 72h] [--host-suffix demo.example.com] [--skip-db] \
 #       [--profile core|full]
 #
-# Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
-#   are taken from the environment, else carried over from the tenant's existing
+# Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE /
+#   ALERT_WEBHOOK_SECRET are taken from the environment, else carried over from the tenant's existing
 #   Kubernetes Secrets on a redeploy, else generated for a brand-new tenant.
 # ------------------------------------------------------------------------------
 set -euo pipefail
@@ -167,6 +167,12 @@ if [ -z "${SECRET_KEY_BASE:-}" ]; then
   SECRET_KEY_BASE="$(existing_tenant_secret admin-service-secrets SECRET_KEY_BASE)" ||
     { err "Refusing to rotate SECRET_KEY_BASE; set it explicitly or retry"; exit 1; }
   [ -n "${SECRET_KEY_BASE}" ] || SECRET_KEY_BASE="$(openssl rand -hex 64)"
+fi
+# admin-service rejects every alert webhook call without this secret.
+if [ -z "${ALERT_WEBHOOK_SECRET:-}" ]; then
+  ALERT_WEBHOOK_SECRET="$(existing_tenant_secret admin-service-secrets ALERT_WEBHOOK_SECRET)" ||
+    { err "Refusing to rotate ALERT_WEBHOOK_SECRET; set it explicitly or retry"; exit 1; }
+  [ -n "${ALERT_WEBHOOK_SECRET}" ] || ALERT_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 fi
 
 # ---------- Namespace + isolation guardrails ----------
