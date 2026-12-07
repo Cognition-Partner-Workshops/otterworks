@@ -114,3 +114,70 @@ where
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_web::{test as actix_test, web, App, HttpResponse};
+
+    #[actix_rt::test]
+    async fn test_request_id_middleware_passes_response_through_and_records_metrics() {
+        let app = actix_test::init_service(
+            App::new()
+                .wrap(RequestId)
+                .route(
+                    "/probe-ok",
+                    web::get().to(|| async { HttpResponse::Ok().body("ok") }),
+                )
+                .route(
+                    "/probe-missing",
+                    web::get().to(|| async { HttpResponse::NotFound().finish() }),
+                ),
+        )
+        .await;
+
+        let ok_before = HTTP_REQUESTS_TOTAL
+            .with_label_values(&["GET", "/probe-ok", "200"])
+            .get();
+        let resp = actix_test::call_service(
+            &app,
+            actix_test::TestRequest::get()
+                .uri("/probe-ok")
+                .insert_header(("x-request-id", "req-123"))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+        assert_eq!(actix_test::read_body(resp).await, "ok");
+        assert_eq!(
+            HTTP_REQUESTS_TOTAL
+                .with_label_values(&["GET", "/probe-ok", "200"])
+                .get(),
+            ok_before + 1
+        );
+
+        let resp = actix_test::call_service(
+            &app,
+            actix_test::TestRequest::get()
+                .uri("/probe-missing")
+                .to_request(),
+        )
+        .await;
+        assert_eq!(resp.status(), actix_web::http::StatusCode::NOT_FOUND);
+        assert!(
+            HTTP_REQUESTS_TOTAL
+                .with_label_values(&["GET", "/probe-missing", "404"])
+                .get()
+                >= 1
+        );
+    }
+
+    #[test]
+    fn test_render_metrics_exposes_http_metrics() {
+        HTTP_REQUESTS_TOTAL
+            .with_label_values(&["GET", "/render-probe", "200"])
+            .inc();
+        let text = render_metrics();
+        assert!(text.contains("http_requests_total"));
+    }
+}
