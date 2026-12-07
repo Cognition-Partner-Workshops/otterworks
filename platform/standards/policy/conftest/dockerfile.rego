@@ -23,14 +23,22 @@ parents := {stage.Stage: {parent.Stage | some parent in froms; earlier_parent(st
 	some stage in froms
 }
 
+catalog contains img if some img in data.base_images
+
+approved_entries contains img if some img in catalog
+
+approved_entries contains img if {
+	some img in data.dockerfile_exceptions[data.guardrail_path].bases
+}
+
 approved contains img.image if {
-	some img in data.base_images
+	some img in approved_entries
 	img.stage in {"build", "runtime"}
 	regex.match(`^[^@\s]+@sha256:[0-9a-f]{64}$`, img.image)
 }
 
 runtime contains img.image if {
-	some img in data.base_images
+	some img in approved_entries
 	img.stage == "runtime"
 	approved[img.image]
 }
@@ -45,7 +53,61 @@ deny contains msg if {
 	msg := sprintf("BASE-01 FROM %s is not an approved base image pinned by digest (see platform/standards/base-images.yaml)", [ref])
 }
 
+used_catalog_images contains img if {
+	some img in catalog
+	some stage in froms
+	count(parents[stage.Stage]) == 0
+	stage.Value[0] == img.image
+}
+
+day_ns := 86400000000000
+today_ns := now - (now % day_ns) if now := time.now_ns()
+
+support_end_ns(img) := timestamp if {
+	is_string(img.support_ends)
+	regex.match(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`, img.support_ends)
+	timestamp := time.parse_rfc3339_ns(concat("", [img.support_ends, "T00:00:00Z"]))
+}
+
+valid_support_end(img) if img.support_ends == null
+
+valid_support_end(img) if support_end_ns(img)
+
+deny contains msg if {
+	some img in used_catalog_images
+	not valid_support_end(img)
+	msg := sprintf("BASE-04 catalog base %s needs an ISO support_ends date or explicit null", [img.image])
+}
+
+deny contains msg if {
+	some img in used_catalog_images
+	support_end_ns(img) < today_ns
+	msg := sprintf("BASE-04 support for %s ended on %s", [img.image, img.support_ends])
+}
+
+warn contains msg if {
+	some img in used_catalog_images
+	days_left := (support_end_ns(img) - today_ns) / day_ns
+	days_left >= 0
+	days_left <= 30
+	msg := sprintf("BASE-04 support for %s ends on %s (%d days remaining)", [img.image, img.support_ends, days_left])
+}
+
 final_stage := max({i.Stage | some i in froms})
+
+final_base := i.Value[0] if {
+	ancestors := graph.reachable(parents, {final_stage})
+	some i in froms
+	ancestors[i.Stage]
+	count(parents[i.Stage]) == 0
+}
+
+user_exception := exception if {
+	exception := data.dockerfile_exceptions[data.guardrail_path]
+	some img in exception.bases
+	img.stage == "runtime"
+	img.image == final_base
+}
 
 deny contains msg if {
 	ancestors := graph.reachable(parents, {final_stage})
@@ -62,18 +124,25 @@ final_users := [u | some u in instructions; u.Cmd == "user"; u.Stage == final_st
 
 deny contains "BASE-02 the final stage never sets USER; images run as a numeric non-root user" if {
 	count(final_users) == 0
+	not user_exception.allow_inherited_user == true
 }
 
 deny contains msg if {
 	u := final_users[count(final_users) - 1]
 	user := split(u.Value[0], ":")[0]
 	not non_root_numeric(user)
+	not user_exception.named_user == u.Value[0]
 	msg := sprintf("BASE-02 the final stage runs as USER %s; use a numeric uid other than 0", [u.Value[0]])
 }
 
 non_root_numeric(user) if {
 	regex.match(`^[0-9]*[1-9][0-9]*$`, user)
 	to_number(user) <= 2147483647
+}
+
+warn contains msg if {
+	exception := data.dockerfile_exceptions[data.guardrail_path]
+	msg := sprintf("BASE-EXCEPTION %s: %s", [data.guardrail_path, exception.reason])
 }
 
 deny contains msg if {
