@@ -18,12 +18,16 @@ via the gateway.
 
 from __future__ import annotations
 
+import hmac
+
 import structlog
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 
 logger = structlog.get_logger()
 
 PUBLIC_PREFIXES = ("/health", "/metrics")
+USER_ROLES_HEADER = "X-User-Roles"
+ADMIN_ROLE = "ADMIN"
 
 
 def require_auth(app):
@@ -59,6 +63,24 @@ def require_auth(app):
         endpoint = request.endpoint or ""
         logger.warning("auth_rejected", endpoint=endpoint, path=path)
         return jsonify({"error": "unauthorized"}), 401
+
+
+def caller_is_admin() -> bool:
+    """Return True if the caller may use admin-only endpoints.
+
+    Trusted callers are holders of the service token, or users whose
+    gateway-set ``X-User-Roles`` header (taken from the validated JWT and
+    always overwritten by the gateway) contains the admin role.
+    """
+    auth_config = current_app.config["APP_CONFIG"].auth
+    if not auth_config.require_auth:
+        return True
+    if auth_config.service_token:
+        token = _extract_bearer_token()
+        if token and hmac.compare_digest(token, auth_config.service_token):
+            return True
+    roles = {r.strip().upper() for r in request.headers.get(USER_ROLES_HEADER, "").split(",")}
+    return ADMIN_ROLE in roles
 
 
 def _extract_bearer_token() -> str:

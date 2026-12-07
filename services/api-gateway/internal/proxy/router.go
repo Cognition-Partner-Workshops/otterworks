@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog"
@@ -12,6 +13,9 @@ import (
 
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/middleware"
 )
+
+// userRolesHeader carries the JWT roles claim to backends as a comma-separated list.
+const userRolesHeader = "X-User-Roles"
 
 // Route defines a mapping from a URL prefix to a backend service.
 type Route struct {
@@ -67,6 +71,8 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 	defaultDirector := proxy.Director
 	proxy.Director = func(req *http.Request) {
 		defaultDirector(req)
+		// Roles come only from the validated JWT; never trust a client-sent value.
+		req.Header.Del(userRolesHeader)
 		if claims := middleware.GetJWTClaims(req.Context()); claims != nil {
 			userID := claims.Subject
 			if userID == "" {
@@ -74,6 +80,9 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 			}
 			if userID != "" {
 				req.Header.Set("X-User-ID", userID)
+			}
+			if len(claims.Roles) > 0 {
+				req.Header.Set(userRolesHeader, strings.Join(claims.Roles, ","))
 			}
 		}
 	}
