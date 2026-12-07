@@ -16,7 +16,7 @@ FROM alpine:3.24.4
 # kubectl/helm/terraform are installed from upstream release binaries so the
 # versions are explicit and reproducible regardless of apk channel churn.
 ARG KUBECTL_VERSION=1.34.13
-ARG HELM_VERSION=3.22.1
+ARG HELM_VERSION=3.22.2
 ARG TERRAFORM_VERSION=1.14.9
 ARG TARGETARCH=amd64
 

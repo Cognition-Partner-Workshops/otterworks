@@ -7,7 +7,7 @@ RUN bundle config set --local without 'test development' && bundle install
 
 FROM ruby:3.3.14-slim
 RUN apt-get update \
-    && apt-get install -y --only-upgrade krb5-locales libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 \
+    && apt-get install -y --only-upgrade krb5-locales libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 libzstd1 openssl openssl-provider-legacy \
     && apt-get install -y libpq5 curl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
