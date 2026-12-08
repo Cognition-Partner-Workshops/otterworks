@@ -108,3 +108,15 @@ output "irsa_role_arns" {
   description = "Map of service account name to IAM role ARN"
   value       = module.irsa.role_arns
 }
+
+# --- Encryption ---
+
+output "app_kms_key_arn" {
+  description = "ARN of the app-layer customer managed KMS key"
+  value       = module.kms.key_arn
+}
+
+output "s3_access_logs_bucket" {
+  description = "S3 bucket receiving server access logs for the data buckets"
+  value       = module.storage.access_logs_bucket_name
+}

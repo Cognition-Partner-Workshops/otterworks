@@ -48,6 +48,34 @@ resource "aws_security_group" "rds" {
   })
 }
 
+# --- RDS Parameter Group ---
+# Logs DDL and statements slower than one second. Bind parameters are left out
+# so values (tokens, emails, hashes) in slow queries never reach CloudWatch.
+
+resource "aws_db_parameter_group" "postgres" {
+  name   = "${var.project}-postgres15-${var.environment}"
+  family = "postgres15"
+
+  parameter {
+    name  = "log_statement"
+    value = "ddl"
+  }
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "1000"
+  }
+
+  parameter {
+    name  = "log_parameter_max_length"
+    value = "0"
+  }
+
+  tags = merge(local.common_tags, {
+    Service = "shared-database"
+  })
+}
+
 # --- RDS PostgreSQL ---
 
 resource "aws_db_instance" "postgres" {
@@ -66,6 +94,7 @@ resource "aws_db_instance" "postgres" {
 
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.rds.id]
+  parameter_group_name   = aws_db_parameter_group.postgres.name
 
   skip_final_snapshot = var.environment == "dev"
   deletion_protection = var.environment != "dev"
@@ -81,13 +110,14 @@ resource "aws_db_instance" "postgres" {
 
 # --- DynamoDB: File Metadata ---
 
-resource "aws_dynamodb_table" "file_metadata" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "file_metadata" {
   name         = "${var.project}-file-metadata-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {
@@ -128,13 +158,14 @@ resource "aws_dynamodb_table" "file_metadata" { # nosemgrep: terraform.aws.secur
 
 # --- DynamoDB: Audit Events ---
 
-resource "aws_dynamodb_table" "audit_events" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "audit_events" {
   name         = "${var.project}-audit-events-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {
@@ -182,13 +213,14 @@ resource "aws_dynamodb_table" "audit_events" { # nosemgrep: terraform.aws.securi
 
 # --- DynamoDB: Notifications ---
 
-resource "aws_dynamodb_table" "notifications" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "notifications" {
   name         = "${var.project}-notifications-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {
@@ -224,13 +256,14 @@ resource "aws_dynamodb_table" "notifications" { # nosemgrep: terraform.aws.secur
 
 # --- DynamoDB: Folders (file-service) ---
 
-resource "aws_dynamodb_table" "folders" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "folders" {
   name         = "${var.project}-folders-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {
@@ -249,14 +282,15 @@ resource "aws_dynamodb_table" "folders" { # nosemgrep: terraform.aws.security.aw
 
 # --- DynamoDB: File Versions (file-service) ---
 
-resource "aws_dynamodb_table" "file_versions" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "file_versions" {
   name         = "${var.project}-file-versions-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "file_id"
   range_key    = "version"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {
@@ -280,13 +314,14 @@ resource "aws_dynamodb_table" "file_versions" { # nosemgrep: terraform.aws.secur
 
 # --- DynamoDB: File Shares (file-service) ---
 
-resource "aws_dynamodb_table" "file_shares" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
+resource "aws_dynamodb_table" "file_shares" {
   name         = "${var.project}-file-shares-${var.environment}"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
   server_side_encryption {
-    enabled = true
+    enabled     = true
+    kms_key_arn = var.kms_key_arn
   }
 
   attribute {

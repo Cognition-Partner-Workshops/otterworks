@@ -89,6 +89,14 @@ provider "helm" {
 
 # --- Modules ---
 
+module "kms" {
+  source      = "./modules/kms"
+  environment = var.environment
+  project     = "otterworks"
+  aws_region  = var.aws_region
+  account_id  = data.aws_caller_identity.current.account_id
+}
+
 module "storage" {
   source        = "./modules/storage"
   environment   = var.environment
@@ -101,6 +109,7 @@ module "database" {
   environment = var.environment
   project     = "otterworks"
   db_password = var.db_password
+  kms_key_arn = module.kms.key_arn
 
   db_instance_class = "db.t3.small"
 
@@ -113,6 +122,7 @@ module "messaging" {
   source      = "./modules/messaging"
   environment = var.environment
   project     = "otterworks"
+  kms_key_arn = module.kms.key_arn
 }
 
 # Shared ECS MeiliSearch. Tenants run MeiliSearch in-cluster, so this is off by default.
@@ -126,6 +136,8 @@ module "search" {
   vpc_cidr               = local.vpc_cidr
   subnet_ids             = local.private_subnets
   meilisearch_master_key = var.meilisearch_master_key
+  kms_key_arn            = module.kms.key_arn
+  log_retention_days     = var.log_retention_days
 }
 
 module "auth" {
@@ -143,6 +155,7 @@ module "cache" {
   vpc_id              = local.vpc_id
   subnet_ids          = local.private_subnets
   allowed_cidr_blocks = [local.vpc_cidr]
+  kms_key_arn         = module.kms.key_arn
 }
 
 module "monitoring" {
@@ -150,6 +163,7 @@ module "monitoring" {
   environment        = var.environment
   project            = "otterworks"
   log_retention_days = var.log_retention_days
+  kms_key_arn        = module.kms.key_arn
 }
 
 # --- MeiliSearch is deployed via ECS; no domain access policy needed. ---

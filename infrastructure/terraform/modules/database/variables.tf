@@ -61,3 +61,8 @@ variable "vpc_cidr" {
   description = "VPC CIDR block for security group ingress rules"
   type        = string
 }
+
+variable "kms_key_arn" {
+  description = "ARN of the customer managed KMS key for DynamoDB encryption at rest"
+  type        = string
+}

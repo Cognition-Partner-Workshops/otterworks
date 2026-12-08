@@ -23,3 +23,9 @@ variable "force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "access_log_retention_days" {
+  description = "Days to keep S3 server access logs before they expire"
+  type        = number
+  default     = 365
+}

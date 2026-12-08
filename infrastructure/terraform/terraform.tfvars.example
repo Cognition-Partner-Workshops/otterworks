@@ -18,4 +18,4 @@ namespace = "otterworks"
 db_password = "your-secure-password-here"
 
 # CloudWatch log retention in days
-log_retention_days = 30
+log_retention_days = 365

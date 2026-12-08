@@ -45,7 +45,11 @@ resource "aws_security_group" "redis" {
   })
 }
 
+# In-transit TLS stays off by default: every service connects with plain
+# redis:// (see var.redis_transit_encryption_enabled). Data at rest is CMK-encrypted.
 resource "aws_elasticache_replication_group" "main" {
+  #checkov:skip=CKV_AWS_30:Services use plain redis://; TLS is opt-in via redis_transit_encryption_enabled
+  #checkov:skip=CKV_AWS_31:Services use plain redis://; TLS and AUTH are opt-in via redis_transit_encryption_enabled
   replication_group_id = "${var.project}-redis-${var.environment}"
   description          = "OtterWorks Redis cluster for session and cache"
 
@@ -57,6 +61,7 @@ resource "aws_elasticache_replication_group" "main" {
   parameter_group_name = "default.redis7"
 
   at_rest_encryption_enabled = true
+  kms_key_id                 = var.kms_key_arn
   transit_encryption_enabled = var.redis_transit_encryption_enabled
   automatic_failover_enabled = var.redis_num_cache_clusters > 1
   apply_immediately          = var.redis_apply_immediately
