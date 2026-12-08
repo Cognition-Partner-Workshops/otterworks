@@ -254,6 +254,11 @@ def load_collection(conn, mongo_db, coll: dict, date_fmt: str | None = None) -> 
 
     target = mongo_db[coll["collection"]]
     target.drop()
+    # Recreate explicitly even when the unit has no rows or indexes: insert_many
+    # skips empty inputs and index creation is the only other thing that
+    # materializes a collection, so without this an empty unit silently loses
+    # its namespace and Tier 1 fails.
+    mongo_db.create_collection(coll["collection"])
     for index in coll.get("indexes", []):
         keys = [(name, direction) for name, direction in index["keys"]]
         target.create_index(keys, unique=bool(index.get("unique", False)))
