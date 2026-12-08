@@ -7716,11 +7716,12 @@
     ],
     "access_patterns": {
       "path": ".migration/access_patterns.json",
-      "sha256": "ad38871f48cc28e4b3dfd9a64abf1e7e8c3924bac7adbd6f7f3a129cb2797326"
+      "sha256": "a45db4a237e738355f329a8732908b899ac81743dc0810254202f4a463bcd6b8"
     },
     "application_evidence": {
-      "confirmed_patterns": 100,
+      "confirmed_patterns": 101,
       "files": [
+        "etl/legacy-extra/tools/oracle_custbill_extract.py",
         "services/legacy-billing/app/backends/oracle.py",
         "services/legacy-billing/app/facade.py",
         "services/legacy-billing/app/reports.py",
