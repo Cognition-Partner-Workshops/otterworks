@@ -1,0 +1,25 @@
+[
+  {
+    "name": "fn_list_plans",
+    "collection": "plans",
+    "source_sql": "SELECT id AS plan_id, code, DECODE(tier_cd, 1, 'starter', 2, 'growth', 3, 'scale', 'UNKNOWN') AS tier, monthly_fee, included_units, overage_rate FROM plans WHERE NVL(active_yn, 'N') = 'Y' ORDER BY monthly_fee, code",
+    "target_pipeline": [
+      {"$match": {"active": true}},
+      {"$project": {
+        "_id": 0,
+        "PLAN_ID": "$_id",
+        "CODE": "$code",
+        "TIER": {"$switch": {"branches": [
+          {"case": {"$eq": ["$tierCd", 1]}, "then": "starter"},
+          {"case": {"$eq": ["$tierCd", 2]}, "then": "growth"},
+          {"case": {"$eq": ["$tierCd", 3]}, "then": "scale"}
+        ], "default": "UNKNOWN"}},
+        "MONTHLY_FEE": "$monthlyFee",
+        "INCLUDED_UNITS": "$includedUnits",
+        "OVERAGE_RATE": "$overageRate"
+      }},
+      {"$sort": {"MONTHLY_FEE": 1, "CODE": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
