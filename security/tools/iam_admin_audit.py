@@ -110,7 +110,7 @@ def audit_inventory(inventory, max_key_age_days=90, sanitize=True):
             raw_key_id = key.get("key_id") or key.get("id") or f"{user['user']}-{key.get('created', '')}-{age}"
             key_id = pseudo_id("key", raw_key_id) if sanitize else raw_key_id
             key_rows.append({
-                "key_id": key_id,
+                "id": key_id,
                 "user_id": user_id,
                 "scope": scope,
                 "principal_type": principal_type,
@@ -331,7 +331,7 @@ def write_audit_report(output_stem, summary, user_rows, key_rows, source_note):
         ("recommendation", "Dry-run recommendation"),
     ]
     key_cols = [
-        ("key_id", "Key (sanitized)"),
+        ("id", "Key (sanitized)"),
         ("user_id", "User (sanitized)"),
         ("scope", "Scope"),
         ("status", "Status"),

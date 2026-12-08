@@ -202,7 +202,7 @@
   ],
   "admin_keys": [
     {
-      "key_id": "key-544257eff83e",
+      "id": "key-544257eff83e",
       "user_id": "user-1abac04ec7b1",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -215,7 +215,7 @@
       "dry_run_action": "monitor"
     },
     {
-      "key_id": "key-91e14b3c3be8",
+      "id": "key-91e14b3c3be8",
       "user_id": "user-af99ccc8facf",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -228,7 +228,7 @@
       "dry_run_action": "monitor"
     },
     {
-      "key_id": "key-9b6d91bb270a",
+      "id": "key-9b6d91bb270a",
       "user_id": "user-2dae58042b86",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -241,7 +241,7 @@
       "dry_run_action": "notify-owner-to-delete-inactive"
     },
     {
-      "key_id": "key-12e92828420e",
+      "id": "key-12e92828420e",
       "user_id": "user-2dae58042b86",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -254,7 +254,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-92216aaafac0",
+      "id": "key-92216aaafac0",
       "user_id": "user-bb2523eab660",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -267,7 +267,7 @@
       "dry_run_action": "monitor"
     },
     {
-      "key_id": "key-c9f098ae747b",
+      "id": "key-c9f098ae747b",
       "user_id": "user-bb2523eab660",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -280,7 +280,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-561bcd407051",
+      "id": "key-561bcd407051",
       "user_id": "user-09440e33dfda",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -293,7 +293,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-16271948ccbf",
+      "id": "key-16271948ccbf",
       "user_id": "user-f3fe5a51a2be",
       "scope": "shared-account",
       "principal_type": "human-console",
@@ -306,7 +306,7 @@
       "dry_run_action": "notify-owner-to-delete-inactive"
     },
     {
-      "key_id": "key-d3fdfdadb0ab",
+      "id": "key-d3fdfdadb0ab",
       "user_id": "user-7a1b812e3f58",
       "scope": "otterworks",
       "principal_type": "programmatic",
@@ -319,7 +319,7 @@
       "dry_run_action": "monitor"
     },
     {
-      "key_id": "key-405f37d552b3",
+      "id": "key-405f37d552b3",
       "user_id": "user-5ce9ce22af5f",
       "scope": "otterworks",
       "principal_type": "programmatic",
@@ -332,7 +332,7 @@
       "dry_run_action": "monitor"
     },
     {
-      "key_id": "key-585e6c42164e",
+      "id": "key-585e6c42164e",
       "user_id": "user-38a87418e700",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -345,7 +345,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-350f018069b1",
+      "id": "key-350f018069b1",
       "user_id": "user-38a87418e700",
       "scope": "shared-account",
       "principal_type": "programmatic",
@@ -358,7 +358,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-e199d9e513c7",
+      "id": "key-e199d9e513c7",
       "user_id": "user-b668cda1acbb",
       "scope": "shared-account",
       "principal_type": "human-console",
@@ -371,7 +371,7 @@
       "dry_run_action": "notify-owner-to-delete-inactive"
     },
     {
-      "key_id": "key-6bfb2af74b2e",
+      "id": "key-6bfb2af74b2e",
       "user_id": "user-162094c4d871",
       "scope": "shared-account",
       "principal_type": "human-console",
@@ -384,7 +384,7 @@
       "dry_run_action": "notify-owner-to-rotate"
     },
     {
-      "key_id": "key-ea85d8fadc1a",
+      "id": "key-ea85d8fadc1a",
       "user_id": "user-27511e620b42",
       "scope": "otterworks",
       "principal_type": "human-console",
@@ -397,7 +397,7 @@
       "dry_run_action": "rotate-and-deactivate"
     },
     {
-      "key_id": "key-478320fa4851",
+      "id": "key-478320fa4851",
       "user_id": "user-27511e620b42",
       "scope": "otterworks",
       "principal_type": "human-console",

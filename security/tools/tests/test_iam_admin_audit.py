@@ -147,7 +147,7 @@ class IamAdminAuditTests(unittest.TestCase):
         self.assertIn("migrate-to-short-lived-sts-role", by_rec)
         self.assertIn("compliant", by_rec)
         self.assertTrue(all(row["user_id"].startswith("user-") for row in users))
-        self.assertTrue(all(row["key_id"].startswith("key-") for row in keys))
+        self.assertTrue(all(row["id"].startswith("key-") for row in keys))
 
     def test_mfa_policy_denies_without_mfa_and_allows_approved_paths(self):
         rows = iam_admin_audit.evaluate_mfa_policy(sample_enforce_mfa_policy())
