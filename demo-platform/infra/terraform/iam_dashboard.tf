@@ -33,6 +33,21 @@ locals {
   # The platform's own cluster is always sweepable; var.sweepable_clusters adds
   # names it used to run under, whose orphans still need reclaiming.
   sweepable_clusters = toset(concat([var.cluster_name], var.sweepable_clusters))
+
+  # Tenant lifecycle scripts maintain trust on these shared dev app roles,
+  # not the other roles (such as Fluent Bit) in the app's Terraform outputs.
+  tenant_irsa_services = toset([
+    "admin-service",
+    "analytics-service",
+    "api-gateway",
+    "audit-service",
+    "auth-service",
+    "collab-service",
+    "document-service",
+    "file-service",
+    "notification-service",
+    "search-service",
+  ])
 }
 
 data "aws_iam_policy_document" "dashboard" {
@@ -201,13 +216,15 @@ data "aws_iam_policy_document" "dashboard" {
     }
   }
 
-  # Teardown maintains IRSA trust on the shared per-service roles (add/remove the
-  # tenant namespace SA). Scoped to the otterworks-* service roles only.
+  # Deploy and teardown maintain legacy tenant namespace trust on app roles.
   statement {
-    sid       = "TenantIrsaTrust"
-    effect    = "Allow"
-    actions   = ["iam:GetRole", "iam:UpdateAssumeRolePolicy"]
-    resources = ["arn:aws:iam::${local.account_id}:role/otterworks-*"]
+    sid     = "TenantIrsaTrust"
+    effect  = "Allow"
+    actions = ["iam:GetRole", "iam:UpdateAssumeRolePolicy"]
+    resources = [
+      for service in local.tenant_irsa_services :
+      "arn:aws:iam::${local.account_id}:role/otterworks-${service}-dev"
+    ]
   }
 
   # deploy/teardown resolve shared RDS/S3/DynamoDB coordinates by reading the
