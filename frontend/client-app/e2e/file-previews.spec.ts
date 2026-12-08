@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Response } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { utils, write } from "xlsx";
@@ -112,17 +112,14 @@ test("renders uploaded files through the real gateway and object storage", async
       await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
         .toBeGreaterThan(0);
     });
-    let pdfResponse: Response | undefined;
-    page.on("response", (response) => {
-      if (response.request().resourceType() === "document" &&
-          new URL(response.url()).searchParams.get("response-content-type") === "application/pdf") {
-        pdfResponse = response;
-      }
-    });
     await verify("brief.pdf", "application/pdf", makePdf(), async () => {
-      await expect(preview.getByTitle("PDF preview")).toBeVisible();
-      await expect.poll(() => pdfResponse?.ok()).toBe(true);
-      expect(pdfResponse?.headers()["content-type"]).toBe("application/pdf");
+      const iframe = preview.getByTitle("PDF preview");
+      await expect(iframe).toBeVisible();
+      const url = await iframe.evaluate((element: HTMLIFrameElement) => element.src);
+      expect(new URL(url).searchParams.get("response-content-type")).toBe("application/pdf");
+      const response = await request.get(url);
+      expect(response.ok()).toBe(true);
+      expect(response.headers()["content-type"]).toBe("application/pdf");
     });
     await verify("river-days.mp4", "video/mp4", sample("river-days-teaser.mp4"),
       () => expectPlayback(preview.locator("video")));
