@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { utils, write } from "xlsx";
 import { FilePreviewContent } from "./file-preview";
 
 const presignedUrl = "https://storage.example/file";
 const archive = { id: "file-1", name: "archive.zip", mimeType: "application/zip", size: 1024 };
+const spreadsheetMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function renderPreview(overrides: Partial<React.ComponentProps<typeof FilePreviewContent>> = {}) {
   const props = {
@@ -60,6 +62,7 @@ describe("FilePreviewContent", () => {
 
   it.each([
     ["text/plain", 500_001],
+    ["text/csv", 500_001],
     ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 10_000_001],
     ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", 10_000_001],
   ])("shows a download instead of loading oversized %s bytes", (mimeType, size) => {
@@ -80,6 +83,32 @@ describe("FilePreviewContent", () => {
 
     expect(screen.getByText("Empty file")).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("caps the displayed spreadsheet range and notes truncation", async () => {
+    const workbook = utils.book_new();
+    const sheet = utils.aoa_to_sheet([["first"]]);
+    utils.sheet_add_aoa(sheet, [["excluded column"]], { origin: "AY1" });
+    utils.sheet_add_aoa(sheet, [["excluded row"]], { origin: "A201" });
+    utils.book_append_sheet(workbook, sheet, "Report");
+    const bytes = write(workbook, { type: "array", bookType: "xlsx" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(bytes)));
+
+    renderPreview({ file: { ...archive, name: "report.xlsx", mimeType: spreadsheetMime } });
+
+    expect(await screen.findByText("first", { selector: "td" })).toBeVisible();
+    expect(screen.getByText(/showing first 200 rows and 50 columns/)).toBeVisible();
+    expect(screen.queryByText("excluded column")).not.toBeInTheDocument();
+    expect(screen.queryByText("excluded row")).not.toBeInTheDocument();
+  });
+
+  it("shows the generic fallback when XLSX bytes are not a workbook", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("This is not an XLSX file")));
+
+    renderPreview({ file: { ...archive, name: "corrupt.xlsx", mimeType: spreadsheetMime } });
+
+    expect(await screen.findByText("Could not load preview")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Download" })).toBeVisible();
   });
 
   it("falls back on a content read failure and resets for a new URL", async () => {
