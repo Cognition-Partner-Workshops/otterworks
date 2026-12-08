@@ -2,7 +2,7 @@
   "source": "oracle OW_BILLING \u2014 fully synthetic, sized from the offline DDL census (.migration/census.json); no live source rows",
   "method": "synthetic",
   "masked_columns": [],
-  "produced_at": "2026-12-08T16:48:15Z",
+  "produced_at": "2026-12-08T16:51:44Z",
   "produced_by": ".migration/fixtures/generate_fixture.py (tp-run/mongodb-20261208T155825Z)",
   "row_counts": {
     "CODES": 32,

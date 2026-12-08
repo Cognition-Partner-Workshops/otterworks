@@ -204,11 +204,11 @@ def build(fx):
                 "ID": pid, "TENANT_ID": tid,
                 "PERIOD_START": pstart.date(), "PERIOD_END": pend.date(),
             })
-            periods.append(pid)
-        periodsByTenant[tid] = periods
+            periods.append((pid, pend))
+        periodsByTenant[tid] = [pid for pid, _ in periods]
 
         # rating results: one per (period, subscription), mirroring static shape
-        for pid in periods:
+        for pid, pend in periods:
             for sid in subs:
                 used = rng.randint(0, 2500)
                 quota = rng.choice([100, 500, 2000])
@@ -226,7 +226,7 @@ def build(fx):
 
         # invoices: one per period, statuses mixed
         invs = []
-        for pid in periods:
+        for pid, _ in periods:
             iid = fx.newId(0x14, "INVOICES")
             subtotal = round(rng.uniform(20, 2500), 2)
             tax = round(subtotal * rng.uniform(0.0, 0.09), 2)
