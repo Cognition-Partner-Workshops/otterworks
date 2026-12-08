@@ -4953,11 +4953,173 @@
   },
   "indexes": [],
   "sequences": [],
-  "triggers": [],
+  "triggers": [
+    {
+      "name": "TRG_BILLING_AUDIT_LOG_ID",
+      "table": "BILLING_AUDIT_LOG",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT"
+      ],
+      "sequence_assigns": [
+        "LOG_ID"
+      ],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+      "line": 179,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_SUBSCRIPTIONS_HIST",
+      "table": "SUBSCRIPTIONS",
+      "timing": "AFTER",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "sequence_assigns": [],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+      "line": 206,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_SUB_NO_UNCANCEL",
+      "table": "SUBSCRIPTIONS",
+      "timing": "BEFORE",
+      "events": [
+        "UPDATE"
+      ],
+      "sequence_assigns": [],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+      "line": 228,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_USAGE_EVENTS_CHECK",
+      "table": "USAGE_EVENTS",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT"
+      ],
+      "sequence_assigns": [],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+      "line": 239,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_CUSTOMER_MASTER_SEQ",
+      "table": "CUSTOMER_MASTER",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT"
+      ],
+      "sequence_assigns": [
+        "CUST_SEQ_NO"
+      ],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/02_horror.sql",
+      "line": 346,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_CUSTOMER_MASTER_HIST",
+      "table": "CUSTOMER_MASTER",
+      "timing": "AFTER",
+      "events": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "sequence_assigns": [],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/02_horror.sql",
+      "line": 358,
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "TRG_ENTITY_ATTR_VALUE_SEQ",
+      "table": "ENTITY_ATTR_VALUE",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT"
+      ],
+      "sequence_assigns": [
+        "EAV_ID"
+      ],
+      "enabled": true,
+      "file": "services/legacy-billing/db/oracle/schema/02_horror.sql",
+      "line": 391,
+      "source": "ddl_confirmed"
+    }
+  ],
   "views": [],
   "materialized_views": [],
-  "plsql_units": [],
-  "scheduler_jobs": [],
+  "plsql_units": [
+    {
+      "kind": "PACKAGE",
+      "name": "PKG_OW_UTIL",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE BODY",
+      "name": "PKG_OW_UTIL",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE",
+      "name": "PKG_PLANS",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE BODY",
+      "name": "PKG_PLANS",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE",
+      "name": "PKG_RATING",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE BODY",
+      "name": "PKG_RATING",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE",
+      "name": "PKG_INVOICING",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE BODY",
+      "name": "PKG_INVOICING",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE",
+      "name": "PKG_DUNNING",
+      "source": "ddl_confirmed"
+    },
+    {
+      "kind": "PACKAGE BODY",
+      "name": "PKG_DUNNING",
+      "source": "ddl_confirmed"
+    }
+  ],
+  "scheduler_jobs": [
+    {
+      "name": "JOB_NIGHTLY_DUNNING",
+      "repeat_interval": "FREQ=DAILY;BYHOUR=2;BYMINUTE=0",
+      "source": "ddl_confirmed"
+    },
+    {
+      "name": "JOB_PURGE_AUDIT_LOG",
+      "repeat_interval": "FREQ=DAILY;BYHOUR=3;BYMINUTE=30",
+      "source": "ddl_confirmed"
+    }
+  ],
   "seed_rows": {},
   "relationships": [
     {

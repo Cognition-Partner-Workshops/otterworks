@@ -7740,7 +7740,7 @@
       ]
     },
     "ddl_census": {
-      "path": ".migration/census.json",
+      "path": ".migration/census_ddl.json",
       "sha256": "afd1922848993c01a0a6de040ba86ee686f4d25633a6367d24148c415fd4da7d"
     },
     "dropped_indexes": [
