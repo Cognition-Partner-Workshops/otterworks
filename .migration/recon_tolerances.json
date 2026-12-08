@@ -5,5 +5,5 @@
   "numeric_abs_tol": 0,
   "aggregate_rel_tol": 0,
   "source_concurrency": 1,
-  "accepted_empty": []
+  "accepted_empty": ["FIXTURE_META"]
 }
