@@ -1,0 +1,14 @@
+{
+  "apps_version": 1,
+  "apps": [
+    {
+      "id": "legacy-billing",
+      "roots": [
+        "services/legacy-billing"
+      ],
+      "actors": []
+    }
+  ],
+  "libraries": [],
+  "deploy_actors": []
+}
