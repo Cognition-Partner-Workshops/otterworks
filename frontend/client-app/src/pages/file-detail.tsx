@@ -22,7 +22,7 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { PageLoader } from "@/components/ui/loading-spinner";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { ShareDialog } from "@/components/files/share-dialog";
-import { TextFilePreview, PdfFilePreview, ImageFilePreview } from "@/components/files/file-preview";
+import { FilePreviewContent } from "@/components/files/file-preview";
 import { filesApi, authApi } from "@/lib/api";
 import { formatFileSize, formatRelativeTime, getInitials, generateColor } from "@/lib/utils";
 
@@ -111,17 +111,24 @@ function FileDetailContent() {
     );
   }
 
-  const isImage = file.mimeType.startsWith("image/");
-  const isVideo = file.mimeType.startsWith("video/");
-  const isPdf = file.mimeType === "application/pdf";
-  const isText =
-    file.mimeType.startsWith("text/") ||
-    file.mimeType === "application/json" ||
-    file.mimeType === "application/xml" ||
-    file.mimeType === "application/javascript" ||
-    file.mimeType === "application/typescript" ||
-    file.mimeType === "application/x-yaml" ||
-    file.mimeType === "application/x-sh";
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      const downloadUrl = await filesApi.getDownloadUrl(file.id);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = file.name;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast.success(`Downloading ${file.name}`);
+    } catch {
+      toast.error("Download failed. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -154,24 +161,7 @@ function FileDetailContent() {
         <div className="flex items-center gap-2">
           <button
             disabled={isDownloading}
-            onClick={async () => {
-              setIsDownloading(true);
-              try {
-                const downloadUrl = await filesApi.getDownloadUrl(file.id);
-                const a = document.createElement("a");
-                a.href = downloadUrl;
-                a.download = file.name;
-                a.rel = "noopener";
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                toast.success(`Downloading ${file.name}`);
-              } catch {
-                toast.error("Download failed. Please try again.");
-              } finally {
-                setIsDownloading(false);
-              }
-            }}
+            onClick={handleDownload}
             className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
@@ -197,25 +187,23 @@ function FileDetailContent() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Preview */}
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <section aria-labelledby="file-preview-heading" className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-200">
-              <h2 className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              <h2 id="file-preview-heading" className="text-sm font-medium text-gray-700 flex items-center gap-2">
                 <Eye size={16} />
                 Preview
               </h2>
             </div>
             <div className="p-8 flex items-center justify-center min-h-[300px] bg-gray-50">
               <FilePreviewContent
-                isImage={isImage}
-                isVideo={isVideo}
-                isPdf={isPdf}
-                isText={isText}
+                file={file}
                 isUrlLoading={isUrlLoading}
                 presignedUrl={presignedUrl}
-                fileName={file.name}
+                isDownloading={isDownloading}
+                onDownload={handleDownload}
               />
             </div>
-          </div>
+          </section>
 
           {/* Versions */}
           {file.versions && file.versions.length > 0 && (
@@ -400,59 +388,6 @@ function InfoRow({
   );
 }
 
-function FilePreviewContent({
-  isImage,
-  isVideo,
-  isPdf,
-  isText,
-  isUrlLoading,
-  presignedUrl,
-  fileName,
-}: Readonly<{
-  isImage: boolean;
-  isVideo: boolean;
-  isPdf: boolean;
-  isText: boolean;
-  isUrlLoading: boolean;
-  presignedUrl: string | undefined;
-  fileName: string;
-}>) {
-  if ((isImage || isVideo || isText || isPdf) && isUrlLoading) {
-    return (
-      <div className="w-full text-center py-8">
-        <div className="w-6 h-6 border-2 border-otter-600 border-t-transparent rounded-full animate-spin mx-auto" />
-      </div>
-    );
-  }
-
-  if (isImage) {
-    return <ImageFilePreview presignedUrl={presignedUrl} fileName={fileName} />;
-  }
-
-  if (isVideo && presignedUrl) {
-    return (
-      <video src={presignedUrl} controls className="max-w-full max-h-[500px] rounded-lg">
-        <track kind="captions" />
-      </video>
-    );
-  }
-
-  if (isPdf) {
-    return <PdfFilePreview presignedUrl={presignedUrl} />;
-  }
-
-  if (isText) {
-    return <TextFilePreview presignedUrl={presignedUrl} fileName={fileName} />;
-  }
-
-  return (
-    <div className="text-center">
-      <File size={64} className="text-gray-300 mx-auto mb-3" />
-      <p className="text-sm text-gray-500">Preview not available for this file type</p>
-    </div>
-  );
-}
-
 function FileIcon({ mimeType }: Readonly<{ mimeType: string }>) {
   if (mimeType.startsWith("image/"))
     return <ImageIcon size={24} className="text-otter-600" />;
@@ -462,5 +397,3 @@ function FileIcon({ mimeType }: Readonly<{ mimeType: string }>) {
     return <FileText size={24} className="text-red-500" />;
   return <File size={24} className="text-otter-600" />;
 }
-
-
