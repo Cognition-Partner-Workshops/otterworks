@@ -15,6 +15,15 @@ def _make_jwt(user_id: str) -> str:
     return jwt.encode({"user_id": user_id}, TEST_JWT_SECRET, algorithm="HS256")
 
 
+@pytest.fixture
+def authenticated_client(
+    client: AsyncClient, owner_id: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> AsyncClient:
+    monkeypatch.setenv("JWT_SECRET", TEST_JWT_SECRET)
+    client.headers["Authorization"] = f"Bearer {_make_jwt(str(owner_id))}"
+    return client
+
+
 @pytest.mark.asyncio
 async def test_create_document(client: AsyncClient, owner_id: uuid.UUID):
     resp = await client.post(
@@ -35,21 +44,21 @@ async def test_create_document(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_get_document(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_get_document(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Doc", "content": "Body", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}")
+    resp = await authenticated_client.get(f"/api/v1/documents/{doc_id}")
     assert resp.status_code == 200
     assert resp.json()["id"] == doc_id
 
 
 @pytest.mark.asyncio
-async def test_get_document_not_found(client: AsyncClient):
-    resp = await client.get(f"/api/v1/documents/{uuid.uuid4()}")
+async def test_get_document_not_found(authenticated_client: AsyncClient):
+    resp = await authenticated_client.get(f"/api/v1/documents/{uuid.uuid4()}")
     assert resp.status_code == 404
 
 
@@ -84,14 +93,14 @@ async def test_list_documents_pagination(client: AsyncClient, owner_id: uuid.UUI
 
 
 @pytest.mark.asyncio
-async def test_update_document(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_update_document(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Original", "content": "Old body", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.put(
+    resp = await authenticated_client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Updated", "content": "New body"},
     )
@@ -103,14 +112,14 @@ async def test_update_document(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_patch_document(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_patch_document(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Original", "content": "Body", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.patch(
+    resp = await authenticated_client.patch(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Patched Title"},
     )
@@ -122,58 +131,57 @@ async def test_patch_document(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_delete_document(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_delete_document(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "To Delete", "content": "", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.delete(f"/api/v1/documents/{doc_id}")
+    resp = await authenticated_client.delete(f"/api/v1/documents/{doc_id}")
     assert resp.status_code == 204
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}")
+    resp = await authenticated_client.get(f"/api/v1/documents/{doc_id}")
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_document_versions(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_document_versions(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Versioned", "content": "v1", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    await client.put(
+    await authenticated_client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Versioned", "content": "v2"},
     )
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}/versions")
+    resp = await authenticated_client.get(f"/api/v1/documents/{doc_id}/versions")
     assert resp.status_code == 200
     versions = resp.json()
     assert len(versions) == 2
-    assert versions[0]["version_number"] == 2
-    assert versions[1]["version_number"] == 1
+    assert [version["version_number"] for version in versions] == [1, 2]
 
 
 @pytest.mark.asyncio
-async def test_restore_version(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_restore_version(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Restore Me", "content": "Original", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    await client.put(
+    await authenticated_client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Changed", "content": "Changed body"},
     )
 
-    versions_resp = await client.get(f"/api/v1/documents/{doc_id}/versions")
-    v1_id = versions_resp.json()[-1]["id"]  # first version
+    versions_resp = await authenticated_client.get(f"/api/v1/documents/{doc_id}/versions")
+    v1_id = next(v["id"] for v in versions_resp.json() if v["version_number"] == 1)
 
-    resp = await client.post(f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore")
+    resp = await authenticated_client.post(f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore")
     assert resp.status_code == 200
     data = resp.json()
     assert data["title"] == "Restore Me"
@@ -200,14 +208,14 @@ async def test_search_documents(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_export_document_html(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_export_document_html(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Export", "content": "Content here", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.get(
+    resp = await authenticated_client.get(
         f"/api/v1/documents/{doc_id}/export", params={"format": "html"}
     )
     assert resp.status_code == 200
@@ -215,14 +223,14 @@ async def test_export_document_html(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_export_document_markdown(client: AsyncClient, owner_id: uuid.UUID):
-    create_resp = await client.post(
+async def test_export_document_markdown(authenticated_client: AsyncClient, owner_id: uuid.UUID):
+    create_resp = await authenticated_client.post(
         "/api/v1/documents/",
         json={"title": "Export MD", "content": "MD content", "owner_id": str(owner_id)},
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.get(
+    resp = await authenticated_client.get(
         f"/api/v1/documents/{doc_id}/export", params={"format": "markdown"}
     )
     assert resp.status_code == 200
