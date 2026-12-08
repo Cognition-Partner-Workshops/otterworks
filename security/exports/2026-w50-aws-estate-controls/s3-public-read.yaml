@@ -1,10 +1,10 @@
 control: aws-s3-public-read
 owner: null
 evidence:
-  read: security/exports/2026-w50-aws-estate.json#/s3
+  read: security/exports/2026-w50-aws-estate-hunt.json#/s3_website_ownership
 before:
   result: not-run
-  reference: Two public buckets are owner-confirmed intentional and out of scope; three website buckets are pending ownership verification. The three Terraform-matched app buckets are not public.
+  reference: Two public non-website buckets are owner-confirmed intentional and out of scope. One public website matches a non-OtterWorks project tag and name; the other two do not have verified owners. The three Terraform-matched app buckets are not public.
 after:
   result: not-run
   reference: The owner declined changes to the two other-team buckets; no restriction applied.
