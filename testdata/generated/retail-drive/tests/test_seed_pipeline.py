@@ -14,6 +14,7 @@ from __future__ import annotations
 import io
 import re
 import sys
+import wave
 import zipfile
 from datetime import date
 from decimal import Decimal
@@ -26,6 +27,7 @@ sys.path.insert(0, str(DRIVE_DIR))
 
 import catalog  # noqa: E402
 import filegen  # noqa: E402
+import generate_drive  # noqa: E402
 import taxonomy  # noqa: E402
 
 
@@ -141,6 +143,45 @@ def test_mp4_assets_committed_and_small():
         assert len(data) < 2 * 1024 * 1024, f"{p.name} exceeds 2 MB"
     assert filegen.MIME["mp4"] == "video/mp4"
     assert filegen.MIME["svg"] == "image/svg+xml"
+
+
+def test_audio_assets_upload_with_correct_mime_and_are_idempotent():
+    class SeedTarget:
+        def __init__(self):
+            self.files = {}
+
+        def _retry(self, operation):
+            return operation()
+
+        def list_file_names(self, folder):
+            return {name for parts, name in self.files if parts == folder}
+
+        def upload(self, folder, filename, data, mime):
+            self.files[folder, filename] = data, mime
+
+    class FolderCache:
+        def resolve(self, parts):
+            return parts
+
+    target, cache = SeedTarget(), FolderCache()
+    assert generate_drive.upload_assets(target, cache, ["Marketing"]) > 0
+    assert {parts[0] for parts, _ in target.files} == {"Marketing"}
+    assert generate_drive.upload_assets(target, cache, ["Marketing"]) == 0
+    assert generate_drive.upload_assets(target, cache, ["E-Commerce"]) > 0
+
+    audio = [(parts, name, data, mime) for (parts, name), (data, mime) in target.files.items()
+             if name.endswith((".mp3", ".wav"))]
+    assert len(audio) == 3
+    assert {parts[0] for parts, _, _, _ in audio} == {"Marketing", "E-Commerce"}
+    for _, name, data, mime in audio:
+        assert 0 < len(data) < 256 * 1024
+        if name.endswith(".wav"):
+            assert mime == "audio/wav"
+            with wave.open(io.BytesIO(data)) as clip:
+                assert clip.getnframes() > clip.getframerate()
+        else:
+            assert mime == "audio/mpeg"
+            assert data.startswith(b"ID3")
 
 
 # ---- size guard (AC-05a) -----------------------------------------------------

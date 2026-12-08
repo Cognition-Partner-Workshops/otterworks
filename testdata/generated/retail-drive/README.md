@@ -37,9 +37,10 @@ drive. The data is **synthetic** — no real people, customers, or PII.
   chart PNGs (`kind: chart`), reportlab platypus PDFs with tables + embedded
   images (`kind: contract|spec_sheet|invoice`), image-bearing pptx decks,
   per-SKU product-art PNG/SVG.
-- `assets/` — 3 tiny committed MP4 clips (video/mp4, <20 KB each), uploaded
+- `assets/` — 3 tiny committed MP4 clips (video/mp4, <20 KB each) and three
+  synthetic audio clips (MP3 and WAV), uploaded
   into the folders listed in `taxonomy.ASSET_PLACEMENTS` (the web app previews
-  them with a native `<video>` player).
+  them with native `<video>` and `<audio>` players).
 - `generate_drive.py` — logs in, walks the taxonomy for the requested
   departments, creates folders/files/documents, then uploads the committed
   assets. **Idempotent** (skips folders, files, and documents that already
