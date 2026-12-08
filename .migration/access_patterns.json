@@ -1,0 +1,5008 @@
+{
+  "access_version": 1,
+  "census_sha256": "afd1922848993c01a0a6de040ba86ee686f4d25633a6367d24148c415fd4da7d",
+  "patterns": [
+    {
+      "id": "ap-f95317f034",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/backends/oracle.py",
+        "lines": [
+          68,
+          73
+        ]
+      },
+      "statement": "UPDATE subscriptions SET ends_on = :eff - ?, status_cd = DECODE(status_cd, ?, ?, ?) WHERE tenant_id = :t AND ends_on IS NULL AND starts_on = :eff",
+      "cascades": [
+        "ap-bdfdef0db0"
+      ]
+    },
+    {
+      "id": "ap-e8dc34dca7",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/backends/oracle.py",
+        "lines": [
+          136,
+          136
+        ]
+      },
+      "statement": "SELECT ? FROM tenants WHERE id = :?",
+      "read_columns": {
+        "TENANTS": [
+          "ID"
+        ]
+      }
+    },
+    {
+      "id": "ap-578c31b26d",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/backends/oracle.py",
+        "lines": [
+          141,
+          142
+        ]
+      },
+      "statement": "INSERT INTO tenants (id, name, tax_exempt_yn, status_cd) VALUES (:?, :?, ?, ?)"
+    },
+    {
+      "id": "ap-b720c4157e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "PLANS.ACTIVE_YN",
+          "op": "eq",
+          "wrapped": "NVL"
+        }
+      ],
+      "sort": [
+        "PLANS.MONTHLY_FEE",
+        "PLANS.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/backends/oracle.py",
+        "lines": [
+          149,
+          153
+        ]
+      },
+      "statement": "SELECT id FROM ( SELECT id FROM plans WHERE NVL(active_yn, ?) = ? ORDER BY monthly_fee, id ) WHERE ROWNUM = ?"
+    },
+    {
+      "id": "ap-4de28fdf15",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/backends/oracle.py",
+        "lines": [
+          161,
+          163
+        ]
+      },
+      "statement": "INSERT INTO subscriptions (id, tenant_id, plan_id, starts_on, status_cd) VALUES (:?, :?, :?, TRUNC(SYSDATE), ?)"
+    },
+    {
+      "id": "ap-88f22eaf5b",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS",
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          111,
+          117
+        ]
+      },
+      "statement": "SELECT t.id AS tenant_id, t.name, ts.code_desc AS status, t.tax_exempt_yn AS tax_exempt FROM tenants t LEFT JOIN codes ts ON ts.code_type = ? AND ts.code_val = t.status_cd WHERE t.id = :?",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE"
+        ],
+        "TENANTS": [
+          "ID",
+          "NAME",
+          "TAX_EXEMPT_YN"
+        ]
+      }
+    },
+    {
+      "id": "ap-bd510b9356",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "CUSTOMER_MASTER.CUST_SEQ_NO"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          121,
+          126
+        ]
+      },
+      "statement": "SELECT cust_no, cust_name, cur_bal_amt, past_due_amt, credit_hold_yn FROM customer_master WHERE tenant_id = :? ORDER BY cust_seq_no FETCH FIRST ? ROWS ONLY",
+      "read_columns": {
+        "CUSTOMER_MASTER": [
+          "CREDIT_HOLD_YN",
+          "CUR_BAL_AMT",
+          "CUST_NAME",
+          "CUST_NO",
+          "CUST_SEQ_NO",
+          "PAST_DUE_AMT",
+          "TENANT_ID"
+        ]
+      }
+    },
+    {
+      "id": "ap-3fbad6ec1e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS",
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "USAGE_EVENTS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "USAGE_EVENTS.OCCURRED_AT",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          212,
+          222
+        ]
+      },
+      "statement": "SELECT * FROM ( SELECT u.id, u.occurred_at, u.units, c.code_desc AS kind FROM usage_events u JOIN codes c ON c.code_type = ? AND c.code_val = u.kind_cd WHERE u.tenant_id = :? AND u.occurred_at >= :? AND u.occurred_at < TO_DATE(:?, ?) + ? ORDER BY u.occurred_at DESC, u.id DESC ) WHERE ROWNUM <= ?"
+    },
+    {
+      "id": "ap-15404b0226",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES",
+        "RATING_PERIODS",
+        "CODES"
+      ],
+      "join_edges": [
+        [
+          "RATING_PERIODS",
+          "INVOICES"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "INVOICES.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICES.ISSUED_AT",
+        "INVOICES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          241,
+          249
+        ]
+      },
+      "statement": "SELECT i.id AS invoice_id, rp.period_start, rp.period_end, i.subtotal, i.tax, i.total, c.code_desc AS status FROM invoices i JOIN rating_periods rp ON rp.id = i.period_id LEFT JOIN codes c ON c.code_type = ? AND c.code_val = i.status_cd WHERE i.tenant_id = :? ORDER BY i.issued_at DESC, i.id DESC",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE"
+        ],
+        "INVOICES": [
+          "ID",
+          "ISSUED_AT",
+          "SUBTOTAL",
+          "TAX",
+          "TENANT_ID",
+          "TOTAL"
+        ],
+        "RATING_PERIODS": [
+          "PERIOD_END",
+          "PERIOD_START"
+        ]
+      }
+    },
+    {
+      "id": "ap-0da411e03b",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        },
+        {
+          "col": "INVOICES.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          267,
+          267
+        ]
+      },
+      "statement": "SELECT ? FROM invoices WHERE id = :? AND tenant_id = :?",
+      "read_columns": {
+        "INVOICES": [
+          "ID",
+          "TENANT_ID"
+        ]
+      }
+    },
+    {
+      "id": "ap-e45fe9768e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "CUSTOMER_MASTER.CUST_SEQ_NO"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          287,
+          287
+        ]
+      },
+      "statement": "SELECT * FROM customer_master WHERE tenant_id = :? ORDER BY cust_seq_no FETCH FIRST ? ROWS ONLY"
+    },
+    {
+      "id": "ap-6c1786cb2d",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.ENTITY_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "ENTITY_ATTR_VALUE.ENTITY_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "ENTITY_ATTR_VALUE.EAV_ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          294,
+          296
+        ]
+      },
+      "statement": "SELECT * FROM entity_attr_value WHERE entity_type = ? AND entity_id = :? ORDER BY eav_id"
+    },
+    {
+      "id": "ap-0a1051eac3",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "DUNNING_ATTEMPTS",
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "DUNNING_ATTEMPTS.SCHEDULED_FOR",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          338,
+          347
+        ]
+      },
+      "statement": "SELECT * FROM ( SELECT d.id, d.tenant_id, d.invoice_id, d.attempt_no, d.scheduled_for, c.code_desc AS status FROM dunning_attempts d LEFT JOIN codes c ON c.code_type = ? AND c.code_val = d.status_cd WHERE d.scheduled_for <= :? ORDER BY d.scheduled_for DESC, d.id DESC ) WHERE ROWNUM <= ?"
+    },
+    {
+      "id": "ap-6470faec0f",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_DESC",
+          "op": "eq",
+          "wrapped": "LOWER"
+        },
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          394,
+          396
+        ]
+      },
+      "statement": "SELECT code_val FROM codes WHERE code_type = ? AND LOWER(code_desc) = LOWER(:?)",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE",
+          "CODE_VAL"
+        ]
+      }
+    },
+    {
+      "id": "ap-d0babb7b83",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/facade.py",
+        "lines": [
+          401,
+          403
+        ]
+      },
+      "statement": "INSERT INTO usage_events (id, tenant_id, occurred_at, units, kind_cd) VALUES (:?, :?, :?, :?, :?)",
+      "cascades": [
+        "ap-fe087c4e0c"
+      ]
+    },
+    {
+      "id": "ap-6167f9171f",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_HEADER",
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_HEADER.BATCH_NO",
+          "op": "eq"
+        },
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/reports.py",
+        "lines": [
+          42,
+          53
+        ]
+      },
+      "statement": "SELECT NVL(st.code_desc, ? || TO_CHAR(h.status_cd) || ?) AS status_desc, COUNT(*) AS invoice_count, TO_CHAR(SUM(h.total_amt), ?) AS header_total_amt FROM invoice_header h, codes st WHERE h.batch_no = :batch_no AND st.code_type (+) = ? AND st.code_val (+) = h.status_cd GROUP BY NVL(st.code_desc, ? ||",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE"
+        ],
+        "INVOICE_HEADER": [
+          "BATCH_NO",
+          "STATUS_CD",
+          "TOTAL_AMT"
+        ]
+      }
+    },
+    {
+      "id": "ap-89c88ad4c6",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_HEADER",
+        "INVOICE_LINE",
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_HEADER.BATCH_NO",
+          "op": "eq"
+        },
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/reports.py",
+        "lines": [
+          55,
+          81
+        ]
+      },
+      "statement": "SELECT NVL(st.code_desc, ? || TO_CHAR(h.status_cd) || ?) AS status_desc, DECODE(l.line_type_cd, ?, ?, ?, ?, ?, ?, ?, ?, ? || TO_CHAR(l.line_type_cd) || ?) AS line_type, COUNT(*) AS line_count, TO_CHAR(SUM(l.amount), ?) AS line_amount, TO_CHAR(SUM(l.tax_amt), ?) AS line_tax, COUNT(DISTINCT h.invoice_",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE"
+        ],
+        "INVOICE_HEADER": [
+          "BATCH_NO",
+          "INVOICE_ID",
+          "STATUS_CD"
+        ],
+        "INVOICE_LINE": [
+          "AMOUNT",
+          "LINE_TYPE_CD",
+          "TAX_AMT"
+        ]
+      }
+    },
+    {
+      "id": "ap-c9b3d38c2c",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.CONVERSION_BATCH_NO",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/app/reports.py",
+        "lines": [
+          83,
+          89
+        ]
+      },
+      "statement": "SELECT COUNT(*) AS customer_count, TO_CHAR(SUM(cur_bal_amt), ?) AS current_balance_total, TO_CHAR(SUM(past_due_amt), ?) AS past_due_total FROM customer_master WHERE conversion_batch_no = :batch_no",
+      "read_columns": {
+        "CUSTOMER_MASTER": [
+          "CONVERSION_BATCH_NO",
+          "CUR_BAL_AMT",
+          "PAST_DUE_AMT"
+        ]
+      }
+    },
+    {
+      "id": "ap-d9d4207c37",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "CODES.CODE_VAL",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/01_pkg_util.sql",
+        "lines": [
+          40,
+          40
+        ]
+      },
+      "statement": "SELECT code_desc FROM codes WHERE code_type = :? AND code_val = :?",
+      "routine": "pkg_ow_util.f_code_desc",
+      "read_columns": {
+        "CODES": [
+          "CODE_DESC",
+          "CODE_TYPE",
+          "CODE_VAL"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/01_pkg_util.sql:36:5"
+    },
+    {
+      "id": "ap-779ce5b5b7",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "BILLING_AUDIT_LOG"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/01_pkg_util.sql",
+        "lines": [
+          70,
+          71
+        ]
+      },
+      "statement": "INSERT INTO billing_audit_log (module, message) VALUES (SUBSTR(p_module, ?, ?), SUBSTR(p_message, ?, ?))",
+      "routine": "pkg_ow_util.log_msg",
+      "txn": "services/legacy-billing/db/oracle/packages/01_pkg_util.sql:66:5",
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 1,
+      "via": [
+        "pkg_dunning.sp_schedule_dunning"
+      ]
+    },
+    {
+      "id": "ap-33e1dc2584",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "PLANS.ACTIVE_YN",
+          "op": "eq",
+          "wrapped": "NVL"
+        }
+      ],
+      "sort": [
+        "PLANS.MONTHLY_FEE",
+        "PLANS.CODE"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          25,
+          31
+        ]
+      },
+      "statement": "SELECT id AS plan_id, code, DECODE(tier_cd, ?, ?, ?, ?, ?, ?, ?) AS tier, monthly_fee, included_units, overage_rate FROM plans WHERE NVL(active_yn, ?) = ? ORDER BY monthly_fee, code",
+      "routine": "pkg_plans.fn_list_plans",
+      "read_columns": {
+        "PLANS": [
+          "ACTIVE_YN",
+          "CODE",
+          "ID",
+          "INCLUDED_UNITS",
+          "MONTHLY_FEE",
+          "OVERAGE_RATE",
+          "TIER_CD"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:20:5"
+    },
+    {
+      "id": "ap-df26fbfed9",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range",
+          "wrapped": "NVL"
+        },
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          41,
+          47
+        ]
+      },
+      "statement": "SELECT p.code INTO g_last_plan_code FROM subscriptions s, plans p WHERE p.id (+) = s.plan_id AND s.tenant_id = p_tenant_id AND s.starts_on <= p_on AND NVL(s.ends_on, TO_DATE(?, ?)) >= p_on AND ROWNUM = ?",
+      "routine": "pkg_plans.fn_entitlement",
+      "outer_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "read_columns": {
+        "PLANS": [
+          "CODE"
+        ],
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:35:5"
+    },
+    {
+      "id": "ap-60ec05ff91",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS",
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ],
+        [
+          "TENANTS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          53,
+          68
+        ]
+      },
+      "statement": "SELECT * FROM ( SELECT t.id AS tenant_id, p.code AS plan_code, DECODE(p.tier_cd, ?, ?, ?, ?, ?, ?, ?) AS tier, p.monthly_fee, p.included_units, DECODE(s.status_cd, ?, ?, ?, ?, ?, ?, ?) AS subscription_status, GREATEST(s.starts_on, p_on) AS effective_on FROM tenants t, subscriptions s, plans p WHERE ",
+      "routine": "pkg_plans.fn_entitlement",
+      "outer_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:35:5"
+    },
+    {
+      "id": "ap-95a0f9e481",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS",
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ],
+        [
+          "TENANTS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          54,
+          68
+        ]
+      },
+      "statement": "SELECT t.id AS tenant_id, p.code AS plan_code, DECODE(p.tier_cd, ?, ?, ?, ?, ?, ?, ?) AS tier, p.monthly_fee, p.included_units, DECODE(s.status_cd, ?, ?, ?, ?, ?, ?, ?) AS subscription_status, GREATEST(s.starts_on, p_on) AS effective_on FROM tenants t, subscriptions s, plans p WHERE s.tenant_id = t.",
+      "routine": "pkg_plans.fn_entitlement",
+      "outer_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "read_columns": {
+        "PLANS": [
+          "CODE",
+          "INCLUDED_UNITS",
+          "MONTHLY_FEE",
+          "TIER_CD"
+        ],
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON",
+          "STATUS_CD"
+        ],
+        "TENANTS": [
+          "ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:35:5",
+      "nested_in": "ap-60ec05ff91"
+    },
+    {
+      "id": "ap-781940a6e5",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          75,
+          80
+        ]
+      },
+      "statement": "SELECT id, status_cd FROM subscriptions WHERE tenant_id = p_tenant_id AND ends_on IS NULL AND starts_on < p_effective_on FOR UPDATE",
+      "routine": "pkg_plans.sp_change_plan",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "ID",
+          "STARTS_ON",
+          "STATUS_CD",
+          "TENANT_ID"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:72:5"
+    },
+    {
+      "id": "ap-a7af1a6156",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          91,
+          94
+        ]
+      },
+      "statement": "UPDATE subscriptions SET ends_on = p_effective_on - ?, status_cd = DECODE(r.status_cd, ?, ?, ?) WHERE CURRENT OF c_open_subs",
+      "routine": "pkg_plans.sp_change_plan",
+      "current_of": "c_open_subs",
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:72:5",
+      "in_loop": true,
+      "cascades": [
+        "ap-bdfdef0db0"
+      ]
+    },
+    {
+      "id": "ap-875f85e898",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+        "lines": [
+          101,
+          101
+        ]
+      },
+      "statement": "INSERT INTO subscriptions (id, tenant_id, plan_id, starts_on, status_cd)",
+      "routine": "pkg_plans.sp_change_plan",
+      "txn": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:72:5"
+    },
+    {
+      "id": "ap-22fec4f2aa",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          55,
+          63
+        ]
+      },
+      "statement": "SELECT id, status_cd, suspended_on, plan_id INTO v_sub_id, v_sub_status, v_suspended_on, v_plan_id FROM (SELECT s.id, s.status_cd, s.suspended_on, s.plan_id FROM subscriptions s WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORD",
+      "routine": "pkg_rating.compute_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:32:5"
+    },
+    {
+      "id": "ap-1fe02141ee",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          57,
+          62
+        ]
+      },
+      "statement": "SELECT s.id, s.status_cd, s.suspended_on, s.plan_id FROM subscriptions s WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC)",
+      "routine": "pkg_rating.compute_rating",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "ID",
+          "PLAN_ID",
+          "STARTS_ON",
+          "STATUS_CD",
+          "SUSPENDED_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:32:5",
+      "nested_in": "ap-22fec4f2aa"
+    },
+    {
+      "id": "ap-cd877ffc6d",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "PLANS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          69,
+          70
+        ]
+      },
+      "statement": "SELECT included_units, overage_rate INTO v_included, v_rate FROM plans WHERE id = v_plan_id",
+      "routine": "pkg_rating.compute_rating",
+      "read_columns": {
+        "PLANS": [
+          "ID",
+          "INCLUDED_UNITS",
+          "OVERAGE_RATE"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:32:5"
+    },
+    {
+      "id": "ap-61c2839e36",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          77,
+          78
+        ]
+      },
+      "statement": "SELECT u.units, u.occurred_at FROM usage_events u WHERE u.tenant_id = p_tenant_id)",
+      "routine": "pkg_rating.compute_rating",
+      "read_columns": {
+        "USAGE_EVENTS": [
+          "OCCURRED_AT",
+          "TENANT_ID",
+          "UNITS"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:32:5"
+    },
+    {
+      "id": "ap-81929b0d21",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "RATING_RESULTS",
+        "RATING_PERIODS"
+      ],
+      "join_edges": [
+        [
+          "RATING_PERIODS",
+          "RATING_RESULTS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "RATING_PERIODS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "RATING_PERIODS.PERIOD_START",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          87,
+          92
+        ]
+      },
+      "statement": "SELECT rr.rollover_units FROM rating_results rr, rating_periods rp WHERE rp.id = rr.period_id AND rp.tenant_id = p_tenant_id AND rp.period_start < p_period_start AND rp.period_start >= ADD_MONTHS(p_period_start, -?))",
+      "routine": "pkg_rating.compute_rating",
+      "read_columns": {
+        "RATING_PERIODS": [
+          "PERIOD_START",
+          "TENANT_ID"
+        ],
+        "RATING_RESULTS": [
+          "ROLLOVER_UNITS"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:32:5"
+    },
+    {
+      "id": "ap-2b3995792f",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.OCCURRED_AT",
+          "op": "range",
+          "wrapped": "TO_CHAR"
+        },
+        {
+          "col": "USAGE_EVENTS.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          147,
+          158
+        ]
+      },
+      "statement": "SELECT DECODE(u.kind_cd, ?, ?, ?, ?, ?, ?, ?) AS kind, COUNT(*) AS event_count, NVL(SUM(u.units), ?) AS units FROM usage_events u WHERE u.tenant_id = p_tenant_id AND TO_CHAR(u.occurred_at, ?) BETWEEN TO_CHAR(p_period_start, ?) AND TO_CHAR(p_period_end, ?) GROUP BY DECODE(u.kind_cd, ?, ?, ?, ?, ?, ?,",
+      "routine": "pkg_rating.fn_usage_summary",
+      "read_columns": {
+        "USAGE_EVENTS": [
+          "KIND_CD",
+          "OCCURRED_AT",
+          "TENANT_ID",
+          "UNITS"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:142:5"
+    },
+    {
+      "id": "ap-b6d8685d76",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          172,
+          178
+        ]
+      },
+      "statement": "SELECT id INTO v_sub_id FROM (SELECT s.id FROM subscriptions s WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC) WHERE ROWNUM <= ?",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-2cc202a47e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          173,
+          177
+        ]
+      },
+      "statement": "SELECT s.id FROM subscriptions s WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC)",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "ID",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5",
+      "nested_in": "ap-b6d8685d76"
+    },
+    {
+      "id": "ap-8e58932397",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          185,
+          186
+        ]
+      },
+      "statement": "INSERT INTO rating_periods (id, tenant_id, period_start, period_end) VALUES (v_period_id, p_tenant_id, p_period_start, p_period_end)",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-8ee13949bc",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "RATING_PERIODS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "RATING_PERIODS.PERIOD_START",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          189,
+          192
+        ]
+      },
+      "statement": "UPDATE rating_periods SET period_end = p_period_end WHERE tenant_id = p_tenant_id AND period_start = p_period_start",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-d7af986eeb",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          199,
+          206
+        ]
+      },
+      "statement": "INSERT INTO rating_results ( id, period_id, subscription_id, used_units, quota_units, rollover_units, billable_units, overage_amount, created_at ) VALUES ( v_result_id, v_period_id, v_sub_id, g_used_units, g_quota_units, GREATEST(g_quota_units - g_used_units, ?), g_billable_units, g_overage_amount, ",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-76af3595e0",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "RATING_RESULTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql",
+        "lines": [
+          209,
+          214
+        ]
+      },
+      "statement": "UPDATE rating_results SET used_units = g_used_units, rollover_units = GREATEST(g_quota_units - g_used_units, ?), billable_units = g_billable_units, overage_amount = g_overage_amount WHERE id = v_result_id",
+      "routine": "pkg_rating.sp_finalize_rating",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-ee373ebbd1",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          35,
+          43
+        ]
+      },
+      "statement": "SELECT code, monthly_fee INTO g_plan_code, g_plan_fee FROM (SELECT p.code, p.monthly_fee FROM subscriptions s, plans p WHERE p.id = s.plan_id AND s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC) WHERE ROWNUM <",
+      "routine": "pkg_invoicing.compute_preview",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:71:5"
+    },
+    {
+      "id": "ap-160686ae25",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          36,
+          42
+        ]
+      },
+      "statement": "SELECT p.code, p.monthly_fee FROM subscriptions s, plans p WHERE p.id = s.plan_id AND s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC)",
+      "routine": "pkg_invoicing.compute_preview",
+      "read_columns": {
+        "PLANS": [
+          "CODE",
+          "MONTHLY_FEE"
+        ],
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:71:5",
+      "nested_in": "ap-ee373ebbd1"
+    },
+    {
+      "id": "ap-2e59f9675d",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CREDIT_NOTES.REMAINING_AMOUNT",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          53,
+          54
+        ]
+      },
+      "statement": "SELECT remaining_amount FROM credit_notes WHERE tenant_id = p_tenant_id AND remaining_amount > ?)",
+      "routine": "pkg_invoicing.compute_preview",
+      "read_columns": {
+        "CREDIT_NOTES": [
+          "REMAINING_AMOUNT",
+          "TENANT_ID"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:71:5"
+    },
+    {
+      "id": "ap-41de3e5203",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          59,
+          60
+        ]
+      },
+      "statement": "SELECT NVL(tax_exempt_yn, ?) INTO v_exempt FROM tenants WHERE id = p_tenant_id",
+      "routine": "pkg_invoicing.compute_preview",
+      "read_columns": {
+        "TENANTS": [
+          "ID",
+          "TAX_EXEMPT_YN"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:71:5"
+    },
+    {
+      "id": "ap-620d0a2057",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICE_LINES.LINE_NO"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          106,
+          109
+        ]
+      },
+      "statement": "SELECT line_no, line_type, description, amount FROM invoice_lines WHERE invoice_id = p_invoice_id ORDER BY line_no",
+      "routine": "pkg_invoicing.fn_invoice_lines",
+      "read_columns": {
+        "INVOICE_LINES": [
+          "AMOUNT",
+          "DESCRIPTION",
+          "INVOICE_ID",
+          "LINE_NO",
+          "LINE_TYPE"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:102:5"
+    },
+    {
+      "id": "ap-c026ebf3a8",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          137,
+          142
+        ]
+      },
+      "statement": "INSERT INTO invoices ( id, tenant_id, period_id, issued_at, subtotal, tax, total, status_cd ) VALUES ( v_invoice_id, p_tenant_id, v_period_id, CAST(p_period_end AS TIMESTAMP), ?, ?, ?, ? )",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-c43f1f14dc",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          145,
+          145
+        ]
+      },
+      "statement": "UPDATE invoices SET status_cd = ? WHERE id = v_invoice_id",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-5c6c87e418",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          150,
+          150
+        ]
+      },
+      "statement": "DELETE FROM invoice_lines WHERE invoice_id = :?",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-56d46b7c81",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          157,
+          163
+        ]
+      },
+      "statement": "INSERT INTO invoice_lines ( id, invoice_id, line_no, line_type, description, amount ) VALUES ( pkg_ow_util.f_md5_uuid(v_invoice_id || TO_CHAR(v_line_no)), v_invoice_id, v_line_no, v_line_type, v_descr, DECODE(v_line_type, ?, v_line_total, v_amount) )",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5",
+      "in_loop": true
+    },
+    {
+      "id": "ap-75910aef55",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          175,
+          178
+        ]
+      },
+      "statement": "UPDATE invoices SET subtotal = ROUND(v_subtotal, ?), tax = ROUND(v_tax, ?), total = v_total WHERE id = v_invoice_id",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-b259650bfe",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CREDIT_NOTES.REMAINING_AMOUNT",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "CREDIT_NOTES.ISSUED_ON",
+        "CREDIT_NOTES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          182,
+          184
+        ]
+      },
+      "statement": "SELECT id, remaining_amount FROM credit_notes WHERE tenant_id = p_tenant_id AND remaining_amount > ? ORDER BY issued_on, id)",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "read_columns": {
+        "CREDIT_NOTES": [
+          "ID",
+          "ISSUED_ON",
+          "REMAINING_AMOUNT",
+          "TENANT_ID"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5"
+    },
+    {
+      "id": "ap-7a575dfc2d",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+        "lines": [
+          186,
+          188
+        ]
+      },
+      "statement": "UPDATE credit_notes SET remaining_amount = GREATEST(remaining_amount - v_credit, ?) WHERE id = r.id",
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "txn": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:113:5",
+      "in_loop": true
+    },
+    {
+      "id": "ap-46a8eb988b",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES",
+        "TENANTS"
+      ],
+      "join_edges": [
+        [
+          "TENANTS",
+          "INVOICES"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "INVOICES.ISSUED_AT",
+          "op": "range",
+          "wrapped": "TO_CHAR"
+        },
+        {
+          "col": "INVOICES.STATUS_CD",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICES.ISSUED_AT",
+        "INVOICES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          21,
+          29
+        ]
+      },
+      "statement": "SELECT i.tenant_id, i.id AS invoice_id, i.total, TRUNC(p_as_of) - TRUNC(CAST(i.issued_at AS DATE)) AS days_overdue, DECODE(t.status_cd, ?, ?, ?, ?, ?) AS tenant_status FROM invoices i, tenants t WHERE t.id (+) = i.tenant_id AND i.status_cd = ? AND TO_CHAR(i.issued_at, ?) < TO_CHAR(p_as_of, ?) ORDER ",
+      "routine": "pkg_dunning.fn_overdue_accounts",
+      "outer_edges": [
+        [
+          "TENANTS",
+          "INVOICES"
+        ]
+      ],
+      "read_columns": {
+        "INVOICES": [
+          "ID",
+          "ISSUED_AT",
+          "STATUS_CD",
+          "TENANT_ID",
+          "TOTAL"
+        ],
+        "TENANTS": [
+          "STATUS_CD"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:17:5"
+    },
+    {
+      "id": "ap-644c102b12",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.STATUS_CD",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICES.ISSUED_AT",
+        "INVOICES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          40,
+          42
+        ]
+      },
+      "statement": "SELECT id, tenant_id FROM invoices WHERE status_cd = ? ORDER BY issued_at, id)",
+      "routine": "pkg_dunning.sp_schedule_dunning",
+      "read_columns": {
+        "INVOICES": [
+          "ID",
+          "ISSUED_AT",
+          "STATUS_CD",
+          "TENANT_ID"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:33:5",
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-37287a11b5",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "DUNNING_ATTEMPTS.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          43,
+          44
+        ]
+      },
+      "statement": "SELECT NVL(MAX(attempt_no), ?) + ? INTO v_attempt FROM dunning_attempts WHERE invoice_id = inv.id",
+      "routine": "pkg_dunning.sp_schedule_dunning",
+      "read_columns": {
+        "DUNNING_ATTEMPTS": [
+          "ATTEMPT_NO",
+          "INVOICE_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:33:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-68fdfcc880",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          53,
+          58
+        ]
+      },
+      "statement": "INSERT INTO dunning_attempts ( id, tenant_id, invoice_id, attempt_no, scheduled_for, status_cd ) VALUES ( pkg_ow_util.f_md5_uuid(inv.id || TO_CHAR(v_attempt)), inv.tenant_id, inv.id, v_attempt, v_next, ? )",
+      "routine": "pkg_dunning.sp_schedule_dunning",
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:33:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-eb72a29af5",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ISSUED_AT",
+          "op": "range",
+          "wrapped": "TO_CHAR"
+        },
+        {
+          "col": "INVOICES.STATUS_CD",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          74,
+          77
+        ]
+      },
+      "statement": "SELECT DISTINCT i.tenant_id FROM invoices i WHERE i.status_cd = ? AND TO_CHAR(i.issued_at, ?) <= TO_CHAR(TRUNC(p_as_of) - ?, ?))",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "read_columns": {
+        "INVOICES": [
+          "ISSUED_AT",
+          "STATUS_CD",
+          "TENANT_ID"
+        ]
+      },
+      "drives_loop": true,
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-c089416cd9",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        },
+        {
+          "col": "TENANTS.STATUS_CD",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          78,
+          79
+        ]
+      },
+      "statement": "SELECT COUNT(*) INTO v_active FROM tenants WHERE id = t.tenant_id AND status_cd = ?",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "read_columns": {
+        "TENANTS": [
+          "ID",
+          "STATUS_CD"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-8e4baaa9a0",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          81,
+          81
+        ]
+      },
+      "statement": "UPDATE tenants SET status_cd = ? WHERE id = t.tenant_id",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-d3754b6b8a",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STATUS_CD",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          82,
+          84
+        ]
+      },
+      "statement": "UPDATE subscriptions SET status_cd = ?, suspended_on = TRUNC(p_as_of) WHERE tenant_id = t.tenant_id AND status_cd = ?",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0,
+      "cascades": [
+        "ap-bdfdef0db0"
+      ]
+    },
+    {
+      "id": "ap-7692fe1e9a",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.KIND_CD",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          86,
+          94
+        ]
+      },
+      "statement": "INSERT INTO notifications (id, tenant_id, kind_cd, sent_at) SELECT pkg_ow_util.f_md5_uuid(t.tenant_id || ? || TO_CHAR(TRUNC(p_as_of), ?)), t.tenant_id, ?, CAST(TRUNC(p_as_of) AS TIMESTAMP) FROM dual WHERE NOT EXISTS ( SELECT ? FROM notifications WHERE tenant_id = t.tenant_id AND kind_cd = ? AND sent",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0
+    },
+    {
+      "id": "ap-cd2440f5ed",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.KIND_CD",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          87,
+          94
+        ]
+      },
+      "statement": "SELECT pkg_ow_util.f_md5_uuid(t.tenant_id || ? || TO_CHAR(TRUNC(p_as_of), ?)), t.tenant_id, ?, CAST(TRUNC(p_as_of) AS TIMESTAMP) FROM dual WHERE NOT EXISTS ( SELECT ? FROM notifications WHERE tenant_id = t.tenant_id AND kind_cd = ? AND sent_at = CAST(TRUNC(p_as_of) AS TIMESTAMP))",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0,
+      "nested_in": "ap-7692fe1e9a"
+    },
+    {
+      "id": "ap-d0e6a55401",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.KIND_CD",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql",
+        "lines": [
+          92,
+          94
+        ]
+      },
+      "statement": "SELECT ? FROM notifications WHERE tenant_id = t.tenant_id AND kind_cd = ? AND sent_at = CAST(TRUNC(p_as_of) AS TIMESTAMP))",
+      "routine": "pkg_dunning.sp_suspend_overdue",
+      "read_columns": {
+        "NOTIFICATIONS": [
+          "KIND_CD",
+          "SENT_AT",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:71:5",
+      "in_loop": true,
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 13
+        }
+      ],
+      "schedule_hint": "daily",
+      "depth": 0,
+      "nested_in": "ap-cd2440f5ed"
+    },
+    {
+      "id": "ap-f1cd68c5b3",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+        "lines": [
+          17,
+          17
+        ]
+      },
+      "statement": "INSERT INTO codes VALUES (?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-bdfdef0db0",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS_HIST"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+        "lines": [
+          213,
+          222
+        ]
+      },
+      "statement": "INSERT INTO subscriptions_hist ( hist_id, hist_dt, hist_op, id, tenant_id, plan_id, starts_on, ends_on, status_cd, suspended_on ) VALUES ( seq_subscriptions_hist.NEXTVAL, TO_CHAR(SYSDATE, ?), v_op, :OLD.id, :OLD.tenant_id, :OLD.plan_id, :OLD.starts_on, :OLD.ends_on, :OLD.status_cd, :OLD.suspended_on",
+      "routine": "trg_subscriptions_hist",
+      "trigger": {
+        "on": "SUBSCRIPTIONS",
+        "events": [
+          "update",
+          "delete"
+        ]
+      },
+      "depth": 0
+    },
+    {
+      "id": "ap-fe087c4e0c",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CODES.CODE_TYPE",
+          "op": "eq"
+        },
+        {
+          "col": "CODES.CODE_VAL",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/01_tables.sql",
+        "lines": [
+          248,
+          249
+        ]
+      },
+      "statement": "SELECT COUNT(*) INTO v_cnt FROM codes WHERE code_type = ? AND code_val = :NEW.kind_cd",
+      "routine": "trg_usage_events_check",
+      "read_columns": {
+        "CODES": [
+          "CODE_TYPE",
+          "CODE_VAL"
+        ]
+      },
+      "trigger": {
+        "on": "USAGE_EVENTS",
+        "events": [
+          "insert"
+        ]
+      },
+      "may_rollback": true,
+      "depth": 0
+    },
+    {
+      "id": "ap-89ac1728cb",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CODES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/02_horror.sql",
+        "lines": [
+          9,
+          9
+        ]
+      },
+      "statement": "INSERT INTO codes VALUES (?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-dbf1b410e9",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CUSTOMER_MASTER_HIST"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/02_horror.sql",
+        "lines": [
+          365,
+          372
+        ]
+      },
+      "statement": "INSERT INTO customer_master_hist ( hist_id, hist_dt, hist_op, cust_id, cust_seq_no, tenant_id, cust_no, cust_name, cust_name_upper, legal_name, dba_name, addr_line_1, addr_line_2, addr_line_3, addr_line_4, addr_line_5, addr_line_6, city, state_cd, zip, zip4, country_cd, mail_addr_line_1, mail_addr_l",
+      "routine": "trg_customer_master_hist",
+      "trigger": {
+        "on": "CUSTOMER_MASTER",
+        "events": [
+          "update",
+          "delete"
+        ]
+      },
+      "depth": 0
+    },
+    {
+      "id": "ap-872aee5734",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          9,
+          9
+        ]
+      },
+      "statement": "INSERT INTO tenants (id, name, tax_exempt_yn, status_cd) VALUES (?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-1a85100836",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          20,
+          20
+        ]
+      },
+      "statement": "INSERT INTO plans (id, code, tier_cd, monthly_fee, included_units, overage_rate) VALUES (?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-453b668254",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          24,
+          24
+        ]
+      },
+      "statement": "INSERT INTO subscriptions (id, tenant_id, plan_id, starts_on, ends_on, status_cd, suspended_on) VALUES (?, ?, ?, DATE ?, NULL, ?, NULL)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-0f6d62e335",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          25,
+          25
+        ]
+      },
+      "statement": "INSERT INTO subscriptions (id, tenant_id, plan_id, starts_on, ends_on, status_cd, suspended_on) VALUES (?, ?, ?, DATE ?, NULL, ?, DATE ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-27ea66fd68",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          35,
+          35
+        ]
+      },
+      "statement": "INSERT INTO usage_events (id, tenant_id, occurred_at, units, kind_cd) VALUES (?, ?, TIMESTAMP ?, ?, ?)",
+      "deploy_script": true,
+      "cascades": [
+        "ap-fe087c4e0c"
+      ]
+    },
+    {
+      "id": "ap-7649d6dea9",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "statement": "INSERT INTO rating_periods (id, tenant_id, period_start, period_end) VALUES (?, ?, DATE ?, DATE ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-0b78397fa9",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          53,
+          53
+        ]
+      },
+      "statement": "INSERT INTO rating_results (id, period_id, subscription_id, used_units, quota_units, rollover_units, billable_units, overage_amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, TIMESTAMP ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-844e62d756",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          57,
+          57
+        ]
+      },
+      "statement": "INSERT INTO invoices (id, tenant_id, period_id, issued_at, subtotal, tax, total, status_cd) VALUES (?, ?, ?, TIMESTAMP ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-341289571e",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          62,
+          62
+        ]
+      },
+      "statement": "INSERT INTO credit_notes (id, tenant_id, issued_on, amount, remaining_amount) VALUES (?, ?, DATE ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-e803d14e41",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          68,
+          68
+        ]
+      },
+      "statement": "INSERT INTO dunning_attempts (id, tenant_id, invoice_id, attempt_no, scheduled_for, status_cd) VALUES (?, ?, ?, ?, DATE ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-088632b48d",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          70,
+          70
+        ]
+      },
+      "statement": "INSERT INTO notifications (id, tenant_id, kind_cd, sent_at) VALUES (?, ?, ?, TIMESTAMP ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-184e8ac3a5",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          72,
+          72
+        ]
+      },
+      "statement": "INSERT INTO invoice_lines (id, invoice_id, line_no, line_type, description, amount) VALUES (?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-c103a40ece",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          77,
+          98
+        ]
+      },
+      "statement": "INSERT INTO customer_master ( cust_id, tenant_id, cust_no, cust_name, legal_name, addr_line_1, city, state_cd, zip, country_cd, phone1, phone1_type_cd, email_1, signup_dt, last_activity_dt, status_cd, sub_status_cd, cust_type_cd, segment_cd, region_cd, tax_exempt_yn, credit_hold_yn, dunning_exempt_y",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-35915eb1a1",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/03_seed_static.sql",
+        "lines": [
+          100,
+          104
+        ]
+      },
+      "statement": "INSERT INTO entity_attr_value (eav_id, entity_type, entity_id, attr_name, attr_value, attr_type, created_dt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-d3eff9b330",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          20,
+          26
+        ]
+      },
+      "statement": "INSERT INTO tenants (id, name, tax_exempt_yn, status_cd) SELECT ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM tenants WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-b677615447",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          21,
+          26
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM tenants WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-b7ac51a068",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          24,
+          26
+        ]
+      },
+      "statement": "SELECT ? FROM tenants WHERE id = ? )",
+      "read_columns": {
+        "TENANTS": [
+          "ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-1bee089176",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          28,
+          38
+        ]
+      },
+      "statement": "INSERT INTO subscriptions (id, tenant_id, plan_id, starts_on, ends_on, status_cd, suspended_on) SELECT ?, ?, ?, DATE ?, NULL, ?, NULL FROM dual WHERE NOT EXISTS ( SELECT ? FROM subscriptions WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-a4daf98db8",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          30,
+          38
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, DATE ?, NULL, ?, NULL FROM dual WHERE NOT EXISTS ( SELECT ? FROM subscriptions WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-3a5adbe5c3",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          36,
+          38
+        ]
+      },
+      "statement": "SELECT ? FROM subscriptions WHERE id = ? )",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-5fa2aaf612",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          40,
+          48
+        ]
+      },
+      "statement": "INSERT INTO usage_events (id, tenant_id, occurred_at, units, kind_cd) SELECT ?, ?, TIMESTAMP ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM usage_events WHERE id = ? )",
+      "deploy_script": true,
+      "cascades": [
+        "ap-fe087c4e0c"
+      ]
+    },
+    {
+      "id": "ap-715ae84f5c",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          41,
+          48
+        ]
+      },
+      "statement": "SELECT ?, ?, TIMESTAMP ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM usage_events WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-d8883e3f4e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          46,
+          48
+        ]
+      },
+      "statement": "SELECT ? FROM usage_events WHERE id = ? )",
+      "read_columns": {
+        "USAGE_EVENTS": [
+          "ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-221108f1cd",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          68,
+          78
+        ]
+      },
+      "statement": "INSERT INTO invoices (id, tenant_id, period_id, issued_at, subtotal, tax, total, status_cd) SELECT ?, ?, ?, TIMESTAMP ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM invoices WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-a9871b1c76",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          70,
+          78
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, TIMESTAMP ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM invoices WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-f90dc6039b",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          76,
+          78
+        ]
+      },
+      "statement": "SELECT ? FROM invoices WHERE id = ? )",
+      "read_columns": {
+        "INVOICES": [
+          "ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-dc751cd646",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          80,
+          89
+        ]
+      },
+      "statement": "INSERT INTO invoice_lines (id, invoice_id, line_no, line_type, description, amount) SELECT ?, ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM invoice_lines WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-7c75941f35",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          82,
+          89
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM invoice_lines WHERE id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-b5322959c5",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          87,
+          89
+        ]
+      },
+      "statement": "SELECT ? FROM invoice_lines WHERE id = ? )",
+      "read_columns": {
+        "INVOICE_LINES": [
+          "ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-06d2eaab32",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.CUST_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          101,
+          127
+        ]
+      },
+      "statement": "INSERT INTO customer_master ( cust_id, tenant_id, cust_no, cust_name, legal_name, addr_line_1, city, state_cd, zip, country_cd, phone1, phone1_type_cd, email_1, signup_dt, last_activity_dt, status_cd, sub_status_cd, cust_type_cd, segment_cd, region_cd, tax_exempt_yn, credit_hold_yn, dunning_exempt_y",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-c319c7a52f",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.CUST_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          111,
+          127
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, DATE ?, ?, DATE ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM customer_master WHERE cust_id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-194d488a17",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.CUST_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          125,
+          127
+        ]
+      },
+      "statement": "SELECT ? FROM customer_master WHERE cust_id = ? )",
+      "read_columns": {
+        "CUSTOMER_MASTER": [
+          "CUST_ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-a82c763f48",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.EAV_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          129,
+          138
+        ]
+      },
+      "statement": "INSERT INTO entity_attr_value (eav_id, entity_type, entity_id, attr_name, attr_value, attr_type, created_dt) SELECT ?, ?, ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM entity_attr_value WHERE eav_id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-da65b8b5be",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.EAV_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          131,
+          138
+        ]
+      },
+      "statement": "SELECT ?, ?, ?, ?, ?, ?, ? FROM dual WHERE NOT EXISTS ( SELECT ? FROM entity_attr_value WHERE eav_id = ? )",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-371ccaac0d",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.EAV_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "lines": [
+          136,
+          138
+        ]
+      },
+      "statement": "SELECT ? FROM entity_attr_value WHERE eav_id = ? )",
+      "read_columns": {
+        "ENTITY_ATTR_VALUE": [
+          "EAV_ID"
+        ]
+      },
+      "deploy_script": true
+    },
+    {
+      "id": "ap-8038084d4e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES",
+        "TENANTS"
+      ],
+      "join_edges": [
+        [
+          "TENANTS",
+          "INVOICES"
+        ]
+      ],
+      "filter": [],
+      "sort": [
+        "INVOICES.ISSUED_AT",
+        "INVOICES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          11,
+          18
+        ]
+      },
+      "statement": "SELECT i.tenant_id, i.id, i.total, (p_as_of - i.issued_at::date)::integer, t.status FROM billing.invoices i JOIN billing.tenants t ON t.id = i.tenant_id WHERE i.status = ? AND i.issued_at::date < p_as_of ORDER BY i.issued_at, i.id $$",
+      "routine": "billing.fn_overdue_accounts",
+      "read_columns": {
+        "INVOICES": [
+          "ID",
+          "ISSUED_AT",
+          "TENANT_ID",
+          "TOTAL"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/dunning.sql:1:8"
+    },
+    {
+      "id": "ap-fd06cf2927",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES",
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "DUNNING_ATTEMPTS.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICES.ISSUED_AT",
+        "INVOICES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          29,
+          36
+        ]
+      },
+      "statement": "SELECT i.* FROM billing.invoices i WHERE i.status = ? ORDER BY i.issued_at, i.id LOOP SELECT COALESCE(max(attempt_no), ?) + ? INTO v_attempt FROM billing.dunning_attempts WHERE invoice_id = v_invoice.id",
+      "routine": "billing.fn_overdue_accounts",
+      "read_columns": {
+        "DUNNING_ATTEMPTS": [
+          "INVOICE_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/dunning.sql:20:8"
+    },
+    {
+      "id": "ap-4d3a3fc913",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "DUNNING_ATTEMPTS.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          34,
+          36
+        ]
+      },
+      "statement": "SELECT COALESCE(max(attempt_no), ?) + ? INTO v_attempt FROM billing.dunning_attempts WHERE invoice_id = v_invoice.id",
+      "routine": "billing.fn_overdue_accounts",
+      "read_columns": {
+        "DUNNING_ATTEMPTS": [
+          "ATTEMPT_NO",
+          "INVOICE_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/dunning.sql:20:8",
+      "in_loop": true,
+      "nested_in": "ap-fd06cf2927"
+    },
+    {
+      "id": "ap-f625f7e0e2",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          43,
+          48
+        ]
+      },
+      "statement": "INSERT INTO billing.dunning_attempts ( id, tenant_id, invoice_id, attempt_no, scheduled_for, status ) VALUES ( md5(v_invoice.id::text || v_attempt::text)::uuid, v_invoice.tenant_id, v_invoice.id, v_attempt, v_next, ? ) ON CONFLICT (invoice_id, attempt_no) DO NOTHING",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:20:8",
+      "in_loop": true
+    },
+    {
+      "id": "ap-bd84c606b3",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICES",
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          60,
+          71
+        ]
+      },
+      "statement": "SELECT DISTINCT i.tenant_id FROM billing.invoices i WHERE i.status = ? AND i.issued_at::date <= p_as_of - ? LOOP IF EXISTS ( SELECT ? FROM billing.tenants WHERE id = v_tenant.tenant_id AND status = ? ) THEN UPDATE billing.tenants SET status = ? WHERE id = v_tenant.tenant_id",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8"
+    },
+    {
+      "id": "ap-ce1fc356fb",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          66,
+          68
+        ]
+      },
+      "statement": "SELECT ? FROM billing.tenants WHERE id = v_tenant.tenant_id AND status = ? )",
+      "routine": "billing.fn_overdue_accounts",
+      "read_columns": {
+        "TENANTS": [
+          "ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true,
+      "nested_in": "ap-bd84c606b3"
+    },
+    {
+      "id": "ap-6e9b774d94",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          69,
+          71
+        ]
+      },
+      "statement": "UPDATE billing.tenants SET status = ? WHERE id = v_tenant.tenant_id",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true,
+      "nested_in": "ap-bd84c606b3"
+    },
+    {
+      "id": "ap-f72f75ca73",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          72,
+          75
+        ]
+      },
+      "statement": "UPDATE billing.subscriptions SET status = ?, suspended_on = p_as_of WHERE tenant_id = v_tenant.tenant_id AND status = ?",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true,
+      "cascades": [
+        "ap-bdfdef0db0"
+      ]
+    },
+    {
+      "id": "ap-47701613f1",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          76,
+          84
+        ]
+      },
+      "statement": "INSERT INTO billing.notifications (id, tenant_id, kind, sent_at) SELECT md5(v_tenant.tenant_id::text || ? || p_as_of::text)::uuid, v_tenant.tenant_id, ?, p_as_of::timestamptz WHERE NOT EXISTS ( SELECT ? FROM billing.notifications WHERE tenant_id = v_tenant.tenant_id AND kind = ? AND sent_at = p_as_o",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true
+    },
+    {
+      "id": "ap-a52b28618b",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          77,
+          84
+        ]
+      },
+      "statement": "SELECT md5(v_tenant.tenant_id::text || ? || p_as_of::text)::uuid, v_tenant.tenant_id, ?, p_as_of::timestamptz WHERE NOT EXISTS ( SELECT ? FROM billing.notifications WHERE tenant_id = v_tenant.tenant_id AND kind = ? AND sent_at = p_as_of::timestamptz )",
+      "routine": "billing.fn_overdue_accounts",
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true,
+      "nested_in": "ap-47701613f1"
+    },
+    {
+      "id": "ap-eedb2e08a2",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "NOTIFICATIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "NOTIFICATIONS.SENT_AT",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/dunning.sql",
+        "lines": [
+          80,
+          84
+        ]
+      },
+      "statement": "SELECT ? FROM billing.notifications WHERE tenant_id = v_tenant.tenant_id AND kind = ? AND sent_at = p_as_of::timestamptz )",
+      "routine": "billing.fn_overdue_accounts",
+      "read_columns": {
+        "NOTIFICATIONS": [
+          "SENT_AT",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/dunning.sql:53:8",
+      "in_loop": true,
+      "nested_in": "ap-a52b28618b"
+    },
+    {
+      "id": "ap-64301fefb7",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          23,
+          29
+        ]
+      },
+      "statement": "SELECT p.* INTO v_plan FROM billing.subscriptions s JOIN billing.plans p ON p.id = s.plan_id WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC LIMIT ?",
+      "routine": "billing.fn_invoice_preview",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:1:8"
+    },
+    {
+      "id": "ap-dfb5a1e7b8",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CREDIT_NOTES.REMAINING_AMOUNT",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          34,
+          37
+        ]
+      },
+      "statement": "SELECT COALESCE(sum(remaining_amount), ?) INTO v_credit FROM billing.credit_notes WHERE tenant_id = p_tenant_id AND remaining_amount > ?",
+      "routine": "billing.fn_invoice_preview",
+      "read_columns": {
+        "CREDIT_NOTES": [
+          "REMAINING_AMOUNT",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:1:8"
+    },
+    {
+      "id": "ap-0f4eabe333",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          40,
+          40
+        ]
+      },
+      "statement": "SELECT tax_exempt FROM billing.tenants WHERE id = p_tenant_id)",
+      "routine": "billing.fn_invoice_preview",
+      "read_columns": {
+        "TENANTS": [
+          "ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:1:8"
+    },
+    {
+      "id": "ap-1a8c2fdba7",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "INVOICE_LINES.LINE_NO"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          71,
+          75
+        ]
+      },
+      "statement": "SELECT line_no, line_type, description, amount FROM billing.invoice_lines WHERE invoice_id = p_invoice_id ORDER BY line_no $$",
+      "routine": "billing.fn_invoice_preview",
+      "read_columns": {
+        "INVOICE_LINES": [
+          "AMOUNT",
+          "DESCRIPTION",
+          "INVOICE_ID",
+          "LINE_NO",
+          "LINE_TYPE"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:62:8"
+    },
+    {
+      "id": "ap-74635fe95f",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          94,
+          100
+        ]
+      },
+      "statement": "INSERT INTO billing.invoices ( id, tenant_id, period_id, issued_at, subtotal, tax, total, status ) VALUES ( v_invoice_id, p_tenant_id, v_period_id, p_period_end::timestamptz, ?, ?, ?, ? ) ON CONFLICT (id) DO UPDATE SET status = ?",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8"
+    },
+    {
+      "id": "ap-849777f660",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_LINES.INVOICE_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          102,
+          102
+        ]
+      },
+      "statement": "DELETE FROM billing.invoice_lines WHERE invoice_id = v_invoice_id",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8"
+    },
+    {
+      "id": "ap-6b99e84427",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          104,
+          113
+        ]
+      },
+      "statement": "SELECT * FROM billing.fn_invoice_preview(p_tenant_id, p_period_start, p_period_end) LOOP INSERT INTO billing.invoice_lines ( id, invoice_id, line_no, line_type, description, amount ) VALUES ( md5(v_invoice_id::text || v_line.line_no::text)::uuid, v_invoice_id, v_line.line_no, v_line.line_type, v_lin",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8"
+    },
+    {
+      "id": "ap-97f9bea953",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          106,
+          113
+        ]
+      },
+      "statement": "INSERT INTO billing.invoice_lines ( id, invoice_id, line_no, line_type, description, amount ) VALUES ( md5(v_invoice_id::text || v_line.line_no::text)::uuid, v_invoice_id, v_line.line_no, v_line.line_type, v_line.description, CASE WHEN v_line.line_type = ? THEN v_line.total ELSE v_line.amount END )",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8",
+      "in_loop": true,
+      "nested_in": "ap-6b99e84427"
+    },
+    {
+      "id": "ap-7cd84fbad7",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          123,
+          125
+        ]
+      },
+      "statement": "UPDATE billing.invoices SET subtotal = round(v_subtotal, ?), tax = round(v_tax, ?), total = v_total WHERE id = v_invoice_id",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8"
+    },
+    {
+      "id": "ap-fd8da9c0eb",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CREDIT_NOTES.REMAINING_AMOUNT",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "CREDIT_NOTES.ISSUED_ON",
+        "CREDIT_NOTES.ID"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          128,
+          133
+        ]
+      },
+      "statement": "SELECT id, remaining_amount FROM billing.credit_notes WHERE tenant_id = p_tenant_id AND remaining_amount > ? ORDER BY issued_on, id LOOP EXIT WHEN v_credit <= ?",
+      "routine": "billing.fn_invoice_preview",
+      "read_columns": {
+        "CREDIT_NOTES": [
+          "ID",
+          "ISSUED_ON",
+          "REMAINING_AMOUNT",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8"
+    },
+    {
+      "id": "ap-9992f40c8a",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CREDIT_NOTES.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/invoicing.sql",
+        "lines": [
+          134,
+          136
+        ]
+      },
+      "statement": "UPDATE billing.credit_notes SET remaining_amount = GREATEST(remaining_amount - v_credit, ?) WHERE id = v_line.id",
+      "routine": "billing.fn_invoice_preview",
+      "txn": "services/legacy-billing/db/procs/invoicing.sql:77:8",
+      "in_loop": true
+    },
+    {
+      "id": "ap-2fad319cbe",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [
+        "PLANS.MONTHLY_FEE",
+        "PLANS.CODE"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/plans.sql",
+        "lines": [
+          12,
+          16
+        ]
+      },
+      "statement": "SELECT id, code, tier, monthly_fee, included_units, overage_rate FROM billing.plans WHERE active ORDER BY monthly_fee, code $$",
+      "routine": "billing.fn_list_plans",
+      "read_columns": {
+        "PLANS": [
+          "CODE",
+          "ID",
+          "INCLUDED_UNITS",
+          "MONTHLY_FEE",
+          "OVERAGE_RATE"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/plans.sql:1:8"
+    },
+    {
+      "id": "ap-ff88e55f57",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "TENANTS",
+        "SUBSCRIPTIONS",
+        "PLANS"
+      ],
+      "join_edges": [
+        [
+          "PLANS",
+          "SUBSCRIPTIONS"
+        ],
+        [
+          "TENANTS",
+          "SUBSCRIPTIONS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "TENANTS.ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/plans.sql",
+        "lines": [
+          30,
+          40
+        ]
+      },
+      "statement": "SELECT t.id, p.code, p.tier, p.monthly_fee, p.included_units, s.status, GREATEST(s.starts_on, p_on) FROM billing.tenants t JOIN billing.subscriptions s ON s.tenant_id = t.id JOIN billing.plans p ON p.id = s.plan_id WHERE t.id = p_tenant_id AND s.starts_on <= p_on AND (s.ends_on IS NULL OR s.ends_on ",
+      "routine": "billing.fn_list_plans",
+      "read_columns": {
+        "PLANS": [
+          "CODE",
+          "INCLUDED_UNITS",
+          "MONTHLY_FEE"
+        ],
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON"
+        ],
+        "TENANTS": [
+          "ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/plans.sql:18:8"
+    },
+    {
+      "id": "ap-80c82f3704",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/plans.sql",
+        "lines": [
+          50,
+          55
+        ]
+      },
+      "statement": "UPDATE billing.subscriptions SET ends_on = p_effective_on - ?, status = CASE WHEN status = ? THEN status ELSE ? END WHERE tenant_id = p_tenant_id AND ends_on IS NULL AND starts_on < p_effective_on",
+      "routine": "billing.fn_list_plans",
+      "txn": "services/legacy-billing/db/procs/plans.sql:42:8",
+      "cascades": [
+        "ap-bdfdef0db0"
+      ]
+    },
+    {
+      "id": "ap-0b82c075b7",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/plans.sql",
+        "lines": [
+          57,
+          62
+        ]
+      },
+      "statement": "INSERT INTO billing.subscriptions ( id, tenant_id, plan_id, starts_on, status ) VALUES ( md5(p_tenant_id::text || p_plan_id::text || p_effective_on::text)::uuid, p_tenant_id, p_plan_id, p_effective_on, ? )",
+      "routine": "billing.fn_list_plans",
+      "txn": "services/legacy-billing/db/procs/plans.sql:42:8"
+    },
+    {
+      "id": "ap-3174fb6852",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          31,
+          37
+        ]
+      },
+      "statement": "SELECT s.* INTO v_sub FROM billing.subscriptions s WHERE s.tenant_id = p_tenant_id AND s.starts_on <= p_period_end AND (s.ends_on IS NULL OR s.ends_on >= p_period_start) ORDER BY s.starts_on DESC LIMIT ?",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:1:8"
+    },
+    {
+      "id": "ap-0cc1302b81",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "PLANS.ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          39,
+          41
+        ]
+      },
+      "statement": "SELECT p.* INTO v_plan FROM billing.plans p WHERE p.id = v_sub.plan_id",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "PLANS": [
+          "ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:1:8"
+    },
+    {
+      "id": "ap-25c80e4647",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          43,
+          46
+        ]
+      },
+      "statement": "SELECT COALESCE(sum(u.units), ?)::integer INTO v_used FROM billing.usage_events u WHERE u.tenant_id = p_tenant_id AND u.occurred_at::date BETWEEN p_period_start AND p_period_end",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "USAGE_EVENTS": [
+          "TENANT_ID",
+          "UNITS"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:1:8"
+    },
+    {
+      "id": "ap-69f19c59f2",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "RATING_RESULTS",
+        "RATING_PERIODS"
+      ],
+      "join_edges": [
+        [
+          "RATING_PERIODS",
+          "RATING_RESULTS"
+        ]
+      ],
+      "filter": [
+        {
+          "col": "RATING_PERIODS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "RATING_PERIODS.PERIOD_START",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          48,
+          54
+        ]
+      },
+      "statement": "SELECT LEAST(? * v_plan.included_units, COALESCE(sum(rr.rollover_units), ?))::integer INTO v_prior FROM billing.rating_results rr JOIN billing.rating_periods rp ON rp.id = rr.period_id WHERE rp.tenant_id = p_tenant_id AND rp.period_start < p_period_start AND rp.period_start >= p_period_start - inter",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "RATING_PERIODS": [
+          "PERIOD_START",
+          "TENANT_ID"
+        ],
+        "RATING_RESULTS": [
+          "ROLLOVER_UNITS"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:1:8"
+    },
+    {
+      "id": "ap-b0d666eafd",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "USAGE_EVENTS.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          87,
+          93
+        ]
+      },
+      "statement": "SELECT u.kind, count(*), COALESCE(sum(u.units), ?) FROM billing.usage_events u WHERE u.tenant_id = p_tenant_id AND u.occurred_at::date BETWEEN p_period_start AND p_period_end GROUP BY u.kind ORDER BY u.kind $$",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "USAGE_EVENTS": [
+          "TENANT_ID",
+          "UNITS"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:79:8"
+    },
+    {
+      "id": "ap-6218c38681",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "SUBSCRIPTIONS.TENANT_ID",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.STARTS_ON",
+          "op": "range"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "eq"
+        },
+        {
+          "col": "SUBSCRIPTIONS.ENDS_ON",
+          "op": "range"
+        }
+      ],
+      "sort": [
+        "SUBSCRIPTIONS.STARTS_ON"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          107,
+          113
+        ]
+      },
+      "statement": "SELECT id INTO v_subscription_id FROM billing.subscriptions WHERE tenant_id = p_tenant_id AND starts_on <= p_period_end AND (ends_on IS NULL OR ends_on >= p_period_start) ORDER BY starts_on DESC LIMIT ?",
+      "routine": "billing.fn_usage_rating",
+      "read_columns": {
+        "SUBSCRIPTIONS": [
+          "ENDS_ON",
+          "ID",
+          "STARTS_ON",
+          "TENANT_ID"
+        ]
+      },
+      "txn": "services/legacy-billing/db/procs/rating.sql:95:8"
+    },
+    {
+      "id": "ap-b02e91b60c",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          115,
+          118
+        ]
+      },
+      "statement": "INSERT INTO billing.rating_periods (id, tenant_id, period_start, period_end) VALUES (v_period_id, p_tenant_id, p_period_start, p_period_end) ON CONFLICT (tenant_id, period_start) DO UPDATE SET period_end = EXCLUDED.period_end",
+      "routine": "billing.fn_usage_rating",
+      "txn": "services/legacy-billing/db/procs/rating.sql:95:8"
+    },
+    {
+      "id": "ap-96e3fc65ee",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/procs/rating.sql",
+        "lines": [
+          123,
+          137
+        ]
+      },
+      "statement": "INSERT INTO billing.rating_results ( id, period_id, subscription_id, used_units, quota_units, rollover_units, billable_units, overage_amount, created_at ) VALUES ( md5(v_period_id::text)::uuid, v_period_id, v_subscription_id, v_rating.used_units, v_rating.quota_units, GREATEST(v_rating.quota_units -",
+      "routine": "billing.fn_usage_rating",
+      "txn": "services/legacy-billing/db/procs/rating.sql:95:8"
+    },
+    {
+      "id": "ap-1d56106209",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          1,
+          10
+        ]
+      },
+      "statement": "INSERT INTO billing.tenants (id, name, tax_exempt, status) VALUES (?, ?, false, ?), (?, ?, false, ?), (?, ?, true, ?), (?, ?, false, ?), (?, ?, false, ?), (?, ?, false, ?), (?, ?, false, ?), (?, ?, false, ?), (?, ?, false, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-659771d244",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "PLANS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          12,
+          17
+        ]
+      },
+      "statement": "INSERT INTO billing.plans ( id, code, tier, monthly_fee, included_units, overage_rate ) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-317acf6afd",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          19,
+          39
+        ]
+      },
+      "statement": "INSERT INTO billing.subscriptions ( id, tenant_id, plan_id, starts_on, ends_on, status, suspended_on ) VALUES (?, ?, ?, ?, NULL, ?, NULL), (?, ?, ?, ?, NULL, ?, ?), (?, ?, ?, ?, NULL, ?, NULL), (?, ?, ?, ?, NULL, ?, NULL), (?, ?, ?, ?, NULL, ?, NULL), (?, ?, ?, ?, NULL, ?, NULL), (?, ?, ?, ?, NULL, ",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-7b10e0f190",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          41,
+          51
+        ]
+      },
+      "statement": "INSERT INTO billing.usage_events (id, tenant_id, occurred_at, units, kind) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
+      "deploy_script": true,
+      "cascades": [
+        "ap-fe087c4e0c"
+      ]
+    },
+    {
+      "id": "ap-35f8be6494",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          53,
+          56
+        ]
+      },
+      "statement": "INSERT INTO billing.rating_periods (id, tenant_id, period_start, period_end) VALUES (?, ?, ?, ?), (?, ?, ?, ?), (?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-f0b0ae58b9",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          58,
+          67
+        ]
+      },
+      "statement": "INSERT INTO billing.rating_results ( id, period_id, subscription_id, used_units, quota_units, rollover_units, billable_units, overage_amount, created_at ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-8c90b84619",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          69,
+          77
+        ]
+      },
+      "statement": "INSERT INTO billing.invoices ( id, tenant_id, period_id, issued_at, subtotal, tax, total, status ) VALUES (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-dec10ffeb3",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          79,
+          86
+        ]
+      },
+      "statement": "INSERT INTO billing.credit_notes ( id, tenant_id, issued_on, amount, remaining_amount ) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-039a9e8cbf",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "DUNNING_ATTEMPTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          88,
+          92
+        ]
+      },
+      "statement": "INSERT INTO billing.dunning_attempts ( id, tenant_id, invoice_id, attempt_no, scheduled_for, status ) VALUES (?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-a98eb3b06e",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "NOTIFICATIONS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          94,
+          96
+        ]
+      },
+      "statement": "INSERT INTO billing.notifications (id, tenant_id, kind, sent_at) VALUES (?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-e94a74ba01",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "INVOICE_LINES"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/seed.sql",
+        "lines": [
+          98,
+          104
+        ]
+      },
+      "statement": "INSERT INTO billing.invoice_lines ( id, invoice_id, line_no, line_type, description, amount ) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)",
+      "deploy_script": true
+    },
+    {
+      "id": "ap-20c59568ab",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/tests/test_oracle.py",
+        "lines": [
+          28,
+          28
+        ]
+      },
+      "statement": "INSERT INTO tenants"
+    },
+    {
+      "id": "ap-e7b18e81b8",
+      "kind": "sql",
+      "op": "write",
+      "tables": [
+        "BILLING_AUDIT_LOG"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "BILLING_AUDIT_LOG.LOGGED_AT",
+          "op": "range"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+        "lines": [
+          24,
+          24
+        ]
+      },
+      "statement": "DELETE FROM billing_audit_log WHERE logged_at < SYSDATE - ?",
+      "routine": "job:JOB_PURGE_AUDIT_LOG",
+      "invoked_by": [
+        {
+          "file": "services/legacy-billing/db/oracle/schema/04_jobs.sql",
+          "line": 24
+        }
+      ],
+      "schedule_hint": "daily"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "call_unresolved",
+      "file": "services/legacy-billing/db/procs/invoicing.sql",
+      "line": 93,
+      "routine": "billing.fn_invoice_preview",
+      "call": "CALL billing.sp_finalize_rating(p_tenant_id, p_period_start, p_period_end)"
+    },
+    {
+      "kind": "call_dynamic",
+      "file": "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql",
+      "line": 149,
+      "routine": "pkg_invoicing.sp_issue_invoice",
+      "call": "EXECUTE IMMEDIATE '...' USING v_invoice_id"
+    },
+    {
+      "kind": "call_dynamic",
+      "file": "services/legacy-billing/db/oracle/packages/01_pkg_util.sql",
+      "line": 41,
+      "routine": "pkg_ow_util.f_code_desc",
+      "call": "EXECUTE IMMEDIATE v_sql INTO v_desc USING p_type, p_val"
+    },
+    {
+      "kind": "call_dynamic",
+      "file": "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql",
+      "line": 103,
+      "routine": "pkg_plans.sp_change_plan",
+      "call": "EXECUTE IMMEDIATE v_sql USING v_new_id, p_tenant_id, p_plan_id, p_effective_on"
+    }
+  ]
+}
