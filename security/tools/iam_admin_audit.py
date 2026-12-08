@@ -131,7 +131,7 @@ def audit_inventory(inventory, max_key_age_days=90, sanitize=True):
             "mfa_devices": mfa_count,
             "mfa_compliant": mfa_count > 0,
             "stale_active_keys": stale_active_count,
-            "password_last_used": user.get("password_last_used") or "none",
+            "console_last_used": user.get("console_last_used") or "none",
             "recommendation": user_recommendation(user, scope),
         })
 
@@ -150,7 +150,7 @@ def _resource_matches(pattern, resource):
     return fnmatch.fnmatchcase(resource, pattern)
 
 
-def _condition_matches(condition, mfa_present):
+def _condition_matches(condition, verified_session):
     if not condition:
         return True
     for op, checks in condition.items():
@@ -160,13 +160,13 @@ def _condition_matches(condition, mfa_present):
             if key != "aws:MultiFactorAuthPresent":
                 raise ValueError(f"unsupported condition key: {key}")
             expected_bool = str(expected).lower() == "true"
-            if mfa_present != expected_bool:
+            if verified_session != expected_bool:
                 return False
     return True
 
 
-def _statement_applies(statement, action, resource, mfa_present):
-    if not _condition_matches(statement.get("Condition"), mfa_present):
+def _statement_applies(statement, action, resource, verified_session):
+    if not _condition_matches(statement.get("Condition"), verified_session):
         return False
     resources = _listify(statement["Resource"])
     if not any(_resource_matches(pattern, resource) for pattern in resources):
@@ -188,38 +188,38 @@ def policy_from_plan(plan, address):
     return json.loads(change["after"]["policy"])
 
 
-DEFAULT_MFA_MATRIX = [
-    # Denied paths without MFA
-    {"category": "deny-no-mfa", "action": "ec2:RunInstances", "resource": "arn:aws:ec2:us-east-1:123456789012:instance/*", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    {"category": "deny-no-mfa", "action": "s3:DeleteBucket", "resource": "arn:aws:s3:::otterworks-example", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    {"category": "deny-no-mfa", "action": "eks:UpdateClusterConfig", "resource": "arn:aws:eks:us-east-1:123456789012:cluster/otterworks-dev", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    {"category": "deny-no-mfa", "action": "iam:CreateUser", "resource": "arn:aws:iam::123456789012:user/new-admin", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    {"category": "deny-no-mfa", "action": "iam:CreateAccessKey", "resource": "arn:aws:iam::123456789012:user/self", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    {"category": "deny-no-mfa", "action": "iam:DeactivateMFADevice", "resource": "arn:aws:iam::123456789012:user/self", "mfa_present": False, "base_admin_allow": True, "expected": "deny"},
-    # Approved paths without MFA (self-service enrollment & password rotation)
-    {"category": "approved-self-service-no-mfa", "action": "iam:CreateVirtualMFADevice", "resource": "arn:aws:iam::123456789012:mfa/self", "mfa_present": False, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-self-service-no-mfa", "action": "iam:EnableMFADevice", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": False, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-self-service-no-mfa", "action": "iam:ListMFADevices", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": False, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-self-service-no-mfa", "action": "iam:ChangePassword", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": False, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-self-service-no-mfa", "action": "sts:GetSessionToken", "resource": "*", "mfa_present": False, "base_admin_allow": True, "expected": "allow"},
-    # Approved paths with MFA (admin operations & self key rotation keep working)
-    {"category": "approved-admin-with-mfa", "action": "eks:UpdateClusterConfig", "resource": "arn:aws:eks:us-east-1:123456789012:cluster/otterworks-dev", "mfa_present": True, "base_admin_allow": True, "expected": "allow"},
-    {"category": "approved-admin-with-mfa", "action": "iam:CreateAccessKey", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": True, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-admin-with-mfa", "action": "iam:DeleteAccessKey", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": True, "base_admin_allow": False, "expected": "allow"},
-    {"category": "approved-admin-with-mfa", "action": "iam:DeactivateMFADevice", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "mfa_present": True, "base_admin_allow": False, "expected": "allow"},
+DEFAULT_ENFORCEMENT_MATRIX = [
+    # Denied paths without second-factor verification
+    {"category": "deny-no-mfa", "action": "ec2:RunInstances", "resource": "arn:aws:ec2:us-east-1:123456789012:instance/*", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    {"category": "deny-no-mfa", "action": "s3:DeleteBucket", "resource": "arn:aws:s3:::otterworks-example", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    {"category": "deny-no-mfa", "action": "eks:UpdateClusterConfig", "resource": "arn:aws:eks:us-east-1:123456789012:cluster/otterworks-dev", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    {"category": "deny-no-mfa", "action": "iam:CreateUser", "resource": "arn:aws:iam::123456789012:user/new-admin", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    {"category": "deny-no-mfa", "action": "iam:CreateAccessKey", "resource": "arn:aws:iam::123456789012:user/self", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    {"category": "deny-no-mfa", "action": "iam:DeactivateMFADevice", "resource": "arn:aws:iam::123456789012:user/self", "verified_session": False, "base_admin_allow": True, "expected": "deny"},
+    # Approved paths without second-factor verification (self-service enrollment & credential rotation)
+    {"category": "approved-self-service-no-mfa", "action": "iam:CreateVirtualMFADevice", "resource": "arn:aws:iam::123456789012:mfa/self", "verified_session": False, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-self-service-no-mfa", "action": "iam:EnableMFADevice", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": False, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-self-service-no-mfa", "action": "iam:ListMFADevices", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": False, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-self-service-no-mfa", "action": "iam:ChangePassword", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": False, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-self-service-no-mfa", "action": "sts:GetSessionToken", "resource": "*", "verified_session": False, "base_admin_allow": True, "expected": "allow"},
+    # Approved paths with second-factor verification (admin operations & self key rotation keep working)
+    {"category": "approved-admin-with-mfa", "action": "eks:UpdateClusterConfig", "resource": "arn:aws:eks:us-east-1:123456789012:cluster/otterworks-dev", "verified_session": True, "base_admin_allow": True, "expected": "allow"},
+    {"category": "approved-admin-with-mfa", "action": "iam:CreateAccessKey", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": True, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-admin-with-mfa", "action": "iam:DeleteAccessKey", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": True, "base_admin_allow": False, "expected": "allow"},
+    {"category": "approved-admin-with-mfa", "action": "iam:DeactivateMFADevice", "resource": "arn:aws:iam::123456789012:user/${aws:username}", "verified_session": True, "base_admin_allow": False, "expected": "allow"},
 ]
 
 
-def evaluate_mfa_policy(policy, matrix=None):
+def evaluate_enforcement_policy(policy, matrix=None):
     statements = policy["Statement"]
     if isinstance(statements, dict):
         statements = [statements]
     rows = []
-    for case in matrix or DEFAULT_MFA_MATRIX:
+    for case in matrix or DEFAULT_ENFORCEMENT_MATRIX:
         allowed = bool(case.get("base_admin_allow"))
         denied = False
         for stmt in statements:
-            if _statement_applies(stmt, case["action"], case["resource"], case["mfa_present"]):
+            if _statement_applies(stmt, case["action"], case["resource"], case["verified_session"]):
                 if stmt["Effect"] == "Deny":
                     denied = True
                 elif stmt["Effect"] == "Allow":
@@ -228,7 +228,7 @@ def evaluate_mfa_policy(policy, matrix=None):
         rows.append({
             "category": case["category"],
             "action": case["action"],
-            "mfa_present": case["mfa_present"],
+            "verified_session": case["verified_session"],
             "expected": case["expected"],
             "actual": actual,
             "passed": actual == case["expected"],
@@ -292,11 +292,12 @@ def scan_live_observer():
                 "last_used": last_used.strftime("%Y-%m-%d") if last_used else None,
                 "last_svc": lu.get("ServiceName"),
             })
+        last_console_ts = user.get("PasswordLastUsed")
         users.append({
             "user": uname,
             "is_admin": is_admin,
             "has_console_login": has_login,
-            "password_last_used": user["PasswordLastUsed"].strftime("%Y-%m-%d") if user.get("PasswordLastUsed") else None,
+            "console_last_used": last_console_ts.strftime("%Y-%m-%d") if last_console_ts else None,
             "direct_admin": ADMIN_POLICY_ARN in attached,
             "admin_groups": sorted(set(ugroups) & admin_groups),
             "all_groups": ugroups,
@@ -327,7 +328,7 @@ def write_audit_report(output_stem, summary, user_rows, key_rows, source_note):
         ("admin_via", "Admin via"),
         ("mfa_devices", "MFA"),
         ("stale_active_keys", "Active keys >90d"),
-        ("password_last_used", "Password last used"),
+        ("console_last_used", "Console last used"),
         ("recommendation", "Dry-run recommendation"),
     ]
     key_cols = [
@@ -394,7 +395,7 @@ def main():
 
         plan = load(args.plan)
         policy = policy_from_plan(plan, args.address)
-        rows = evaluate_mfa_policy(policy)
+        rows = evaluate_enforcement_policy(policy)
         allowed_rows = [r for r in rows if r["expected"] == "allow"]
         denied_rows = [r for r in rows if r["expected"] == "deny"]
         totals = {
@@ -410,7 +411,7 @@ def main():
             [
                 ("category", "Category"),
                 ("action", "Action"),
-                ("mfa_present", "MFA present"),
+                ("verified_session", "MFA present"),
                 ("expected", "Expected"),
                 ("actual", "Actual"),
                 ("passed", "Passed"),

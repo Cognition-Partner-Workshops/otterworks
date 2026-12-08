@@ -9,7 +9,7 @@
     {
       "category": "deny-no-mfa",
       "action": "ec2:RunInstances",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -17,7 +17,7 @@
     {
       "category": "deny-no-mfa",
       "action": "s3:DeleteBucket",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -25,7 +25,7 @@
     {
       "category": "deny-no-mfa",
       "action": "eks:UpdateClusterConfig",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -33,7 +33,7 @@
     {
       "category": "deny-no-mfa",
       "action": "iam:CreateUser",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -41,7 +41,7 @@
     {
       "category": "deny-no-mfa",
       "action": "iam:CreateAccessKey",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -49,7 +49,7 @@
     {
       "category": "deny-no-mfa",
       "action": "iam:DeactivateMFADevice",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "deny",
       "actual": "deny",
       "passed": true
@@ -57,7 +57,7 @@
     {
       "category": "approved-self-service-no-mfa",
       "action": "iam:CreateVirtualMFADevice",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -65,7 +65,7 @@
     {
       "category": "approved-self-service-no-mfa",
       "action": "iam:EnableMFADevice",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -73,7 +73,7 @@
     {
       "category": "approved-self-service-no-mfa",
       "action": "iam:ListMFADevices",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -81,7 +81,7 @@
     {
       "category": "approved-self-service-no-mfa",
       "action": "iam:ChangePassword",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -89,7 +89,7 @@
     {
       "category": "approved-self-service-no-mfa",
       "action": "sts:GetSessionToken",
-      "mfa_present": false,
+      "verified_session": false,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -97,7 +97,7 @@
     {
       "category": "approved-admin-with-mfa",
       "action": "eks:UpdateClusterConfig",
-      "mfa_present": true,
+      "verified_session": true,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -105,7 +105,7 @@
     {
       "category": "approved-admin-with-mfa",
       "action": "iam:CreateAccessKey",
-      "mfa_present": true,
+      "verified_session": true,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -113,7 +113,7 @@
     {
       "category": "approved-admin-with-mfa",
       "action": "iam:DeleteAccessKey",
-      "mfa_present": true,
+      "verified_session": true,
       "expected": "allow",
       "actual": "allow",
       "passed": true
@@ -121,7 +121,7 @@
     {
       "category": "approved-admin-with-mfa",
       "action": "iam:DeactivateMFADevice",
-      "mfa_present": true,
+      "verified_session": true,
       "expected": "allow",
       "actual": "allow",
       "passed": true

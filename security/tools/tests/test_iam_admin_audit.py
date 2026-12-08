@@ -92,7 +92,7 @@ class IamAdminAuditTests(unittest.TestCase):
                     "user": "alice-otterworks",
                     "is_admin": True,
                     "has_console_login": True,
-                    "password_last_used": "2026-11-01",
+                    "console_last_used": "2026-11-01",
                     "direct_admin": False,
                     "admin_groups": ["OtterworksAdmins"],
                     "all_groups": ["OtterworksAdmins"],
@@ -107,7 +107,7 @@ class IamAdminAuditTests(unittest.TestCase):
                     "user": "bot-otterworks",
                     "is_admin": True,
                     "has_console_login": False,
-                    "password_last_used": None,
+                    "console_last_used": None,
                     "direct_admin": True,
                     "admin_groups": [],
                     "all_groups": [],
@@ -121,7 +121,7 @@ class IamAdminAuditTests(unittest.TestCase):
                     "user": "other-team-admin",
                     "is_admin": True,
                     "has_console_login": True,
-                    "password_last_used": "2026-12-01",
+                    "console_last_used": "2026-12-01",
                     "direct_admin": False,
                     "admin_groups": ["Partner-DEs"],
                     "all_groups": ["Partner-DEs"],
@@ -150,7 +150,7 @@ class IamAdminAuditTests(unittest.TestCase):
         self.assertTrue(all(row["id"].startswith("key-") for row in keys))
 
     def test_mfa_policy_denies_without_mfa_and_allows_approved_paths(self):
-        rows = iam_admin_audit.evaluate_mfa_policy(sample_enforce_mfa_policy())
+        rows = iam_admin_audit.evaluate_enforcement_policy(sample_enforce_mfa_policy())
         self.assertTrue(all(row["passed"] for row in rows), rows)
         denied = [row for row in rows if row["expected"] == "deny"]
         allowed = [row for row in rows if row["expected"] == "allow"]
@@ -159,7 +159,7 @@ class IamAdminAuditTests(unittest.TestCase):
 
     def test_mfa_policy_flags_missing_deny_statement(self):
         broken_policy = {"Version": "2012-10-17", "Statement": sample_enforce_mfa_policy()["Statement"][:-1]}
-        rows = iam_admin_audit.evaluate_mfa_policy(broken_policy)
+        rows = iam_admin_audit.evaluate_enforcement_policy(broken_policy)
         deny_failures = [row for row in rows if row["expected"] == "deny" and not row["passed"]]
         self.assertEqual(len(deny_failures), 6)
 
@@ -175,7 +175,7 @@ class IamAdminAuditTests(unittest.TestCase):
             ]
         }
         policy = iam_admin_audit.policy_from_plan(plan, address)
-        rows = iam_admin_audit.evaluate_mfa_policy(policy)
+        rows = iam_admin_audit.evaluate_enforcement_policy(policy)
         self.assertTrue(all(row["passed"] for row in rows))
 
         with tempfile.TemporaryDirectory() as tmp:
