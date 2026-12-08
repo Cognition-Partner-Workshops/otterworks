@@ -27,6 +27,7 @@
     "axios": "^1.16.0",
     "clsx": "^2.1.0",
     "date-fns": "^3.4.0",
+    "docx-preview": "^0.4.1",
     "lucide-react": "^0.354.0",
     "postcss": "^8.4.35",
     "react": "^18.2.0",
