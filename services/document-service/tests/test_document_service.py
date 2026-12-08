@@ -237,3 +237,53 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+async def _seed_with_history(
+    service: DocumentService, owner_id: uuid.UUID, documents: int, versions: int
+) -> None:
+    for i in range(documents):
+        doc = await service.create(
+            DocumentCreate(title=f"Doc {i}", content="v1", owner_id=owner_id)
+        )
+        for n in range(2, versions + 1):
+            await service.update(
+                doc.id, DocumentUpdate(title=f"Doc {i}", content=f"v{n}"), owner_id
+            )
+
+
+async def _list_statements(
+    db_session: AsyncSession, owner_id: uuid.UUID, size: int
+) -> tuple[list, list[str]]:
+    from sqlalchemy import event
+
+    from tests.conftest import engine
+
+    statements: list[str] = []
+
+    def _count(conn, cursor, statement, *args):  # noqa: ANN001, ANN002
+        statements.append(statement)
+
+    db_session.expunge_all()
+    event.listen(engine.sync_engine, "before_cursor_execute", _count)
+    try:
+        items, _ = await DocumentService(db_session).list_documents(owner_id=owner_id, size=size)
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", _count)
+    return items, statements
+
+
+@pytest.mark.asyncio
+async def test_list_documents_query_count_is_constant(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    await _seed_with_history(DocumentService(db_session), owner_id, documents=30, versions=7)
+
+    small, small_statements = await _list_statements(db_session, owner_id, size=2)
+    large, large_statements = await _list_statements(db_session, owner_id, size=30)
+
+    assert len(small) == 2
+    assert len(large) == 30
+    assert len(large_statements) == len(small_statements) <= 5
+    for doc in large:
+        assert [v.version_number for v in doc.recent_versions] == [7, 6, 5, 4, 3]
