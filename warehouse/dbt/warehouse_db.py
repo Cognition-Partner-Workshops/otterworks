@@ -25,6 +25,6 @@ def connect(dbname=None):
 def ensure_database(dbname=DATABASE, recreate=False):
     with connect('postgres') as conn:
         if recreate:
-            conn.execute(sql.SQL('DROP DATABASE IF EXISTS {} WITH (FORCE)').format(sql.Identifier(dbname)))
+            conn.execute(sql.SQL('DROP DATABASE IF EXISTS {} WITH (FORCE)').format(sql.Identifier(dbname)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
         if not conn.execute('SELECT 1 FROM pg_database WHERE datname=%s', (dbname,)).fetchone():
-            conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(dbname)))
+            conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(dbname)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy

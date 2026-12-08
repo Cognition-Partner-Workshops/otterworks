@@ -110,7 +110,7 @@ def table_rows(conn, schema, table, columns):
     query = sql.SQL('SELECT {} FROM {}.{}').format(
         sql.SQL(', ').join(sql.SQL('{}::text').format(sql.Identifier(c)) for c in columns),
         sql.Identifier(schema), sql.Identifier(table))
-    return collections.Counter(conn.execute(query).fetchall())
+    return collections.Counter(conn.execute(query).fetchall())  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
 
 
 def compare_tables(legacy_conn, dbt_conn, legacy_prefix='sfx', dbt_prefix='sfx'):

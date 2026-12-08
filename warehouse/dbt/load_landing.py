@@ -27,7 +27,7 @@ def column_type(kind):
 def ensure_table(conn, table):
     columns = [sql.SQL('_load_seq bigint NOT NULL')] + [
         sql.SQL('{} {}').format(sql.Identifier(c.name.lower()), sql.SQL(column_type(c.kind))) for c in table.columns]
-    conn.execute(sql.SQL('CREATE TABLE IF NOT EXISTS {}.{} ({})').format(
+    conn.execute(sql.SQL('CREATE TABLE IF NOT EXISTS {}.{} ({})').format(  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
         sql.Identifier(SCHEMA), sql.Identifier(table.name.lower()), sql.SQL(', ').join(columns)))
 
 
@@ -36,7 +36,7 @@ def load_table(conn, table, path):
     names = [sql.Identifier('_load_seq')] + [sql.Identifier(c.name.lower()) for c in table.columns]
     count = 0
     with conn.transaction():
-        conn.execute(sql.SQL('TRUNCATE {}.{}').format(sql.Identifier(SCHEMA), sql.Identifier(table.name.lower())))
+        conn.execute(sql.SQL('TRUNCATE {}.{}').format(sql.Identifier(SCHEMA), sql.Identifier(table.name.lower())))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
         copy_sql = sql.SQL('COPY {}.{} ({}) FROM STDIN').format(
             sql.Identifier(SCHEMA), sql.Identifier(table.name.lower()), sql.SQL(', ').join(names))
         with conn.cursor().copy(copy_sql) as copy, path.open(newline='', encoding='utf-8') as handle:
@@ -49,7 +49,7 @@ def load_table(conn, table, path):
 
 
 def load_all(conn, landing, business_date):
-    conn.execute(sql.SQL('CREATE SCHEMA IF NOT EXISTS {}').format(sql.Identifier(SCHEMA)))
+    conn.execute(sql.SQL('CREATE SCHEMA IF NOT EXISTS {}').format(sql.Identifier(SCHEMA)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
     result = {}
     for table in TABLES:
         path = Path(landing) / table.area / table.name / f'{business_date}.psv'

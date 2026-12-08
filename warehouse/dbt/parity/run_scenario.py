@@ -109,8 +109,8 @@ def reset_legacy(legacy_python, log):
     dbname = os.environ.get('TD_PG_DB', 'teradata')
     admin = psycopg.conninfo.make_conninfo(legacy_conninfo(), dbname='postgres')
     with psycopg.connect(admin, autocommit=True) as conn:
-        conn.execute(sql.SQL('DROP DATABASE IF EXISTS {} WITH (FORCE)').format(sql.Identifier(dbname)))
-        conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(dbname)))
+        conn.execute(sql.SQL('DROP DATABASE IF EXISTS {} WITH (FORCE)').format(sql.Identifier(dbname)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
+        conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(dbname)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
     run([legacy_python, '-m', 'bteq.setup'], legacy_env(), log)
 
 

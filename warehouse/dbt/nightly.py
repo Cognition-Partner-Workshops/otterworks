@@ -24,7 +24,7 @@ def later_completed_date(conn, business_date):
     relation = sql.Identifier(f'{TARGET_SCHEMA}_billing', 'account_hist_batch')
     if not conn.execute('SELECT to_regclass(%s)', (f'{TARGET_SCHEMA}_billing.account_hist_batch',)).fetchone()[0]:
         return None
-    return conn.execute(sql.SQL("SELECT max(business_dt) FROM {} WHERE business_dt > to_date(%s, 'YYYYMMDD')").format(relation),
+    return conn.execute(sql.SQL("SELECT max(business_dt) FROM {} WHERE business_dt > to_date(%s, 'YYYYMMDD')").format(relation),  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
                         (business_date,)).fetchone()[0]
 
 
@@ -56,7 +56,7 @@ def export_reports(conn, business_date, exports):
     for node, meta in sorted(report_nodes(), key=lambda item: item[0]['name']):
         query = sql.SQL('SELECT * FROM {}.{} ORDER BY {}').format(
             sql.Identifier(node['schema']), sql.Identifier(node['alias']), sql.SQL(meta['order_by']))
-        rows = conn.execute(query).fetchall()
+        rows = conn.execute(query).fetchall()  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- psycopg sql.Composed with sql.Identifier, not SQLAlchemy
         name = meta['export'].format(business_date=business_date)
         lines = ['|'.join(render(v) for v in row) for row in rows]
         (exports / name).write_text(''.join(line + '\n' for line in lines), encoding='utf-8')
