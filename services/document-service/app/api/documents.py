@@ -187,7 +187,7 @@ async def _do_list_documents(
     await _maybe_inject_latency()
     service = DocumentService(db)
     items, total = await service.list_documents(
-        owner_id=owner_id, folder_id=folder_id, page=page, size=size
+        owner_id=owner_id, folder_id=folder_id, page=page, size=size, load_related=False
     )
     return DocumentListResponse(
         items=items,
