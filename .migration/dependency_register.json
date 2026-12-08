@@ -1,0 +1,697 @@
+{
+  "kind": "dependency-register",
+  "plan_step": "s2.3-dependency-register",
+  "generator": "skills/wave-preflight/dependency_register.py",
+  "inputs_sha256": {
+    "census.json": "4d2be5d2d1e3cd94d733bd0aeb7d7fcaffaddef7ef334f910f218dff45f2db7d",
+    "access_patterns.json": "ad38871f48cc28e4b3dfd9a64abf1e7e8c3924bac7adbd6f7f3a129cb2797326",
+    "cowrites.json": "34eb55037395a9f371be2aa49e7251cce59e4dd0b3d4adfe804437c547210a8b",
+    "apps.json": null
+  },
+  "rows": [
+    {
+      "table": "BILLING_AUDIT_LOG",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-779ce5b5b7",
+        "access:ap-e7b18e81b8"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CODES",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-f1cd68c5b3",
+        "access:ap-89ac1728cb"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CODES",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-88f22eaf5b",
+        "access:ap-3fbad6ec1e",
+        "access:ap-15404b0226",
+        "access:ap-0a1051eac3",
+        "access:ap-6470faec0f",
+        "access:ap-6167f9171f",
+        "access:ap-89c88ad4c6",
+        "access:ap-d9d4207c37",
+        "access:ap-fe087c4e0c"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CREDIT_NOTES",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-341289571e",
+        "access:ap-dec10ffeb3"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CREDIT_NOTES",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-2e59f9675d",
+        "access:ap-b259650bfe",
+        "access:ap-dfb5a1e7b8",
+        "access:ap-fd8da9c0eb"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CREDIT_NOTES",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-7a575dfc2d",
+        "access:ap-9992f40c8a"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-c103a40ece",
+        "access:ap-06d2eaab32"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-bd510b9356",
+        "access:ap-e45fe9768e",
+        "access:ap-c9b3d38c2c"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-c319c7a52f",
+        "access:ap-194d488a17"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER_HIST",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-dbf1b410e9"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "DUNNING_ATTEMPTS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-e803d14e41",
+        "access:ap-039a9e8cbf"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "DUNNING_ATTEMPTS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-0a1051eac3",
+        "access:ap-37287a11b5",
+        "access:ap-fd06cf2927",
+        "access:ap-4d3a3fc913"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "DUNNING_ATTEMPTS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-68fdfcc880",
+        "access:ap-f625f7e0e2"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "ENTITY_ATTR_VALUE",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-35915eb1a1",
+        "access:ap-a82c763f48"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "ENTITY_ATTR_VALUE",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-6c1786cb2d"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "ENTITY_ATTR_VALUE",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-da65b8b5be",
+        "access:ap-371ccaac0d"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "FIXTURE_META",
+      "kind": "unreferenced",
+      "actor": "unattributed",
+      "evidence": [
+        "census:tables"
+      ],
+      "suggested": "review",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICES",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-844e62d756",
+        "access:ap-221108f1cd",
+        "access:ap-8c90b84619"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICES",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-15404b0226",
+        "access:ap-0da411e03b",
+        "access:ap-46a8eb988b",
+        "access:ap-644c102b12",
+        "access:ap-eb72a29af5",
+        "access:ap-8038084d4e",
+        "access:ap-fd06cf2927",
+        "access:ap-bd84c606b3"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICES",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-a9871b1c76",
+        "access:ap-f90dc6039b"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICES",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-c026ebf3a8",
+        "access:ap-c43f1f14dc",
+        "access:ap-75910aef55",
+        "access:ap-74635fe95f",
+        "access:ap-7cd84fbad7"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_HEADER",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-6167f9171f",
+        "access:ap-89c88ad4c6"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_LINE",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-89c88ad4c6"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_LINES",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-184e8ac3a5",
+        "access:ap-dc751cd646",
+        "access:ap-e94a74ba01"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_LINES",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-620d0a2057",
+        "access:ap-1a8c2fdba7",
+        "access:ap-6b99e84427"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_LINES",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-7c75941f35",
+        "access:ap-b5322959c5"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_LINES",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-5c6c87e418",
+        "access:ap-56d46b7c81",
+        "access:ap-849777f660",
+        "access:ap-97f9bea953"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "NOTIFICATIONS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-088632b48d",
+        "access:ap-a98eb3b06e"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "NOTIFICATIONS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-cd2440f5ed",
+        "access:ap-d0e6a55401",
+        "access:ap-a52b28618b",
+        "access:ap-eedb2e08a2"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "NOTIFICATIONS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-7692fe1e9a",
+        "access:ap-47701613f1"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "PLANS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-1a85100836",
+        "access:ap-659771d244"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "PLANS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-b720c4157e",
+        "access:ap-33e1dc2584",
+        "access:ap-df26fbfed9",
+        "access:ap-60ec05ff91",
+        "access:ap-95a0f9e481",
+        "access:ap-cd877ffc6d",
+        "access:ap-ee373ebbd1",
+        "access:ap-160686ae25",
+        "access:ap-64301fefb7",
+        "access:ap-2fad319cbe",
+        "access:ap-ff88e55f57",
+        "access:ap-0cc1302b81"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_PERIODS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-7649d6dea9",
+        "access:ap-35f8be6494"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_PERIODS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-15404b0226",
+        "access:ap-81929b0d21",
+        "access:ap-69f19c59f2"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_PERIODS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-8e58932397",
+        "access:ap-8ee13949bc",
+        "access:ap-b02e91b60c"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_RESULTS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-0b78397fa9",
+        "access:ap-f0b0ae58b9"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_RESULTS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-81929b0d21",
+        "access:ap-69f19c59f2"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "RATING_RESULTS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-d7af986eeb",
+        "access:ap-76af3595e0",
+        "access:ap-96e3fc65ee"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "SUBSCRIPTIONS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-453b668254",
+        "access:ap-0f6d62e335",
+        "access:ap-1bee089176",
+        "access:ap-317acf6afd"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "SUBSCRIPTIONS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-df26fbfed9",
+        "access:ap-60ec05ff91",
+        "access:ap-95a0f9e481",
+        "access:ap-781940a6e5",
+        "access:ap-22fec4f2aa",
+        "access:ap-1fe02141ee",
+        "access:ap-b6d8685d76",
+        "access:ap-2cc202a47e",
+        "access:ap-ee373ebbd1",
+        "access:ap-160686ae25",
+        "access:ap-64301fefb7",
+        "access:ap-ff88e55f57",
+        "access:ap-3174fb6852",
+        "access:ap-6218c38681"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "SUBSCRIPTIONS",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-a4daf98db8",
+        "access:ap-3a5adbe5c3"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "SUBSCRIPTIONS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-f95317f034",
+        "access:ap-4de28fdf15",
+        "access:ap-a7af1a6156",
+        "access:ap-875f85e898",
+        "access:ap-d3754b6b8a",
+        "access:ap-f72f75ca73",
+        "access:ap-80c82f3704",
+        "access:ap-0b82c075b7"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "SUBSCRIPTIONS_HIST",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-bdfdef0db0"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "TENANTS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-872aee5734",
+        "access:ap-d3eff9b330",
+        "access:ap-1d56106209"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "TENANTS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-e8dc34dca7",
+        "access:ap-88f22eaf5b",
+        "access:ap-60ec05ff91",
+        "access:ap-95a0f9e481",
+        "access:ap-41de3e5203",
+        "access:ap-46a8eb988b",
+        "access:ap-c089416cd9",
+        "access:ap-8038084d4e",
+        "access:ap-bd84c606b3",
+        "access:ap-ce1fc356fb",
+        "access:ap-0f4eabe333",
+        "access:ap-ff88e55f57"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "TENANTS",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-b677615447",
+        "access:ap-b7ac51a068"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "TENANTS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-578c31b26d",
+        "access:ap-8e4baaa9a0",
+        "access:ap-6e9b774d94",
+        "access:ap-20c59568ab"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "USAGE_EVENTS",
+      "kind": "deploy",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-27ea66fd68",
+        "access:ap-5fa2aaf612",
+        "access:ap-7b10e0f190"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "USAGE_EVENTS",
+      "kind": "reader",
+      "actor": "app",
+      "evidence": [
+        "access:ap-3fbad6ec1e",
+        "access:ap-61c2839e36",
+        "access:ap-2b3995792f",
+        "access:ap-25c80e4647",
+        "access:ap-b0d666eafd"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "USAGE_EVENTS",
+      "kind": "reader",
+      "actor": "deploy",
+      "evidence": [
+        "access:ap-715ae84f5c",
+        "access:ap-d8883e3f4e"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "USAGE_EVENTS",
+      "kind": "writer",
+      "actor": "app",
+      "evidence": [
+        "access:ap-d0babb7b83"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    }
+  ]
+}
