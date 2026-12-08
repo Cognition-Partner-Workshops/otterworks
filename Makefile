@@ -609,7 +609,7 @@ legacy-etl-list: ## List the legacy polyglot batch jobs (etl/legacy-extra/)
 	@echo "  sftp_ingest_poll          ksh   poll SFTP drop dir, stage CUSTBILL files"
 	@echo "  parse_custbill_fixedwidth bash  sed/awk/cut fixed-width parser -> .psv"
 	@echo "  finance_excel_report      perl  CSV-renamed-to-.xls finance report + stub sendmail"
-	@echo "  run_all                   bash  full chain, sleep-based 'dependency management'"
+	@echo "  run_all                   python3  guarded ingest, validation, replay and report"
 	@echo "Sample input: make legacy-etl-gen-data [NS=dev]"
 	@echo "Multi-year history: make legacy-etl-gen-history [NS=dev] [START_YEAR=2019] [END_YEAR=2024]"
 
@@ -630,9 +630,13 @@ legacy-etl-run: ## Run one legacy batch job (JOB=<name>, see legacy-etl-list)
 	  sftp_ingest_poll)           command -v ksh >/dev/null || { echo "ksh required (sudo apt-get install -y ksh)"; exit 1; }; $(TP_DET) etl/legacy-extra/jobs/sftp_ingest_poll.ksh ;; \
 	  parse_custbill_fixedwidth)  $(TP_DET) etl/legacy-extra/jobs/parse_custbill_fixedwidth.sh ;; \
 	  finance_excel_report)       $(TP_DET) perl etl/legacy-extra/jobs/finance_excel_report.pl ;; \
-	  run_all)                    command -v ksh >/dev/null || { echo "ksh required (sudo apt-get install -y ksh)"; exit 1; }; RUN_ALL_SLEEP=$${RUN_ALL_SLEEP:-0} $(TP_DET) etl/legacy-extra/run_all.sh ;; \
+	  run_all)                    $(TP_DET) etl/legacy-extra/run_all.sh ;; \
 	  *) echo "unknown JOB '$(JOB)' (see: make legacy-etl-list)"; exit 1 ;; \
 	esac
+
+.PHONY: legacy-etl-proof
+legacy-etl-proof: ## Rehearse CUSTBILL layout drift, quarantine and overnight recovery
+	$(TP_DET) python3 etl/legacy-extra/parity/guard_proof.py
 
 tp-month-end: ## Extract Oracle invoices and run the CUSTBILL month-end batch (NS=<ns>)
 ifndef NS
@@ -642,15 +646,11 @@ endif
 	@set -e; \
 	base="$${OTTERWORKS_LEGACY_ROOT:-/tmp/otterworks-legacy}"; \
 	root="$$base/$(NS)"; \
-	mkdir -p "$$root/incoming" "$$root/reports"; \
-	ORACLE_PORT=$(ORACLE_BILLING_DB_PORT) $(ORACLE_BILLING_UV) etl/legacy-extra/tools/oracle_custbill_extract.py --ns "$(NS)" --out "$$root/incoming"; \
-	OTTERWORKS_LEGACY_ROOT="$$root" $(MAKE) legacy-etl-run JOB=parse_custbill_fixedwidth; \
-	OTTERWORKS_LEGACY_ROOT="$$root" $(MAKE) legacy-etl-run JOB=finance_excel_report; \
-	report=$$(ls -1t "$$root"/reports/finance_billing_*.csv | head -1); \
+	mkdir -p "$$root/sftp-drop/upload"; \
+	ORACLE_PORT=$(ORACLE_BILLING_DB_PORT) $(ORACLE_BILLING_UV) etl/legacy-extra/tools/oracle_custbill_extract.py --ns "$(NS)" --envelope --out "$$root/sftp-drop/upload"; \
 	published="$(CURDIR)/etl/legacy-extra/reports/$(NS)"; \
-	mkdir -p "$$published"; \
-	cp "$$report" "$$published/"; \
-	cp "$${report%.csv}.xls" "$$published/"; \
+	OTTERWORKS_LEGACY_ROOT="$$root" $(TP_DET) etl/legacy-extra/run_all.sh --publish-dir "$$published"; \
+	report=$$(ls -1t "$$published"/finance_billing_*.csv | head -1); \
 	echo "finance report: $$report"; \
 	echo "finance rows: $$(($$(wc -l < "$$report") - 1))"
 

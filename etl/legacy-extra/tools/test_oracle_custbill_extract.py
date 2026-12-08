@@ -2,8 +2,9 @@ from datetime import date
 from decimal import Decimal
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock
 
-from oracle_custbill_extract import format_record, ns_batch_no, sort_rows
+from oracle_custbill_extract import extract, format_record, ns_batch_no, sort_rows
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services/legacy-billing/app"))
 from reports import ns_batch_no as report_ns_batch_no
@@ -12,6 +13,19 @@ from reports import ns_batch_no as report_ns_batch_no
 def test_batch_number_matches_reports():
     assert ns_batch_no("demo") == report_ns_batch_no("demo")
     assert ns_batch_no("rehearsal1") == report_ns_batch_no("rehearsal1")
+
+
+def test_guarded_extract_envelopes_body_and_count(tmp_path):
+    connection = MagicMock()
+    connection.cursor.return_value.__enter__.return_value.fetchall.return_value = [
+        ("invoice-1", "C1", "Customer", date(2026, 2, 28), Decimal("12.34"), "01"),
+    ]
+    destination, count = extract("demo", tmp_path, connection=connection, envelope=True)
+    header, body, trailer = destination.read_bytes().splitlines()
+    assert header == b"HDR CUSTBILL EXTRACT LAYOUT=CBCUST01"
+    assert len(body) == 65
+    assert trailer == b"TRL0000000001"
+    assert count == 1
 
 
 def test_format_record_truncates_and_pads_legacy_columns():

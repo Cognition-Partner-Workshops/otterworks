@@ -1,0 +1,11 @@
+{
+  "width": 65,
+  "fields": {
+    "customer_id": [1, 10],
+    "name": [11, 30],
+    "date": [41, 8],
+    "amount_cents": [49, 12],
+    "currency": [61, 3],
+    "record_type": [64, 2]
+  }
+}

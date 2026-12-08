@@ -90,7 +90,7 @@ def sort_rows(rows):
     ))
 
 
-def extract(ns, out_dir, connection=None):
+def extract(ns, out_dir, connection=None, *, envelope=False):
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     filename = f"CUSTBILL_{ns.upper()}_ORACLE.dat"
@@ -117,9 +117,13 @@ def extract(ns, out_dir, connection=None):
     destination = out_path / filename
     temporary = destination.with_name(f"{destination.name}.tmp")
     with temporary.open("w", encoding="ascii", newline="\n") as output:
+        if envelope:
+            output.write("HDR CUSTBILL EXTRACT LAYOUT=CBCUST01\n")
         for row in rows:
             output.write(format_record(row))
             output.write("\n")
+        if envelope:
+            output.write(f"TRL{len(rows):010d}\n")
     os.replace(temporary, destination)
     return destination, len(rows)
 
@@ -128,8 +132,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ns", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--envelope", action="store_true")
     args = parser.parse_args()
-    destination, count = extract(args.ns, args.out)
+    destination, count = extract(args.ns, args.out, envelope=args.envelope)
     print(f"wrote {destination} ({count} records)")
 
 
