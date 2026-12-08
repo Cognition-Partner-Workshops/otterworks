@@ -20,6 +20,22 @@ function renderPreview(overrides: Partial<React.ComponentProps<typeof FilePrevie
 afterEach(() => vi.unstubAllGlobals());
 
 describe("FilePreviewContent", () => {
+  it.each(["audio/mpeg", "audio/wav"])("uses native controls for %s and offers Download on media failure", (mimeType) => {
+    const file = { ...archive, name: "campaign-audio", mimeType };
+    const { props } = renderPreview({ file });
+
+    const audio = screen.getByLabelText(file.name);
+    expect(audio.tagName).toBe("AUDIO");
+    expect(audio).toHaveAttribute("controls");
+    expect(audio).toHaveAttribute("src", presignedUrl);
+    expect(audio).not.toHaveAttribute("autoplay");
+
+    fireEvent.error(audio);
+    expect(screen.getByText("Could not load preview")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(props.onDownload).toHaveBeenCalledOnce();
+  });
+
   it("shows the generic fallback with metadata and Download for an archive", () => {
     const { props } = renderPreview();
 
