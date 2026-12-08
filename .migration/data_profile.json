@@ -2,7 +2,7 @@
   "profile_version": 1,
   "source_family": "oracle",
   "census_sha256": "eb3f665d373483cab53cd1b0fd91f9caf346139cb2cd65cf67e5e41a404e215e",
-  "as_of": "2026-12-08T17:48:27.363085+00:00",
+  "as_of": "2026-12-08T17:50:37.577413+00:00",
   "origin": "live",
   "source": {
     "database": "FREEPDB1",
@@ -3158,18 +3158,19 @@
         "table": "ENTITY_ATTR_VALUE",
         "attr_col": "ATTR_NAME",
         "entity_cols": [
-          "EAV_ID"
+          "ENTITY_TYPE",
+          "ENTITY_ID"
         ]
       },
       "sampled": false,
       "sample_pct": null,
-      "sha256": "dfe094c0ecc76248cf1d845b6b17f4bf378b9529f6c12bc9a6137ca4b47eeeff",
+      "sha256": "896e53c2f40de571fa4085215c561419824f19d4b699f4a46ef392e8d6e7f7a1",
       "status": "ok",
       "values": {
         "distinct_attrs": 8,
-        "p99_attrs_per_entity": 1,
-        "max_attrs_per_entity": 1,
-        "entities": 8337
+        "p99_attrs_per_entity": 3,
+        "max_attrs_per_entity": 4,
+        "entities": 7076
       }
     },
     {
