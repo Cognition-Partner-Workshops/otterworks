@@ -1,0 +1,773 @@
+{
+  "kind": "migration-units",
+  "plan_step": "s3.3-unit-derivation",
+  "generator": "skills/wave-preflight/derive_units.py",
+  "target_database": "tp_mongodb_20261208T155825Z",
+  "junction_policy": "own-unit",
+  "batch_max": 8,
+  "max_cycle": 4,
+  "canary": "plans",
+  "batch_sizing": {
+    "default": "shared-apps",
+    "min": 5,
+    "max": 8,
+    "session_acu": 32
+  },
+  "mapping_version": "map-draft-2",
+  "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+  "recon_tolerances_version": "tol-1",
+  "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71",
+  "fixture_manifest": ".migration/fixtures/manifest.json",
+  "inputs_sha256": {
+    "apps.json": "fdff62e67242d8ae94e9ee54bc125f6cd8a099a07bdf1b0cd492e8da26dfcbdc",
+    "dependency_register.json": "8789b9be6180dfe6ec9cbb74d5aea101c3dbe63a9ff40c135010263ae71bebc0"
+  },
+  "totals": {
+    "collections": 16,
+    "units": 16,
+    "waves": 4,
+    "batches": 5,
+    "rows": 203101,
+    "ordering_edges": 10,
+    "forward_refs": 0
+  },
+  "units": [
+    {
+      "id": "plans",
+      "wave": 1,
+      "batch": "w1-b01",
+      "order": 1,
+      "depth": 0,
+      "rows": 3,
+      "collections": [
+        "plans"
+      ],
+      "tables": [
+        "PLANS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.plans"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "legacy-billing"
+      ],
+      "shared": false
+    },
+    {
+      "id": "codes",
+      "wave": 2,
+      "batch": "w2-b01",
+      "order": 2,
+      "depth": 0,
+      "rows": 32,
+      "collections": [
+        "codes"
+      ],
+      "tables": [
+        "CODES"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.codes"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "legacy-billing"
+      ],
+      "shared": false
+    },
+    {
+      "id": "entityAttrValue",
+      "wave": 2,
+      "batch": "w2-b01",
+      "order": 3,
+      "depth": 0,
+      "rows": 8337,
+      "collections": [
+        "entityAttrValue"
+      ],
+      "tables": [
+        "ENTITY_ATTR_VALUE"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.entityAttrValue"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "deploy",
+        "legacy-billing",
+        "tp-pain-scripts"
+      ],
+      "shared": false
+    },
+    {
+      "id": "invoiceHeader",
+      "wave": 2,
+      "batch": "w2-b01",
+      "order": 4,
+      "depth": 0,
+      "rows": 18750,
+      "collections": [
+        "invoiceHeader"
+      ],
+      "tables": [
+        "INVOICE_HEADER"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.invoiceHeader"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "legacy-billing",
+        "tp-month-end"
+      ],
+      "shared": false
+    },
+    {
+      "id": "customerMaster",
+      "wave": 2,
+      "batch": "w2-b01",
+      "order": 5,
+      "depth": 0,
+      "rows": 25001,
+      "collections": [
+        "customerMaster"
+      ],
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.customerMaster"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "deploy",
+        "legacy-billing",
+        "tp-month-end",
+        "tp-pain-scripts"
+      ],
+      "shared": false
+    },
+    {
+      "id": "invoiceLine",
+      "wave": 2,
+      "batch": "w2-b01",
+      "order": 6,
+      "depth": 0,
+      "rows": 150000,
+      "collections": [
+        "invoiceLine"
+      ],
+      "tables": [
+        "INVOICE_LINE"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.invoiceLine"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [],
+      "readers": [
+        "legacy-billing"
+      ],
+      "shared": false
+    },
+    {
+      "id": "billingAuditLog",
+      "wave": 2,
+      "batch": "w2-b02",
+      "order": 7,
+      "depth": 0,
+      "rows": 0,
+      "collections": [
+        "billingAuditLog"
+      ],
+      "tables": [
+        "BILLING_AUDIT_LOG"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.billingAuditLog"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "customerMasterHist",
+      "wave": 2,
+      "batch": "w2-b02",
+      "order": 8,
+      "depth": 0,
+      "rows": 0,
+      "collections": [
+        "customerMasterHist"
+      ],
+      "tables": [
+        "CUSTOMER_MASTER_HIST"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.customerMasterHist"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "subscriptionsHist",
+      "wave": 2,
+      "batch": "w2-b02",
+      "order": 9,
+      "depth": 0,
+      "rows": 0,
+      "collections": [
+        "subscriptionsHist"
+      ],
+      "tables": [
+        "SUBSCRIPTIONS_HIST"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.subscriptionsHist"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "tenants",
+      "wave": 2,
+      "batch": "w2-b02",
+      "order": 10,
+      "depth": 0,
+      "rows": 71,
+      "collections": [
+        "tenants"
+      ],
+      "tables": [
+        "NOTIFICATIONS",
+        "TENANTS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.tenants"
+      ],
+      "depends_on": [],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [
+        "deploy",
+        "tp-month-end"
+      ],
+      "shared": false
+    },
+    {
+      "id": "ratingPeriods",
+      "wave": 3,
+      "batch": "w3-b01",
+      "order": 11,
+      "depth": 1,
+      "rows": 3,
+      "collections": [
+        "ratingPeriods"
+      ],
+      "tables": [
+        "RATING_PERIODS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.ratingPeriods"
+      ],
+      "depends_on": [
+        {
+          "unit": "tenants",
+          "via": [
+            {
+              "collection": "ratingPeriods",
+              "table": "RATING_PERIODS",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "creditNotes",
+      "wave": 3,
+      "batch": "w3-b01",
+      "order": 12,
+      "depth": 1,
+      "rows": 5,
+      "collections": [
+        "creditNotes"
+      ],
+      "tables": [
+        "CREDIT_NOTES"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.creditNotes"
+      ],
+      "depends_on": [
+        {
+          "unit": "tenants",
+          "via": [
+            {
+              "collection": "creditNotes",
+              "table": "CREDIT_NOTES",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "subscriptions",
+      "wave": 3,
+      "batch": "w3-b01",
+      "order": 13,
+      "depth": 1,
+      "rows": 70,
+      "collections": [
+        "subscriptions"
+      ],
+      "tables": [
+        "SUBSCRIPTIONS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.subscriptions"
+      ],
+      "depends_on": [
+        {
+          "unit": "plans",
+          "via": [
+            {
+              "collection": "subscriptions",
+              "table": "SUBSCRIPTIONS",
+              "column": "PLAN_ID",
+              "basis": "not null",
+              "to": "plans"
+            }
+          ]
+        },
+        {
+          "unit": "tenants",
+          "via": [
+            {
+              "collection": "subscriptions",
+              "table": "SUBSCRIPTIONS",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [
+        "deploy"
+      ],
+      "shared": false
+    },
+    {
+      "id": "usageEvents",
+      "wave": 3,
+      "batch": "w3-b01",
+      "order": 14,
+      "depth": 1,
+      "rows": 817,
+      "collections": [
+        "usageEvents"
+      ],
+      "tables": [
+        "USAGE_EVENTS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.usageEvents"
+      ],
+      "depends_on": [
+        {
+          "unit": "tenants",
+          "via": [
+            {
+              "collection": "usageEvents",
+              "table": "USAGE_EVENTS",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [
+        "deploy"
+      ],
+      "shared": false
+    },
+    {
+      "id": "ratingResults",
+      "wave": 4,
+      "batch": "w4-b01",
+      "order": 15,
+      "depth": 2,
+      "rows": 3,
+      "collections": [
+        "ratingResults"
+      ],
+      "tables": [
+        "RATING_RESULTS"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.ratingResults"
+      ],
+      "depends_on": [
+        {
+          "unit": "ratingPeriods",
+          "via": [
+            {
+              "collection": "ratingResults",
+              "table": "RATING_RESULTS",
+              "column": "PERIOD_ID",
+              "basis": "not null",
+              "to": "ratingPeriods"
+            }
+          ]
+        },
+        {
+          "unit": "subscriptions",
+          "via": [
+            {
+              "collection": "ratingResults",
+              "table": "RATING_RESULTS",
+              "column": "SUBSCRIPTION_ID",
+              "basis": "not null",
+              "to": "subscriptions"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [],
+      "shared": false
+    },
+    {
+      "id": "invoices",
+      "wave": 4,
+      "batch": "w4-b01",
+      "order": 16,
+      "depth": 2,
+      "rows": 9,
+      "collections": [
+        "invoices"
+      ],
+      "tables": [
+        "DUNNING_ATTEMPTS",
+        "INVOICES",
+        "INVOICE_LINES"
+      ],
+      "write_targets": [
+        "tp_mongodb_20261208T155825Z.invoices"
+      ],
+      "depends_on": [
+        {
+          "unit": "ratingPeriods",
+          "via": [
+            {
+              "collection": "invoices",
+              "table": "INVOICES",
+              "column": "PERIOD_ID",
+              "basis": "not null",
+              "to": "ratingPeriods"
+            }
+          ]
+        },
+        {
+          "unit": "tenants",
+          "via": [
+            {
+              "collection": "invoices",
+              "table": "DUNNING_ATTEMPTS",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            },
+            {
+              "collection": "invoices",
+              "table": "INVOICES",
+              "column": "TENANT_ID",
+              "basis": "not null",
+              "to": "tenants"
+            }
+          ]
+        }
+      ],
+      "forward_refs": [],
+      "apps": [
+        "legacy-billing"
+      ],
+      "readers": [
+        "deploy"
+      ],
+      "shared": false
+    }
+  ],
+  "waves": [
+    {
+      "wave": 1,
+      "units": [
+        "plans"
+      ],
+      "batches": [
+        {
+          "id": "w1-b01",
+          "units": [
+            "plans"
+          ],
+          "write_targets": [
+            "tp_mongodb_20261208T155825Z.plans"
+          ],
+          "fixture_manifest": ".migration/fixtures/manifest.json",
+          "recon_tolerances_version": "tol-1",
+          "mapping_version": "map-draft-2",
+          "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+          "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71"
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "units": [
+        "codes",
+        "entityAttrValue",
+        "invoiceHeader",
+        "customerMaster",
+        "invoiceLine",
+        "billingAuditLog",
+        "customerMasterHist",
+        "subscriptionsHist",
+        "tenants"
+      ],
+      "batches": [
+        {
+          "id": "w2-b01",
+          "units": [
+            "codes",
+            "entityAttrValue",
+            "invoiceHeader",
+            "customerMaster",
+            "invoiceLine"
+          ],
+          "write_targets": [
+            "tp_mongodb_20261208T155825Z.codes",
+            "tp_mongodb_20261208T155825Z.customerMaster",
+            "tp_mongodb_20261208T155825Z.entityAttrValue",
+            "tp_mongodb_20261208T155825Z.invoiceHeader",
+            "tp_mongodb_20261208T155825Z.invoiceLine"
+          ],
+          "fixture_manifest": ".migration/fixtures/manifest.json",
+          "recon_tolerances_version": "tol-1",
+          "mapping_version": "map-draft-2",
+          "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+          "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71"
+        },
+        {
+          "id": "w2-b02",
+          "units": [
+            "billingAuditLog",
+            "customerMasterHist",
+            "subscriptionsHist",
+            "tenants"
+          ],
+          "write_targets": [
+            "tp_mongodb_20261208T155825Z.billingAuditLog",
+            "tp_mongodb_20261208T155825Z.customerMasterHist",
+            "tp_mongodb_20261208T155825Z.subscriptionsHist",
+            "tp_mongodb_20261208T155825Z.tenants"
+          ],
+          "fixture_manifest": ".migration/fixtures/manifest.json",
+          "recon_tolerances_version": "tol-1",
+          "mapping_version": "map-draft-2",
+          "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+          "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71"
+        }
+      ]
+    },
+    {
+      "wave": 3,
+      "units": [
+        "ratingPeriods",
+        "creditNotes",
+        "subscriptions",
+        "usageEvents"
+      ],
+      "batches": [
+        {
+          "id": "w3-b01",
+          "units": [
+            "ratingPeriods",
+            "creditNotes",
+            "subscriptions",
+            "usageEvents"
+          ],
+          "write_targets": [
+            "tp_mongodb_20261208T155825Z.creditNotes",
+            "tp_mongodb_20261208T155825Z.ratingPeriods",
+            "tp_mongodb_20261208T155825Z.subscriptions",
+            "tp_mongodb_20261208T155825Z.usageEvents"
+          ],
+          "fixture_manifest": ".migration/fixtures/manifest.json",
+          "recon_tolerances_version": "tol-1",
+          "mapping_version": "map-draft-2",
+          "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+          "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71"
+        }
+      ]
+    },
+    {
+      "wave": 4,
+      "units": [
+        "ratingResults",
+        "invoices"
+      ],
+      "batches": [
+        {
+          "id": "w4-b01",
+          "units": [
+            "ratingResults",
+            "invoices"
+          ],
+          "write_targets": [
+            "tp_mongodb_20261208T155825Z.invoices",
+            "tp_mongodb_20261208T155825Z.ratingResults"
+          ],
+          "fixture_manifest": ".migration/fixtures/manifest.json",
+          "recon_tolerances_version": "tol-1",
+          "mapping_version": "map-draft-2",
+          "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+          "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71"
+        }
+      ]
+    }
+  ],
+  "prefix_candidates": {
+    "min_sites": 3,
+    "units": [
+      {
+        "unit": "tenants",
+        "wave": 2,
+        "batch": "w2-b02",
+        "sites": 6,
+        "locations": [
+          "services/legacy-billing/app/backends/oracle.py:141",
+          "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:81",
+          "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:86",
+          "services/legacy-billing/db/procs/dunning.sql:69",
+          "services/legacy-billing/db/procs/dunning.sql:76",
+          "services/legacy-billing/tests/test_oracle.py:28"
+        ]
+      },
+      {
+        "unit": "ratingPeriods",
+        "wave": 3,
+        "batch": "w3-b01",
+        "sites": 3,
+        "locations": [
+          "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:185",
+          "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:189",
+          "services/legacy-billing/db/procs/rating.sql:115"
+        ]
+      },
+      {
+        "unit": "subscriptions",
+        "wave": 3,
+        "batch": "w3-b01",
+        "sites": 8,
+        "locations": [
+          "services/legacy-billing/app/backends/oracle.py:68",
+          "services/legacy-billing/app/backends/oracle.py:161",
+          "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:91",
+          "services/legacy-billing/db/oracle/packages/02_pkg_plans.sql:101",
+          "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:82",
+          "services/legacy-billing/db/procs/dunning.sql:72",
+          "services/legacy-billing/db/procs/plans.sql:50",
+          "services/legacy-billing/db/procs/plans.sql:57"
+        ]
+      },
+      {
+        "unit": "ratingResults",
+        "wave": 4,
+        "batch": "w4-b01",
+        "sites": 3,
+        "locations": [
+          "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:199",
+          "services/legacy-billing/db/oracle/packages/03_pkg_rating.sql:209",
+          "services/legacy-billing/db/procs/rating.sql:123"
+        ]
+      },
+      {
+        "unit": "invoices",
+        "wave": 4,
+        "batch": "w4-b01",
+        "sites": 11,
+        "locations": [
+          "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:137",
+          "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:145",
+          "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:150",
+          "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:157",
+          "services/legacy-billing/db/oracle/packages/04_pkg_invoicing.sql:175",
+          "services/legacy-billing/db/oracle/packages/05_pkg_dunning.sql:53",
+          "services/legacy-billing/db/procs/dunning.sql:43",
+          "services/legacy-billing/db/procs/invoicing.sql:94",
+          "services/legacy-billing/db/procs/invoicing.sql:102",
+          "services/legacy-billing/db/procs/invoicing.sql:106",
+          "services/legacy-billing/db/procs/invoicing.sql:123"
+        ]
+      }
+    ]
+  }
+}
