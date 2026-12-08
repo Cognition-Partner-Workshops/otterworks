@@ -51,8 +51,7 @@
             "elapsedMs": 684,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "39c1d828-026d-4a88-922f-dc7260f68b15"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -88,8 +87,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "2d540a38-922a-449a-b826-b4f6731a2621"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -125,8 +123,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "472e39a7-7e66-4706-8864-e530b5dfa576"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -162,8 +159,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "05394e5b-b98b-4142-a84d-e234a3db0091"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -199,8 +195,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "ea815ed3-7668-4397-b1fe-2fa353ef5139"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -236,8 +231,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "d6d3f32c-9b98-44ee-9ffd-03d479f38f97"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -273,8 +267,7 @@
             "elapsedMs": 2,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "548b5045-248f-4961-9517-74bc74daf857"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -310,8 +303,7 @@
             "elapsedMs": 2,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "979f1b76-40e5-4a4e-89b7-9b204bbf9084"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -347,8 +339,7 @@
             "elapsedMs": 2,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "83b3ca05-bfa3-435f-a0cc-85f99a29aa74"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -384,8 +375,7 @@
             "elapsedMs": 2,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "a858e095-3c86-407a-a477-21fc60577ee5"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -431,8 +421,7 @@
             "elapsedMs": 879,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "0e06276f-f4c0-4167-8d55-1e8abf2b96cb"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -468,8 +457,7 @@
             "elapsedMs": 26,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "1c93d359-80f9-44cc-a03a-bfe6e785bd71"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -505,8 +493,7 @@
             "elapsedMs": 51,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "0d436083-f9d7-4a4c-a46b-d385d4345c6d"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -565,8 +552,7 @@
             "elapsedMs": 30,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "749053ab-5552-4b69-8740-42d6be2e7fed"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -639,8 +625,7 @@
             "elapsedMs": 22,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "d8f9fc10-5638-4b20-a95b-fe115ad7f909"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -727,8 +712,7 @@
             "elapsedMs": 20,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "8cbac7cc-daa5-44cd-a8f1-ba87e9b22e04"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -764,8 +748,7 @@
             "elapsedMs": 16,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "2f5fc4e1-0eed-4f31-b531-6d8ed08421f3"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -801,8 +784,7 @@
             "elapsedMs": 25,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "30d341c5-0a14-4925-82ff-cdd162f29bce"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -838,8 +820,7 @@
             "elapsedMs": 18,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "15d2803b-62b8-47b9-8763-9b9f35d03341"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -875,8 +856,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "7616cee9-3fa3-4d46-aa0e-a2f01ca285c7"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -912,8 +892,7 @@
             "elapsedMs": 37,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "a4cb3ec3-184d-4b12-bc6b-66ecd0cebc6a"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1000,8 +979,7 @@
             "elapsedMs": 17,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "0b4b8a67-5a4b-4333-a2c3-cabd147995d7"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1088,8 +1066,7 @@
             "elapsedMs": 18,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "a8fecf8b-602f-49ba-8f18-d4f850ba5c33"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1125,8 +1102,7 @@
             "elapsedMs": 28,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "ca4a4d79-fa89-4ae0-a990-de6911c71d65"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1162,8 +1138,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "dd93fcf5-8fdc-4945-a198-456d93c21f28"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1250,8 +1225,7 @@
             "elapsedMs": 5,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "5f9517e2-8c3a-41e8-8501-a8f8aefcc924"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1338,8 +1312,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "b45aa4a9-65a3-4471-890f-b125ba62ec7e"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1426,8 +1399,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "0b207c0e-b956-4850-869b-2281a190de34"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1514,8 +1486,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "7e6f6fb3-0609-44f7-9a0d-42e6584a04e2"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1602,8 +1573,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "456e237e-2cc4-4d61-88b4-2625c08bda81"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1690,8 +1660,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "9911bf37-3d2e-41f1-8d23-730325815f8e"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1778,8 +1747,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "068d217f-5146-4519-a5e4-0152ba3fb453"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1866,8 +1834,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "8490f74a-2ce9-4c12-952c-61ca2798bbcb"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1954,8 +1921,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "23aa8d6d-8c48-4c89-81a4-e36770663b52"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -1991,8 +1957,7 @@
             "elapsedMs": 29,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "5e2a9c22-4814-441f-b9d3-4e7a72249fd8"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2028,8 +1993,7 @@
             "elapsedMs": 17,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "4e97fd64-02b9-4a46-87b4-a6d72f9a1ed7"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2130,8 +2094,7 @@
             "elapsedMs": 18,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "91382c53-9e53-4432-9101-3217702fcab7"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2246,8 +2209,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "ae9b299b-93a1-4fc0-83ce-579bf455dc15"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2362,8 +2324,7 @@
             "elapsedMs": 27,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "f82901d3-b5d5-4cf7-8723-a408ea936cf1"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2399,8 +2360,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "999289cf-7f3c-4bc5-bd3c-03d7b43f7cd2"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2436,8 +2396,7 @@
             "elapsedMs": 21,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "a9014a53-d7b6-4026-9914-856e2a083cc6"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2458,7 +2417,7 @@
           "java": {
             "status": 201,
             "mediaType": "application/json",
-            "json": "{\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+            "json": "{\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
             "raw": null,
             "sentUtc": "2026-12-08T13:48:52.953Z",
             "elapsedMs": 4,
@@ -2467,20 +2426,19 @@
           "lambda": {
             "status": 201,
             "mediaType": "application/json",
-            "json": "{\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+            "json": "{\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
             "raw": null,
             "sentUtc": "2026-12-08T13:48:52.953Z",
             "elapsedMs": 17,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "026337ff-296c-4be0-9039-83e78315ace2"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
             "status": 201,
             "mediaType": "application/json",
-            "json": "{\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+            "json": "{\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}",
             "raw": null
           },
           "state": {
@@ -2505,7 +2463,7 @@
                   "created_at": "<datetime>",
                   "id": 6,
                   "published": true,
-                  "title": "café"
+                  "title": "caf\u00e9"
                 },
                 {
                   "body": "string bool",
@@ -2551,7 +2509,7 @@
                   "created_at": "<datetime>",
                   "id": 6,
                   "published": true,
-                  "title": "café"
+                  "title": "caf\u00e9"
                 },
                 {
                   "body": "string bool",
@@ -2603,8 +2561,7 @@
             "elapsedMs": 21,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "1cee43ab-5a80-41f7-8ace-878f4922e849"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2635,7 +2592,7 @@
                   "created_at": "<datetime>",
                   "id": 6,
                   "published": true,
-                  "title": "café"
+                  "title": "caf\u00e9"
                 },
                 {
                   "body": "string bool",
@@ -2688,7 +2645,7 @@
                   "created_at": "<datetime>",
                   "id": 6,
                   "published": true,
-                  "title": "café"
+                  "title": "caf\u00e9"
                 },
                 {
                   "body": "string bool",
@@ -2747,8 +2704,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "758cba0a-0101-4c85-9fcd-0b7a6e51535a"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2769,7 +2725,7 @@
           "java": {
             "status": 200,
             "mediaType": "application/json",
-            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
             "raw": null,
             "sentUtc": "2026-12-08T13:48:53.297Z",
             "elapsedMs": 6,
@@ -2778,20 +2734,19 @@
           "lambda": {
             "status": 200,
             "mediaType": "application/json",
-            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
             "raw": null,
             "sentUtc": "2026-12-08T13:48:53.297Z",
             "elapsedMs": 17,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "7b60aa8d-503c-46be-aba2-0280e721e4c0"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
             "status": 200,
             "mediaType": "application/json",
-            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"café\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+            "json": "[{\"id\": 1, \"title\": \"Release\", \"body\": \"v1 is out\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 3, \"title\": \"Second\", \"body\": \"another\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 2, \"title\": \"Draft\", \"body\": \"coming soon\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"title\": \"Coerced\", \"body\": \"string bool\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"title\": \"Extra\", \"body\": \"unknown field ignored\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 6, \"title\": \"caf\u00e9\", \"body\": \"latin-1 body\", \"published\": true, \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 7, \"title\": \"Trailing\", \"body\": \"tokens\", \"published\": false, \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
             "raw": null
           },
           "state": null
@@ -2821,8 +2776,7 @@
             "elapsedMs": 2,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "64179cac-912a-43c6-aed3-4493a4e4d4a1"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -2868,8 +2822,7 @@
             "elapsedMs": 1070,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "72e94fa6-1ba4-44ff-ad3b-79285b61f58c"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -2905,8 +2858,7 @@
             "elapsedMs": 63,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "da57fa39-abc2-4510-929e-6dbf74052f46"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -2963,8 +2915,7 @@
             "elapsedMs": 25,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "5b7dafde-40e3-4c72-a5c6-93838706b2c2"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3000,8 +2951,7 @@
             "elapsedMs": 45,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "8aa6df0c-7a80-467e-9b0b-9cfe824e3399"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3058,8 +3008,7 @@
             "elapsedMs": 22,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "b91c0c53-6410-4d77-b440-737bae804587"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3095,8 +3044,7 @@
             "elapsedMs": 10,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "d504eecd-f676-4da1-be9e-98b54cda660d"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3153,8 +3101,7 @@
             "elapsedMs": 5,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "35efc2c6-139a-4d25-ac1c-21c40586202b"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3211,8 +3158,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "3200d8dd-30b4-452a-9fcb-66c07512e1c1"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3269,8 +3215,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "154d4698-7b23-4159-a26e-24b3ad62d40a"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3327,8 +3272,7 @@
             "elapsedMs": 5,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "f09ea301-2d1c-4e28-a440-c9cb6cd056ea"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3385,8 +3329,7 @@
             "elapsedMs": 37,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "94072a0c-f4a2-4d74-a8e2-ecd60b0a1d25"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3455,8 +3398,7 @@
             "elapsedMs": 21,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "c9e97405-eb5a-495a-98d5-2a6544b5d7e0"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3492,8 +3434,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "f805b45f-687c-4043-b024-d88296ba55af"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3562,8 +3503,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "f0f2f7ea-7229-43f9-a743-e3b4acecb555"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3632,8 +3572,7 @@
             "elapsedMs": 6,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "ba1e4821-e3ae-4825-82db-e4829aeb6b81"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -3669,8 +3608,7 @@
             "elapsedMs": 22,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "782c733d-9f5d-4e65-a8a6-f7f31e82250d"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3706,8 +3644,7 @@
             "elapsedMs": 18,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "e77507c8-76fb-4855-9ca6-91423eb641a4"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3743,8 +3680,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "0c0c23ad-cd86-4b9e-b526-41d8cae87176"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -3780,8 +3716,7 @@
             "elapsedMs": 37,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "7f705e78-25ce-4aea-bb4a-68ea39bf1200"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3862,8 +3797,7 @@
             "elapsedMs": 19,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "preferences",
-              "apigw-requestid": "8a54f8a9-365b-4912-9829-48d85a81424d"
+              "x-lp-local-function": "preferences"
             }
           },
           "recording": {
@@ -3909,8 +3843,7 @@
             "elapsedMs": 979,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "f2340ebf-df01-4774-92ad-b9298a95bb0b"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -3946,8 +3879,7 @@
             "elapsedMs": 58,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "083c6751-312e-488e-aeac-4dbdfd25e484"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -3983,8 +3915,7 @@
             "elapsedMs": 78,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "f76aa5d3-b25f-4e93-93a3-72f058b409b7"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4043,8 +3974,7 @@
             "elapsedMs": 25,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "daa637e7-4a8f-4523-8566-ee42fe57c583"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4117,8 +4047,7 @@
             "elapsedMs": 23,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "2a8032eb-60e5-4889-84d4-5f1d21b8b660"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4205,8 +4134,7 @@
             "elapsedMs": 30,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "e821e504-0325-4d23-9272-eb12b4dbac9a"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4242,8 +4170,7 @@
             "elapsedMs": 28,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "a97278b9-7744-4454-b6fb-f692a3b2be14"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4279,8 +4206,7 @@
             "elapsedMs": 23,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "0c956a7b-e166-480a-a60a-eb294226883b"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4316,8 +4242,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "02884aab-56cf-4dc5-85db-1242a57ddcc0"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4404,8 +4329,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "6d5f6473-740e-4da4-8c22-449fd163a801"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4492,8 +4416,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "fd86423c-52ef-4831-a324-6600699ac432"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4580,8 +4503,7 @@
             "elapsedMs": 8,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "3eae0cf7-30ba-4b27-82a9-b50351ba4046"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4668,8 +4590,7 @@
             "elapsedMs": 5,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "3fae4e09-bdcb-489d-9dea-164d2777065c"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4756,8 +4677,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "2c9cf84f-832c-4f67-9d38-4f695e29c8cd"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4844,8 +4764,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "477d3234-c3be-4848-a1de-c514be2cc1b5"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4881,8 +4800,7 @@
             "elapsedMs": 51,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "0f5a8cba-ee6e-4c79-905f-d685520837c7"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -4918,8 +4836,7 @@
             "elapsedMs": 28,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "1f9aca2a-bcb0-473b-978a-8b69b4e901e9"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5020,8 +4937,7 @@
             "elapsedMs": 30,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "f24ea610-e966-40e8-a1b9-f56ab76034d4"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5136,8 +5052,7 @@
             "elapsedMs": 22,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "c3278850-f609-459b-8a73-ce44d35d58cb"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5266,8 +5181,7 @@
             "elapsedMs": 21,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "26275635-60f1-4015-9777-ac94f2b8a2f6"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5303,8 +5217,7 @@
             "elapsedMs": 23,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "e3f7fb0d-4003-4cda-b618-fce9bbc031fa"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5340,8 +5253,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "d5830243-5e1c-4097-89dc-bb92160854c3"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5470,8 +5382,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "96bf015e-b1ca-4a18-8653-48d08f4e56c6"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5600,8 +5511,7 @@
             "elapsedMs": 4,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "7172f247-747b-40d8-83f2-b7bae2a97649"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5730,8 +5640,7 @@
             "elapsedMs": 25,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "7e52e638-4c3d-404a-960b-70953a18be5b"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5767,8 +5676,7 @@
             "elapsedMs": 7,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "announcements",
-              "apigw-requestid": "02b3467a-0f15-4bb2-968c-2600a9c61f04"
+              "x-lp-local-function": "announcements"
             }
           },
           "recording": {
@@ -5804,8 +5712,7 @@
             "elapsedMs": 3,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "1b587712-94e4-4ab1-8e1c-597146e66a85"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5841,8 +5748,7 @@
             "elapsedMs": 27,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "abd4afa7-7f02-4210-bbd6-f9cd5b469e12"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
@@ -5985,8 +5891,7 @@
             "elapsedMs": 24,
             "identity": {
               "server": "lp-local-gateway Python/3.12.16",
-              "x-lp-local-function": "feedback",
-              "apigw-requestid": "84d2c377-389a-4eef-bf7a-c66a139979e3"
+              "x-lp-local-function": "feedback"
             }
           },
           "recording": {
