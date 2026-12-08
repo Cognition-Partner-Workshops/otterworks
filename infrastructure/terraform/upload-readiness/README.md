@@ -22,12 +22,12 @@ terraform apply .terraform/run.tfplan
 the role ARN values or saved plans.
 
 State:
-`s3://otterworks-terraform-state/otterworks/upload-readiness/lp-20261130-ur.tfstate`.
+`s3://otterworks-terraform-state/otterworks/upload-readiness/lp-20261208-ur.tfstate`.
 Use `terraform output` to read the dedicated bucket, URLs and role ARNs.
 
 ## Authorize another upload preview
 
-Only `ur260-infra` is enabled by default. To enable the integration preview,
+`ur260-infra` and the `ur260` product-review preview are enabled by default. To enable the integration preview,
 append its exact tenant ID to the list in the plan (for example,
 `-var='upload_tenants=["ur260-infra","ur260-integration"]'`), review and apply
 that plan, then add its own `infrastructure/helm/tenant-values/<id>/eventing.env`
