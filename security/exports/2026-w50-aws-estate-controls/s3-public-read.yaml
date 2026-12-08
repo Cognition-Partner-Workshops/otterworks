@@ -1,0 +1,14 @@
+control: aws-s3-public-read
+owner: null
+evidence:
+  read: security/exports/2026-w50-aws-estate.json#/s3
+before:
+  result: fail
+  reference: Five bucket policies allow anonymous reads with no effective public-access block.
+after:
+  result: not-run
+  reference: No restriction applied; bucket ownership and intended public scope unverified.
+approved_path:
+  result: not-run
+  reference: Verify approved object reads and writes and intentionally public website assets.
+status: amber

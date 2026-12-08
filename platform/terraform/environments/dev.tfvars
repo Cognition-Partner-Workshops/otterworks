@@ -8,6 +8,8 @@ cluster_name = "otterworks-dev"
 # support until 2026-12-02; schedule the next bump before then.
 cluster_version = "1.34"
 
+# Narrow public_access_cidrs to approved runner and operator CIDRs.
+
 vpc_cidr           = "10.0.0.0/16"
 az_count           = 2
 enable_nat_gateway = false
