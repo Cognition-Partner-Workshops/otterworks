@@ -118,7 +118,8 @@ def _to_bool(value):
     return value
 
 
-def convert_value(value, bson_type: str, rules: list[str], field: dict):
+def convert_value(value, bson_type: str, rules: list[str], field: dict,
+                  default_date_format: str | None = None):
     """Convert one source value to its BSON representation. Nulls stay null and
     are always written explicitly; conversions mirror recon/canon.py so loaded
     values canonicalize equal to the source."""
@@ -147,11 +148,15 @@ def convert_value(value, bson_type: str, rules: list[str], field: dict):
             return value.replace(microsecond=(value.microsecond // 1000) * 1000)
         if isinstance(value, dt.date):
             return dt.datetime(value.year, value.month, value.day)
-        if isinstance(value, str) and field.get("date_format"):
-            try:
-                return dt.datetime.strptime(value.strip(), field["date_format"])
-            except ValueError:
-                return None  # unparseable text dates load as null; the raw copy keeps the source text
+        if isinstance(value, str):
+            # Field-level format wins; otherwise the spec's canonicalization
+            # default for date_string_to_date applies.
+            fmt = field.get("date_format") or default_date_format
+            if fmt:
+                try:
+                    return dt.datetime.strptime(value.strip(), fmt)
+                except ValueError:
+                    return None  # unparseable text dates load as null; the raw copy keeps the source text
         raise LoaderError(f"cannot convert {type(value).__name__} to date for {field.get('target')}")
     if bson_type == "array":
         if isinstance(value, list):
@@ -173,7 +178,7 @@ def _field_index(entries: list[dict]) -> dict:
     return {e["source"]: e for e in entries}
 
 
-def build_document(row: dict, coll: dict) -> dict:
+def build_document(row: dict, coll: dict, date_fmt: str | None = None) -> dict:
     doc = {}
     key = coll["key"]
     key_fields = _field_index(coll.get("decision", {}).get("key_fields", []))
@@ -181,15 +186,15 @@ def build_document(row: dict, coll: dict) -> dict:
     for source_col, target_name in zip(key["source"], targets):
         spec = key_fields.get(source_col)
         value = convert_value(row.get(source_col), spec["bson_type"] if spec else "string",
-                              spec["rules"] if spec else [], spec or {"target": target_name})
+                              spec["rules"] if spec else [], spec or {"target": target_name}, date_fmt)
         _set_nested(doc, target_name, value)
     for field in coll["fields"]:
-        value = convert_value(row.get(field["source"]), field["bson_type"], field["rules"], field)
+        value = convert_value(row.get(field["source"]), field["bson_type"], field["rules"], field, date_fmt)
         _set_nested(doc, field["target"], value)
     return doc
 
 
-def build_elements(rows: list[dict], embed: dict) -> list[dict]:
+def build_elements(rows: list[dict], embed: dict, date_fmt: str | None = None) -> list[dict]:
     child_fields = _field_index(embed["child_fields"])
     key_targets = embed["key"]["target"] if isinstance(embed["key"]["target"], list) else [embed["key"]["target"]]
     elements = []
@@ -197,17 +202,17 @@ def build_elements(rows: list[dict], embed: dict) -> list[dict]:
         element = {}
         for source_col, target_name in zip(embed["key"]["source"], key_targets):
             spec = child_fields[source_col]
-            element[target_name] = convert_value(row.get(source_col), spec["bson_type"], spec["rules"], spec)
+            element[target_name] = convert_value(row.get(source_col), spec["bson_type"], spec["rules"], spec, date_fmt)
         for field in embed["fields"]:
             element[field["target"]] = convert_value(row.get(field["source"]), field["bson_type"],
-                                                     field["rules"], field)
+                                                     field["rules"], field, date_fmt)
         elements.append(element)
     key_names = list(zip(embed["key"]["source"], key_targets))
     elements.sort(key=lambda e: tuple(e[name] for _, name in key_names))
     return elements
 
 
-def load_collection(conn, mongo_db, coll: dict) -> dict:
+def load_collection(conn, mongo_db, coll: dict, date_fmt: str | None = None) -> dict:
     root_cols = list(coll["key"]["source"]) + [f["source"] for f in coll["fields"]]
     join_cols = [c for cf in coll.get("copied_fields", []) for c in cf["join"]["local"]]
     rows = fetch_rows(conn, coll["root_table"], root_cols + join_cols)
@@ -233,17 +238,17 @@ def load_collection(conn, mongo_db, coll: dict) -> dict:
 
     docs = []
     for row in rows:
-        doc = build_document(row, coll)
+        doc = build_document(row, coll, date_fmt)
         for cf in coll.get("copied_fields", []):
             join_key = tuple(str(row.get(c)) for c in cf["join"]["local"])
             remote = lookups[cf["path"]].get(join_key)
             for field in cf["fields"]:
                 value = convert_value(remote.get(field["source"]) if remote else None,
-                                      field["bson_type"], field["rules"], field)
+                                      field["bson_type"], field["rules"], field, date_fmt)
                 _set_nested(doc, field["target"], value)
         parent_key = tuple(str(row.get(c)) for c in coll["key"]["source"])
         for array_path, (embed, grouped) in embed_children.items():
-            elements = build_elements(grouped.get(parent_key, []), embed)
+            elements = build_elements(grouped.get(parent_key, []), embed, date_fmt)
             _set_nested(doc, array_path, elements)
         docs.append(doc)
 
@@ -289,6 +294,10 @@ def run(args) -> dict:
     if missing:
         raise LoaderError(f"unit {args.unit} collections missing from mapping spec: {sorted(missing)}")
 
+    canon_rules = spec.get("canonicalization", {}).get("rules", [])
+    date_fmt = next((r["params"]["format"] for r in canon_rules
+                     if r.get("rule") == "date_string_to_date" and "format" in r.get("params", {})), None)
+
     schema = resolve_schema(workspace, unit["tables"], args.mode, args.source_schema)
     conn = connect_oracle(_secret(args.source_dsn_secret), schema)
 
@@ -302,7 +311,7 @@ def run(args) -> dict:
     # idempotent (drop + recreate per run), so retrying the whole load is safe.
     for attempt in range(5):
         try:
-            results = [load_collection(conn, mongo_db, coll) for coll in collections]
+            results = [load_collection(conn, mongo_db, coll, date_fmt) for coll in collections]
             break
         except (AutoReconnect, ServerSelectionTimeoutError):
             if attempt == 4:
