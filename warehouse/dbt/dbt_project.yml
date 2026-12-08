@@ -21,6 +21,8 @@ models:
   finance_nightly:
     +materialized: table
     core:
+      # Fresh CTAS tables have no planner statistics until autovacuum catches up.
+      +post-hook: "analyze {{ this }}"
       users:
         +schema: users
       billing:
