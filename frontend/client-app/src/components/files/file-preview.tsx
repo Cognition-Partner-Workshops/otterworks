@@ -3,11 +3,13 @@ import type { FileItem } from "@/types";
 import { GenericFilePreview, type GenericFilePreviewProps } from "./generic-file-preview";
 import { ImageFilePreview } from "./image-file-preview";
 import { PdfFilePreview } from "./pdf-file-preview";
+import { SpreadsheetFilePreview } from "./spreadsheet-file-preview";
 import { MAX_TEXT_PREVIEW_BYTES, TextFilePreview } from "./text-file-preview";
 import { VideoFilePreview } from "./video-file-preview";
 
 export interface FilePreviewRendererProps {
   fileName: string;
+  mimeType: string;
   presignedUrl: string;
   onParseError: () => void;
 }
@@ -28,7 +30,8 @@ const previewsByMimeType = new Map<string, PreviewDefinition>([
   ["application/typescript", textPreview],
   ["application/x-yaml", textPreview],
   ["application/x-sh", textPreview],
-  ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", { maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
+  ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", { Component: SpreadsheetFilePreview, maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
+  ["text/csv", { Component: SpreadsheetFilePreview, maxBytes: MAX_TEXT_PREVIEW_BYTES }],
   ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", { maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
 ]);
 
@@ -108,6 +111,7 @@ function PreviewRenderer({
   return (
     <Component
       fileName={fallbackProps.file.name}
+      mimeType={fallbackProps.file.mimeType}
       presignedUrl={presignedUrl}
       onParseError={onParseError}
     />
