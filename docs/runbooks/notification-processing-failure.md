@@ -22,6 +22,11 @@
    ```
    redis-cli EXISTS chaos:notification-service:consumer_strict_schema
    ```
+3. The SNS topic and the notifications DynamoDB table are encrypted with the app KMS key `alias/otterworks-app-<env>` (the SQS queues use SQS-managed SSE). `KMS` errors in the consumer or publisher logs, or messages piling up in the queue with no consumer errors, point at the key rather than the schema:
+   ```
+   kubectl logs -l app=notification-service --tail=200 -n otterworks | grep -i "KMS"
+   aws kms describe-key --key-id alias/otterworks-app-dev --query 'KeyMetadata.[KeyState,Enabled]'
+   ```
 
 <!-- TODO: Complete investigation steps -->
 

@@ -73,6 +73,12 @@ resource "aws_iam_role_policy" "ecs_secrets_access" {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = [aws_secretsmanager_secret.meilisearch_master_key[0].arn]
+      },
+      {
+        Effect    = "Allow"
+        Action    = ["kms:Decrypt"]
+        Resource  = [var.kms_key_arn]
+        Condition = { StringEquals = { "kms:ViaService" = "secretsmanager.${data.aws_region.current.name}.amazonaws.com" } }
       }
     ]
   })
@@ -84,6 +90,7 @@ resource "aws_secretsmanager_secret" "meilisearch_master_key" {
   count       = var.meilisearch_master_key != "" ? 1 : 0
   name        = "${var.project}/${var.environment}/meilisearch-master-key"
   description = "MeiliSearch master key for ${var.environment}"
+  kms_key_id  = var.kms_key_arn
 
   tags = merge(local.common_tags, {
     Service = "search-service"
@@ -108,9 +115,10 @@ resource "aws_ecs_cluster" "meilisearch" {
 
 # --- CloudWatch Log Group ---
 
-resource "aws_cloudwatch_log_group" "meilisearch" { # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
+resource "aws_cloudwatch_log_group" "meilisearch" {
   name              = "/ecs/${var.project}-meilisearch-${var.environment}"
-  retention_in_days = 7
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.kms_key_arn
 
   tags = local.common_tags
 }

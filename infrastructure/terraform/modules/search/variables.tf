@@ -51,3 +51,14 @@ variable "vpc_cidr" {
   description = "VPC CIDR block for security group ingress rules"
   type        = string
 }
+
+variable "kms_key_arn" {
+  description = "ARN of the customer managed KMS key for the log group and master key secret"
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Number of days to retain the MeiliSearch CloudWatch logs"
+  type        = number
+  default     = 365
+}

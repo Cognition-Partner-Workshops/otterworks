@@ -61,3 +61,8 @@ variable "redis_num_cache_clusters" {
     error_message = "Number of cache clusters must be between 1 and 6."
   }
 }
+
+variable "kms_key_arn" {
+  description = "ARN of the customer managed KMS key for ElastiCache encryption at rest"
+  type        = string
+}

@@ -206,7 +206,8 @@ policy** — the first apply failed with `NoSuchEntity`. Corrected to `AmazonEBS
 (fixed in this PR); the re-apply then completed cleanly.
 
 **Gap / what a demo needs.** No CI plan/apply automation (terraform is only `validate`d in CI, run
-manually via script). No drift detection, no `tflint`/`checkov` policy scanning, single environment.
+manually via script). No drift detection or `tflint`, single environment. Checkov gates `infrastructure/terraform`
+on encryption and logging (`infrastructure/policy/`, see `docs/CI_STRATEGY.md`); `platform/terraform` is not gated.
 Still a strong **IaC / cloud-native provisioning demo**.
 
 ## 5. Containerization — Present

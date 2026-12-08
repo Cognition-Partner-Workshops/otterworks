@@ -122,3 +122,111 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "audit_archive" {
     bucket_key_enabled = true
   }
 }
+
+# --- Server Access Logs Bucket ---
+# Receives S3 server access logs for the three data buckets above.
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "access_logs" {
+  #checkov:skip=CKV_AWS_18:This is the access-log target; logging it to itself would loop
+  #checkov:skip=CKV_AWS_145:S3 server access log delivery only supports SSE-S3 on the target bucket
+  bucket        = "${var.project}-access-logs-${var.environment}"
+  force_destroy = var.force_destroy
+
+  tags = merge(local.common_tags, {
+    Service = "shared-storage"
+  })
+}
+
+resource "aws_s3_bucket_public_access_block" "access_logs" {
+  bucket                  = aws_s3_bucket.access_logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+
+  rule {
+    id     = "expire-access-logs"
+    status = "Enabled"
+    filter {}
+    expiration {
+      days = var.access_log_retention_days
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "S3ServerAccessLogsDelivery"
+        Effect    = "Allow"
+        Principal = { Service = "logging.s3.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.access_logs.arn}/*"
+        Condition = {
+          StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+          ArnLike = { "aws:SourceArn" = [
+            aws_s3_bucket.files.arn,
+            aws_s3_bucket.data_lake.arn,
+            aws_s3_bucket.audit_archive.arn,
+          ] }
+        }
+      },
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.access_logs.arn, "${aws_s3_bucket.access_logs.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.access_logs]
+}
+
+resource "aws_s3_bucket_logging" "files" {
+  bucket        = aws_s3_bucket.files.id
+  target_bucket = aws_s3_bucket.access_logs.id
+  target_prefix = "${aws_s3_bucket.files.id}/"
+}
+
+resource "aws_s3_bucket_logging" "data_lake" {
+  bucket        = aws_s3_bucket.data_lake.id
+  target_bucket = aws_s3_bucket.access_logs.id
+  target_prefix = "${aws_s3_bucket.data_lake.id}/"
+}
+
+resource "aws_s3_bucket_logging" "audit_archive" {
+  bucket        = aws_s3_bucket.audit_archive.id
+  target_bucket = aws_s3_bucket.access_logs.id
+  target_prefix = "${aws_s3_bucket.audit_archive.id}/"
+}

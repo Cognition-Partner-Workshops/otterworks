@@ -28,9 +28,9 @@ variable "db_password" {
 }
 
 variable "log_retention_days" {
-  description = "CloudWatch log retention in days"
+  description = "CloudWatch log retention in days (at least 365)"
   type        = number
-  default     = 7
+  default     = 365
 }
 
 variable "meilisearch_master_key" {

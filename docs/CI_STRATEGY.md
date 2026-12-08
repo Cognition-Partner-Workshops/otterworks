@@ -25,7 +25,7 @@ Uses `dorny/paths-filter` for **change detection** — only services with modifi
 | report-service | Java 8 (Maven) — **LEGACY** | `mvn compile`, `mvn test`, `mvn package` | Passing |
 | web-app | Node.js 20 (Next.js) | `npm ci`, `npm run lint`, `npm test`, `npm run build` | Passing |
 | admin-dashboard | Node.js 20 (Angular) | `npm ci`, `npm run lint \|\| true`, `npm test \|\| true`, `npm run build` | Passing |
-| infrastructure | Terraform 1.7 | `terraform fmt -check`, `terraform init`, `terraform validate` | Passing |
+| infrastructure | Terraform 1.7, Checkov | `terraform fmt -check`, `terraform init`, `terraform validate`, encryption and logging policy gate (`infrastructure/policy/check.sh --selftest`) | Passing |
 
 ### 2. `security-scan.yml` — Security Scanning
 
@@ -42,6 +42,18 @@ Uses `dorny/paths-filter` for **change detection** — only services with modifi
 **Trigger:** Push to `main`, version tags (`v*`)
 
 Builds all 12 service Docker images in a matrix and pushes to ECR (`<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/workshop/otterworks-<service>`). Requires `AWS_ROLE_ARN` secret for OIDC-based ECR authentication.
+
+### Terraform encryption and logging policy
+
+The `infrastructure` job fails a PR when `infrastructure/terraform` (root module and `modules/`) breaks any check listed in `infrastructure/policy/checkov.yaml`:
+
+| Area | Checks |
+|------|--------|
+| Encryption at rest | RDS, S3 (SSE and KMS), DynamoDB (customer managed key), SNS, SQS, ElastiCache, Secrets Manager, CloudWatch log groups; KMS rotation and key policy |
+| Encryption in transit | ElastiCache TLS and AUTH |
+| Logging | S3 server access logs, RDS log exports, Postgres query logging, CloudWatch retention of at least 365 days |
+
+The app-layer customer managed key is `alias/otterworks-app-<env>` (`modules/kms`). A resource opts out only with an inline `#checkov:skip=<ID>:<reason>`, which the gate prints on every run. Current skips: ElastiCache TLS and AUTH (services connect with plain `redis://`), and the access-log bucket's own logging and KMS (S3 log delivery needs SSE-S3). The demo root modules under `infrastructure/terraform/` (`azure`, `cloud-worker`, `demo-aws`, `finops-demo`, `legacy-portal-*`, `migration-desk-aks`) and `platform/terraform` are not gated.
 
 ## Current State (Post-Fix)
 
@@ -115,6 +127,9 @@ cd services/collab-service && npm test
 
 # Ruby — Admin Service (requires Postgres)
 cd services/admin-service && bundle exec rspec
+
+# Terraform — encryption and logging policy gate (needs checkov from infrastructure/policy/requirements.txt)
+make tf-policy
 
 # Full local stack
 docker compose -f docker-compose.infra.yml -f docker-compose.yml up -d --build

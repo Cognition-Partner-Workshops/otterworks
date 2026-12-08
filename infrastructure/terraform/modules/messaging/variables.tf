@@ -17,3 +17,8 @@ variable "project" {
     error_message = "Project name must be lowercase alphanumeric with hyphens, 2-21 characters."
   }
 }
+
+variable "kms_key_arn" {
+  description = "ARN of the customer managed KMS key for SNS topic encryption"
+  type        = string
+}
