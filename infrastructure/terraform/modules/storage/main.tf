@@ -30,16 +30,6 @@ resource "aws_s3_bucket_public_access_block" "files" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_cors_configuration" "files" {
-  bucket = aws_s3_bucket.files.id
-
-  cors_rule {
-    allowed_headers = ["Range"]
-    allowed_methods = ["GET"]
-    allowed_origins = ["https://t-main.otterworks.app", "https://*.demo.otterworks.app"]
-  }
-}
-
 resource "aws_s3_bucket_versioning" "files" {
   bucket = aws_s3_bucket.files.id
   versioning_configuration {
