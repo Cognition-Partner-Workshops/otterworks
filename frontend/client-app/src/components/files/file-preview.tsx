@@ -1,5 +1,6 @@
 import { useCallback, useState, type ComponentType } from "react";
 import type { FileItem } from "@/types";
+import { DocxFilePreview } from "./docx-file-preview";
 import { GenericFilePreview, type GenericFilePreviewProps } from "./generic-file-preview";
 import { ImageFilePreview } from "./image-file-preview";
 import { PdfFilePreview } from "./pdf-file-preview";
@@ -29,7 +30,7 @@ const previewsByMimeType = new Map<string, PreviewDefinition>([
   ["application/x-yaml", textPreview],
   ["application/x-sh", textPreview],
   ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", { maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
-  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", { maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", { Component: DocxFilePreview, maxBytes: OFFICE_PREVIEW_MAX_BYTES }],
 ]);
 
 const previewsByMimePrefix: ReadonlyArray<readonly [string, PreviewDefinition]> = [
