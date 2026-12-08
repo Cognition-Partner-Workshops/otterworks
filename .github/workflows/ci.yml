@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, workshop, 'review-base-**', 'demo-**']
 
+# A new push to a PR supersedes the run for the previous push.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   AWS_REGION: us-east-1
   ECR_REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com/workshop
@@ -127,6 +132,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
+          cache-dependency-path: services/api-gateway/go.sum
       - run: go vet ./...
       - run: go test -race -coverprofile=coverage.out ./...
       - run: go build -o /dev/null ./cmd/server
@@ -150,8 +156,9 @@ jobs:
           gradle-version: '8.6'
       - run: gradle check --no-daemon
 
-  # Rust - File Service
-  file-service:
+  # Rust - File Service. Lint, test and the release build compile different
+  # profiles, so they run as parallel jobs, each with its own target/ cache.
+  file-service-lint:
     needs: detect-changes
     if: needs.detect-changes.outputs.file-service == 'true'
     runs-on: ubuntu-latest
@@ -163,9 +170,40 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/file-service
       - run: cargo fmt --check
       - run: cargo clippy -- -D warnings
+
+  file-service-test:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.file-service == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/file-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/file-service
       - run: cargo test
+
+  file-service:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.file-service == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/file-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/file-service
       - run: cargo build --release
 
   # Python - Document Service
@@ -181,7 +219,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/document-service/poetry.lock
       - run: pip install poetry==1.8.2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pypoetry
+          key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('services/document-service/poetry.lock') }}
       - run: poetry install
       - run: poetry run ruff check .
       - run: poetry run pytest --cov=app
@@ -199,6 +243,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: services/collab-service/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -236,6 +282,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/search-service/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest --cov=app
 
@@ -253,14 +301,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install sbt
-        run: |
-          echo "deb https://repo.scala-sbt.org/scalasbt/debian all main" | sudo tee /etc/apt/sources.list.d/sbt.list
-          curl -sL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x2EE0EA64E40A89B84B2DF73499E82A75642AC823" | sudo apt-key add -
-          sudo apt-get update
-          sudo apt-get install -y sbt
-      - run: sbt compile
-      - run: sbt test
+          cache: sbt
+          cache-dependency-path: |
+            services/analytics-service/build.sbt
+            services/analytics-service/project/**
+      # The runner image no longer ships apt-key, which the apt-based install needed.
+      - uses: sbt/setup-sbt@v1
+      # One sbt session instead of two JVM/project loads; same tasks.
+      - run: sbt compile test
 
   # Ruby - Admin Service
   admin-service:
@@ -313,6 +361,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('services/audit-service/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: dotnet restore
       - run: dotnet build --no-restore
       - run: dotnet test --no-build
@@ -330,6 +383,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/client-app/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -348,6 +403,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/workbench/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -367,6 +424,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/admin-dashboard/package-lock.json
       - run: npm ci
       - run: npm run lint || true
       - run: npm test || true
@@ -386,6 +445,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
+          cache: maven
+          cache-dependency-path: services/report-service/pom.xml
       - run: mvn compile -B -q
       - run: mvn test -B
       - run: mvn package -DskipTests -B -q
@@ -482,6 +543,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/api/requirements.txt
       - run: python -m pip install -r tests/api/requirements.txt
       - run: python -m py_compile tests/api/*.py
       - run: python -m pytest tests/api --collect-only -q
@@ -527,6 +590,8 @@ jobs:
         uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: migration/job/pyproject.toml
       - if: steps.changes.outputs.ldm == 'true'
         uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
         with:
