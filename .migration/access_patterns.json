@@ -3,6 +3,184 @@
   "census_sha256": "afd1922848993c01a0a6de040ba86ee686f4d25633a6367d24148c415fd4da7d",
   "patterns": [
     {
+      "id": "ap-fa4086177d",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "INVOICE_HEADER",
+        "CUSTOMER_MASTER",
+        "TENANTS"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "INVOICE_HEADER.BATCH_NO",
+          "op": "eq"
+        },
+        {
+          "col": "INVOICE_HEADER.TENANT_ID",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "CUSTOMER_MASTER.CUST_NO",
+        "INVOICE_HEADER.INVOICE_ID"
+      ],
+      "frequency": "cold",
+      "confirmed": true,
+      "source": {
+        "file": "etl/legacy-extra/tools/oracle_custbill_extract.py",
+        "lines": [
+          15,
+          28
+        ]
+      },
+      "statement": "SELECT h.invoice_id, c.cust_no, c.cust_name, TO_DATE(h.invoice_dt, ?) AS period_end, h.total_amt, CASE WHEN h.total_amt < ? THEN ? ELSE ? END AS record_type FROM invoice_header h JOIN customer_master c ON c.cust_id = h.cust_id LEFT JOIN tenants t ON t.id = h.tenant_id WHERE h.batch_no = :batch_no OR",
+      "read_columns": {
+        "CUSTOMER_MASTER": [
+          "CUST_NAME",
+          "CUST_NO"
+        ],
+        "INVOICE_HEADER": [
+          "BATCH_NO",
+          "INVOICE_DT",
+          "INVOICE_ID",
+          "TENANT_ID",
+          "TOTAL_AMT"
+        ]
+      }
+    },
+    {
+      "id": "ap-aae58fd55f",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "CUSTOMER_MASTER.CONVERSION_BATCH_NO",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "scripts/tp_pain/mongodb.py",
+        "lines": [
+          107,
+          108
+        ]
+      },
+      "statement": "SELECT COUNT(*) FROM customer_master WHERE conversion_batch_no = :b",
+      "read_columns": {
+        "CUSTOMER_MASTER": [
+          "CONVERSION_BATCH_NO"
+        ]
+      }
+    },
+    {
+      "id": "ap-50fe95a217",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE",
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.ENTITY_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CUSTOMER_MASTER.CONVERSION_BATCH_NO",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "scripts/tp_pain/mongodb.py",
+        "lines": [
+          158,
+          160
+        ]
+      },
+      "statement": "SELECT COUNT(*) FROM entity_attr_value WHERE entity_id IN (SELECT cust_id FROM customer_master WHERE conversion_batch_no = :b)"
+    },
+    {
+      "id": "ap-ddfbbdd378",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE",
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.ENTITY_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CUSTOMER_MASTER.CONVERSION_BATCH_NO",
+          "op": "eq"
+        }
+      ],
+      "sort": [],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "scripts/tp_pain/mongodb.py",
+        "lines": [
+          161,
+          163
+        ]
+      },
+      "statement": "SELECT COUNT(DISTINCT attr_name) FROM entity_attr_value WHERE entity_id IN (SELECT cust_id FROM customer_master WHERE conversion_batch_no = :b)"
+    },
+    {
+      "id": "ap-811e8c175e",
+      "kind": "sql",
+      "op": "read",
+      "tables": [
+        "ENTITY_ATTR_VALUE",
+        "CUSTOMER_MASTER"
+      ],
+      "join_edges": [],
+      "filter": [
+        {
+          "col": "ENTITY_ATTR_VALUE.ATTR_NAME",
+          "op": "eq"
+        },
+        {
+          "col": "ENTITY_ATTR_VALUE.ENTITY_ID",
+          "op": "eq"
+        },
+        {
+          "col": "CUSTOMER_MASTER.CONVERSION_BATCH_NO",
+          "op": "eq"
+        }
+      ],
+      "sort": [
+        "ENTITY_ATTR_VALUE.ATTR_VALUE"
+      ],
+      "frequency": null,
+      "confirmed": false,
+      "source": {
+        "file": "scripts/tp_pain/mongodb.py",
+        "lines": [
+          169,
+          173
+        ]
+      },
+      "statement": "SELECT attr_value, COUNT(*) FROM entity_attr_value WHERE attr_name = ? AND entity_id IN (SELECT cust_id FROM customer_master WHERE conversion_batch_no = :b) GROUP BY attr_value ORDER BY attr_value"
+    },
+    {
       "id": "ap-f95317f034",
       "kind": "sql",
       "op": "write",
