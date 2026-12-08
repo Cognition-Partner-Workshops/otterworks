@@ -1,6 +1,7 @@
 """Boot-time migrations only adopt a legacy schema that is actually complete."""
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.db import migrate
@@ -40,6 +41,30 @@ async def test_complete_legacy_schema_is_stamped_then_upgraded(alembic_calls: li
 @pytest.mark.asyncio
 async def test_empty_database_just_upgrades(alembic_calls: list[str]) -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+
+    await migrate.upgrade_to_head(engine)
+    assert alembic_calls == ["upgrade head"]
+
+
+@pytest.mark.asyncio
+async def test_database_ahead_of_image_skips_upgrade(alembic_calls: list[str]) -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32))"))
+        await conn.execute(text("INSERT INTO alembic_version VALUES ('999')"))
+
+    await migrate.upgrade_to_head(engine)
+    assert alembic_calls == []
+
+
+@pytest.mark.asyncio
+async def test_known_revision_upgrades(alembic_calls: list[str]) -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32))"))
+        await conn.execute(text("INSERT INTO alembic_version VALUES ('003')"))
 
     await migrate.upgrade_to_head(engine)
     assert alembic_calls == ["upgrade head"]

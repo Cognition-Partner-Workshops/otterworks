@@ -82,6 +82,37 @@ class DocumentService:
         )
         return result.scalar_one_or_none()
 
+    async def _attach_recent_versions(
+        self, documents: list[Document], per_document: int = 5
+    ) -> None:
+        """Load the newest versions for a whole page of documents in one query."""
+        for doc in documents:
+            doc.recent_versions = []
+        if not documents:
+            return
+        rank = (
+            func.row_number()
+            .over(
+                partition_by=DocumentVersion.document_id,
+                order_by=DocumentVersion.version_number.desc(),
+            )
+            .label("rank")
+        )
+        ranked = (
+            select(DocumentVersion.id, rank)
+            .where(DocumentVersion.document_id.in_([doc.id for doc in documents]))
+            .subquery()
+        )
+        result = await self.db.execute(
+            select(DocumentVersion)
+            .join(ranked, ranked.c.id == DocumentVersion.id)
+            .where(ranked.c.rank <= per_document)
+            .order_by(DocumentVersion.document_id, DocumentVersion.version_number.desc())
+        )
+        by_id = {doc.id: doc for doc in documents}
+        for version in result.scalars().all():
+            by_id[version.document_id].recent_versions.append(version)
+
     async def list_documents(
         self,
         owner_id: UUID | None = None,
@@ -105,15 +136,7 @@ class DocumentService:
         result = await self.db.execute(query)
         documents = list(result.scalars().all())
 
-        # TODO: This is slow for large result sets (ETL-445, deferred Q2 2024)
-        for doc in documents:
-            ver_result = await self.db.execute(
-                select(DocumentVersion)
-                .where(DocumentVersion.document_id == doc.id)
-                .order_by(DocumentVersion.version_number.desc())
-                .limit(5)
-            )
-            doc.recent_versions = list(ver_result.scalars().all())
+        await self._attach_recent_versions(documents)
 
         return documents, total
 
