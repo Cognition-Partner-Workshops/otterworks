@@ -67,11 +67,6 @@ export const MOCK_AUDIT_EVENTS: AuditEvent[] = [
     details: 'Created new document', ipAddress: '10.0.0.80', severity: 'info',
   },
   {
-    id: 'aud-014', timestamp: '2026-04-15T12:00:00Z', userId: 'usr-006', userName: 'Frank Wilson',
-    action: 'update', resourceType: 'System', resourceName: 'Feature Flag: real-time-collab',
-    details: 'Feature flag enabled', ipAddress: '192.168.1.15', severity: 'warning',
-  },
-  {
     id: 'aud-015', timestamp: '2026-04-15T09:00:00Z', userId: 'usr-010', userName: 'James Thompson',
     action: 'login', resourceType: 'System', resourceName: 'Web App',
     details: 'Successful login', ipAddress: '10.0.1.100', severity: 'info',
