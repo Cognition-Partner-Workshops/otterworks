@@ -1,26 +1,23 @@
-FROM docker.io/library/python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
+FROM docker.io/library/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612 AS builder
 
 WORKDIR /app
 RUN pip install --no-cache-dir poetry==1.8.2
 COPY pyproject.toml poetry.lock ./
 RUN poetry config virtualenvs.in-project true && poetry install --no-root --no-dev
 
-FROM docker.io/library/python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
-# Take Debian security fixes newer than the base image (openssl, libzstd, ...).
+FROM docker.io/library/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612
+# Alpine: the Debian trixie base carries HIGH OS findings with no fix available.
 # curl stays because this image's healthcheck and docker-compose.yml call it.
-# Debian revisions are not pinned: security updates drop them from the archive.
-# hadolint ignore=DL3008
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# hadolint ignore=DL3018
+RUN apk upgrade --no-cache && apk add --no-cache curl
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY . .
 
 ENV PATH="/app/.venv/bin:$PATH"
 
-RUN useradd -r -u 1001 appuser
+RUN addgroup -S -g 1001 appuser \
+    && adduser -S -D -H -u 1001 -G appuser appuser
 
 # The export archive the service reads rendered exports back out of. It has to
 # exist in the image: a missing directory turns every export read into a 404,
