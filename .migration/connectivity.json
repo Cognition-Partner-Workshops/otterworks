@@ -1,0 +1,22 @@
+{
+  "policy": "auto",
+  "source_access": "live",
+  "target_access": "migration_cluster",
+  "source": {
+    "access": "live",
+    "reason": "probe_ok",
+    "blocked": false,
+    "detail": "",
+    "database": "FREEPDB1",
+    "server": "hmac-sha256:f928ba04c3c3bf68",
+    "frozen": true
+  },
+  "target": {
+    "access": "migration_cluster",
+    "reason": "probe_ok",
+    "blocked": false,
+    "detail": ""
+  },
+  "blocked": false,
+  "probed_at": "2026-12-08T16:46:00.021686+00:00"
+}
