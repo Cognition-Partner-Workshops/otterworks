@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Send N GETs per path to an https API base and print status counts, error rate and p50/p95 latency (ms)."""
-import http.client, json, statistics, sys, time
+import http.client, json, ssl, statistics, sys, time
 from urllib.parse import urlsplit
 
 base, n = urlsplit(sys.argv[1]), int(sys.argv[2])
 if base.scheme != "https" or not base.hostname:
     sys.exit("base must be an https:// URL")
 prefix = base.path.rstrip("/")
+tls = ssl.create_default_context()  # verifies certificates and hostname
 paths = sys.argv[3:] or ["/health", "/api/announcements", "/api/preferences/synthetic-probe", "/api/feedback/average-rating"]
 out = {}
 for p in paths:
@@ -14,7 +15,8 @@ for p in paths:
     for _ in range(n):
         t = time.perf_counter()
         try:
-            conn = http.client.HTTPSConnection(base.hostname, base.port or 443, timeout=15)
+            # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
+            conn = http.client.HTTPSConnection(base.hostname, base.port or 443, timeout=15, context=tls)
             conn.request("GET", prefix + p)
             r = conn.getresponse(); r.read(); c = r.status; conn.close()
         except Exception:
