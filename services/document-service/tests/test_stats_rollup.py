@@ -1,4 +1,4 @@
-"""A replica that restarts inside a rollup window does not double that window."""
+"""Each rollup window is recorded once, even when attempted by different replicas."""
 
 import asyncio
 from datetime import UTC, datetime
@@ -26,12 +26,34 @@ async def test_same_host_rerun_reuses_its_row(db_session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_other_host_still_writes_its_own_row(
+async def test_other_host_reuses_existing_window(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    await stats_rollup.compute_rollup(db_session, WINDOW)
+    monkeypatch.setattr(stats_rollup.socket, "gethostname", lambda: "replica-a")
+    first = await stats_rollup.compute_rollup(db_session, WINDOW)
     monkeypatch.setattr(stats_rollup.socket, "gethostname", lambda: "replica-b")
-    await stats_rollup.compute_rollup(db_session, WINDOW)
+    again = await stats_rollup.compute_rollup(db_session, WINDOW)
+    assert again.id == first.id
+    assert await _rows(db_session) == 1
+    assert await stats_rollup.duplicate_windows(db_session, WINDOW) == 0
+
+
+@pytest.mark.asyncio
+async def test_existing_duplicate_window_is_not_written_again(db_session: AsyncSession) -> None:
+    first = await stats_rollup.compute_rollup(db_session, WINDOW)
+    db_session.add(
+        DocumentStatsRollup(
+            window_start=WINDOW,
+            documents_total=0,
+            versions_total=0,
+            words_total=0,
+            computed_by="old-replica",
+        )
+    )
+    await db_session.commit()
+
+    reused = await stats_rollup.compute_rollup(db_session, WINDOW)
+    assert reused.id == first.id
     assert await _rows(db_session) == 2
     assert await stats_rollup.duplicate_windows(db_session, WINDOW) == 1
 
