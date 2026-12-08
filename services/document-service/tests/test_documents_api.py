@@ -195,7 +195,9 @@ async def test_restore_version(
         f"/api/v1/documents/{doc_id}/versions", headers=owner_headers
     )
     assert versions_resp.status_code == 200
-    v1_id = next(version["id"] for version in versions_resp.json() if version["version_number"] == 1)
+    v1_id = next(
+        version["id"] for version in versions_resp.json() if version["version_number"] == 1
+    )
 
     resp = await client.post(
         f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore", headers=owner_headers
