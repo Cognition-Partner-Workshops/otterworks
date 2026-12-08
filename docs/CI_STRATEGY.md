@@ -37,6 +37,17 @@ Uses `dorny/paths-filter` for **change detection** — only services with modifi
 | `secret-scan` | Gitleaks v8.21.2 | Full-history secret detection with redaction. |
 | `sast` | Semgrep | Static analysis with OWASP Top 10, default, and security-audit rulesets. |
 
+#### Weekly triage exports
+
+Download the artifacts from the latest completed scheduled runs in GitHub Actions. A
+summary count or a green run without an artifact is not a findings export.
+
+| Workflow | Artifact and findings rows |
+|---|---|
+| [Security Scan](../.github/workflows/security-scan.yml) | `trivy-filesystem` → `trivy-filesystem.json`, with vulnerability rows under `.Results[].Vulnerabilities[]` and the target in the parent result. The scan still excludes `services/report-service`; this is not an image report. |
+| [SonarQube OtterWorks export](../.github/workflows/sonarqube-otterworks.yml) | `sonarqube-otterworks` → `sonarqube-otterworks.sarif`, with findings under `.runs[].results[]`. This is a fresh analysis of the workflow checkout on a runner-local SonarQube Community instance, not the SonarCloud PR quality gate. The run summary records the ref, project, and commit. |
+| [DAST Scan](../.github/workflows/dast-scan.yml) | `dast-report-deployed` when the deployed sweep runs. A repository administrator owns the `DAST_SWEEP_TARGET` repository variable (Settings → Secrets and variables → Actions → Variables), which must point to an approved, disposable tenant reachable by the runner, never the perpetual tenant. Without it, the scheduled run skips the scan and publishes no artifact. |
+
 ### 3. `docker-build.yml` — Container Build & Push
 
 **Trigger:** Push to `main`, version tags (`v*`)
