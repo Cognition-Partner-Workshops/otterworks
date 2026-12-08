@@ -1,0 +1,28 @@
+{
+  "setters": [
+    {
+      "table": "SUBSCRIPTIONS_HIST",
+      "column": "TENANT_ID",
+      "disposition": "sets",
+      "evidence": "services/legacy-billing/db/oracle/schema/01_tables.sql"
+    },
+    {
+      "table": "SUBSCRIPTIONS_HIST",
+      "column": "PLAN_ID",
+      "disposition": "sets",
+      "evidence": "services/legacy-billing/db/oracle/schema/01_tables.sql"
+    },
+    {
+      "table": "CUSTOMER_MASTER_HIST",
+      "column": "CUST_ID",
+      "disposition": "sets",
+      "evidence": "services/legacy-billing/db/oracle/schema/02_horror.sql"
+    },
+    {
+      "table": "CUSTOMER_MASTER_HIST",
+      "column": "TENANT_ID",
+      "disposition": "sets",
+      "evidence": "services/legacy-billing/db/oracle/schema/02_horror.sql"
+    }
+  ]
+}
