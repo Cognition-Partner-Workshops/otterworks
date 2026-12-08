@@ -23,6 +23,8 @@ from app.telemetry import ROLLUP_DUPLICATE_WINDOWS, ROLLUP_RUNS_TOTAL, SERVICE
 
 logger = structlog.get_logger()
 
+ROLLUP_LOCK_KEY = 0x444F435354415453  # DOCSTATS
+
 # Re-read the duplicate-window gauge this long after the rollup, so a duplicate
 # committed by another replica after this process's own rollup is still reported
 # from this process's /metrics.
@@ -36,22 +38,18 @@ def current_window(now: datetime | None = None) -> datetime:
     return datetime.fromtimestamp(epoch - epoch % interval, tz=UTC)
 
 
-async def own_rollup(db: AsyncSession, window_start: datetime) -> DocumentStatsRollup | None:
-    """The row this host already wrote for `window_start`, if any."""
-    return (
-        await db.execute(
-            select(DocumentStatsRollup).where(
-                DocumentStatsRollup.window_start == window_start,
-                DocumentStatsRollup.computed_by == socket.gethostname(),
-            )
-        )
-    ).scalar_one_or_none()
-
-
 async def compute_rollup(db: AsyncSession, window_start: datetime) -> DocumentStatsRollup:
-    # A restart inside the window must not double the window: this host's own
-    # earlier row wins. Rows other hosts wrote are not consulted here.
-    if (done := await own_rollup(db, window_start)) is not None:
+    if db.get_bind().dialect.name == "postgresql":
+        await db.execute(select(func.pg_advisory_xact_lock(ROLLUP_LOCK_KEY)))
+
+    done = await db.scalar(
+        select(DocumentStatsRollup)
+        .where(DocumentStatsRollup.window_start == window_start)
+        .order_by(DocumentStatsRollup.created_at, DocumentStatsRollup.id)
+        .limit(1)
+    )
+    if done is not None:
+        await db.commit()
         return done
 
     live = Document.is_deleted.is_(False)
