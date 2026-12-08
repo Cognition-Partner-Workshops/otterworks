@@ -1,5 +1,5 @@
 {
-  "version": "map-draft-1",
+  "version": "map-draft-2",
   "source_family": "oracle",
   "collections": [
     {
@@ -283,7 +283,8 @@
           }
         ],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
           {
             "kind": "code_lookup",
             "table": "TENANTS",
@@ -291,7 +292,9 @@
             "columns": [
               "STATUS_CD"
             ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
           }
         ]
       },
@@ -394,7 +397,8 @@
           }
         ],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
           {
             "kind": "code_lookup",
             "table": "PLANS",
@@ -402,7 +406,9 @@
             "columns": [
               "TIER_CD"
             ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
           }
         ]
       },
@@ -588,7 +594,29 @@
             "why": "child owns its own lifecycle"
           }
         ],
-        "open_questions": [
+        "open_questions": [],
+        "patterns": [
+          {
+            "pattern": "extended_reference",
+            "detail": "extended_reference",
+            "evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free"
+          }
+        ],
+        "pattern": "extended_reference",
+        "proposal": "extended_reference",
+        "pattern_evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "resolved_questions": [
+          {
+            "kind": "code_lookup",
+            "table": "SUBSCRIPTIONS",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "STATUS_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
           {
             "kind": "copy_maintenance",
             "child_table": "SUBSCRIPTIONS",
@@ -602,7 +630,9 @@
               "ap-ee373ebbd1",
               "ap-ff88e55f57"
             ],
-            "proposal": "fields copied from PLANS into SUBSCRIPTIONS: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale"
+            "proposal": "fields copied from PLANS into SUBSCRIPTIONS: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale",
+            "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+            "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window"
           },
           {
             "kind": "unbounded_append",
@@ -610,16 +640,9 @@
             "access_ids": [
               "ap-bdfdef0db0"
             ],
-            "proposal": "SUBSCRIPTIONS_HIST rows are appended by the routine or trigger that updates SUBSCRIPTIONS; confirm per-parent counts are bounded (data profile) before embedding, otherwise keep a reference and consider a bucket or computed summary on SUBSCRIPTIONS"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "SUBSCRIPTIONS",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "STATUS_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
+            "proposal": "SUBSCRIPTIONS_HIST rows are appended by the routine or trigger that updates SUBSCRIPTIONS; confirm per-parent counts are bounded (data profile) before embedding, otherwise keep a reference and consider a bucket or computed summary on SUBSCRIPTIONS",
+            "resolution": "migration engineer (UNT22-8): keep the reference as proposed \u2014 SUBSCRIPTIONS_HIST grows by one row per subscription UPDATE/DELETE with no intrinsic bound (trigger-appended), and zero rows in the frozen snapshot is not a measured bound; a bucket or computed summary on subscriptions remains a later optimization, not part of this model",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the reference as proposed \u2014 SUBSCRIPTIONS_HIST grows by one row per subscription UPDATE/DELETE with no intrinsic bound (trigger-appended), and zero rows in the frozen snapshot is not a measured bound; a bucket or computed summary on subscriptions remains a later optimization, not part of this model"
           }
         ]
       },
@@ -669,17 +692,6 @@
               "target": "plans.tierCd"
             }
           ],
-          "basis": "assumed",
-          "rule": "query_extended_reference",
-          "access_ids": [
-            "ap-160686ae25",
-            "ap-60ec05ff91",
-            "ap-64301fefb7",
-            "ap-95a0f9e481",
-            "ap-df26fbfed9",
-            "ap-ee373ebbd1",
-            "ap-ff88e55f57"
-          ],
           "maintenance": {
             "source_table": "PLANS",
             "fields": [
@@ -694,7 +706,8 @@
             ],
             "strategy": "app_write_path",
             "column_coverage": "table"
-          }
+          },
+          "basis": "derived"
         }
       ],
       "indexes": [
@@ -900,7 +913,8 @@
             "why": "parent is shared by several tables"
           }
         ],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
           {
             "kind": "code_lookup",
             "table": "USAGE_EVENTS",
@@ -908,7 +922,9 @@
             "columns": [
               "KIND_CD"
             ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
           }
         ]
       },
@@ -1166,7 +1182,18 @@
             "why": "child owns its own lifecycle"
           }
         ],
-        "open_questions": [
+        "open_questions": [],
+        "patterns": [
+          {
+            "pattern": "extended_reference",
+            "detail": "extended_reference",
+            "evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free"
+          }
+        ],
+        "pattern": "extended_reference",
+        "proposal": "extended_reference",
+        "pattern_evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "resolved_questions": [
           {
             "kind": "copy_maintenance",
             "child_table": "RATING_RESULTS",
@@ -1175,7 +1202,9 @@
               "ap-69f19c59f2",
               "ap-81929b0d21"
             ],
-            "proposal": "fields copied from RATING_PERIODS into RATING_RESULTS: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale"
+            "proposal": "fields copied from RATING_PERIODS into RATING_RESULTS: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale",
+            "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+            "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window"
           }
         ]
       },
@@ -1211,12 +1240,6 @@
               "target": "ratingPeriods.tenantId"
             }
           ],
-          "basis": "assumed",
-          "rule": "query_extended_reference",
-          "access_ids": [
-            "ap-69f19c59f2",
-            "ap-81929b0d21"
-          ],
           "maintenance": {
             "source_table": "RATING_PERIODS",
             "fields": [
@@ -1232,7 +1255,8 @@
             ],
             "strategy": "app_write_path",
             "column_coverage": "table"
-          }
+          },
+          "basis": "derived"
         }
       ],
       "indexes": [
@@ -1662,24 +1686,18 @@
             "why": "parent is shared by several tables"
           }
         ],
-        "open_questions": [
+        "open_questions": [],
+        "patterns": [
           {
-            "kind": "copy_maintenance",
-            "child_table": "INVOICES",
-            "lookup_table": "RATING_PERIODS",
-            "access_ids": [
-              "ap-15404b0226"
-            ],
-            "proposal": "fields copied from RATING_PERIODS into INVOICES: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale"
-          },
-          {
-            "kind": "unrated_access_basis",
-            "table": "DUNNING_ATTEMPTS",
-            "pattern_ids": [
-              "ap-37287a11b5"
-            ],
-            "proposal": "decision rests on cold/unrated reads: confirm call rate before load"
-          },
+            "pattern": "extended_reference",
+            "detail": "extended_reference",
+            "evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free"
+          }
+        ],
+        "pattern": "extended_reference",
+        "proposal": "extended_reference",
+        "pattern_evidence": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "resolved_questions": [
           {
             "kind": "code_lookup",
             "table": "INVOICES",
@@ -1687,7 +1705,30 @@
             "columns": [
               "STATUS_CD"
             ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "copy_maintenance",
+            "child_table": "INVOICES",
+            "lookup_table": "RATING_PERIODS",
+            "access_ids": [
+              "ap-15404b0226"
+            ],
+            "proposal": "fields copied from RATING_PERIODS into INVOICES: freeze or follow the source on read? Confirm there are no writers outside the scanned code, else the copy goes stale",
+            "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+            "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window"
+          },
+          {
+            "kind": "unrated_access_basis",
+            "table": "DUNNING_ATTEMPTS",
+            "pattern_ids": [
+              "ap-37287a11b5"
+            ],
+            "proposal": "decision rests on cold/unrated reads: confirm call rate before load",
+            "resolution": "migration engineer (UNT22-8): call rate now confirmed \u2014 every DUNNING_ATTEMPTS access is cold batch (nightly dunning chain: ap-37287a11b5, ap-fd06cf2927, ap-4d3a3fc913), fan-out at most 1 per invoice and 119 bytes p99, so the invoices embed never touches the hot path and stands",
+            "cited": "customer statement: migration engineer (UNT22-8): call rate now confirmed \u2014 every DUNNING_ATTEMPTS access is cold batch (nightly dunning chain: ap-37287a11b5, ap-fd06cf2927, ap-4d3a3fc913), fan-out at most 1 per invoice and 119 bytes p99, so the invoices embed never touches the hot path and stands"
           }
         ]
       },
@@ -1723,11 +1764,6 @@
               "target": "ratingPeriods.periodStart"
             }
           ],
-          "basis": "assumed",
-          "rule": "query_extended_reference",
-          "access_ids": [
-            "ap-15404b0226"
-          ],
           "maintenance": {
             "source_table": "RATING_PERIODS",
             "fields": [
@@ -1743,7 +1779,8 @@
             ],
             "strategy": "app_write_path",
             "column_coverage": "table"
-          }
+          },
+          "basis": "derived"
         }
       ],
       "indexes": [
@@ -2175,7 +2212,39 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "pattern": "history_copy",
+        "of_table": "SUBSCRIPTIONS",
+        "proposal": "separate versions collection keyed by history id; do not embed unbounded history",
+        "patterns": [
+          {
+            "pattern": "history_copy",
+            "detail": "separate versions collection keyed by history id; do not embed unbounded history",
+            "evidence": "proposed from census trap"
+          }
+        ],
+        "resolved_questions": [
+          {
+            "kind": "code_lookup",
+            "table": "SUBSCRIPTIONS_HIST",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "STATUS_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "date_as_string",
+            "table": "SUBSCRIPTIONS_HIST",
+            "evidence": "date kept as text",
+            "columns": [
+              "HIST_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
           {
             "kind": "unenforced_pointer",
             "table": "SUBSCRIPTIONS_HIST",
@@ -2192,34 +2261,9 @@
               "table_name",
               "table_name"
             ],
-            "proposal": "treat as reference; verify pointer resolves before embedding anything"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "SUBSCRIPTIONS_HIST",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "STATUS_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "SUBSCRIPTIONS_HIST",
-            "evidence": "date kept as text",
-            "columns": [
-              "HIST_DT"
-            ]
-          }
-        ],
-        "pattern": "history_copy",
-        "of_table": "SUBSCRIPTIONS",
-        "proposal": "separate versions collection keyed by history id; do not embed unbounded history",
-        "patterns": [
-          {
-            "pattern": "history_copy",
-            "detail": "separate versions collection keyed by history id; do not embed unbounded history",
-            "evidence": "proposed from census trap"
+            "proposal": "treat as reference; verify pointer resolves before embedding anything",
+            "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+            "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing"
           }
         ]
       },
@@ -2626,9 +2670,12 @@
           "source_type": "VARCHAR2(9)",
           "bson_type": "date",
           "rules": [
-            "date_string_to_date",
+            "date_string_to_date:dby-90c10b",
             "null_missing_equiv"
-          ]
+          ],
+          "date_format": "%d-%b-%y",
+          "date_format_evidence": "data_profile text_shapes:CUSTOMER_MASTER.SIGNUP_DT: migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field",
+          "raw_field": "signupDtRaw"
         },
         {
           "source": "LAST_ACTIVITY_DT",
@@ -3779,6 +3826,16 @@
           "rules": [
             "null_missing_equiv"
           ]
+        },
+        {
+          "source": "SIGNUP_DT",
+          "target": "signupDtRaw",
+          "source_type": "VARCHAR2(9)",
+          "bson_type": "string",
+          "rules": [],
+          "raw_copy_of": "signupDt",
+          "evidence": "data_profile text_shapes:CUSTOMER_MASTER.SIGNUP_DT: migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field",
+          "note": "loader copies the source text unchanged"
         }
       ],
       "embeds": [],
@@ -3798,7 +3855,82 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
+          {
+            "kind": "date_as_string",
+            "table": "CUSTOMER_MASTER",
+            "evidence": "date kept as text",
+            "columns": [
+              "SIGNUP_DT"
+            ],
+            "resolution": "format %d-%b-%y; unparseable -> null; raw text kept in signupDtRaw",
+            "cited": "data_profile text_shapes:CUSTOMER_MASTER.SIGNUP_DT: migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field"
+          },
+          {
+            "kind": "code_lookup",
+            "table": "CUSTOMER_MASTER",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "PHONE1_TYPE_CD",
+              "PHONE2_TYPE_CD",
+              "PHONE3_TYPE_CD",
+              "PHONE4_TYPE_CD",
+              "STATUS_CD",
+              "SUB_STATUS_CD",
+              "CUST_TYPE_CD",
+              "SEGMENT_CD",
+              "REGION_CD",
+              "TERRITORY_CD",
+              "CHANNEL_CD",
+              "RATE_CLASS_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "date_as_string",
+            "table": "CUSTOMER_MASTER",
+            "evidence": "date kept as text",
+            "columns": [
+              "LAST_ACTIVITY_DT",
+              "LAST_INVOICE_DT",
+              "LAST_PAYMENT_DT",
+              "TERMINATE_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
+          {
+            "kind": "unenforced_pointer",
+            "table": "CUSTOMER_MASTER",
+            "evidence": "*_ID column with a matching table and no FK",
+            "columns": [
+              "TENANT_ID"
+            ],
+            "targets": [
+              "TENANTS"
+            ],
+            "target_basis": [
+              "table_name"
+            ],
+            "proposal": "treat as reference; verify pointer resolves before embedding anything",
+            "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+            "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing"
+          },
+          {
+            "kind": "csv_list",
+            "table": "CUSTOMER_MASTER",
+            "evidence": "delimited list in a string column",
+            "columns": [
+              "RELATED_ACCT_IDS",
+              "CHILD_ACCT_IDS",
+              "PROMO_CODES_CSV"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+            "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity"
+          },
           {
             "kind": "repeating_group",
             "table": "CUSTOMER_MASTER",
@@ -3920,64 +4052,9 @@
                 "UDF_DT_10"
               ]
             },
-            "proposal": "collapse each numbered series into one array field; needs app evidence, mapped 1:1 until then"
-          },
-          {
-            "kind": "unenforced_pointer",
-            "table": "CUSTOMER_MASTER",
-            "evidence": "*_ID column with a matching table and no FK",
-            "columns": [
-              "TENANT_ID"
-            ],
-            "targets": [
-              "TENANTS"
-            ],
-            "target_basis": [
-              "table_name"
-            ],
-            "proposal": "treat as reference; verify pointer resolves before embedding anything"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "CUSTOMER_MASTER",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "PHONE1_TYPE_CD",
-              "PHONE2_TYPE_CD",
-              "PHONE3_TYPE_CD",
-              "PHONE4_TYPE_CD",
-              "STATUS_CD",
-              "SUB_STATUS_CD",
-              "CUST_TYPE_CD",
-              "SEGMENT_CD",
-              "REGION_CD",
-              "TERRITORY_CD",
-              "CHANNEL_CD",
-              "RATE_CLASS_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "CUSTOMER_MASTER",
-            "evidence": "date kept as text",
-            "columns": [
-              "SIGNUP_DT",
-              "LAST_ACTIVITY_DT",
-              "LAST_INVOICE_DT",
-              "LAST_PAYMENT_DT",
-              "TERMINATE_DT"
-            ]
-          },
-          {
-            "kind": "csv_list",
-            "table": "CUSTOMER_MASTER",
-            "evidence": "delimited list in a string column",
-            "columns": [
-              "RELATED_ACCT_IDS",
-              "CHILD_ACCT_IDS",
-              "PROMO_CODES_CSV"
-            ]
+            "proposal": "collapse each numbered series into one array field; needs app evidence, mapped 1:1 until then",
+            "resolution": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+            "cited": "customer statement: migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence"
           }
         ]
       },
@@ -5608,7 +5685,87 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "pattern": "history_copy",
+        "of_table": "CUSTOMER_MASTER",
+        "proposal": "separate versions collection keyed by history id; do not embed unbounded history",
+        "patterns": [
+          {
+            "pattern": "history_copy",
+            "detail": "separate versions collection keyed by history id; do not embed unbounded history",
+            "evidence": "proposed from census trap"
+          }
+        ],
+        "resolved_questions": [
+          {
+            "kind": "code_lookup",
+            "table": "CUSTOMER_MASTER_HIST",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "PHONE1_TYPE_CD",
+              "PHONE2_TYPE_CD",
+              "PHONE3_TYPE_CD",
+              "PHONE4_TYPE_CD",
+              "STATUS_CD",
+              "SUB_STATUS_CD",
+              "CUST_TYPE_CD",
+              "SEGMENT_CD",
+              "REGION_CD",
+              "TERRITORY_CD",
+              "CHANNEL_CD",
+              "RATE_CLASS_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "date_as_string",
+            "table": "CUSTOMER_MASTER_HIST",
+            "evidence": "date kept as text",
+            "columns": [
+              "HIST_DT",
+              "SIGNUP_DT",
+              "LAST_ACTIVITY_DT",
+              "LAST_INVOICE_DT",
+              "LAST_PAYMENT_DT",
+              "TERMINATE_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
+          {
+            "kind": "unenforced_pointer",
+            "table": "CUSTOMER_MASTER_HIST",
+            "evidence": "*_ID column with a matching table and no FK",
+            "columns": [
+              "CUST_ID",
+              "TENANT_ID"
+            ],
+            "targets": [
+              "CUSTOMER_MASTER",
+              "TENANTS"
+            ],
+            "target_basis": [
+              "pk_column",
+              "table_name"
+            ],
+            "proposal": "treat as reference; verify pointer resolves before embedding anything",
+            "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+            "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing"
+          },
+          {
+            "kind": "csv_list",
+            "table": "CUSTOMER_MASTER_HIST",
+            "evidence": "delimited list in a string column",
+            "columns": [
+              "RELATED_ACCT_IDS",
+              "CHILD_ACCT_IDS",
+              "PROMO_CODES_CSV"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+            "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity"
+          },
           {
             "kind": "repeating_group",
             "table": "CUSTOMER_MASTER_HIST",
@@ -5730,78 +5887,9 @@
                 "UDF_DT_10"
               ]
             },
-            "proposal": "collapse each numbered series into one array field; needs app evidence, mapped 1:1 until then"
-          },
-          {
-            "kind": "unenforced_pointer",
-            "table": "CUSTOMER_MASTER_HIST",
-            "evidence": "*_ID column with a matching table and no FK",
-            "columns": [
-              "CUST_ID",
-              "TENANT_ID"
-            ],
-            "targets": [
-              "CUSTOMER_MASTER",
-              "TENANTS"
-            ],
-            "target_basis": [
-              "pk_column",
-              "table_name"
-            ],
-            "proposal": "treat as reference; verify pointer resolves before embedding anything"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "CUSTOMER_MASTER_HIST",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "PHONE1_TYPE_CD",
-              "PHONE2_TYPE_CD",
-              "PHONE3_TYPE_CD",
-              "PHONE4_TYPE_CD",
-              "STATUS_CD",
-              "SUB_STATUS_CD",
-              "CUST_TYPE_CD",
-              "SEGMENT_CD",
-              "REGION_CD",
-              "TERRITORY_CD",
-              "CHANNEL_CD",
-              "RATE_CLASS_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "CUSTOMER_MASTER_HIST",
-            "evidence": "date kept as text",
-            "columns": [
-              "HIST_DT",
-              "SIGNUP_DT",
-              "LAST_ACTIVITY_DT",
-              "LAST_INVOICE_DT",
-              "LAST_PAYMENT_DT",
-              "TERMINATE_DT"
-            ]
-          },
-          {
-            "kind": "csv_list",
-            "table": "CUSTOMER_MASTER_HIST",
-            "evidence": "delimited list in a string column",
-            "columns": [
-              "RELATED_ACCT_IDS",
-              "CHILD_ACCT_IDS",
-              "PROMO_CODES_CSV"
-            ]
-          }
-        ],
-        "pattern": "history_copy",
-        "of_table": "CUSTOMER_MASTER",
-        "proposal": "separate versions collection keyed by history id; do not embed unbounded history",
-        "patterns": [
-          {
-            "pattern": "history_copy",
-            "detail": "separate versions collection keyed by history id; do not embed unbounded history",
-            "evidence": "proposed from census trap"
+            "proposal": "collapse each numbered series into one array field; needs app evidence, mapped 1:1 until then",
+            "resolution": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+            "cited": "customer statement: migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence"
           }
         ]
       },
@@ -5890,32 +5978,7 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
-          {
-            "kind": "polymorphic_pointer",
-            "table": "ENTITY_ATTR_VALUE",
-            "evidence": "ENTITY_TYPE identifies the target type for ENTITY_ID",
-            "columns": [
-              "ENTITY_TYPE",
-              "ENTITY_ID"
-            ],
-            "proposal": "polymorphic reference (ENTITY_TYPE, ENTITY_ID): store as {coll: <type>, id: <id>} or one optional ref field per type; it cannot be embedded or FK-joined; confirm the type domain"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "ENTITY_ATTR_VALUE",
-            "evidence": "date kept as text",
-            "columns": [
-              "CREATED_DT"
-            ]
-          },
-          {
-            "kind": "reference_data_candidate",
-            "table": "ENTITY_ATTR_VALUE",
-            "evidence": "8 seed rows, no FKs on this table; cannot distinguish lookup from entity",
-            "proposal": "confirm with the application whether this is a lookup table before treating it as reference_data"
-          }
-        ],
+        "open_questions": [],
         "pattern": "eav",
         "proposal": "attribute pattern: array of {k, v, type} under the owning entity once ownership is known; separate collection until then",
         "patterns": [
@@ -5928,7 +5991,39 @@
         "key_strategy_evidence": {
           "origin": "live",
           "evidence": "trigger TRG_ENTITY_ATTR_VALUE_SEQ assigns NEXTVAL"
-        }
+        },
+        "resolved_questions": [
+          {
+            "kind": "date_as_string",
+            "table": "ENTITY_ATTR_VALUE",
+            "evidence": "date kept as text",
+            "columns": [
+              "CREATED_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
+          {
+            "kind": "polymorphic_pointer",
+            "table": "ENTITY_ATTR_VALUE",
+            "evidence": "ENTITY_TYPE identifies the target type for ENTITY_ID",
+            "columns": [
+              "ENTITY_TYPE",
+              "ENTITY_ID"
+            ],
+            "proposal": "polymorphic reference (ENTITY_TYPE, ENTITY_ID): store as {coll: <type>, id: <id>} or one optional ref field per type; it cannot be embedded or FK-joined; confirm the type domain",
+            "resolution": "migration engineer (UNT22-8): type domain measured single-valued \u2014 ENTITY_TYPE is CUSTOMER for all 8,337 rows (value_domain) \u2014 so the pointer degenerates to one reference pair (entityType, entityId) targeting customerMaster, stored verbatim; not embedded because ENTITY_ID resolution is unmeasured and an embed would drop any unresolved rows; the embed candidate is flagged for owner sign-off above",
+            "cited": "customer statement: migration engineer (UNT22-8): type domain measured single-valued \u2014 ENTITY_TYPE is CUSTOMER for all 8,337 rows (value_domain) \u2014 so the pointer degenerates to one reference pair (entityType, entityId) targeting customerMaster, stored verbatim; not embedded because ENTITY_ID resolution is unmeasured and an embed would drop any unresolved rows; the embed candidate is flagged for owner sign-off above"
+          },
+          {
+            "kind": "reference_data_candidate",
+            "table": "ENTITY_ATTR_VALUE",
+            "evidence": "8 seed rows, no FKs on this table; cannot distinguish lookup from entity",
+            "proposal": "confirm with the application whether this is a lookup table before treating it as reference_data",
+            "resolution": "migration engineer (UNT22-8): not a lookup table \u2014 measured 7,076 entities with at most 4 attributes each across 8 distinct attribute names, plus a confirmed hot keyed read (ap-6c1786cb2d, facade.py); it is per-entity attribute data, so the reference_data treatment does not apply and it stays its own collection",
+            "cited": "customer statement: migration engineer (UNT22-8): not a lookup table \u2014 measured 7,076 entities with at most 4 attributes each across 8 distinct attribute names, plus a confirmed hot keyed read (ap-6c1786cb2d, facade.py); it is per-entity attribute data, so the reference_data treatment does not apply and it stays its own collection"
+          }
+        ]
       },
       "indexes": [
         {
@@ -6171,7 +6266,29 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
+          {
+            "kind": "code_lookup",
+            "table": "INVOICE_LINE",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "LINE_TYPE_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "date_as_string",
+            "table": "INVOICE_LINE",
+            "evidence": "date kept as text",
+            "columns": [
+              "INVOICE_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
           {
             "kind": "unenforced_pointer",
             "table": "INVOICE_LINE",
@@ -6198,24 +6315,9 @@
               [],
               []
             ],
-            "proposal": "treat as reference; verify pointer resolves before embedding anything"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "INVOICE_LINE",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "LINE_TYPE_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "INVOICE_LINE",
-            "evidence": "date kept as text",
-            "columns": [
-              "INVOICE_DT"
-            ]
+            "proposal": "treat as reference; verify pointer resolves before embedding anything",
+            "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+            "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing"
           },
           {
             "kind": "csv_list",
@@ -6223,7 +6325,9 @@
             "evidence": "delimited list in a string column",
             "columns": [
               "GL_ACCT_CSV"
-            ]
+            ],
+            "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+            "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity"
           }
         ]
       },
@@ -6335,7 +6439,30 @@
         ],
         "natural_keys": [],
         "references": [],
-        "open_questions": [
+        "open_questions": [],
+        "resolved_questions": [
+          {
+            "kind": "code_lookup",
+            "table": "INVOICE_HEADER",
+            "evidence": "*_CD numeric columns; resolve through the codes table",
+            "columns": [
+              "STATUS_CD"
+            ],
+            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection",
+            "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+            "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is"
+          },
+          {
+            "kind": "date_as_string",
+            "table": "INVOICE_HEADER",
+            "evidence": "date kept as text",
+            "columns": [
+              "INVOICE_DT",
+              "DUE_DT"
+            ],
+            "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+            "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows"
+          },
           {
             "kind": "unenforced_pointer",
             "table": "INVOICE_HEADER",
@@ -6352,25 +6479,9 @@
               "pk_column",
               "table_name"
             ],
-            "proposal": "treat as reference; verify pointer resolves before embedding anything"
-          },
-          {
-            "kind": "code_lookup",
-            "table": "INVOICE_HEADER",
-            "evidence": "*_CD numeric columns; resolve through the codes table",
-            "columns": [
-              "STATUS_CD"
-            ],
-            "proposal": "keep the numeric code; resolve to a label in the app or a codes collection"
-          },
-          {
-            "kind": "date_as_string",
-            "table": "INVOICE_HEADER",
-            "evidence": "date kept as text",
-            "columns": [
-              "INVOICE_DT",
-              "DUE_DT"
-            ]
+            "proposal": "treat as reference; verify pointer resolves before embedding anything",
+            "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+            "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing"
           }
         ]
       },
@@ -6378,7 +6489,7 @@
     }
   ],
   "canonicalization": {
-    "version": "map-draft-1-canon",
+    "version": "map-draft-2-canon",
     "rules": [
       {
         "rule": "decimal_round",
@@ -6426,6 +6537,15 @@
         "rule": "empty_string_is_null",
         "applies_to": "string",
         "params": {}
+      },
+      {
+        "name": "date_string_to_date:dby-90c10b",
+        "rule": "date_string_to_date",
+        "applies_to": "date",
+        "params": {
+          "format": "%d-%b-%y",
+          "unparseable": "null"
+        }
       }
     ]
   },
@@ -6497,226 +6617,7 @@
       "semantics of triggers, packages, and scheduler jobs (names and targets only)",
       "whether unenforced *_ID pointers actually resolve"
     ],
-    "unresolved": [
-      {
-        "kind": "date_format_assumed",
-        "table": "SUBSCRIPTIONS_HIST",
-        "column": "HIST_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER",
-        "column": "SIGNUP_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER",
-        "column": "LAST_ACTIVITY_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER",
-        "column": "LAST_INVOICE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER",
-        "column": "LAST_PAYMENT_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER",
-        "column": "TERMINATE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "HIST_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "SIGNUP_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "LAST_ACTIVITY_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "LAST_INVOICE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "LAST_PAYMENT_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "CUSTOMER_MASTER_HIST",
-        "column": "TERMINATE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "ENTITY_ATTR_VALUE",
-        "column": "CREATED_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "INVOICE_LINE",
-        "column": "INVOICE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "INVOICE_HEADER",
-        "column": "INVOICE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "date_format_assumed",
-        "table": "INVOICE_HEADER",
-        "column": "DUE_DT",
-        "format": "%d-%b-%y",
-        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE",
-        "name": "PKG_OW_UTIL"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE BODY",
-        "name": "PKG_OW_UTIL"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE",
-        "name": "PKG_PLANS"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE BODY",
-        "name": "PKG_PLANS"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE",
-        "name": "PKG_RATING"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE BODY",
-        "name": "PKG_RATING"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE",
-        "name": "PKG_INVOICING"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE BODY",
-        "name": "PKG_INVOICING"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE",
-        "name": "PKG_DUNNING"
-      },
-      {
-        "kind": "plsql_unit_needs_manual_review",
-        "unit_kind": "PACKAGE BODY",
-        "name": "PKG_DUNNING"
-      },
-      {
-        "kind": "trigger_business_logic",
-        "table": "SUBSCRIPTIONS",
-        "name": "TRG_SUBSCRIPTIONS_HIST"
-      },
-      {
-        "kind": "trigger_business_logic",
-        "table": "SUBSCRIPTIONS",
-        "name": "TRG_SUB_NO_UNCANCEL"
-      },
-      {
-        "kind": "trigger_business_logic",
-        "table": "USAGE_EVENTS",
-        "name": "TRG_USAGE_EVENTS_CHECK"
-      },
-      {
-        "kind": "trigger_business_logic",
-        "table": "CUSTOMER_MASTER",
-        "name": "TRG_CUSTOMER_MASTER_HIST"
-      },
-      {
-        "kind": "scheduler_job",
-        "name": "JOB_NIGHTLY_DUNNING",
-        "repeat_interval": "FREQ=DAILY;BYHOUR=2;BYMINUTE=0",
-        "note": "batch logic lives in the database; needs an owner after migration"
-      },
-      {
-        "kind": "scheduler_job",
-        "name": "JOB_PURGE_AUDIT_LOG",
-        "repeat_interval": "FREQ=DAILY;BYHOUR=3;BYMINUTE=30",
-        "note": "batch logic lives in the database; needs an owner after migration"
-      },
-      {
-        "kind": "unparsed_statement",
-        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
-        "line": 6,
-        "statement": "DECLARE marker_columns NUMBER; BEGIN SELECT COUNT(*) INTO marker_columns FROM user_tab_columns WHERE table_name = 'FIXTURE_META' AND column_name = 'MARKER'; IF marker_columns = 0 THEN EXECUTE IMMEDIAT"
-      },
-      {
-        "kind": "unparsed_statement",
-        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
-        "line": 170,
-        "statement": "MERGE INTO fixture_meta target USING (SELECT 'static_seed_version' AS marker, '2' AS value FROM dual) source ON (target.marker = source.marker) WHEN MATCHED THEN UPDATE SET target.value = source.value"
-      },
-      {
-        "kind": "unparsed_statement",
-        "file": "services/legacy-billing/db/oracle/setup/01_users.sql",
-        "line": 5,
-        "statement": "CREATE USER ow_billing IDENTIFIED BY <redacted> DEFAULT TABLESPACE users QUOTA UNLIMITED ON users"
-      },
-      {
-        "kind": "unparsed_statement",
-        "file": "services/legacy-billing/db/oracle/setup/01_users.sql",
-        "line": 7,
-        "statement": "GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TRIGGER, CREATE VIEW, CREATE TYPE, CREATE JOB TO ow_billing"
-      }
-    ],
+    "unresolved": [],
     "rationale": [
       {
         "parent": "TENANTS",
@@ -7785,6 +7686,974 @@
           "TENANT_ID"
         ],
         "reason": "left prefix of planned index"
+      }
+    ],
+    "decisions": [
+      {
+        "op": "date_format",
+        "collection": "customerMaster",
+        "field": "SIGNUP_DT",
+        "format": "%d-%b-%y",
+        "unparseable": "null",
+        "raw_field": "signupDtRaw",
+        "evidence": {
+          "kind": "data_profile",
+          "ref": "text_shapes:CUSTOMER_MASTER.SIGNUP_DT",
+          "note": "migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field"
+        },
+        "cited": "data_profile text_shapes:CUSTOMER_MASTER.SIGNUP_DT: migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "pattern",
+        "pattern": "extended_reference",
+        "from_table": "RATING_PERIODS",
+        "join": {
+          "local": [
+            "PERIOD_ID"
+          ],
+          "remote": [
+            "ID"
+          ]
+        },
+        "fields": [
+          "PERIOD_END",
+          "PERIOD_START"
+        ],
+        "path": "ratingPeriods",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+          "answers_line": 16
+        },
+        "collection": "invoices",
+        "cited": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "pattern",
+        "pattern": "extended_reference",
+        "from_table": "RATING_PERIODS",
+        "join": {
+          "local": [
+            "PERIOD_ID"
+          ],
+          "remote": [
+            "ID"
+          ]
+        },
+        "fields": [
+          "PERIOD_START",
+          "TENANT_ID"
+        ],
+        "path": "ratingPeriods",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+          "answers_line": 16
+        },
+        "collection": "ratingResults",
+        "cited": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "pattern",
+        "pattern": "extended_reference",
+        "from_table": "PLANS",
+        "join": {
+          "local": [
+            "PLAN_ID"
+          ],
+          "remote": [
+            "ID"
+          ]
+        },
+        "fields": [
+          "CODE",
+          "INCLUDED_UNITS",
+          "MONTHLY_FEE",
+          "TIER_CD"
+        ],
+        "path": "plans",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+          "answers_line": 16
+        },
+        "collection": "subscriptions",
+        "cited": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "accept",
+        "match": {
+          "rule": "query_extended_reference"
+        },
+        "except": [],
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+          "answers_line": 16
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): copies accepted as extended_reference \u2014 every writer of PLANS and RATING_PERIODS is inside the scanned estate (seed scripts plus cold routines pkg_rating.sp_finalize_rating and billing.fn_usage_rating), the source is frozen/quiescent so no copy can go stale during migration, and post-cutover the app tier refreshes copies on any parent write; hot reads stay lookup-free",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_format_assumed"
+        },
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+          "answers_line": 17
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "plsql_unit_needs_manual_review"
+        },
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+          "answers_line": 18
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "trigger_business_logic"
+        },
+        "resolution": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+          "answers_line": 19
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unparsed_statement"
+        },
+        "resolution": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+          "answers_line": 20
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "scheduler_job"
+        },
+        "resolution": "migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact",
+          "answers_line": 21
+        },
+        "cited": "customer statement: migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "tenants",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "plans",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "subscriptions",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "usageEvents",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "invoices",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "subscriptionsHist",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "customerMaster",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "customerMasterHist",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "invoiceLine",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "code_lookup"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+          "answers_line": 22
+        },
+        "collection": "invoiceHeader",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the numeric codes verbatim \u2014 measured code_resolve shows overlapping value domains across code types in the generic CODES table, so no column resolves to one type unambiguously and label resolution stays in the app exactly as today; the codes collection ships for lookups and exact-match recon compares codes as-is",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "subscriptionsHist",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "customerMaster",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "customerMasterHist",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "entityAttrValue",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "invoiceLine",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "date_as_string"
+        },
+        "resolution": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+          "answers_line": 23
+        },
+        "collection": "invoiceHeader",
+        "cited": "customer statement: migration engineer (UNT22-8): convert all to real dates via date_string_to_date at the measured %d-%b-%y format (conformance 1.0 where populated); CUSTOMER_MASTER.SIGNUP_DT additionally keeps an exact raw copy in signupDtRaw for its 39 nonconforming legacy rows",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unenforced_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+          "answers_line": 24
+        },
+        "collection": "subscriptionsHist",
+        "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unenforced_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+          "answers_line": 24
+        },
+        "collection": "customerMaster",
+        "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unenforced_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+          "answers_line": 24
+        },
+        "collection": "customerMasterHist",
+        "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unenforced_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+          "answers_line": 24
+        },
+        "collection": "invoiceLine",
+        "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unenforced_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+          "answers_line": 24
+        },
+        "collection": "invoiceHeader",
+        "cited": "customer statement: migration engineer (UNT22-8): treated as plain references per the proposal \u2014 measured pointer_resolve: CUST_ID to CUSTOMER_MASTER 1.0, INVOICE_ID to INVOICE_HEADER 0.99975 (37 orphans of 150,000), TENANT_ID to TENANTS effectively zero (legacy keyspace mismatch); nothing is embedded on these pointers and exact-match recon carries values verbatim, so the resolution gaps change nothing",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "copy_maintenance"
+        },
+        "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+          "answers_line": 25
+        },
+        "collection": "subscriptions",
+        "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "copy_maintenance"
+        },
+        "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+          "answers_line": 25
+        },
+        "collection": "ratingResults",
+        "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "copy_maintenance"
+        },
+        "resolution": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+          "answers_line": 25
+        },
+        "collection": "invoices",
+        "cited": "customer statement: migration engineer (UNT22-8): settled with the accepted extended_reference copies \u2014 all parent writers are inside the scanned estate and cold, the source is quiescent, copies are frozen at load and refreshed by the app on parent writes post-cutover, so they cannot silently go stale during the migration window",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "csv_list"
+        },
+        "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+          "answers_line": 26
+        },
+        "collection": "customerMaster",
+        "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "csv_list"
+        },
+        "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+          "answers_line": 26
+        },
+        "collection": "customerMasterHist",
+        "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "csv_list"
+        },
+        "resolution": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+          "answers_line": 26
+        },
+        "collection": "invoiceLine",
+        "cited": "customer statement: migration engineer (UNT22-8): convert to arrays as proposed \u2014 measured csv_elements max 4 (RELATED_ACCT_IDS), 3 (GL_ACCT_CSV), 2 (PROMO_CODES_CSV), all bounded; csv_to_array canonicalization preserves exact parity",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "repeating_group"
+        },
+        "resolution": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+          "answers_line": 27
+        },
+        "collection": "customerMaster",
+        "cited": "customer statement: migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "repeating_group"
+        },
+        "resolution": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+          "answers_line": 27
+        },
+        "collection": "customerMasterHist",
+        "cited": "customer statement: migration engineer (UNT22-8): no confirmed application pattern reads the ADDR_LINE_1..6 or MAIL_ADDR_LINE series as a group (zero hits in access_patterns.json), so the columns stay mapped 1:1 \u2014 no collapse without app evidence",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "polymorphic_pointer"
+        },
+        "resolution": "migration engineer (UNT22-8): type domain measured single-valued \u2014 ENTITY_TYPE is CUSTOMER for all 8,337 rows (value_domain) \u2014 so the pointer degenerates to one reference pair (entityType, entityId) targeting customerMaster, stored verbatim; not embedded because ENTITY_ID resolution is unmeasured and an embed would drop any unresolved rows; the embed candidate is flagged for owner sign-off above",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): type domain measured single-valued \u2014 ENTITY_TYPE is CUSTOMER for all 8,337 rows (value_domain) \u2014 so the pointer degenerates to one reference pair (entityType, entityId) targeting customerMaster, stored verbatim; not embedded because ENTITY_ID resolution is unmeasured and an embed would drop any unresolved rows; the embed candidate is flagged for owner sign-off above",
+          "answers_line": 28
+        },
+        "collection": "entityAttrValue",
+        "cited": "customer statement: migration engineer (UNT22-8): type domain measured single-valued \u2014 ENTITY_TYPE is CUSTOMER for all 8,337 rows (value_domain) \u2014 so the pointer degenerates to one reference pair (entityType, entityId) targeting customerMaster, stored verbatim; not embedded because ENTITY_ID resolution is unmeasured and an embed would drop any unresolved rows; the embed candidate is flagged for owner sign-off above",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "reference_data_candidate"
+        },
+        "resolution": "migration engineer (UNT22-8): not a lookup table \u2014 measured 7,076 entities with at most 4 attributes each across 8 distinct attribute names, plus a confirmed hot keyed read (ap-6c1786cb2d, facade.py); it is per-entity attribute data, so the reference_data treatment does not apply and it stays its own collection",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): not a lookup table \u2014 measured 7,076 entities with at most 4 attributes each across 8 distinct attribute names, plus a confirmed hot keyed read (ap-6c1786cb2d, facade.py); it is per-entity attribute data, so the reference_data treatment does not apply and it stays its own collection",
+          "answers_line": 29
+        },
+        "collection": "entityAttrValue",
+        "cited": "customer statement: migration engineer (UNT22-8): not a lookup table \u2014 measured 7,076 entities with at most 4 attributes each across 8 distinct attribute names, plus a confirmed hot keyed read (ap-6c1786cb2d, facade.py); it is per-entity attribute data, so the reference_data treatment does not apply and it stays its own collection",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unbounded_append"
+        },
+        "resolution": "migration engineer (UNT22-8): keep the reference as proposed \u2014 SUBSCRIPTIONS_HIST grows by one row per subscription UPDATE/DELETE with no intrinsic bound (trigger-appended), and zero rows in the frozen snapshot is not a measured bound; a bucket or computed summary on subscriptions remains a later optimization, not part of this model",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): keep the reference as proposed \u2014 SUBSCRIPTIONS_HIST grows by one row per subscription UPDATE/DELETE with no intrinsic bound (trigger-appended), and zero rows in the frozen snapshot is not a measured bound; a bucket or computed summary on subscriptions remains a later optimization, not part of this model",
+          "answers_line": 30
+        },
+        "collection": "subscriptions",
+        "cited": "customer statement: migration engineer (UNT22-8): keep the reference as proposed \u2014 SUBSCRIPTIONS_HIST grows by one row per subscription UPDATE/DELETE with no intrinsic bound (trigger-appended), and zero rows in the frozen snapshot is not a measured bound; a bucket or computed summary on subscriptions remains a later optimization, not part of this model",
+        "status": "PROPOSED"
+      },
+      {
+        "op": "resolve",
+        "match": {
+          "kind": "unrated_access_basis"
+        },
+        "resolution": "migration engineer (UNT22-8): call rate now confirmed \u2014 every DUNNING_ATTEMPTS access is cold batch (nightly dunning chain: ap-37287a11b5, ap-fd06cf2927, ap-4d3a3fc913), fan-out at most 1 per invoice and 119 bytes p99, so the invoices embed never touches the hot path and stands",
+        "evidence": {
+          "source": "customer",
+          "note": "migration engineer (UNT22-8): call rate now confirmed \u2014 every DUNNING_ATTEMPTS access is cold batch (nightly dunning chain: ap-37287a11b5, ap-fd06cf2927, ap-4d3a3fc913), fan-out at most 1 per invoice and 119 bytes p99, so the invoices embed never touches the hot path and stands",
+          "answers_line": 31
+        },
+        "collection": "invoices",
+        "cited": "customer statement: migration engineer (UNT22-8): call rate now confirmed \u2014 every DUNNING_ATTEMPTS access is cold batch (nightly dunning chain: ap-37287a11b5, ap-fd06cf2927, ap-4d3a3fc913), fan-out at most 1 per invoice and 119 bytes p99, so the invoices embed never touches the hot path and stands",
+        "status": "PROPOSED"
+      }
+    ],
+    "resolved": [
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER",
+        "column": "SIGNUP_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "format %d-%b-%y; unparseable -> null; raw text kept in signupDtRaw",
+        "evidence": "data_profile text_shapes:CUSTOMER_MASTER.SIGNUP_DT: migration engineer (UNT22-8): measured conformance for %d-%b-%y is 0.99844 (24,962 of 25,001 rows); the 39 nonconforming rows are legacy placeholders (N/A, blanks, malformed shapes) that must not be silently dropped under exact-match tolerances, so the parsed date is null for them and the source text is preserved verbatim in signupDtRaw, which the harness grades like any other field"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "SUBSCRIPTIONS_HIST",
+        "column": "HIST_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER",
+        "column": "LAST_ACTIVITY_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER",
+        "column": "LAST_INVOICE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER",
+        "column": "LAST_PAYMENT_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER",
+        "column": "TERMINATE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "HIST_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "SIGNUP_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "LAST_ACTIVITY_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "LAST_INVOICE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "LAST_PAYMENT_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "CUSTOMER_MASTER_HIST",
+        "column": "TERMINATE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "ENTITY_ATTR_VALUE",
+        "column": "CREATED_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "INVOICE_LINE",
+        "column": "INVOICE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "INVOICE_HEADER",
+        "column": "INVOICE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "date_format_assumed",
+        "table": "INVOICE_HEADER",
+        "column": "DUE_DT",
+        "format": "%d-%b-%y",
+        "note": "text date column: the format is the family default, not read from data; confirm or the harness fails the field as unconverted",
+        "resolution": "migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there",
+        "evidence": "customer statement: migration engineer (UNT22-8): measured text_shapes conformance for the family default %d-%b-%y is 1.0 on every populated column except CUSTOMER_MASTER.SIGNUP_DT (0.99844, handled by the dedicated date_format decision in design_decisions.json with raw text preserved in signupDtRaw); SUBSCRIPTIONS_HIST/CUSTOMER_MASTER_HIST and LAST_INVOICE_DT/LAST_PAYMENT_DT/TERMINATE_DT carry zero rows in the frozen source, so the family default is risk-free there"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE",
+        "name": "PKG_OW_UTIL",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE BODY",
+        "name": "PKG_OW_UTIL",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE",
+        "name": "PKG_PLANS",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE BODY",
+        "name": "PKG_PLANS",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE",
+        "name": "PKG_RATING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE BODY",
+        "name": "PKG_RATING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE",
+        "name": "PKG_INVOICING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE BODY",
+        "name": "PKG_INVOICING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE",
+        "name": "PKG_DUNNING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "plsql_unit_needs_manual_review",
+        "unit_kind": "PACKAGE BODY",
+        "name": "PKG_DUNNING",
+        "resolution": "migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model",
+        "evidence": "customer statement: migration engineer (UNT22-8): reviewed against census_ddl.json \u2014 PKG_OW_UTIL/PLANS/RATING/INVOICING/DUNNING implement rating, invoicing and dunning logic whose DML is fully captured in the 101 confirmed access patterns; MongoDB has no PL/SQL, so the logic is reimplemented in the application tier post-cutover; no impact on the data model"
+      },
+      {
+        "kind": "trigger_business_logic",
+        "table": "SUBSCRIPTIONS",
+        "name": "TRG_SUBSCRIPTIONS_HIST",
+        "resolution": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "evidence": "customer statement: migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)"
+      },
+      {
+        "kind": "trigger_business_logic",
+        "table": "SUBSCRIPTIONS",
+        "name": "TRG_SUB_NO_UNCANCEL",
+        "resolution": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "evidence": "customer statement: migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)"
+      },
+      {
+        "kind": "trigger_business_logic",
+        "table": "USAGE_EVENTS",
+        "name": "TRG_USAGE_EVENTS_CHECK",
+        "resolution": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "evidence": "customer statement: migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)"
+      },
+      {
+        "kind": "trigger_business_logic",
+        "table": "CUSTOMER_MASTER",
+        "name": "TRG_CUSTOMER_MASTER_HIST",
+        "resolution": "migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)",
+        "evidence": "customer statement: migration engineer (UNT22-8): TRG_SUBSCRIPTIONS_HIST and TRG_CUSTOMER_MASTER_HIST append one history row per parent UPDATE/DELETE \u2014 the measured reason the HIST tables stay referenced collections; TRG_SUB_NO_UNCANCEL and TRG_USAGE_EVENTS_CHECK are write-time validations to reimplement in the app write path post-cutover; no schema impact (census_ddl.json, 01_tables.sql/02_horror.sql)"
+      },
+      {
+        "kind": "unparsed_statement",
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "line": 6,
+        "statement": "DECLARE marker_columns NUMBER; BEGIN SELECT COUNT(*) INTO marker_columns FROM user_tab_columns WHERE table_name = 'FIXTURE_META' AND column_name = 'MARKER'; IF marker_columns = 0 THEN EXECUTE IMMEDIAT",
+        "resolution": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "evidence": "customer statement: migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model"
+      },
+      {
+        "kind": "unparsed_statement",
+        "file": "services/legacy-billing/db/oracle/schema/04_upgrade_static.sql",
+        "line": 170,
+        "statement": "MERGE INTO fixture_meta target USING (SELECT 'static_seed_version' AS marker, '2' AS value FROM dual) source ON (target.marker = source.marker) WHEN MATCHED THEN UPDATE SET target.value = source.value",
+        "resolution": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "evidence": "customer statement: migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model"
+      },
+      {
+        "kind": "unparsed_statement",
+        "file": "services/legacy-billing/db/oracle/setup/01_users.sql",
+        "line": 5,
+        "statement": "CREATE USER ow_billing IDENTIFIED BY <redacted> DEFAULT TABLESPACE users QUOTA UNLIMITED ON users",
+        "resolution": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "evidence": "customer statement: migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model"
+      },
+      {
+        "kind": "unparsed_statement",
+        "file": "services/legacy-billing/db/oracle/setup/01_users.sql",
+        "line": 7,
+        "statement": "GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TRIGGER, CREATE VIEW, CREATE TYPE, CREATE JOB TO ow_billing",
+        "resolution": "migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model",
+        "evidence": "customer statement: migration engineer (UNT22-8): all four are outside the data model \u2014 04_upgrade_static.sql lines 6 and 170 maintain the FIXTURE_META seed marker (fixture bookkeeping, see the dependency_register review row left for owner sign-off) and 01_users.sql lines 5 and 7 are CREATE USER/GRANT provisioning; nothing to model"
+      },
+      {
+        "kind": "scheduler_job",
+        "name": "JOB_NIGHTLY_DUNNING",
+        "repeat_interval": "FREQ=DAILY;BYHOUR=2;BYMINUTE=0",
+        "note": "batch logic lives in the database; needs an owner after migration",
+        "resolution": "migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact",
+        "evidence": "customer statement: migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact"
+      },
+      {
+        "kind": "scheduler_job",
+        "name": "JOB_PURGE_AUDIT_LOG",
+        "repeat_interval": "FREQ=DAILY;BYHOUR=3;BYMINUTE=30",
+        "note": "batch logic lives in the database; needs an owner after migration",
+        "resolution": "migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact",
+        "evidence": "customer statement: migration engineer (UNT22-8): JOB_NIGHTLY_DUNNING (daily 02:00) and JOB_PURGE_AUDIT_LOG (daily 03:30) move to application-scheduled batch jobs post-cutover at the same cadence, and the purge job's retention behavior must be preserved by that owner; no data-model impact"
       }
     ]
   }
