@@ -1,5 +1,6 @@
 import { useCallback, useState, type ComponentType } from "react";
 import type { FileItem } from "@/types";
+import { AudioFilePreview } from "./audio-file-preview";
 import { DocxFilePreview } from "./docx-file-preview";
 import { GenericFilePreview, type GenericFilePreviewProps } from "./generic-file-preview";
 import { ImageFilePreview } from "./image-file-preview";
@@ -34,6 +35,7 @@ const previewsByMimeType = new Map<string, PreviewDefinition>([
 ]);
 
 const previewsByMimePrefix: ReadonlyArray<readonly [string, PreviewDefinition]> = [
+  ["audio/", { Component: AudioFilePreview }],
   ["image/", { Component: ImageFilePreview }],
   ["video/", { Component: VideoFilePreview }],
   ["text/", textPreview],

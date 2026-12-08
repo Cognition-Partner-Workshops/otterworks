@@ -2,7 +2,7 @@
 """Populate the OtterWorks enterprise drive via the OtterWorks API gateway.
 
 Creates a deep department/subfolder tree, uploads realistic multimodal files
-(xlsx/docx/pptx/pdf/csv/txt/md/json/png/jpg/svg + committed mp4 clips), and
+(xlsx/docx/pptx/pdf/csv/txt/md/json/png/jpg/svg + committed audio and video clips), and
 creates rich-text documents —
 all owned by one shared "drive" account so the result is a single browsable
 enterprise drive in the web UI.
