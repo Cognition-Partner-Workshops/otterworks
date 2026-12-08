@@ -3,12 +3,13 @@ import type { Ref } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, X, FileIcon, CheckCircle2, AlertCircle, RotateCcw } from "lucide-react";
 import { cn, formatFileSize } from "@/lib/utils";
+import type { FileReadinessStatus } from "@/types";
 
 interface FileUploadDropzoneProps {
   uploadFile: (
     file: File,
     options: { onProgress: (percent: number) => void; signal: AbortSignal },
-  ) => Promise<void>;
+  ) => Promise<{ status: FileReadinessStatus }>;
   onUploadComplete?: () => void;
   onDismiss?: () => void;
   className?: string;
@@ -23,6 +24,7 @@ interface UploadingFile {
   file: File;
   progress: number;
   status: "uploading" | "done" | "error";
+  readiness?: FileReadinessStatus;
   error?: string;
   abortController?: AbortController;
 }
@@ -92,11 +94,11 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
         },
         signal: abortController.signal,
       })
-        .then(() => {
+        .then(({ status: readiness }) => {
           setUploadingFiles((prev) =>
             prev.map((f) =>
               f.id === entry.id
-                ? { ...f, status: "done" as const, progress: 100, abortController: undefined }
+                ? { ...f, status: "done" as const, readiness, progress: 100, abortController: undefined }
                 : f,
             ),
           );
@@ -194,7 +196,7 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
               {dismissing ? (
                 <span className="flex items-center gap-1.5 text-green-600">
                   <CheckCircle2 size={14} />
-                  Upload complete — closing shortly
+                  Upload complete — see processing status in Files
                 </span>
               ) : (
                 "Uploads"
@@ -233,6 +235,9 @@ export const FileUploadDropzone = forwardRef(function FileUploadDropzone(
                 )}
                 {item.status === "error" && (
                   <p className="text-xs text-red-500 mt-0.5">{item.error}</p>
+                )}
+                {item.status === "done" && item.readiness === "processing" && (
+                  <p className="text-xs text-amber-800 mt-0.5">Uploaded — processing…</p>
                 )}
               </div>
               {item.status === "done" && (

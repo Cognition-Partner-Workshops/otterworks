@@ -15,8 +15,23 @@ pub struct FileMetadata {
     pub owner_id: Uuid,
     pub version: u32,
     pub is_trashed: bool,
+    pub status: String,
+    pub ready_at: Option<String>,
+    pub status_reason: Option<String>,
+    #[serde(skip)]
+    pub processed_by: Option<String>,
+    #[serde(skip)]
+    pub s3_bucket: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FileStatusResponse {
+    pub file_id: Uuid,
+    pub status: String,
+    pub ready_at: Option<String>,
+    pub status_reason: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

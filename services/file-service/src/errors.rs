@@ -6,6 +6,9 @@ pub enum ServiceError {
     #[error("File not found: {0}")]
     FileNotFound(String),
 
+    #[error("File is not ready to share")]
+    FileNotReady,
+
     #[error("Folder not found: {0}")]
     FolderNotFound(String),
 
@@ -46,6 +49,7 @@ impl ResponseError for ServiceError {
             ServiceError::FileNotFound(_) => {
                 (actix_web::http::StatusCode::NOT_FOUND, "file_not_found")
             }
+            ServiceError::FileNotReady => (actix_web::http::StatusCode::CONFLICT, "file_not_ready"),
             ServiceError::FolderNotFound(_) => {
                 (actix_web::http::StatusCode::NOT_FOUND, "folder_not_found")
             }
