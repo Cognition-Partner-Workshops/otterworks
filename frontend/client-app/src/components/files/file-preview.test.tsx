@@ -1,0 +1,90 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FilePreviewContent } from "./file-preview";
+
+const presignedUrl = "https://storage.example/file";
+const archive = { id: "file-1", name: "archive.zip", mimeType: "application/zip", size: 1024 };
+
+function renderPreview(overrides: Partial<React.ComponentProps<typeof FilePreviewContent>> = {}) {
+  const props = {
+    file: archive,
+    presignedUrl,
+    isUrlLoading: false,
+    isDownloading: false,
+    onDownload: vi.fn(),
+    ...overrides,
+  };
+  return { ...render(<FilePreviewContent {...props} />), props };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("FilePreviewContent", () => {
+  it("shows the generic fallback with metadata and Download for an archive", () => {
+    const { props } = renderPreview();
+
+    expect(screen.getByText("Preview not available for this file type")).toBeVisible();
+    expect(screen.getByText("archive.zip")).toBeVisible();
+    expect(screen.getByText("1 KB · application/zip")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(props.onDownload).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the presigned URL and shows an error if it is unavailable", () => {
+    const file = { ...archive, name: "report.pdf", mimeType: "application/pdf" };
+    const { props, rerender } = renderPreview({ file, isUrlLoading: true, presignedUrl: undefined });
+
+    expect(screen.getByRole("status", { name: "Loading preview" })).toBeVisible();
+    expect(screen.queryByText("No download URL available")).not.toBeInTheDocument();
+
+    rerender(<FilePreviewContent {...props} isUrlLoading={false} />);
+    expect(screen.getByText("No download URL available")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Download" })).toBeVisible();
+  });
+
+  it.each([
+    ["text/plain", 500_001],
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 10_000_001],
+    ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", 10_000_001],
+  ])("shows a download instead of loading oversized %s bytes", (mimeType, size) => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const { props } = renderPreview({ file: { ...archive, mimeType, size } });
+
+    expect(screen.getByText("Too large to preview — download instead")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(props.onDownload).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows a note for an empty text file", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    renderPreview({ file: { ...archive, mimeType: "text/plain", size: 0 } });
+
+    expect(screen.getByText("Empty file")).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("falls back on a content read failure and resets for a new URL", async () => {
+    const file = { ...archive, name: "example.json", mimeType: "application/json" };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: () => Promise.reject(new Error("Unreadable preview body")),
+      })
+      .mockResolvedValueOnce(new Response('{"ready":true}'));
+    vi.stubGlobal("fetch", fetch);
+    const { props, rerender } = renderPreview({ file });
+
+    expect(await screen.findByText("Could not load preview")).toBeVisible();
+    expect(screen.getByText("example.json")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Download" })).toBeVisible();
+
+    const newUrl = "https://storage.example/fresh-file";
+    rerender(<FilePreviewContent {...props} presignedUrl={newUrl} />);
+    expect(await screen.findByText('{"ready":true}')).toBeVisible();
+    expect(fetch).toHaveBeenLastCalledWith(newUrl, { headers: { Range: "bytes=0-499999" } });
+  });
+});
