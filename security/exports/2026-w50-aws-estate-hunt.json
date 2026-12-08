@@ -1798,13 +1798,13 @@
     },
     {
       "access_scope_type": "namespace",
-      "grantee": "principal-da1869cf6458",
-      "grantee_class": "not_matched",
+      "grantee": "principal-3b8241cd8158",
+      "grantee_class": "current_iam_role",
       "category": "resource_configuration_or_policy",
       "count": 1,
       "event": "AssociateAccessPolicy",
       "network_class": "public_ip_not_in_inventory",
-      "policy_class": "other-or-missing",
+      "policy_class": "edit",
       "principal": "principal-76d31808275c",
       "principal_class": "iam_inventory",
       "resources": [
