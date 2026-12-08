@@ -4,10 +4,10 @@
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
 - Tolerance version: `tol-1` (sha256 `dfe5fff007b5`)
-- Evidence: git `e30c9fd87f35` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `0e3f610de8a6`
+- Evidence: git `ca7c8e1d50f8` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `0e3f610de8a6`
 - Collections: `plans`
 - Seed: `0`
-- Generated: 2026-12-08T20:53:35.273368+00:00
+- Generated: 2026-12-08T21:00:53.144151+00:00
 - 4 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 1 string fields: min/max/distinct deferred to Tier 3
 
