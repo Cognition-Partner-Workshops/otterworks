@@ -162,7 +162,7 @@ test.describe("Margins rendering", () => {
       }
 
       if (pathname.endsWith("/notifications/unread-count")) {
-        await route.fulfill({ json: { count: 0 } });
+        await route.fulfill({ json: { userId: "u-1", unreadCount: 0 } });
         return;
       }
 

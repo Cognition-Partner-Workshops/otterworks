@@ -27,6 +27,7 @@ def test_notification_listing_read_preferences_and_route_gaps(api_client):
     )
     assert unread_response.status_code == 200, unread_response.text
     assert unread_response.json()["userId"] == user.id
+    assert unread_response.json()["unreadCount"] == 0
 
     mark_all_response = api_client.client.put(
         "/api/v1/notifications/read-all",
