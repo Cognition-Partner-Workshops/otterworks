@@ -1,0 +1,215 @@
+{
+  "context": "common",
+  "stage": "full",
+  "casesInCorpus": 10,
+  "casesRun": 10,
+  "identical": 10,
+  "different": 0,
+  "firstDivergence": null,
+  "divergentIds": [],
+  "status": "all identical",
+  "cases": [
+    {
+      "id": "common-01",
+      "method": "GET",
+      "path": "/health",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 205,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"service\": \"legacy-portal\", \"banner\": \"OtterWorks Portal (on-prem) - contact portal-support@otterworks.example\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"service\": \"legacy-portal\", \"banner\": \"OtterWorks Portal (on-prem) - contact portal-support@otterworks.example\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-02",
+      "method": "GET",
+      "path": "/actuator/health",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 209,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"groups\": [\"liveness\", \"readiness\"]}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"groups\": [\"liveness\", \"readiness\"]}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-03",
+      "method": "GET",
+      "path": "/actuator/health/liveness",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 217,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-04",
+      "method": "GET",
+      "path": "/actuator/health/readiness",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 221,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-05",
+      "method": "GET",
+      "path": "/actuator/info",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 205,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-06",
+      "method": "GET",
+      "path": "/does-not-exist",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 202,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/does-not-exist\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/does-not-exist\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-07",
+      "method": "GET",
+      "path": "/HEALTH",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/HEALTH\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/HEALTH\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-08",
+      "method": "GET",
+      "path": "/Actuator/health",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/Actuator/health\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/Actuator/health\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "common-09",
+      "method": "GET",
+      "path": "/health",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 195,
+      "java": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      },
+      "target": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      }
+    },
+    {
+      "id": "common-10",
+      "method": "GET",
+      "path": "/health",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 204,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"service\": \"legacy-portal\", \"banner\": \"OtterWorks Portal (on-prem) - contact portal-support@otterworks.example\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"status\": \"UP\", \"service\": \"legacy-portal\", \"banner\": \"OtterWorks Portal (on-prem) - contact portal-support@otterworks.example\"}",
+        "raw": null
+      }
+    }
+  ],
+  "base": "https://68708auqya.execute-api.us-east-1.amazonaws.com/",
+  "startedUtc": "2026-12-08T14:01:42Z"
+}
