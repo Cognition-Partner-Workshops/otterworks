@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
 import type { FilePreviewRendererProps } from "./file-preview";
 
-export const MAX_TEXT_PREVIEW_BYTES = 500_000; // 500 KB — truncate beyond this
+export const MAX_TEXT_PREVIEW_BYTES = 500_000;
 
 export function TextFilePreview({ presignedUrl, fileName, onParseError }: FilePreviewRendererProps) {
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [truncated, setTruncated] = useState(false);
   // Falls back to iframe when fetch() is blocked (e.g. CORS on cross-origin S3 URLs)
   const [useIframeFallback, setUseIframeFallback] = useState(false);
 
@@ -20,15 +19,13 @@ export function TextFilePreview({ presignedUrl, fileName, onParseError }: FilePr
       headers: { Range: `bytes=0-${MAX_TEXT_PREVIEW_BYTES - 1}` },
     })
       .then(async (res) => {
-        // 206 = partial content (Range honored), 200 = full file (Range ignored)
-        if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text().catch(() => {
           if (!cancelled) onParseError();
           return null;
         });
         if (cancelled || text === null) return;
         setContent(text);
-        setTruncated(res.status === 206);
       })
       .catch(() => {
         if (!cancelled) setUseIframeFallback(true);
@@ -100,11 +97,6 @@ export function TextFilePreview({ presignedUrl, fileName, onParseError }: FilePr
           </table>
         </div>
       </div>
-      {truncated && (
-        <p className="text-xs text-amber-600 mt-2 text-center">
-          File truncated — showing first {(MAX_TEXT_PREVIEW_BYTES / 1000).toFixed(0)} KB. Download the file to see full contents.
-        </p>
-      )}
     </div>
   );
 }

@@ -105,6 +105,7 @@ test("renders uploaded files through the real gateway and object storage", async
     await verify("notes.txt", "text/plain", Buffer.from("OtterWorks preview check\nSecond line"), async () => {
       await expect(preview.getByRole("cell", { name: "OtterWorks preview check" })).toBeVisible();
       await expect(preview.getByRole("cell", { name: "Second line" })).toBeVisible();
+      await expect(preview.getByText(/File truncated/)).toHaveCount(0);
     });
     await verify("poster.png", "image/png", png, async () => {
       const image = preview.getByRole("img", { name: "poster.png" });

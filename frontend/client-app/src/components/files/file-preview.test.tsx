@@ -85,6 +85,21 @@ describe("FilePreviewContent", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each([46, 500_000])("shows no truncation warning when a 206 response contains all %i bytes", async (size) => {
+    const text = "a".repeat(size);
+    const fetch = vi.fn().mockResolvedValue(new Response(text, {
+      status: 206,
+      headers: { "Content-Range": `bytes 0-${size - 1}/${size}` },
+    }));
+    vi.stubGlobal("fetch", fetch);
+
+    renderPreview({ file: { ...archive, name: "notes.txt", mimeType: "text/plain", size } });
+
+    expect(await screen.findByText("1 line")).toBeVisible();
+    expect(screen.getByRole("row").lastElementChild?.textContent).toBe(text);
+    expect(screen.queryByText(/File truncated/)).not.toBeInTheDocument();
+  });
+
   it("caps the displayed spreadsheet range and notes truncation", async () => {
     const workbook = utils.book_new();
     const sheet = utils.aoa_to_sheet([["first"]]);
