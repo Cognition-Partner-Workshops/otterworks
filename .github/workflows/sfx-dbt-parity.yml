@@ -1,0 +1,52 @@
+name: Finance dbt parity
+
+on:
+  push:
+    paths:
+      - "warehouse/**"
+      - ".github/workflows/sfx-dbt-parity.yml"
+      - "Makefile"
+  pull_request:
+    paths:
+      - "warehouse/**"
+      - ".github/workflows/sfx-dbt-parity.yml"
+      - "Makefile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: teradata
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d teradata"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5
+        with:
+          python-version: "3.12"
+      - name: Legacy chain vs dbt, multi-day scenario
+        run: make sfx-dbt-parity NS=ci TD_PG_PORT=5432 PARITY_ROWS=2000
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dbt-parity-evidence
+          path: |
+            warehouse/parity-results/ci/PARITY.md
+            warehouse/parity-results/ci/evidence.json
+            warehouse/parity-results/ci/run.log
+            warehouse/parity-results/ci/*/legacy/*.psv
+            warehouse/parity-results/ci/*/dbt/*.psv
+      - name: Publish summary
+        if: always()
+        run: cat warehouse/parity-results/ci/PARITY.md >> "$GITHUB_STEP_SUMMARY" || true

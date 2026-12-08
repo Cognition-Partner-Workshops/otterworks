@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: billing_adj
+    columns:
+      - name: adjustment_id
+        data_tests: [unique]
+  - name: credit_note
+    columns:
+      - name: credit_note_id
+        data_tests: [unique]
+  - name: customer_account
+    columns:
+      - name: customer_id
+        data_tests: [unique]
+  - name: customer_account_hist
+    data_tests:
+      - unique:
+          column_name: "coalesce(customer_id::text, '') || '|' || coalesce(valid_from_dt::text, '')"
+  - name: gl_account
+    columns:
+      - name: gl_account_id
+        data_tests: [unique]
+  - name: gl_journal_line
+  - name: invoice_hdr
+    columns:
+      - name: invoice_id
+        data_tests: [unique]
+  - name: invoice_hdr_billed
+    columns:
+      - name: invoice_id
+        data_tests: [unique]
+  - name: invoice_hdr_loaded
+    columns:
+      - name: invoice_id
+        data_tests: [unique]
+  - name: invoice_line
+    columns:
+      - name: invoice_line_id
+        data_tests: [unique]
+  - name: payment
+    columns:
+      - name: payment_id
+        data_tests: [unique]
+  - name: plan_catalog
+    columns:
+      - name: plan_id
+        data_tests: [unique]
+  - name: subscription
+    columns:
+      - name: subscription_id
+        data_tests: [unique]
+  - name: tax_rate
+    columns:
+      - name: tax_rate_id
+        data_tests: [unique]
+  - name: usage_daily
+    columns:
+      - name: usage_id
+        data_tests: [unique]

@@ -1,5 +1,8 @@
 # Warehouse tools
 
+The nightly finance chain also runs on dbt; see `dbt/README.md` for the dbt project,
+`make sfx-dbt-run` and the row-for-row parity proof `make sfx-dbt-parity`.
+
 Requires Python 3.10 or later and Docker Compose v2.
 
 From the repository root:
