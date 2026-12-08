@@ -8,7 +8,7 @@
     "blocked": false,
     "detail": "",
     "database": "FREEPDB1",
-    "server": "hmac-sha256:f928ba04c3c3bf68",
+    "server": "hmac-sha256:70521c21f5967900",
     "frozen": true
   },
   "target": {
@@ -18,5 +18,5 @@
     "detail": ""
   },
   "blocked": false,
-  "probed_at": "2026-12-08T16:46:00.021686+00:00"
+  "probed_at": "2026-12-08T19:35:40.507652+00:00"
 }
