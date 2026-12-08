@@ -1798,8 +1798,8 @@
     },
     {
       "access_scope_type": "namespace",
-      "access_target": "principal-da1869cf6458",
-      "access_target_class": "not_matched",
+      "grantee": "principal-da1869cf6458",
+      "grantee_class": "not_matched",
       "category": "resource_configuration_or_policy",
       "count": 1,
       "event": "AssociateAccessPolicy",
@@ -1817,8 +1817,8 @@
       ]
     },
     {
-      "access_target": "principal-3b8241cd8158",
-      "access_target_class": "current_iam_role",
+      "grantee": "principal-3b8241cd8158",
+      "grantee_class": "current_iam_role",
       "category": "resource_configuration_or_policy",
       "count": 1,
       "event": "CreateAccessEntry",
