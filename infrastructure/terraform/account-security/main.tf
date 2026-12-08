@@ -25,21 +25,46 @@ variable "aws_account_id" {
   }
 }
 
+locals {
+  tags = {
+    Project   = "otterworks"
+    ManagedBy = "terraform"
+    Layer     = "account-security"
+    creator   = "partner-workshops"
+  }
+}
+
 provider "aws" {
   region              = "us-east-1"
   allowed_account_ids = [var.aws_account_id]
 
   default_tags {
-    tags = {
-      Project   = "otterworks"
-      ManagedBy = "terraform"
-      Layer     = "account-security"
-      creator   = "partner-workshops"
-    }
+    tags = local.tags
+  }
+}
+
+provider "aws" {
+  alias               = "us_east_2"
+  region              = "us-east-2"
+  allowed_account_ids = [var.aws_account_id]
+
+  default_tags {
+    tags = local.tags
   }
 }
 
 resource "aws_guardduty_detector" "otterworks" {
+  enable                       = true
+  finding_publishing_frequency = "FIFTEEN_MINUTES"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "aws_guardduty_detector" "otterworks_us_east_2" {
+  provider = aws.us_east_2
+
   enable                       = true
   finding_publishing_frequency = "FIFTEEN_MINUTES"
 
