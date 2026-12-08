@@ -4,7 +4,7 @@ manifest_sha: dc55a7999bd5
 # Verify report: wave 1 batch w1-b01 (unit `plans`)
 
 - **Verdict: PASS**
-- Graded head verified: `22c2c9b812dc01ba4477881a351c2c98afa8276c` (branch `devin/w1-b01-plans`, PR #3662); re-run executed from a checkout of that head on branch `recon/verify-w1-b01`.
+- Graded head verified: `22c2c9b812dc01ba4477881a351c2c98afa8276c` (branch `devin/w1-b01-plans`, PR #3662); the harness run was executed at a detached checkout of exactly that head (clean tree), so `result.json` grades `git_head` `22c2c9b8…` with `git_dirty` false; the evidence files were then committed onto branch `recon/verify-w1-b01`.
 - Mode `live`, target_class `migration_cluster`, target `tp_mongodb_20261208T155825Z.plans`.
 - Mapping `map-draft-2` sha256 `ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a` and tolerances `tol-1` sha256 `dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71` — byte-identical to the ticket pins (sha256 of the committed files at the graded head).
 - Source identity: `source_db` FREEPDB1, `source_server` hmac-sha256:70521c21f5967900 — matches `.migration/connectivity.json`, i.e. the frozen live Oracle source, not a clone.
@@ -12,7 +12,7 @@ manifest_sha: dc55a7999bd5
 ## Re-run evidence
 
 One live harness run of unit `plans` with verifier-authored Tier 4 ops
-(`migration/ops/plans.verify-w1-b01.json`, ops_sha256 `656e2e89fe9fde4beb55662a63eba0318ee8088cb829690c52843fb0e73ee979` — not the batch's ops file, whose sha256 `0e3f610d…` matches its recorded evidence):
+(`.migration/recon/wave-1/w1-b01/plans/ops.verify.json`, committed beside the results; ops_sha256 `656e2e89fe9fde4beb55662a63eba0318ee8088cb829690c52843fb0e73ee979` — not the batch's ops file, whose sha256 `0e3f610d…` matches its recorded evidence):
 
 - `.migration/recon/wave-1/w1-b01/plans/result.json` — verdict PASS, all four tiers green, no warnings.
 - Tier 1 counts 3 source rows / 3 target docs; Tier 2 per-field aggregates green; Tier 3 full keyed diff of the whole 3-row population green; Tier 4 two verifier ops green:

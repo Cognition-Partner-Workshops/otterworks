@@ -1,0 +1,45 @@
+[
+  {
+    "name": "verify_plans_full_catalog",
+    "collection": "plans",
+    "source_sql": "SELECT id AS plan_id, code, tier_cd, monthly_fee, included_units, overage_rate, DECODE(NVL(active_yn, 'N'), 'Y', 'true', 'false') AS active_flag FROM plans",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "PLAN_ID": "$_id",
+        "CODE": "$code",
+        "TIER_CD": "$tierCd",
+        "MONTHLY_FEE": "$monthlyFee",
+        "INCLUDED_UNITS": "$includedUnits",
+        "OVERAGE_RATE": "$overageRate",
+        "ACTIVE_FLAG": {"$toString": "$active"}
+      }}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "verify_active_plan_fee_stats",
+    "collection": "plans",
+    "source_sql": "SELECT COUNT(*) AS n_active, SUM(monthly_fee) AS fee_sum, MIN(monthly_fee) AS fee_min, MAX(monthly_fee) AS fee_max, SUM(included_units) AS units_sum FROM plans WHERE NVL(active_yn, 'N') = 'Y'",
+    "target_pipeline": [
+      {"$match": {"active": true}},
+      {"$group": {
+        "_id": null,
+        "n": {"$sum": 1},
+        "fsum": {"$sum": "$monthlyFee"},
+        "fmin": {"$min": "$monthlyFee"},
+        "fmax": {"$max": "$monthlyFee"},
+        "usum": {"$sum": "$includedUnits"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "N_ACTIVE": "$n",
+        "FEE_SUM": "$fsum",
+        "FEE_MIN": "$fmin",
+        "FEE_MAX": "$fmax",
+        "UNITS_SUM": "$usum"
+      }}
+    ],
+    "rules": ["decimal_round"]
+  }
+]
