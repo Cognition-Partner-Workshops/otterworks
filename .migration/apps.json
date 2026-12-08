@@ -7,6 +7,20 @@
         "services/legacy-billing"
       ],
       "actors": []
+    },
+    {
+      "id": "tp-month-end",
+      "roots": [
+        "etl/legacy-extra"
+      ],
+      "actors": []
+    },
+    {
+      "id": "tp-pain-scripts",
+      "roots": [
+        "scripts/tp_pain"
+      ],
+      "actors": []
     }
   ],
   "libraries": [],

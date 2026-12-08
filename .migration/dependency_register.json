@@ -3,12 +3,45 @@
   "plan_step": "s2.3-dependency-register",
   "generator": "skills/wave-preflight/dependency_register.py",
   "inputs_sha256": {
-    "census.json": "4d2be5d2d1e3cd94d733bd0aeb7d7fcaffaddef7ef334f910f218dff45f2db7d",
-    "access_patterns.json": "ad38871f48cc28e4b3dfd9a64abf1e7e8c3924bac7adbd6f7f3a129cb2797326",
-    "cowrites.json": "34eb55037395a9f371be2aa49e7251cce59e4dd0b3d4adfe804437c547210a8b",
-    "apps.json": "26b361616968e39946e6d53ef79f9c06ab484551bff35d8b63e934d0f32290b2"
+    "census.json": "eb3f665d373483cab53cd1b0fd91f9caf346139cb2cd65cf67e5e41a404e215e",
+    "access_patterns.json": "a45db4a237e738355f329a8732908b899ac81743dc0810254202f4a463bcd6b8",
+    "cowrites.json": "d2b770cff88fff26a37e127fc00a86470e0c5a73e20381c8e0903682089baf63",
+    "apps.json": "fdff62e67242d8ae94e9ee54bc125f6cd8a099a07bdf1b0cd492e8da26dfcbdc"
   },
   "rows": [
+    {
+      "table": null,
+      "kind": "scheduled",
+      "actor": "job:JOB_NIGHTLY_DUNNING",
+      "evidence": [
+        "census:scheduler_jobs[0]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
+    },
+    {
+      "table": null,
+      "kind": "scheduled",
+      "actor": "job:JOB_PURGE_AUDIT_LOG",
+      "evidence": [
+        "census:scheduler_jobs[1]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
+    },
+    {
+      "table": "BILLING_AUDIT_LOG",
+      "kind": "trigger",
+      "actor": "trigger:TRG_BILLING_AUDIT_LOG_ID",
+      "evidence": [
+        "census:triggers[0]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
+    },
     {
       "table": "BILLING_AUDIT_LOG",
       "kind": "writer",
@@ -128,6 +161,53 @@
       "decision": null
     },
     {
+      "table": "CUSTOMER_MASTER",
+      "kind": "reader",
+      "actor": "tp-month-end",
+      "evidence": [
+        "access:ap-fa4086177d"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "reader",
+      "actor": "tp-pain-scripts",
+      "evidence": [
+        "access:ap-aae58fd55f",
+        "access:ap-50fe95a217",
+        "access:ap-ddfbbdd378",
+        "access:ap-811e8c175e"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "trigger",
+      "actor": "trigger:TRG_CUSTOMER_MASTER_HIST",
+      "evidence": [
+        "census:triggers[5]"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "CUSTOMER_MASTER",
+      "kind": "trigger",
+      "actor": "trigger:TRG_CUSTOMER_MASTER_SEQ",
+      "evidence": [
+        "census:triggers[4]"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
       "table": "CUSTOMER_MASTER_HIST",
       "kind": "writer",
       "actor": "legacy-billing",
@@ -212,6 +292,30 @@
       "decision": null
     },
     {
+      "table": "ENTITY_ATTR_VALUE",
+      "kind": "reader",
+      "actor": "tp-pain-scripts",
+      "evidence": [
+        "access:ap-50fe95a217",
+        "access:ap-ddfbbdd378",
+        "access:ap-811e8c175e"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "ENTITY_ATTR_VALUE",
+      "kind": "trigger",
+      "actor": "trigger:TRG_ENTITY_ATTR_VALUE_SEQ",
+      "evidence": [
+        "census:triggers[6]"
+      ],
+      "suggested": "migrate-together",
+      "disposition": null,
+      "decision": null
+    },
+    {
       "table": "FIXTURE_META",
       "kind": "unreferenced",
       "actor": "unattributed",
@@ -219,8 +323,8 @@
         "census:tables"
       ],
       "suggested": "review",
-      "disposition": null,
-      "decision": null
+      "disposition": "accepted_empty",
+      "decision": "g-model-accepted"
     },
     {
       "table": "INVOICES",
@@ -287,6 +391,17 @@
       "evidence": [
         "access:ap-6167f9171f",
         "access:ap-89c88ad4c6"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "INVOICE_HEADER",
+      "kind": "reader",
+      "actor": "tp-month-end",
+      "evidence": [
+        "access:ap-fa4086177d"
       ],
       "suggested": "route-to-source",
       "disposition": null,
@@ -554,6 +669,28 @@
     },
     {
       "table": "SUBSCRIPTIONS",
+      "kind": "trigger",
+      "actor": "trigger:TRG_SUBSCRIPTIONS_HIST",
+      "evidence": [
+        "census:triggers[1]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
+    },
+    {
+      "table": "SUBSCRIPTIONS",
+      "kind": "trigger",
+      "actor": "trigger:TRG_SUB_NO_UNCANCEL",
+      "evidence": [
+        "census:triggers[2]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
+    },
+    {
+      "table": "SUBSCRIPTIONS",
       "kind": "writer",
       "actor": "legacy-billing",
       "evidence": [
@@ -630,6 +767,17 @@
     },
     {
       "table": "TENANTS",
+      "kind": "reader",
+      "actor": "tp-month-end",
+      "evidence": [
+        "access:ap-fa4086177d"
+      ],
+      "suggested": "route-to-source",
+      "disposition": null,
+      "decision": null
+    },
+    {
+      "table": "TENANTS",
       "kind": "writer",
       "actor": "legacy-billing",
       "evidence": [
@@ -681,6 +829,17 @@
       "suggested": "migrate-together",
       "disposition": null,
       "decision": null
+    },
+    {
+      "table": "USAGE_EVENTS",
+      "kind": "trigger",
+      "actor": "trigger:TRG_USAGE_EVENTS_CHECK",
+      "evidence": [
+        "census:triggers[3]"
+      ],
+      "suggested": "review",
+      "disposition": "migrate-together",
+      "decision": "g-model-accepted"
     },
     {
       "table": "USAGE_EVENTS",
