@@ -4,6 +4,30 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.schemas.document import DocumentCreate
+from app.services.document_service import DocumentService
+
+
+@pytest.mark.asyncio
+async def test_list_query_count_does_not_grow_with_page_size(
+    client: AsyncClient, db_session: AsyncSession, owner_id: uuid.UUID
+):
+    service = DocumentService(db_session)
+    for i in range(5):
+        await service.create(DocumentCreate(title=f"Doc {i}", owner_id=owner_id))
+
+    query_counts = []
+    for size in (1, 5):
+        resp = await client.get(
+            "/api/v1/documents/", params={"owner_id": str(owner_id), "size": size}
+        )
+        assert resp.status_code == 200
+        assert len(resp.json()["items"]) == size
+        query_counts.append(int(resp.headers["X-DB-Queries"]))
+
+    assert query_counts[0] == query_counts[1] <= 5
 
 
 @pytest.mark.asyncio

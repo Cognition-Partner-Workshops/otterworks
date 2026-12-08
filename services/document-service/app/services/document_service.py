@@ -2,11 +2,13 @@
 
 import html as html_mod
 import math
+from collections import defaultdict
 from uuid import UUID
 
 import structlog
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, raiseload
 
 from app.models.document import Comment, Document, DocumentVersion, Template
 from app.schemas.document import (
@@ -88,6 +90,8 @@ class DocumentService:
         folder_id: UUID | None = None,
         page: int = 1,
         size: int = 20,
+        *,
+        load_related: bool = True,
     ) -> tuple[list[Document], int]:
         base = select(Document).where(
             Document.is_deleted.is_(False), Document.is_template.is_(False)
@@ -102,18 +106,36 @@ class DocumentService:
 
         query = base.order_by(Document.updated_at.desc())
         query = query.offset((page - 1) * size).limit(size)
+        if not load_related:
+            query = query.options(raiseload("*"))
         result = await self.db.execute(query)
         documents = list(result.scalars().all())
 
-        # TODO: This is slow for large result sets (ETL-445, deferred Q2 2024)
-        for doc in documents:
-            ver_result = await self.db.execute(
-                select(DocumentVersion)
-                .where(DocumentVersion.document_id == doc.id)
-                .order_by(DocumentVersion.version_number.desc())
-                .limit(5)
+        if load_related and documents:
+            ranked_versions = (
+                select(
+                    DocumentVersion,
+                    func.row_number()
+                    .over(
+                        partition_by=DocumentVersion.document_id,
+                        order_by=DocumentVersion.version_number.desc(),
+                    )
+                    .label("version_rank"),
+                )
+                .where(DocumentVersion.document_id.in_([doc.id for doc in documents]))
+                .subquery()
             )
-            doc.recent_versions = list(ver_result.scalars().all())
+            recent_version = aliased(DocumentVersion, ranked_versions)
+            versions = await self.db.scalars(
+                select(recent_version)
+                .where(ranked_versions.c.version_rank <= 5)
+                .order_by(recent_version.document_id, ranked_versions.c.version_rank)
+            )
+            versions_by_document: dict[UUID, list[DocumentVersion]] = defaultdict(list)
+            for version in versions:
+                versions_by_document[version.document_id].append(version)
+            for doc in documents:
+                doc.recent_versions = versions_by_document[doc.id]
 
         return documents, total
 
