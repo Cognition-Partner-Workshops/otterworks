@@ -1,31 +1,47 @@
 #!/usr/bin/env python3
-"""Provisional synthetic fixture generator for the Oracle -> MongoDB Atlas migration.
+"""Synthetic fixture generator for the Oracle -> MongoDB Atlas migration.
 
 Builds the fixture seed script + manifest under .migration/fixtures/ from the
 committed contracts on the run branch:
 
   - .migration/census.json          (DDL census: tables, columns, static seed_rows)
-  - .migration/mapping_spec.json    (spec_version the fixture is built from)
+  - .migration/data_profile.json    (live measured fan-out / row counts / shapes)
   - .migration/access_patterns.json (confirmed hot/warm/cold workload shape)
+  - the mapping spec (--spec; .migration/mapping_spec.json by default) for
+    spec_version
 
-The live data profile is blocked on Oracle ingress, so fan-out sizes are
-PROVISIONAL: derived from census seed_rows cardinalities scaled up so the
-confirmed hot/warm access patterns are exercised, plus one outlier parent
-(a tenant with OUTLIER_USAGE_EVENTS usage events) to keep the embed_unbounded
-decision honest. Once the live profile lands and the spec is signed at a new
-spec_version, rebuild = re-run this script:
+Sizing comes from the LIVE data profile (origin "live"), not estimates:
 
-    python3 .migration/fixtures/generate_fixture.py
+  - Core billing mirrors the live profile exactly, which the committed static
+    seed already does (rating_periods/results, invoices+lines, credit notes,
+    dunning, notifications): zero synthetic rows there.
+  - Tenants/subscriptions/usage events scale to live counts (70 tenants,
+    1 subscription each, usage fan-out p50/p99/max 13/25/25), plus ONE outlier
+    parent tenant at OUTLIER_USAGE_EVENTS (10x live max) — the s2.4 step
+    requires one outlier parent even though the live distribution has none.
+  - Horror tables (CUSTOMER_MASTER, INVOICE_HEADER/LINE, ENTITY_ATTR_VALUE)
+    carry all the volume, scaled to HORROR_SCALE of live rows while preserving
+    shape statistics: exactly 8 lines per header, CUST_ID always resolving,
+    TENANT_ID never resolving (0% in live), ~0.025% orphan INVOICE_IDs on
+    lines, EAV max 4 attrs/entity over 8 distinct attributes, CSV columns at
+    live element counts.
+  - History/audit tables are EMPTY in the live profile; the fixture keeps small
+    token populations (documented deviation) so the history_copy load path and
+    NULL handling are testable at all.
 
 Deterministic: fixed RNG seed, fixed generation order. Same inputs -> byte-
 identical seed script (the manifest's produced_at timestamp excepted).
+Rebuild at a new signed spec version = one re-run:
+
+    python3 .migration/fixtures/generate_fixture.py --spec .migration/mapping_spec.json
 
 Outputs:
   .migration/fixtures/oracle/90_synthetic_seed.sql  (INSERTs; sorts after the
-      schema's 01-04 scripts, so a fixture DDL dir = schema dir + this file)
+      schema's 01-04 scripts, so a fixture DDL dir = schema dir + this file +
+      00_fixture_meta_compat.sql)
   .migration/fixtures/manifest.json                 (wave-preflight fixture
       manifest contract: source/method/masked_columns/produced_at/produced_by/
-      row_counts/spec_version)
+      row_counts/spec_version, plus pinned input hashes)
 
 Seed script usage (local rehearsal estate, plugin skills/schema-modeling):
     mkdir -p /tmp/fixture-ddl && cp services/legacy-billing/db/oracle/schema/*.sql /tmp/fixture-ddl/
@@ -34,12 +50,15 @@ Seed script usage (local rehearsal estate, plugin skills/schema-modeling):
       docker compose -f skills/schema-modeling/docker-compose.local.yml --profile oracle up -d
 Fixture is ready when mmp_fixture_meta.scripts_failed = 0.
 
-Self-check: generation always validates PK uniqueness, FK integrity (against
-static + synthetic rows), unique constraints, trigger rules (usage units > 0,
-known kind codes), and VARCHAR2/NUMBER length/precision limits from the census,
-and fails loudly rather than emitting a broken fixture.
+Self-check: generation always validates PK uniqueness, FK integrity per the
+designed link semantics (core FKs resolve; horror CUST_ID resolves, horror
+TENANT_ID never does, a bounded count of orphan INVOICE_IDs on lines), unique
+constraints, trigger rules (usage units > 0, known kind codes), and census
+type limits, and fails loudly rather than emitting a broken fixture.
 """
 
+import argparse
+import hashlib
 import json
 import random
 import sys
@@ -54,34 +73,19 @@ SEED_PATH = OUT_DIR / "oracle" / "90_synthetic_seed.sql"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
 
 # ---------------------------------------------------------------------------
-# Provisional sizing model.
-#
-# Census seed_rows are the only measured cardinalities available while the live
-# data profile is blocked; they are the baseline the synthetic rows complement.
-# Fan-out targets scale the static shape up so confirmed hot/warm patterns have
-# data to chew on, with one outlier parent for the embed_unbounded questions.
-# Revisit every constant here when the live profile lands.
+# Sizing model (all derived from the live data profile; see build()).
 # ---------------------------------------------------------------------------
-NUM_SYNTH_TENANTS = 12          # static seed has 11 tenants
+HORROR_SCALE = 0.10             # fraction of live horror-table rows kept
+NUM_SYNTH_TENANTS = 60          # + 10 static = 70, the live tenant count
 OUTLIER_TENANT_INDEX = 0        # first synthetic tenant is the outlier parent
-OUTLIER_USAGE_EVENTS = 2500     # fan-out max; p50 target ~40, heavy tenants 150-250
-NUM_HEAVY_TENANTS = 2           # p99-ish tenants, non-outlier
-USAGE_MIN, USAGE_MAX = 20, 60   # normal per-tenant usage event count
-HEAVY_MIN, HEAVY_MAX = 150, 250
-SUBS_PER_TENANT = (1, 3)
-PERIODS_PER_TENANT = 3          # monthly rating periods 2025-12 .. 2026-02
-INVOICE_LINES_PER_INVOICE = (1, 6)
-OUTLIER_INVOICE_LINES = 150     # biggest invoice of the outlier tenant
-CREDIT_NOTES_PER_TENANT = (0, 2)
-DUNNING_PER_OVERDUE_INVOICE = (1, 3)
-NOTIFICATIONS_PER_TENANT = (1, 4)
-AUDIT_LOG_ROWS = 250
-SUBSCRIPTIONS_HIST_ROWS = 30
-CUSTOMERS_PER_TENANT = 4
-CUSTOMER_MASTER_HIST_ROWS = 15
-EAV_ATTRS_PER_CUSTOMER = (2, 3)
-INVOICE_HEADER_ROWS = 40        # horror tables are cold-only in the scan
-INVOICE_LINES_PER_HEADER = (2, 5)
+OUTLIER_USAGE_EVENTS = 250      # 10x live max (25); required single outlier parent
+USAGE_P50_TARGET = 13           # live fanout TENANTS->USAGE_EVENTS p50
+USAGE_P99_CAP = 25              # live fanout max == p99 == 25
+LINES_PER_HEADER = 8            # live INVOICE_LINE per INVOICE_HEADER ratio
+ORPHAN_LINE_RATE = 0.00025      # live unresolved INVOICE_LINE.INVOICE_ID rate
+SUBSCRIPTIONS_HIST_ROWS = 10    # deviation: live is 0; token rows for testability
+CUSTOMER_MASTER_HIST_ROWS = 5   # deviation: live is 0
+AUDIT_LOG_ROWS = 20             # deviation: live is 0
 
 # Static seed ids (committed 03_seed_static.sql / 04_upgrade_static.sql).
 # Synthetic ids never collide: they use the 'ff' high byte; static ids use
@@ -92,33 +96,38 @@ STATIC_TENANT_IDS = (
 )
 STATIC_PLAN_IDS = [f"10000000-0000-0000-0000-00000000000{i}" for i in range(1, 4)]
 
-# Actual static seed row counts. census.seed_rows counts INSERT statements
-# statically, which double-counts 04_upgrade_static.sql: every insert there is
-# a NOT EXISTS-guarded re-insert of a row 03_seed_static.sql already inserts,
-# so it never lands. The deltas below are those guards; the adjusted numbers
-# were measured against the rehearsed fixture database (2026-12-08). Re-verify
-# if the schema scripts change (census_inputs sha in mapping_spec.json).
-STATIC_SEED_GUARDED_DUPS = {
-    "TENANTS": 1, "SUBSCRIPTIONS": 1, "USAGE_EVENTS": 3, "INVOICES": 1,
-    "INVOICE_LINES": 2, "CUSTOMER_MASTER": 1, "ENTITY_ATTR_VALUE": 4,
-}
-
-STATUS = {
-    "tenant": [10, 10, 10, 20],          # mostly active, some suspended
-    "sub": [10, 10, 10, 20, 30],         # active / suspended / cancelled
-    "invoice": [20, 30, 30, 40, 10],     # issued/paid/overdue/draft
-    "dunning": [10, 20, 20, 30],
-    "usage_kind": [1, 1, 1, 2, 2, 3],    # api-heavy, per hot read shape
-    "notif_kind": [1, 2, 3],
+# Actual rows the schema scripts (01-04 + compat shim) produce, measured
+# against the rehearsed fixture database (2026-12-08). census.seed_rows is
+# empty since the census moved to live_catalog mode. Re-verify if the schema
+# scripts change.
+STATIC_SEED_ROWS = {
+    "CODES": 32, "TENANTS": 10, "PLANS": 3, "SUBSCRIPTIONS": 10,
+    "USAGE_EVENTS": 13, "RATING_PERIODS": 3, "RATING_RESULTS": 3,
+    "INVOICES": 4, "INVOICE_LINES": 4, "CREDIT_NOTES": 5,
+    "DUNNING_ATTEMPTS": 1, "NOTIFICATIONS": 1, "CUSTOMER_MASTER": 1,
+    "ENTITY_ATTR_VALUE": 4, "FIXTURE_META": 1,  # 04_upgrade MERGE marker row
 }
 
 FIRST = ["Acme", "Brindle", "Cobalt", "Drift", "Ember", "Fable", "Gannet",
-         "Harbor", "Incline", "Juniper", "Kestrel", "Lumen", "Marrow", "Nimbus"]
+         "Harbor", "Incline", "Juniper", "Kestrel", "Lumen", "Marrow", "Nimbus",
+         "Opal", "Pinnacle", "Quarry", "Ridgeline", "Summit", "Tidal"]
 SECOND = ["Analytics", "Logistics", "Media", "Health", "Retail", "Energy",
-          "Foods", "Travel", "Finance", "Robotics", "Games", "Cloud"]
+          "Foods", "Travel", "Finance", "Robotics", "Games", "Cloud",
+          "Systems", "Labs", "Works", "Group"]
 STATES = ["IL", "CA", "NY", "TX", "WA", "CO", "MA", "OR"]
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP",
           "OCT", "NOV", "DEC"]
+EAV_ATTRS = [
+    ("PORTAL_THEME", ["dark", "light"], "STR"),
+    ("LEGACY_TIER", ["priority", "standard"], "STR"),
+    ("TAX_REGION_OVERRIDE", ["US-IL", "US-CA"], "STR"),
+    ("SUPPORT_SEATS", None, "NUM"),
+    ("RENEWAL_DT", None, "DATE"),
+    ("BILLING_CONTACT", ["ops", "finance"], "STR"),
+    ("DATA_RESIDENCY", ["us", "eu"], "STR"),
+    ("ESCALATION_TIER", None, "NUM"),
+]
+PROMO_CODES = ["WELCOME10", "LOYALTY5", "MIGRATE25", "REFERENCE15"]
 
 
 def oracleDateString(dt):
@@ -142,164 +151,91 @@ class Fixture:
         self.seq[table] = self.seq.get(table, 0) + 1
         return "ff%02d0000-0000-0000-0000-%012d" % (tableIdx, self.seq[table])
 
+    def ghostTenantId(self, n):
+        """A tenant id that intentionally never resolves (live horror-table shape)."""
+        return "ffee0000-0000-0000-0000-%012d" % n
+
     def add(self, table, row):
         self.rows[table].append(row)
         return row
 
 
-def build(fx):
+def liveFanout(profile, parent, child):
+    for s in profile["stats"]:
+        if s["query_id"] == "fanout" and s["subject"].get("parent") == parent \
+                and s["subject"].get("child") == child:
+            return s["values"]
+    return None
+
+
+def liveRows(profile, table):
+    for s in profile["stats"]:
+        if s["query_id"] == "row_bytes" and s["subject"].get("table") == table:
+            return s["values"].get("rows_seen")
+    return None
+
+
+def build(fx, profile):
     rng = fx.rng
     base = datetime(2025, 12, 1)  # fixture time anchor, aligned with static seed
 
-    # --- tenants -----------------------------------------------------------
+    measured = {
+        "tenants": liveRows(profile, "TENANTS"),
+        "usage_fanout": liveFanout(profile, "TENANTS", "USAGE_EVENTS"),
+        "invoice_lines_fanout": liveFanout(profile, "INVOICES", "INVOICE_LINES"),
+        "credit_notes_fanout": liveFanout(profile, "TENANTS", "CREDIT_NOTES"),
+        "customer_master_rows": liveRows(profile, "CUSTOMER_MASTER"),
+        "invoice_header_rows": liveRows(profile, "INVOICE_HEADER"),
+        "invoice_line_rows": liveRows(profile, "INVOICE_LINE"),
+        "eav_rows": liveRows(profile, "ENTITY_ATTR_VALUE"),
+    }
+
+    # --- tenants: scale to the live count ----------------------------------
     tenants = []
-    for i in range(NUM_SYNTH_TENANTS):
-        name = "%s %s" % (FIRST[i % len(FIRST)], SECOND[i % len(SECOND)])
+    usedNames = {"Tenant One", "Tenant Two", "Tenant Three", "Tenant Four",
+                 "Tenant Five", "Tenant Six", "Tenant Seven", "Tenant Eight",
+                 "Tenant Nine", "OtterWorks Admin"}
+    i = 0
+    while len(tenants) < NUM_SYNTH_TENANTS:
+        name = "%s %s" % (FIRST[i % len(FIRST)], SECOND[(i // len(FIRST)) % len(SECOND)]
+                          if i >= len(FIRST) else SECOND[i % len(SECOND)])
+        i += 1
+        if name in usedNames:
+            continue
+        usedNames.add(name)
         tid = fx.newId(0x10, "TENANTS")
         tenants.append(tid)
         fx.add("TENANTS", {
             "ID": tid, "NAME": name,
-            "TAX_EXEMPT_YN": "Y" if rng.random() < 0.15 else "N",
-            "STATUS_CD": rng.choice(STATUS["tenant"]),
+            "TAX_EXEMPT_YN": "Y" if rng.random() < 0.04 else "N",
+            "STATUS_CD": 10 if rng.random() < 0.9 else 20,
         })
     allTenants = STATIC_TENANT_IDS + tenants
     outlierTenant = tenants[OUTLIER_TENANT_INDEX]
-    heavyTenants = set(rng.sample([t for t in tenants if t != outlierTenant],
-                                  NUM_HEAVY_TENANTS))
 
-    # --- per-tenant fan-out --------------------------------------------------
-    subsByTenant, periodsByTenant = {}, {}
-    invoicesByTenant = {}
+    # --- subscriptions: exactly one per tenant, nearly all active (live) ----
+    synthSubs = []
+    for n, tid in enumerate(tenants):
+        status = 20 if n == len(tenants) - 1 else 10  # 1 suspended, mirroring 69:1
+        sid = fx.newId(0x11, "SUBSCRIPTIONS")
+        starts = base + timedelta(days=rng.randint(0, 45))
+        fx.add("SUBSCRIPTIONS", {
+            "ID": sid, "TENANT_ID": tid, "PLAN_ID": rng.choice(STATIC_PLAN_IDS),
+            "STARTS_ON": starts.date(), "ENDS_ON": None, "STATUS_CD": status,
+            "SUSPENDED_ON": (starts + timedelta(days=rng.randint(30, 120))).date()
+            if status == 20 else None,
+        })
+        synthSubs.append(sid)
+
+    # --- usage events: fan-out p50/p99/max 13/25/25 plus the outlier parent --
     for tid in allTenants:
-        # subscriptions
-        nSubs = rng.randint(*SUBS_PER_TENANT)
-        subs = []
-        for _ in range(nSubs):
-            sid = fx.newId(0x11, "SUBSCRIPTIONS")
-            status = rng.choice(STATUS["sub"])
-            starts = base + timedelta(days=rng.randint(0, 45))
-            ends, suspended = None, None
-            if status == 30:
-                ends = starts + timedelta(days=rng.randint(60, 300))
-            elif status == 20:
-                suspended = starts + timedelta(days=rng.randint(30, 120))
-            fx.add("SUBSCRIPTIONS", {
-                "ID": sid, "TENANT_ID": tid, "PLAN_ID": rng.choice(STATIC_PLAN_IDS),
-                "STARTS_ON": starts.date(), "ENDS_ON": ends.date() if ends else None,
-                "STATUS_CD": status,
-                "SUSPENDED_ON": suspended.date() if suspended else None,
-            })
-            subs.append(sid)
-        subsByTenant[tid] = subs
-
-        # rating periods: three consecutive monthly periods, unique per tenant.
-        # Static seed already owns 2025-11/2025-12/2026-01 for tenant 1, so
-        # synthetic periods start 2026-03 to respect UNIQUE(tenant_id, period_start).
-        periods = []
-        for m in range(PERIODS_PER_TENANT):
-            pid = fx.newId(0x12, "RATING_PERIODS")
-            pstart = datetime(2026, 3 + m, 1)
-            pend = datetime(2026, 3 + m, 28)
-            fx.add("RATING_PERIODS", {
-                "ID": pid, "TENANT_ID": tid,
-                "PERIOD_START": pstart.date(), "PERIOD_END": pend.date(),
-            })
-            periods.append((pid, pend))
-        periodsByTenant[tid] = [pid for pid, _ in periods]
-
-        # rating results: one per (period, subscription), mirroring static shape
-        for pid, pend in periods:
-            for sid in subs:
-                used = rng.randint(0, 2500)
-                quota = rng.choice([100, 500, 2000])
-                rollover = rng.randint(0, 100)
-                billable = max(0, used - quota - rollover)
-                fx.add("RATING_RESULTS", {
-                    "ID": fx.newId(0x13, "RATING_RESULTS"),
-                    "PERIOD_ID": pid, "SUBSCRIPTION_ID": sid,
-                    "USED_UNITS": used, "QUOTA_UNITS": quota,
-                    "ROLLOVER_UNITS": rollover, "BILLABLE_UNITS": billable,
-                    "OVERAGE_AMOUNT": round(billable * rng.choice([0.02, 0.035, 0.055]), 2),
-                    "CREATED_AT": pend + timedelta(hours=rng.randint(0, 23),
-                                                   microseconds=rng.randint(0, 999999)),
-                })
-
-        # invoices: one per period, statuses mixed
-        invs = []
-        for pid, _ in periods:
-            iid = fx.newId(0x14, "INVOICES")
-            subtotal = round(rng.uniform(20, 2500), 2)
-            tax = round(subtotal * rng.uniform(0.0, 0.09), 2)
-            fx.add("INVOICES", {
-                "ID": iid, "TENANT_ID": tid, "PERIOD_ID": pid,
-                "ISSUED_AT": datetime(2026, 1, 1) + timedelta(
-                    days=rng.randint(0, 90), seconds=rng.randint(0, 86399),
-                    microseconds=rng.choice([0, rng.randint(1, 999999)])),
-                "SUBTOTAL": subtotal, "TAX": tax,
-                "TOTAL": round(subtotal + tax, 2),
-                "STATUS_CD": rng.choice(STATUS["invoice"]),
-            })
-            invs.append(iid)
-        invoicesByTenant[tid] = invs
-
-        # invoice lines (embed: invoices.lines)
-        for j, iid in enumerate(invs):
-            if tid == outlierTenant and j == len(invs) - 1:
-                nLines = OUTLIER_INVOICE_LINES
-            else:
-                nLines = rng.randint(*INVOICE_LINES_PER_INVOICE)
-            for ln in range(1, nLines + 1):
-                ltype = rng.choice(["plan", "usage", "credit", "fee"])
-                fx.add("INVOICE_LINES", {
-                    "ID": fx.newId(0x15, "INVOICE_LINES"),
-                    "INVOICE_ID": iid, "LINE_NO": ln, "LINE_TYPE": ltype,
-                    "DESCRIPTION": "%s charge L%04d" % (ltype, ln),
-                    "AMOUNT": round(rng.uniform(1, 900), 2),
-                })
-
-        # credit notes (embed: tenants.creditNotes)
-        for _ in range(rng.randint(*CREDIT_NOTES_PER_TENANT)):
-            amt = round(rng.uniform(5, 500), 2)
-            remaining = round(amt * rng.choice([1.0, 1.0, 0.5, 0.0]), 2)
-            fx.add("CREDIT_NOTES", {
-                "ID": fx.newId(0x16, "CREDIT_NOTES"), "TENANT_ID": tid,
-                "ISSUED_ON": (base + timedelta(days=rng.randint(0, 100))).date(),
-                "AMOUNT": amt, "REMAINING_AMOUNT": remaining,
-            })
-
-        # dunning attempts only on overdue invoices (embed: invoices.dunningAttempts)
-        for iid in invs:
-            inv = [r for r in fx.rows["INVOICES"] if r["ID"] == iid][0]
-            if inv["STATUS_CD"] != 40:
-                continue
-            for attempt in range(1, rng.randint(*DUNNING_PER_OVERDUE_INVOICE) + 1):
-                fx.add("DUNNING_ATTEMPTS", {
-                    "ID": fx.newId(0x17, "DUNNING_ATTEMPTS"),
-                    "TENANT_ID": tid, "INVOICE_ID": iid, "ATTEMPT_NO": attempt,
-                    "SCHEDULED_FOR": (datetime(2026, 2, 10)
-                                      + timedelta(days=rng.randint(0, 40))).date(),
-                    "STATUS_CD": rng.choice(STATUS["dunning"]),
-                })
-
-        # notifications, unique (tenant, kind, sent_at)
-        sentAt = datetime(2026, 1, 5)
-        for k in range(rng.randint(*NOTIFICATIONS_PER_TENANT)):
-            sentAt += timedelta(hours=rng.randint(1, 96))
-            fx.add("NOTIFICATIONS", {
-                "ID": fx.newId(0x18, "NOTIFICATIONS"), "TENANT_ID": tid,
-                "KIND_CD": STATUS["notif_kind"][k % len(STATUS["notif_kind"])],
-                "SENT_AT": sentAt,
-            })
-
-        # usage events (embed: tenants.usageEvents) — fan-out core
         if tid == outlierTenant:
             nEvents = OUTLIER_USAGE_EVENTS
-        elif tid in heavyTenants:
-            nEvents = rng.randint(HEAVY_MIN, HEAVY_MAX)
-        elif tid in tenants:
-            nEvents = rng.randint(USAGE_MIN, USAGE_MAX)
         else:
-            nEvents = rng.randint(USAGE_MIN, USAGE_MAX)  # static tenants get normal volume
+            nEvents = max(1, min(USAGE_P99_CAP,
+                                 USAGE_P50_TARGET + rng.randint(-5, 5)))
+            if rng.random() < 0.08:
+                nEvents = rng.randint(19, USAGE_P99_CAP)
         for _ in range(nEvents):
             fx.add("USAGE_EVENTS", {
                 "ID": fx.newId(0x19, "USAGE_EVENTS"), "TENANT_ID": tid,
@@ -307,10 +243,16 @@ def build(fx):
                     days=rng.randint(0, 120), seconds=rng.randint(0, 86399),
                     microseconds=rng.choice([0, rng.randint(1, 999999)])),
                 "UNITS": rng.randint(1, 5000),
-                "KIND_CD": rng.choice(STATUS["usage_kind"]),
+                # live mix 505 api / 162 compute / 150 storage
+                "KIND_CD": rng.choice([1, 1, 1, 1, 1, 2, 2, 3, 3, 3]),
             })
 
-    # --- audit log: sequence identity, nullable module/message --------------
+    # --- core billing facts: live counts equal the static seed --------------
+    # rating_periods/results, invoices+lines, credit notes, dunning and
+    # notifications all match the committed static seed one-for-one in the
+    # live profile (3/3/4/4/5/1/1); zero synthetic rows there by design.
+
+    # --- audit log: empty in live; token rows for NULL-handling tests --------
     for i in range(AUDIT_LOG_ROWS):
         fx.add("BILLING_AUDIT_LOG", {
             "LOG_ID": 100000 + i,
@@ -321,7 +263,7 @@ def build(fx):
                 "synthetic audit message %d" % i,
         })
 
-    # --- subscriptions_hist: trigger-style full-row copies -------------------
+    # --- subscriptions_hist: empty in live; token trigger-style copies --------
     allSubs = fx.rows["SUBSCRIPTIONS"]
     for i in range(SUBSCRIPTIONS_HIST_ROWS):
         src = rng.choice(allSubs)
@@ -333,56 +275,68 @@ def build(fx):
             "HIST_OP": rng.choice(["UPD", "UPD", "DEL"]),
             "ID": src["ID"], "TENANT_ID": src["TENANT_ID"],
             "PLAN_ID": src["PLAN_ID"], "STARTS_ON": src["STARTS_ON"],
-            "ENDS_ON": src["ENDS_ON"], "STATUS_CD": rng.choice(STATUS["sub"]),
+            "ENDS_ON": src["ENDS_ON"], "STATUS_CD": rng.choice([10, 20, 30]),
             "SUSPENDED_ON": src["SUSPENDED_ON"],
         })
 
-    # --- customer_master: wide horror table, core subset populated -----------
+    # --- customer_master: 10% of live 25,001 rows ----------------------------
+    # Live shape: TENANT_ID essentially never resolves (1/25001), CSV columns
+    # RELATED_ACCT_IDS (max 4) / PROMO_CODES_CSV (max 2) populated.
+    nCustomers = round(measured["customer_master_rows"] * HORROR_SCALE)
     customers = []
     seqNo = 700000
-    for tid in allTenants:
-        for _ in range(CUSTOMERS_PER_TENANT):
-            seqNo += 1
-            cid = fx.newId(0x20, "CUSTOMER_MASTER")
-            customers.append(cid)
-            company = "%s %s" % (rng.choice(FIRST), rng.choice(SECOND))
-            signup = base + timedelta(days=rng.randint(0, 400) - 200)
-            fx.add("CUSTOMER_MASTER", {
-                "CUST_ID": cid, "CUST_SEQ_NO": seqNo, "TENANT_ID": tid,
-                "CUST_NO": "C%07d" % seqNo, "CUST_NAME": company,
-                "LEGAL_NAME": company + " LLC",
-                "ADDR_LINE_1": "%d %s Street" % (rng.randint(1, 9999), rng.choice(FIRST)),
-                "CITY": rng.choice(["Springfield", "Portland", "Austin", "Denver"]),
-                "STATE_CD": rng.choice(STATES),
-                "ZIP": "%05d" % rng.randint(10000, 99999),
-                "COUNTRY_CD": "US",
-                "PHONE1": "217-555-%04d" % rng.randint(0, 9999),
-                "PHONE1_TYPE_CD": rng.choice([1, 2]),
-                "EMAIL_1": "contact%06d@example.com" % seqNo,
-                "SIGNUP_DT": oracleDateString(signup),
-                "LAST_ACTIVITY_DT": oracleDateString(
-                    signup + timedelta(days=rng.randint(1, 200))),
-                "STATUS_CD": 1, "SUB_STATUS_CD": 1,
-                "CUST_TYPE_CD": rng.choice([1, 2]), "SEGMENT_CD": rng.choice([1, 2, 3]),
-                "REGION_CD": rng.choice([1, 2, 3, 4]),
-                "TAX_EXEMPT_YN": "Y" if rng.random() < 0.1 else "N",
-                "CREDIT_HOLD_YN": "Y" if rng.random() < 0.05 else "N",
-                "DUNNING_EXEMPT_YN": "N",
-                "VIP_YN": "Y" if rng.random() < 0.05 else "N",
-                "CUR_BAL_AMT": round(rng.uniform(0, 5000), 2),
-                "PAST_DUE_AMT": round(rng.uniform(0, 500), 2),
-                "YTD_BILLED_AMT": round(rng.uniform(100, 20000), 2),
-                "LTD_BILLED_AMT": round(rng.uniform(1000, 90000), 2),
-                "YTD_PAID_AMT": round(rng.uniform(100, 20000), 2),
-                "CREDIT_LIMIT_AMT": round(rng.choice([2500, 5000, 10000]), 2),
-                "CONVERSION_BATCH_NO": None,
-                "CREATED_BY": "FIXTURE",
-                "CREATED_DT": signup.date(),
-                "UPDATED_BY": "FIXTURE",
-                "UPDATED_DT": (signup + timedelta(days=rng.randint(1, 200))).date(),
-            })
+    resolvingTenant = tenants[-1]  # the one customer whose tenant_id resolves
+    for n in range(nCustomers):
+        seqNo += 1
+        cid = fx.newId(0x20, "CUSTOMER_MASTER")
+        customers.append(cid)
+        company = "%s %s" % (rng.choice(FIRST), rng.choice(SECOND))
+        signup = base + timedelta(days=rng.randint(0, 400) - 200)
+        related = rng.sample(customers[:-1], k=min(len(customers) - 1,
+                                                   rng.randint(1, 4))) \
+            if len(customers) > 1 else []
+        promos = rng.sample(PROMO_CODES, k=rng.randint(0, 2))
+        fx.add("CUSTOMER_MASTER", {
+            "CUST_ID": cid, "CUST_SEQ_NO": seqNo,
+            "TENANT_ID": resolvingTenant if n == 0 else fx.ghostTenantId(n),
+            "CUST_NO": "C%07d" % seqNo, "CUST_NAME": company,
+            "CUST_NAME_UPPER": company.upper(),
+            "LEGAL_NAME": company + " LLC",
+            "DBA_NAME": company if rng.random() < 0.2 else None,
+            "ADDR_LINE_1": "%d %s Street" % (rng.randint(1, 9999), rng.choice(FIRST)),
+            "CITY": rng.choice(["Springfield", "Portland", "Austin", "Denver"]),
+            "STATE_CD": rng.choice(STATES),
+            "ZIP": "%05d" % rng.randint(10000, 99999),
+            "COUNTRY_CD": "US",
+            "PHONE1": "217-555-%04d" % rng.randint(0, 9999),
+            "PHONE1_TYPE_CD": 1,  # live: exactly one distinct value
+            "EMAIL_1": "contact%06d@example.com" % seqNo,
+            "SIGNUP_DT": oracleDateString(signup),
+            "LAST_ACTIVITY_DT": oracleDateString(
+                signup + timedelta(days=rng.randint(1, 200))),
+            "STATUS_CD": 1, "SUB_STATUS_CD": 1,
+            "CUST_TYPE_CD": rng.choice([1, 2]), "SEGMENT_CD": rng.choice([1, 2, 3]),
+            "REGION_CD": rng.choice([1, 2, 3, 4]),
+            "TAX_EXEMPT_YN": "Y" if rng.random() < 0.043 else "N",
+            "CREDIT_HOLD_YN": "Y" if rng.random() < 0.03 else "N",
+            "DUNNING_EXEMPT_YN": "N",
+            "VIP_YN": "Y" if rng.random() < 0.05 else "N",
+            "CUR_BAL_AMT": round(rng.uniform(0, 5000), 2),
+            "PAST_DUE_AMT": round(rng.uniform(0, 500), 2),
+            "YTD_BILLED_AMT": round(rng.uniform(100, 20000), 2),
+            "LTD_BILLED_AMT": round(rng.uniform(1000, 90000), 2),
+            "YTD_PAID_AMT": round(rng.uniform(100, 20000), 2),
+            "CREDIT_LIMIT_AMT": round(rng.choice([2500, 5000, 10000]), 2),
+            "RELATED_ACCT_IDS": ",".join(related) if related else None,
+            "PROMO_CODES_CSV": ",".join(promos) if promos else None,
+            "CONVERSION_BATCH_NO": None,
+            "CREATED_BY": "FIXTURE",
+            "CREATED_DT": signup.date(),
+            "UPDATED_BY": "FIXTURE",
+            "UPDATED_DT": (signup + timedelta(days=rng.randint(1, 200))).date(),
+        })
 
-    # --- customer_master_hist ------------------------------------------------
+    # --- customer_master_hist: empty in live; token copies --------------------
     for i in range(CUSTOMER_MASTER_HIST_ROWS):
         src = rng.choice(fx.rows["CUSTOMER_MASTER"])
         row = {"HIST_ID": 600000 + i,
@@ -394,20 +348,20 @@ def build(fx):
             row[k] = v
         fx.add("CUSTOMER_MASTER_HIST", row)
 
-    # --- entity_attr_value: EAV over customers and tenants -------------------
+    # --- entity_attr_value: 10% of live 8,337; max 4 attrs/entity, 8 attrs ---
+    nEav = round(measured["eav_rows"] * HORROR_SCALE)
     eavId = 99010000000000
-    attrPool = [
-        ("PORTAL_THEME", ["dark", "light"], "STR"),
-        ("LEGACY_TIER", ["priority", "standard"], "STR"),
-        ("TAX_REGION_OVERRIDE", ["US-IL", "US-CA"], "STR"),
-        ("SUPPORT_SEATS", None, "NUM"),
-        ("RENEWAL_DT", None, "DATE"),
-    ]
-    eavTargets = [("CUSTOMER", c) for c in customers] + [
-        ("TENANT", t) for t in tenants]
+    entityAttrs = {}
+    eavTargets = [("CUSTOMER", c) for c in customers[::3]] + [
+        ("TENANT", t) for t in tenants[::4]]
+    produced = 0
     for etype, eid in eavTargets:
-        for _ in range(rng.randint(*EAV_ATTRS_PER_CUSTOMER)):
-            aname, strVals, atype = rng.choice(attrPool)
+        if produced >= nEav:
+            break
+        nAttrs = min(4, max(1, round(rng.triangular(1, 4, 2))))
+        entityAttrs[eid] = nAttrs
+        for _ in range(nAttrs):
+            aname, strVals, atype = rng.choice(EAV_ATTRS)
             if atype == "STR":
                 val = rng.choice(strVals)
             elif atype == "NUM":
@@ -423,33 +377,44 @@ def build(fx):
                 "CREATED_DT": oracleDateString(
                     base + timedelta(days=rng.randint(0, 120))),
             })
+            produced += 1
 
-    # --- invoice_header / invoice_line: cold parallel horror tables ----------
-    for i in range(INVOICE_HEADER_ROWS):
+    # --- invoice_header / invoice_line: 10% of live, exactly 8 lines/header ---
+    nHeaders = round(measured["invoice_header_rows"] * HORROR_SCALE)
+    nOrphanLines = max(1, round(nHeaders * LINES_PER_HEADER * ORPHAN_LINE_RATE))
+    orphanLineIds = set()
+    totalLines = nHeaders * LINES_PER_HEADER
+    while len(orphanLineIds) < nOrphanLines:
+        orphanLineIds.add(rng.randrange(totalLines))
+    lineSeq = 0
+    for i in range(nHeaders):
         hid = fx.newId(0x21, "INVOICE_HEADER")
         invNo = "INV-2026-%05d" % (10000 + i)
         cust = rng.choice(customers)
-        custRow = [r for r in fx.rows["CUSTOMER_MASTER"] if r["CUST_ID"] == cust][0]
-        tid = custRow["TENANT_ID"]
+        custRow = next(r for r in fx.rows["CUSTOMER_MASTER"] if r["CUST_ID"] == cust)
         invDt = base + timedelta(days=rng.randint(0, 120))
-        total = round(rng.uniform(50, 8000), 2)
         fx.add("INVOICE_HEADER", {
             "INVOICE_ID": hid, "INVOICE_NO": invNo,
-            "CUST_ID": cust if rng.random() > 0.08 else None,   # some unattributed
-            "TENANT_ID": tid if rng.random() > 0.08 else None,
+            "CUST_ID": cust,
+            "TENANT_ID": fx.ghostTenantId(1000000 + i),  # never resolves (live: 0%)
             "INVOICE_DT": oracleDateString(invDt),
             "DUE_DT": oracleDateString(invDt + timedelta(days=30)),
-            "STATUS_CD": rng.choice(STATUS["invoice"]),
-            "TOTAL_AMT": total, "BATCH_NO": rng.randint(1, 12),
+            "STATUS_CD": rng.choice([10, 20, 30, 40]),
+            "TOTAL_AMT": round(rng.uniform(50, 8000), 2),
+            "BATCH_NO": rng.randint(1, 12),
         })
-        for ln in range(1, rng.randint(*INVOICE_LINES_PER_HEADER) + 1):
+        for ln in range(1, LINES_PER_HEADER + 1):
             qty = round(rng.uniform(1, 100), 3)
             price = round(rng.uniform(0.5, 500), 4)
+            orphan = lineSeq in orphanLineIds
+            lineSeq += 1
             fx.add("INVOICE_LINE", {
                 "LINE_ID": fx.newId(0x22, "INVOICE_LINE"),
-                "INVOICE_NO": invNo, "INVOICE_ID": hid,
+                "INVOICE_NO": invNo,
+                "INVOICE_ID": fx.newId(0x23, "ORPHAN") if orphan else hid,
                 "CUST_ID": cust, "CUST_NO": custRow["CUST_NO"],
-                "CUST_NAME": custRow["CUST_NAME"], "TENANT_ID": tid,
+                "CUST_NAME": custRow["CUST_NAME"],
+                "TENANT_ID": fx.ghostTenantId(2000000 + i),
                 "LINE_NO": ln, "LINE_TYPE_CD": rng.choice([1, 2, 3]),
                 "ITEM_DESC": "synthetic item %d" % ln,
                 "QTY": qty, "UNIT_PRICE": price,
@@ -458,15 +423,13 @@ def build(fx):
                 "INVOICE_DT": oracleDateString(invDt),
                 "SERVICE_PERIOD": "%02d/%02d" % (rng.randint(1, 12), 26),
                 "POSTED_YN": rng.choice(["Y", "Y", "N"]),
-                "GL_ACCTcsv": None,  # placeholder dropped below
+                "GL_ACCT_CSV": ",".join("GL%04d" % rng.randint(1000, 9999)
+                                        for _ in range(rng.randint(1, 3))),
                 "BATCH_NO": rng.randint(1, 12),
                 "SRC_SYSTEM": rng.choice(["SAP", "SFDC", "MANUAL"]),
             })
-    # fix placeholder key name
-    for r in fx.rows["INVOICE_LINE"]:
-        r["GL_ACCT_CSV"] = r.pop("GL_ACCTcsv")
 
-    return outlierTenant, heavyTenants
+    return outlierTenant, measured
 
 
 # ---------------------------------------------------------------------------
@@ -489,16 +452,29 @@ def sqlLiteral(v, meta):
     return "'%s'" % str(v).replace("'", "''")
 
 
+# Emit order: parents before children. census.tables is alphabetical, which
+# breaks FK ordering (SUBSCRIPTIONS sorts before TENANTS).
+TABLE_ORDER = [
+    "FIXTURE_META", "CODES", "TENANTS", "PLANS", "SUBSCRIPTIONS", "RATING_PERIODS",
+    "RATING_RESULTS", "INVOICES", "INVOICE_LINES", "CREDIT_NOTES",
+    "DUNNING_ATTEMPTS", "NOTIFICATIONS", "USAGE_EVENTS", "BILLING_AUDIT_LOG",
+    "SUBSCRIPTIONS_HIST", "CUSTOMER_MASTER", "CUSTOMER_MASTER_HIST",
+    "ENTITY_ATTR_VALUE", "INVOICE_HEADER", "INVOICE_LINE",
+]
+
+
 def renderSql(fx):
     lines = [
         "-- GENERATED by .migration/fixtures/generate_fixture.py (RNG seed %d)." % RNG_SEED,
-        "-- Provisional synthetic fixture for the Oracle fixture container; regenerating",
-        "-- with the same committed inputs reproduces this file byte-for-byte. Do not edit.",
+        "-- Synthetic fixture for the Oracle fixture container, sized from the live",
+        "-- data profile; regenerating with the same committed inputs reproduces this",
+        "-- file byte-for-byte. Do not edit.",
         "-- Runs after the schema's 01-04 scripts in the fixture DDL dir (name order).",
         "WHENEVER SQLERROR EXIT SQL.SQLCODE",
         "",
     ]
-    for table in fx.rows:
+    assert set(TABLE_ORDER) == set(fx.rows), "TABLE_ORDER missing tables"
+    for table in TABLE_ORDER:
         rows = fx.rows[table]
         if not rows:
             continue
@@ -521,7 +497,6 @@ def renderSql(fx):
 # ---------------------------------------------------------------------------
 def validate(fx, census):
     errors = []
-    seedRows = census["seed_rows"]
 
     # precision/length limits from the census
     for table, rows in fx.rows.items():
@@ -567,31 +542,21 @@ def validate(fx, census):
                         and col != "TENANT_ID" and col != "PLAN_ID":
                     errors.append("%s.%s collides with static id %s" % (table, col, val))
 
-    # FK integrity (child FK -> existing parent id; parents may be static rows)
     staticTenantSet = set(STATIC_TENANT_IDS)
     staticPlanSet = set(STATIC_PLAN_IDS)
     synth = {t: fx.rows[t] for t in fx.rows}
     ids = {}
     for table, keycol in [("TENANTS", "ID"), ("PLANS", "ID"),
-                          ("SUBSCRIPTIONS", "ID"), ("RATING_PERIODS", "ID"),
-                          ("INVOICES", "ID"), ("CUSTOMER_MASTER", "CUST_ID")]:
+                          ("SUBSCRIPTIONS", "ID"), ("CUSTOMER_MASTER", "CUST_ID")]:
         ids[table] = {r[keycol] for r in synth[table]}
     ids["TENANTS"] |= staticTenantSet
     ids["PLANS"] |= staticPlanSet
+    ghostPrefix = "ffee0000-"
 
+    # core FK integrity (children resolve to real parents)
     fks = [
         ("SUBSCRIPTIONS", "TENANT_ID", "TENANTS"), ("SUBSCRIPTIONS", "PLAN_ID", "PLANS"),
         ("USAGE_EVENTS", "TENANT_ID", "TENANTS"),
-        ("RATING_PERIODS", "TENANT_ID", "TENANTS"),
-        ("RATING_RESULTS", "PERIOD_ID", "RATING_PERIODS"),
-        ("RATING_RESULTS", "SUBSCRIPTION_ID", "SUBSCRIPTIONS"),
-        ("INVOICES", "TENANT_ID", "TENANTS"), ("INVOICES", "PERIOD_ID", "RATING_PERIODS"),
-        ("INVOICE_LINES", "INVOICE_ID", "INVOICES"),
-        ("CREDIT_NOTES", "TENANT_ID", "TENANTS"),
-        ("DUNNING_ATTEMPTS", "TENANT_ID", "TENANTS"),
-        ("DUNNING_ATTEMPTS", "INVOICE_ID", "INVOICES"),
-        ("NOTIFICATIONS", "TENANT_ID", "TENANTS"),
-        ("CUSTOMER_MASTER", "TENANT_ID", "TENANTS"),
     ]
     for table, col, parent in fks:
         for row in synth[table]:
@@ -599,19 +564,35 @@ def validate(fx, census):
             if v is not None and v not in ids[parent]:
                 errors.append("%s.%s=%s missing parent in %s" % (table, col, v, parent))
 
-    # EAV entity references resolve
+    # horror-table link semantics, by design (mirrors the live profile):
+    # CUST_ID always resolves; TENANT_ID never resolves except the one
+    # documented customer; a bounded count of orphan INVOICE_IDs on lines.
     custIds = ids["CUSTOMER_MASTER"]
+    hdrIds = {r["INVOICE_ID"] for r in synth["INVOICE_HEADER"]}
+    resolvingCustomer = synth["CUSTOMER_MASTER"][0]["CUST_ID"]
+    orphans = 0
+    for row in synth["INVOICE_HEADER"] + synth["INVOICE_LINE"]:
+        if row["CUST_ID"] not in custIds:
+            errors.append("horror row with unresolved CUST_ID %s" % row["CUST_ID"])
+        t = row.get("TENANT_ID")
+        if t is not None and not t.startswith(ghostPrefix) and t not in ids["TENANTS"]:
+            errors.append("unexpected TENANT_ID %s" % t)
+    for row in synth["CUSTOMER_MASTER"]:
+        t = row["TENANT_ID"]
+        if t is not None and not t.startswith(ghostPrefix) and t not in ids["TENANTS"]:
+            errors.append("customer TENANT_ID neither ghost nor real: %s" % t)
+    for row in synth["INVOICE_LINE"]:
+        if row["INVOICE_ID"] not in hdrIds:
+            orphans += 1
+    if orphans == 0 or orphans > len(synth["INVOICE_LINE"]) * 0.001:
+        errors.append("orphan INVOICE_ID count %d outside designed rate" % orphans)
+
+    # EAV entity references resolve
     tenantIds = ids["TENANTS"]
     for row in synth["ENTITY_ATTR_VALUE"]:
         tgt = custIds if row["ENTITY_TYPE"] == "CUSTOMER" else tenantIds
         if row["ENTITY_ID"] not in tgt:
             errors.append("EAV %s %s unresolved" % (row["ENTITY_TYPE"], row["ENTITY_ID"]))
-
-    # invoice_line rows join a generated header
-    hdrNos = {r["INVOICE_NO"] for r in synth["INVOICE_HEADER"]}
-    for row in synth["INVOICE_LINE"]:
-        if row["INVOICE_NO"] not in hdrNos:
-            errors.append("INVOICE_LINE invoice_no %s unresolved" % row["INVOICE_NO"])
 
     # trigger rules the fixture must not trip
     for row in synth["USAGE_EVENTS"]:
@@ -626,20 +607,31 @@ def validate(fx, census):
             if key in seen:
                 errors.append("%s duplicate unique %s" % (table, key))
             seen.add(key)
-    uniqueCheck("RATING_PERIODS", ["TENANT_ID", "PERIOD_START"])
-    uniqueCheck("INVOICE_LINES", ["INVOICE_ID", "LINE_NO"])
-    uniqueCheck("DUNNING_ATTEMPTS", ["INVOICE_ID", "ATTEMPT_NO"])
-    uniqueCheck("NOTIFICATIONS", ["TENANT_ID", "KIND_CD", "SENT_AT"])
     uniqueCheck("TENANTS", ["NAME"])
 
     if errors:
         raise SystemExit("fixture self-check failed:\n" + "\n".join(errors[:50]))
 
 
+def sha256Of(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--spec", default=str(MIGRATION / "mapping_spec.json"),
+                        help="mapping spec the fixture is built from "
+                             "(its version lands in the manifest)")
+    args = parser.parse_args()
+
     census = json.loads((MIGRATION / "census.json").read_text())
-    spec = json.loads((MIGRATION / "mapping_spec.json").read_text())
+    spec = json.loads(Path(args.spec).read_text())
+    profile = json.loads((MIGRATION / "data_profile.json").read_text())
     ap = json.loads((MIGRATION / "access_patterns.json").read_text())
+
+    if profile.get("origin") != "live":
+        raise SystemExit("data_profile.json is not a live profile "
+                         "(origin=%r); refuse to size the fixture" % profile.get("origin"))
 
     confirmed = [p for p in ap["patterns"] if p.get("confirmed")]
     freq = {}
@@ -647,16 +639,15 @@ def main():
         freq[p["frequency"]] = freq.get(p["frequency"], 0) + 1
 
     fx = Fixture(census, spec)
-    outlierTenant, heavyTenants = build(fx)
+    outlierTenant, measured = build(fx, profile)
     validate(fx, census)
 
     SEED_PATH.parent.mkdir(parents=True, exist_ok=True)
     SEED_PATH.write_text(renderSql(fx))
 
-    censusSeedRows = census["seed_rows"]
+    censusSeedRows = census.get("seed_rows") or {}
     seedRows = {
-        table: censusSeedRows.get(table, 0) - STATIC_SEED_GUARDED_DUPS.get(table, 0)
-        for table in census["tables"]
+        table: STATIC_SEED_ROWS.get(table, 0) for table in census["tables"]
     }
     rowCounts = {}
     synthCounts = {}
@@ -666,20 +657,25 @@ def main():
 
     fanout = sorted(
         sum(1 for r in fx.rows["USAGE_EVENTS"] if r["TENANT_ID"] == t)
-        for t in STATIC_TENANT_IDS +
-        [r["ID"] for r in fx.rows["TENANTS"]]
+        for t in STATIC_TENANT_IDS + [r["ID"] for r in fx.rows["TENANTS"]]
     )
     n = len(fanout)
     manifest = {
-        "source": "oracle OW_BILLING — fully synthetic, sized from the offline DDL census (.migration/census.json); no live source rows",
+        "source": "oracle OW_BILLING — fully synthetic, sized from the live data profile (.migration/data_profile.json, as_of %s); no real source rows" % profile.get("as_of"),
         "method": "synthetic",
         "masked_columns": [],
         "produced_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "produced_by": ".migration/fixtures/generate_fixture.py (tp-run/mongodb-20261208T155825Z)",
         "row_counts": rowCounts,
         "spec_version": spec["version"],
-        "provisional": True,
-        "provisional_reason": "live data profile blocked on Oracle ingress; fan-out sized from census seed_rows cardinalities and confirmed access patterns, not measured data",
+        "pinned_inputs": {
+            "spec_sha256": sha256Of(args.spec),
+            "spec_path": str(Path(args.spec).relative_to(REPO_ROOT))
+                if Path(args.spec).is_absolute() else args.spec,
+            "census_sha256": sha256Of(MIGRATION / "census.json"),
+            "data_profile_sha256": sha256Of(MIGRATION / "data_profile.json"),
+            "data_profile_as_of": profile.get("as_of"),
+        },
         "rng_seed": RNG_SEED,
         "artifacts": {
             "seed_script": ".migration/fixtures/oracle/90_synthetic_seed.sql",
@@ -687,34 +683,41 @@ def main():
             "generator": ".migration/fixtures/generate_fixture.py",
         },
         "sizing": {
+            "measured_live": measured,
+            "horror_scale": HORROR_SCALE,
             "synthetic_rows": synthCounts,
             "static_seed_rows": seedRows,
             "census_seed_rows_raw": censusSeedRows,
-            "static_seed_rows_note": "census seed_rows counts INSERT statements including 04_upgrade_static.sql's NOT EXISTS-guarded duplicates (never inserted); static_seed_rows subtracts them and matches the rehearsed fixture DB",
+            "static_seed_rows_note": "static seed rows measured against the rehearsed fixture DB (census.seed_rows is empty since the census moved to live_catalog mode); includes the fixture_meta marker row 04_upgrade_static.sql MERGEs and 04_upgrade's three guarded usage-event inserts that do land",
             "usage_events_per_tenant": {
                 "p50": fanout[n // 2], "p99": fanout[int(n * 0.99) - 1],
                 "max": fanout[-1],
             },
+            "deviations_from_live": [
+                "outlier parent tenant %s with %d usage events (live max is 25; the s2.4 step requires one outlier parent)" % (outlierTenant, OUTLIER_USAGE_EVENTS),
+                "history/audit tables are empty in live; fixture keeps token rows (%d subscriptions_hist, %d customer_master_hist, %d audit) so the history_copy load path and NULL handling are testable" % (SUBSCRIPTIONS_HIST_ROWS, CUSTOMER_MASTER_HIST_ROWS, AUDIT_LOG_ROWS),
+            ],
             "access_patterns_confirmed": freq,
         },
         "outlier_parent": {
             "tenant_id": outlierTenant,
             "usage_events": OUTLIER_USAGE_EVENTS,
-            "invoice_lines_on_largest_invoice": OUTLIER_INVOICE_LINES,
-            "why": "exercises the embed_unbounded open questions (tenants.usageEvents, invoices.lines) and 16MB document-size checks",
+            "why": "s2.4 requires one outlier parent; live fan-out max is 25, so 10x keeps embed/document-size decisions honest without fiction",
         },
         "usage": "fixture DDL dir = services/legacy-billing/db/oracle/schema/*.sql + oracle/00_fixture_meta_compat.sql + oracle/90_synthetic_seed.sql; mount as ORACLE_DDL_DIR for the plugin's docker-compose.local.yml oracle profile; ready when mmp_fixture_meta.scripts_failed = 0",
-        "rebuild": "re-run `python3 .migration/fixtures/generate_fixture.py` once the live profile lands / the spec is signed at a new version; sizing constants are marked at the top of the generator",
+        "rebuild": "re-run `python3 .migration/fixtures/generate_fixture.py --spec .migration/mapping_spec.json` at the next signed spec version; sizing derives from .migration/data_profile.json",
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n")
 
     total = sum(synthCounts.values())
     print("wrote %s (%d synthetic rows across %d tables)"
           % (SEED_PATH, total, len(synthCounts)))
-    print("wrote %s (spec_version=%s)" % (MANIFEST_PATH, spec["version"]))
+    print("wrote %s (spec_version=%s, spec_sha256=%s)"
+          % (MANIFEST_PATH, spec["version"], sha256Of(args.spec)[:12]))
     print("outlier tenant %s: %d usage events" % (outlierTenant, OUTLIER_USAGE_EVENTS))
     print("usage fan-out p50/p99/max: %d/%d/%d"
           % (fanout[n // 2], fanout[int(n * 0.99) - 1], fanout[-1]))
+    print("measured live: %s" % json.dumps(measured))
 
 
 if __name__ == "__main__":
