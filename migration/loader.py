@@ -32,6 +32,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_$#]*$")
@@ -289,10 +290,21 @@ def run(args) -> dict:
     conn = connect_oracle(_secret(args.source_dsn_secret), schema)
 
     from pymongo import MongoClient
+    from pymongo.errors import AutoReconnect, ServerSelectionTimeoutError
+
     client = MongoClient(_secret(args.target_uri_secret))
     mongo_db = client[args.target_db]
 
-    results = [load_collection(conn, mongo_db, coll) for coll in collections]
+    # The demo M0 cluster's TLS handshake flakes intermittently; the loader is
+    # idempotent (drop + recreate per run), so retrying the whole load is safe.
+    for attempt in range(5):
+        try:
+            results = [load_collection(conn, mongo_db, coll) for coll in collections]
+            break
+        except (AutoReconnect, ServerSelectionTimeoutError):
+            if attempt == 4:
+                raise
+            time.sleep(2 * attempt + 1)
     return {"unit": args.unit, "mode": args.mode, "target_db": args.target_db,
             "source_schema": schema, "collections": results}
 
