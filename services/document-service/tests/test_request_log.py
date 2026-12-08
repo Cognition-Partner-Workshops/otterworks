@@ -1,6 +1,8 @@
 """The per-request debug log never retains request credentials."""
 
+import errno
 import json
+import os
 import uuid
 
 import pytest
@@ -107,3 +109,39 @@ async def test_large_stream_is_delivered_whole_but_only_a_prefix_is_logged(
     record = json.loads(log_file.read_text())
     assert len(record["response"]) == RESPONSE_CAPTURE_BYTES
     assert record["response_truncated"] is True
+
+
+def test_log_rotates_past_the_cap_and_keeps_a_bounded_file_set(tmp_path) -> None:
+    log = RequestLog(str(tmp_path), max_bytes=4096, backups=2)
+    record = {"path": "/api/v1/documents/", "response": "x" * 1000}
+    for _ in range(200):
+        log.append(record)
+
+    files = sorted(p.name for p in tmp_path.iterdir())
+    assert files == [
+        f"{os.path.basename(log.path)}",
+        f"{os.path.basename(log.path)}.1",
+        f"{os.path.basename(log.path)}.2",
+    ]
+    total = sum(p.stat().st_size for p in tmp_path.iterdir())
+    assert total <= (log.backups + 1) * log.max_bytes
+    assert all(p.stat().st_size <= log.max_bytes for p in tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+async def test_full_log_volume_does_not_fail_the_request(
+    client: AsyncClient,
+    owner_id: uuid.UUID,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def no_space(self, record: dict) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(request_log_module, "flag_active", lambda key: key == FLAG_REQUEST_LOG)
+    monkeypatch.setattr(request_log_module, "request_log", RequestLog(str(tmp_path)))
+    monkeypatch.setattr(RequestLog, "append", no_space)
+
+    resp = await client.get("/api/v1/documents/", params={"owner_id": str(owner_id)})
+    assert resp.status_code == 200
+    assert resp.json()["total"] == 0
