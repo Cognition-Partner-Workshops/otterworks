@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     otel_enabled: bool = False
 
     request_log_dir: str = "/var/log/otterworks/document-service"
+    request_log_max_bytes: int = 2 * 1024 * 1024
+    request_log_backups: int = 3
 
     rollup_enabled: bool = True
     rollup_interval_seconds: int = 60
