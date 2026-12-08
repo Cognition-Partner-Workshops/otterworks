@@ -123,6 +123,7 @@ def convert_value(value, bson_type: str, rules: list[str], field: dict):
     are always written explicitly; conversions mirror recon/canon.py so loaded
     values canonicalize equal to the source."""
     from bson.decimal128 import Decimal128
+    from bson.int64 import Int64
 
     if value is None:
         return None
@@ -134,7 +135,9 @@ def convert_value(value, bson_type: str, rules: list[str], field: dict):
             return None
         return text
     if bson_type == "long":
-        return int(value)
+        # bson_type long means BSON int64; PyMongo encodes small python ints as
+        # int32 unless given an explicit Int64.
+        return Int64(int(value))
     if bson_type == "decimal":
         return Decimal128(str(decimal.Decimal(str(value))))
     if bson_type == "bool":
