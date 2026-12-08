@@ -53,41 +53,59 @@ jobs:
         with:
           filters: |
             api-gateway:
+              - '.github/workflows/ci.yml'
               - 'services/api-gateway/**'
             auth-service:
+              - '.github/workflows/ci.yml'
               - 'services/auth-service/**'
             file-service:
+              - '.github/workflows/ci.yml'
               - 'services/file-service/**'
             document-service:
+              - '.github/workflows/ci.yml'
               - 'services/document-service/**'
             collab-service:
+              - '.github/workflows/ci.yml'
               - 'services/collab-service/**'
             notification-service:
+              - '.github/workflows/ci.yml'
               - 'services/notification-service/**'
             search-service:
+              - '.github/workflows/ci.yml'
               - 'services/search-service/**'
             analytics-service:
+              - '.github/workflows/ci.yml'
               - 'services/analytics-service/**'
             admin-service:
+              - '.github/workflows/ci.yml'
               - 'services/admin-service/**'
             audit-service:
+              - '.github/workflows/ci.yml'
               - 'services/audit-service/**'
             web-app:
+              - '.github/workflows/ci.yml'
               - 'frontend/client-app/**'
             admin-dashboard:
+              - '.github/workflows/ci.yml'
               - 'frontend/admin-dashboard/**'
             workbench:
+              - '.github/workflows/ci.yml'
               - 'frontend/workbench/**'
             demo-platform:
+              - '.github/workflows/ci.yml'
               - 'demo-platform/**'
               - 'scripts/**'
             infrastructure:
+              - '.github/workflows/ci.yml'
               - 'infrastructure/**'
             report-service:
+              - '.github/workflows/ci.yml'
               - 'services/report-service/**'
             legacy-portal:
+              - '.github/workflows/ci.yml'
               - 'services/legacy-portal/**'
             api-tests:
+              - '.github/workflows/ci.yml'
               - 'tests/api/**'
               - 'tests/compliance/**'
               - 'compliance/control-catalogs/**'
@@ -494,6 +512,7 @@ jobs:
         with:
           filters: |
             ldm:
+              - '.github/workflows/ci.yml'
               - 'migration/job/**'
               - 'migration/target/sql/**'
               - 'migration/target/postgresql/**'
