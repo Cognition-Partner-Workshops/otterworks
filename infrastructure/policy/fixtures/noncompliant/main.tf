@@ -22,7 +22,7 @@ resource "aws_s3_bucket" "plain" {
   bucket = "policy-fixture-plain"
 }
 
-resource "aws_cloudwatch_log_group" "plain" {
+resource "aws_cloudwatch_log_group" "plain" { # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
   name              = "/policy-fixture/plain"
   retention_in_days = 7
 }
