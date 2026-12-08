@@ -22,11 +22,6 @@ export interface Config {
     maxSnapshotsPerDocument: number;
   };
   logLevel: string;
-  otel: {
-    enabled: boolean;
-    endpoint: string;
-    serviceName: string;
-  };
 }
 
 export function loadConfig(): Config {
@@ -56,10 +51,5 @@ export function loadConfig(): Config {
       maxSnapshotsPerDocument: parseInt(process.env.MAX_SNAPSHOTS || '50', 10),
     },
     logLevel: process.env.LOG_LEVEL || 'info',
-    otel: {
-      enabled: process.env.OTEL_ENABLED === 'true',
-      endpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4318',
-      serviceName: process.env.OTEL_SERVICE_NAME || 'collab-service',
-    },
   };
 }
