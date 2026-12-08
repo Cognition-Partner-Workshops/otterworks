@@ -2,7 +2,7 @@
   {
     "name": "verify_plans_full_catalog",
     "collection": "plans",
-    "source_sql": "SELECT id AS plan_id, code, tier_cd, monthly_fee, included_units, overage_rate, NVL(active_yn, 'N') AS active FROM plans",
+    "source_sql": "SELECT id AS plan_id, code, tier_cd, monthly_fee, included_units, overage_rate, DECODE(NVL(active_yn, 'N'), 'Y', 'true', 'false') AS active_flag FROM plans",
     "target_pipeline": [
       {"$project": {
         "_id": 0,
@@ -12,10 +12,10 @@
         "MONTHLY_FEE": "$monthlyFee",
         "INCLUDED_UNITS": "$includedUnits",
         "OVERAGE_RATE": "$overageRate",
-        "ACTIVE": "$active"
+        "ACTIVE_FLAG": {"$toString": "$active"}
       }}
     ],
-    "rules": ["decimal_round", "empty_string_is_null", "yn_to_bool"]
+    "rules": ["decimal_round", "empty_string_is_null"]
   },
   {
     "name": "verify_active_plan_fee_stats",
