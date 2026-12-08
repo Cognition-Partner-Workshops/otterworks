@@ -1,0 +1,42 @@
+{
+  "origin": "observed",
+  "cycles": 0,
+  "census_sha256": "4d2be5d2d1e3cd94d733bd0aeb7d7fcaffaddef7ef334f910f218dff45f2db7d",
+  "source": {
+    "database": "FREEPDB1",
+    "server": "hmac-sha256:f928ba04c3c3bf68"
+  },
+  "windows": [
+    {
+      "started": "2026-12-08T17:29:32+00:00",
+      "ended": "2026-12-08T17:39:33+00:00",
+      "interval_ms": 2000,
+      "samples": 290,
+      "txns_seen": 0,
+      "write_txns": 0,
+      "tables": null
+    }
+  ],
+  "sets": [],
+  "writers": {},
+  "table_writes": {
+    "CODES": 0,
+    "CREDIT_NOTES": 0,
+    "CUSTOMER_MASTER": 0,
+    "DUNNING_ATTEMPTS": 0,
+    "ENTITY_ATTR_VALUE": 0,
+    "FIXTURE_META": 0,
+    "INVOICES": 0,
+    "INVOICE_HEADER": 0,
+    "INVOICE_LINE": 0,
+    "INVOICE_LINES": 0,
+    "NOTIFICATIONS": 0,
+    "PLANS": 0,
+    "RATING_PERIODS": 0,
+    "RATING_RESULTS": 0,
+    "SUBSCRIPTIONS": 0,
+    "TENANTS": 0,
+    "USAGE_EVENTS": 0
+  },
+  "unknown_tables": 520
+}
