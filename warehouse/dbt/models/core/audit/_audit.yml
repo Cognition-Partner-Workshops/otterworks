@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: access_review
+    columns:
+      - name: review_id
+        data_tests: [unique]
+  - name: audit_daily_summary
+    columns:
+      - name: summary_id
+        data_tests: [unique]
+  - name: audit_event
+    columns:
+      - name: event_id
+        data_tests: [unique]
+  - name: audit_recon
+    columns:
+      - name: recon_id
+        data_tests: [unique]
+  - name: compliance_flag
+    columns:
+      - name: flag_id
+        data_tests: [unique]
+  - name: data_export_req
+    columns:
+      - name: export_id
+        data_tests: [unique]
+  - name: legal_hold
+    columns:
+      - name: hold_id
+        data_tests: [unique]
+  - name: retention_policy
+    columns:
+      - name: policy_id
+        data_tests: [unique]
+  - name: security_alert
+    columns:
+      - name: alert_id
+        data_tests: [unique]

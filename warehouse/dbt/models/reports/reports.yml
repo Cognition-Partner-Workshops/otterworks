@@ -1,0 +1,43 @@
+version: 2
+
+# meta.export: file written by nightly.py; {business_date} is substituted.
+# meta.order_by: export order. meta.parity: "ordered" when the legacy query has an ORDER BY,
+# so the file is compared line by line; "multiset" when legacy row order is unspecified.
+# meta.case_label_fields: 0-based fields that label a case-insensitive group ('USD'/'usd').
+# Legacy emits whichever spelling its scan meets first, so parity reports a difference
+# confined to these fields separately from a real difference.
+models:
+  - name: rpt_team_counts
+    config:
+      meta: {export: team_counts.psv, order_by: "team_id, team_name", parity: multiset}
+  - name: rpt_subscription_plans
+    config:
+      meta: {export: subscription_plans.psv, order_by: "subscription_id, plan_code", parity: multiset}
+  - name: rpt_currency_daily
+    config:
+      meta: {case_label_fields: [0], export: currency_daily.psv, order_by: currency_cd, parity: multiset}
+  - name: rpt_storage_monthly
+    config:
+      meta: {export: storage_monthly.psv, order_by: customer_id, parity: multiset}
+  - name: rpt_invoice_monthly
+    config:
+      meta: {case_label_fields: [0], export: invoice_monthly.psv, order_by: currency_cd, parity: multiset}
+  - name: rpt_gl_trial_balance
+    config:
+      meta: {export: gl_trial_balance.psv, order_by: "account_number nulls first", parity: ordered}
+  - name: rpt_invoice_periods
+    config:
+      meta: {export: invoice_periods.psv, order_by: "invoice_id nulls first", parity: ordered}
+  - name: rpt_period_close
+    config:
+      meta: {case_label_fields: [0], export: period_close.psv, order_by: currency_cd, parity: multiset}
+  - name: rpt_account_status
+    config:
+      meta:
+        export: "account_status_{business_date}.psv"
+        order_by: "status_cd collate public.td_nocase, currency_cd collate public.td_nocase"
+        parity: ordered
+        case_label_fields: [1, 2]
+  - name: rpt_reconciliation
+    config:
+      meta: {export: reconciliation.psv, order_by: "recon_id nulls first", parity: ordered}

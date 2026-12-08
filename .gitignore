@@ -1,6 +1,8 @@
 # OS
 warehouse/landing/
 warehouse/.venv/
+warehouse/.venv-dbt/
+warehouse/parity-results/
 warehouse/exports/
 .DS_Store
 Thumbs.db

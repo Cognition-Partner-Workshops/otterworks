@@ -1,0 +1,34 @@
+name: finance_nightly
+version: "1.0.0"
+config-version: 2
+profile: finance_nightly
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target]
+
+# Pass the business date the same way the legacy chain does: --vars '{business_date: "20261109"}'.
+vars:
+  business_date: null
+
+on-run-start:
+  - "{{ create_nocase_collation() }}"
+  - "{{ ensure_account_history_batch() }}"
+
+models:
+  finance_nightly:
+    +materialized: table
+    core:
+      users:
+        +schema: users
+      billing:
+        +schema: billing
+      documents:
+        +schema: documents
+      audit:
+        +schema: audit
+    reports:
+      +schema: reports
+      +materialized: view

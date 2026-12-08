@@ -40,6 +40,22 @@ sfx-teradata-test: sfx-teradata-validate warehouse/.venv/.requirements ## Test t
 sfx-teradata-down: sfx-teradata-validate ## Stop the warehouse and remove its volume (NS required)
 	$(SFX_TD_ENV) warehouse/teradata/bin/compose down -v
 
+.PHONY: sfx-dbt-run sfx-dbt-parity
+SFX_DBT_PY = warehouse/.venv-dbt/bin/python
+SFX_DBT_ENV = DBT_PG_HOST="$${DBT_PG_HOST:-localhost}" DBT_PG_PORT="$${DBT_PG_PORT:-$(TD_PG_PORT)}"
+PARITY_ROWS ?= 2000
+
+warehouse/.venv-dbt/.requirements: warehouse/dbt/requirements.txt
+	$(SFX_TD_PYTHON) -m venv warehouse/.venv-dbt
+	$(SFX_DBT_PY) -m pip install -r warehouse/dbt/requirements.txt
+	@touch $@
+
+sfx-dbt-run: sfx-teradata-validate warehouse/.venv-dbt/.requirements ## Run the nightly finance chain on dbt from warehouse/landing (NS required; BUSINESS_DATE=)
+	$(SFX_DBT_ENV) $(SFX_DBT_PY) warehouse/dbt/nightly.py --business-date "$(BUSINESS_DATE)"
+
+sfx-dbt-parity: sfx-teradata-validate warehouse/.venv/.requirements warehouse/.venv-dbt/.requirements ## Prove dbt matches the Teradata chain row for row over the multi-day scenario (NS required; resets NS's databases; PARITY_ROWS=2000)
+	$(SFX_TD_ENV) $(SFX_DBT_ENV) $(SFX_DBT_PY) warehouse/dbt/parity/run_scenario.py --rows "$(PARITY_ROWS)" --legacy-python "$(SFX_TD_PY)" --out "warehouse/parity-results/$(NS)"
+
 .PHONY: sfx-spark-up sfx-spark-run sfx-spark-test sfx-spark-down
 ROWS_PER_TABLE ?= 200000
 SPARK_JOBS ?= 30
