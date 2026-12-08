@@ -1,0 +1,34 @@
+# lp-break run=lp-20261208-dv started 2026-12-08T14:22:51Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+bad build: same code as live, FAIL_READS=1 (every GET on preferences answers 500)
+  preferences: live 2 -> 3, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback on
+CodeDeploy deployment id: d-TU24M279N
+tailing the alarms until lp-20261208-dv-page is ALARM (each line sends 4 GETs to preferences)
+14:23:18  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 500 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:19 0% 14:20 0% 14:21 0% 14:22 0%
+14:23:43  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 500 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:19 0% 14:20 0% 14:21 0% 14:22 0%
+14:24:05  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:20 0% 14:21 0% 14:22 0% 14:23 33%
+14:24:26  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:20 0% 14:21 0% 14:22 0% 14:23 11%
+14:24:48  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:20 0% 14:21 0% 14:22 0% 14:23 20%
+14:25:10  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:21 0% 14:22 0% 14:23 20% 14:24 4%
+14:25:32  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:21 0% 14:22 0% 14:23 20% 14:24 2%
+14:25:54  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:21 0% 14:22 0% 14:23 20% 14:24 2%
+14:26:15  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 500 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:22 0% 14:23 20% 14:24 3% 14:25 0%
+14:26:37  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:22 0% 14:23 20% 14:24 3% 14:25 0%
+14:26:59  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 500 200 200 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:23 20% 14:24 3% 14:25 0% 14:26 0%
+14:27:22  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:23 20% 14:24 3% 14:25 7% 14:26 11%
+14:27:45  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:23 20% 14:24 3% 14:25 7% 14:26 11%
+14:28:07  deploy=InProgress live=v2   GET /api/preferences/lp-drill -> 500 200 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:24 3% 14:25 7% 14:26 10% 14:27 37%
+14:28:28  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:24 3% 14:25 7% 14:26 10% 14:27 33%
+14:28:50  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:24 3% 14:25 7% 14:26 10% 14:27 21%
+14:29:12  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:25 7% 14:26 10% 14:27 21% 14:28 70%
+14:29:34  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:25 7% 14:26 10% 14:27 21% 14:28 75%
+14:29:57  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:25 7% 14:26 10% 14:27 21% 14:28 76%
+14:30:18  deploy=Succeeded  live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:26 10% 14:27 21% 14:28 78% 14:29 90%
+deployment: d-TU24M279N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+alarms:
+  lp-20261208-dv-api-5xx-rate ALARM since 2026-12-08T14:29:58Z: Threshold Crossed: 2 out of the last 3 datapoints [76.92307692307692 (08/12/26 14:28:00), 21.428571428571427 (08/12/26 14:27:00)] were greater than the threshold (20.0) (minimum 2 datapoints for OK -> ALARM transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page ALARM since 2026-12-08T14:29:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to ALARM at Tuesday 08 December, 2026 14:29:58 UTC
+lp-break wall clock: 451 s (7.5 min)
+# lp-break finished 2026-12-08T14:30:23Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/break-20261208T142250Z.log

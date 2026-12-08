@@ -2,6 +2,8 @@
 
 Run token `lp-20261208-dv`, dev account, `us-east-1`, `Expires` 2026-12-10. Source revision `9d9790dcb` (Wave 0 strip on top of `main` `072ef7835`). Transcripts, replay output and client probes are in `rehearsal/lp-20261208-dv/` with the account number replaced by `<account>`. Production was not touched and no cutover was made.
 
+Torn down 2026-12-08 after the rehearsal: `make lp-down` destroyed 71 resources in 634 s (`rehearsal/lp-20261208-dv/down.log`), and `make lp-verify-clean` found nothing tagged or named `lp-20261208-dv` in any of 17 regions (`rehearsal/lp-20261208-dv/verify-clean.log`).
+
 ## Frozen before rehearsal
 
 | Item | Value |
