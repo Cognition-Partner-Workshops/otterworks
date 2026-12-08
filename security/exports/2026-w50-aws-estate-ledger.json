@@ -1,8 +1,8 @@
 {
   "summary": {
     "closed": 0,
-    "held": 0,
-    "amber": 6
+    "held": 1,
+    "amber": 5
   },
   "checks": [
     {
@@ -89,18 +89,18 @@
       "control": "aws-s3-public-read",
       "owner": null,
       "before": {
-        "result": "fail",
-        "reference": "Five bucket policies allow anonymous reads with no effective public-access block."
+        "result": "not-run",
+        "reference": "Two public buckets are owner-confirmed intentional and out of scope; three website buckets are pending ownership verification. The three Terraform-matched app buckets are not public."
       },
       "after": {
         "result": "not-run",
-        "reference": "No restriction applied; bucket ownership and intended public scope unverified."
+        "reference": "The owner declined changes to the two other-team buckets; no restriction applied."
       },
       "approved_path": {
         "result": "not-run",
-        "reference": "Verify approved object reads and writes and intentionally public website assets."
+        "reference": "For any future in-scope Terraform restriction, verify approved reads and writes and intended public website assets."
       },
-      "status": "amber",
+      "status": "held",
       "evidence": {
         "read": "security/exports/2026-w50-aws-estate.json#/s3"
       }
