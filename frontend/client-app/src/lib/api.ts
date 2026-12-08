@@ -412,14 +412,14 @@ export const notificationsApi = {
     return data;
   },
   markRead: async (id: string): Promise<void> => {
-    await apiClient.patch(`/notifications/${id}/read`);
+    await apiClient.put(`/notifications/${id}/read`);
   },
   markAllRead: async (): Promise<void> => {
-    await apiClient.post("/notifications/read-all");
+    await apiClient.put("/notifications/read-all");
   },
   getUnreadCount: async (): Promise<number> => {
-    const { data } = await apiClient.get<{ count: number }>("/notifications/unread-count");
-    return data.count;
+    const { data } = await apiClient.get<{ unreadCount: number }>("/notifications/unread-count");
+    return data.unreadCount;
   },
 };
 
