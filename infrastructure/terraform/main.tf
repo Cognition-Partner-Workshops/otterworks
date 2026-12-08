@@ -269,18 +269,6 @@ module "irsa" {
           ]
           Resource = [module.messaging.search_indexing_queue_arn]
         },
-        {
-          Effect = "Allow"
-          Action = [
-            "ecs:DescribeServices",
-            "ecs:DescribeTasks",
-          ]
-          Resource = var.enable_shared_search ? [
-            module.search[0].meilisearch_ecs_cluster_arn,
-            module.search[0].meilisearch_ecs_service_arn,
-            "${replace(module.search[0].meilisearch_ecs_cluster_arn, ":cluster/", ":task/")}/*",
-          ] : ["arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cluster/otterworks-meilisearch-${var.environment}"]
-        },
       ]
     })
 
@@ -295,18 +283,6 @@ module "irsa" {
             "sqs:GetQueueAttributes",
           ]
           Resource = [module.messaging.analytics_queue_arn]
-        },
-        {
-          Effect = "Allow"
-          Action = [
-            "s3:PutObject",
-            "s3:GetObject",
-            "s3:ListBucket",
-          ]
-          Resource = [
-            module.storage.data_lake_bucket_arn,
-            "${module.storage.data_lake_bucket_arn}/*",
-          ]
         },
       ]
     })
@@ -340,66 +316,12 @@ module "irsa" {
       ]
     })
 
-    "auth-service" = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Effect = "Allow"
-          Action = [
-            "cognito-idp:AdminCreateUser",
-            "cognito-idp:AdminGetUser",
-            "cognito-idp:AdminUpdateUserAttributes",
-            "cognito-idp:AdminDisableUser",
-            "cognito-idp:AdminEnableUser",
-            "cognito-idp:ListUsers",
-          ]
-          Resource = [module.auth.user_pool_arn]
-        },
-      ]
-    })
-
-    "admin-service" = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Effect = "Allow"
-          Action = [
-            "cognito-idp:ListUsers",
-            "cognito-idp:AdminGetUser",
-            "cognito-idp:AdminDisableUser",
-            "cognito-idp:AdminEnableUser",
-          ]
-          Resource = [module.auth.user_pool_arn]
-        },
-        {
-          Effect   = "Allow"
-          Action   = ["cloudwatch:GetMetricData", "cloudwatch:ListMetrics"]
-          Resource = ["*"]
-        },
-      ]
-    })
-
-    "api-gateway" = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Effect   = "Allow"
-          Action   = ["sns:Publish"]
-          Resource = [module.messaging.events_topic_arn]
-        },
-      ]
-    })
-
-    "collab-service" = jsonencode({
-      Version = "2012-10-17"
-      Statement = [
-        {
-          Effect   = "Allow"
-          Action   = ["sns:Publish"]
-          Resource = [module.messaging.events_topic_arn]
-        },
-      ]
-    })
+    # No AWS SDK calls in these services and no IAM or CloudTrail activity on
+    # their roles; the roles stay so tenant IRSA trust updates keep working.
+    "auth-service"   = null
+    "admin-service"  = null
+    "api-gateway"    = null
+    "collab-service" = null
 
     # Ships api-gateway and ingress-nginx access logs to CloudWatch
     # (infrastructure/helm/aws-for-fluent-bit, scripts/install-log-shipping.sh).
