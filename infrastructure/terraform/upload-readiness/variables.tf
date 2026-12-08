@@ -1,19 +1,19 @@
 variable "run_token" {
   type        = string
   description = "Prefix and ownership tag for this upload-readiness run."
-  default     = "lp-20261130-ur"
+  default     = "lp-20261208-ur"
 }
 
 variable "expires" {
   type        = string
   description = "RFC3339 expiration time for the run."
-  default     = "2026-12-03T20:00:00Z"
+  default     = "2026-12-11T20:00:00Z"
 }
 
 variable "upload_tenants" {
   type        = list(string)
   description = "Exact tenant IDs whose file-service processes uploads for this run."
-  default     = ["ur260-infra"]
+  default     = ["ur260-infra", "ur260"]
 
   validation {
     condition     = length(var.upload_tenants) > 0 && alltrue([for tenant in var.upload_tenants : can(regex("^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$", tenant))])

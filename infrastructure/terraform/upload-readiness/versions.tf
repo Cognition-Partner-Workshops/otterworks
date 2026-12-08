@@ -14,7 +14,7 @@ terraform {
 
   backend "s3" {
     bucket = "otterworks-terraform-state"
-    key    = "otterworks/upload-readiness/lp-20261130-ur.tfstate"
+    key    = "otterworks/upload-readiness/lp-20261208-ur.tfstate"
     region = "us-east-1"
   }
 }
