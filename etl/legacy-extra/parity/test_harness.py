@@ -46,7 +46,11 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory)
             # The deliberately wrong candidate exists only inside this test.
-            command = (f"bash {shlex.quote(str(harness.ESTATE / 'run_all.sh'))}; "
+            baseline = " && ".join(
+                f"{interpreter} {shlex.quote(str(harness.ESTATE / 'jobs' / job))}"
+                for interpreter, job in harness.JOBS
+            )
+            command = (f"{baseline} && "
                        'for f in "$OTTERWORKS_LEGACY_ROOT"/parsed/*.psv; do '
                        'printf "WRONG\\n" >> "$f"; done')
             with contextlib.redirect_stdout(io.StringIO()):

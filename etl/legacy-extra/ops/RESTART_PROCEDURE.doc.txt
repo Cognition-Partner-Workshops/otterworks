@@ -3,11 +3,28 @@
   Printed copy taped inside the ops-room cabinet. This is the 2017
   retype of the 2004 original (the Word file macro-virus incident).
 
-  INERT DEMO ARTIFACT — plain-text prop for the modernization demos.
-  Nothing in this repository reads or executes it.
+  GUARDED NIGHTLY CHAIN — use this procedure first.
 =======================================================================
 
-WHEN THE BATCH IS "STUCK" (in order; stop at the first step that works):
+1. Check /var/log/etl/run_all.log and alerts/custbill.json under the
+   batch root. reports/custbill.stale.json means the CSV/XLS are the
+   last good report, not a successful run for the blocked drops.
+2. Keep quarantine/ and archive/guarded/ intact. Ask the producer for
+   a corrected drop under the same filename, or add an approved copybook
+   JSON to layouts/ for its explicit LAYOUT= (or VERSION=) header tag.
+   Producers should upload to a temporary filename and rename to .dat
+   when complete. At cutover, replay any legacy sources missing from
+   incoming/; the guard refuses to trust existing PSV without raw input.
+3. The cron retries through 05:55 (host local time). To retry now, run
+   /opt/etl/legacy-extra/run_all.sh, or locally use
+   make legacy-etl-run JOB=run_all with the intended batch root.
+   Do not manually mark files .done or invoke the legacy parser/report.
+4. Check for "reconciled" in the log, matching CSV/XLS, .dat.done for
+   recovered drops, and removal of the stale marker. The alert file
+   retains the last failure for audit. Use make legacy-etl-proof for
+   an isolated drill.
+
+HISTORICAL PROCEDURE BELOW — unguarded demo jobs only; not for nightly ops.
 
 1. Is it actually stuck? Check /var/log/etl/sftp_ingest.log. If the last
    line is "lock file present ... continuing anyway", that is NORMAL.

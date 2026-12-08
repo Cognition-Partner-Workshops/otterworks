@@ -5,19 +5,22 @@ description: How to run and verify the legacy polyglot batch estate under etl/le
 
 # Legacy ETL batch estate (etl/legacy-extra/)
 
-CLI-only demo estate; no web UI. The estate lives on the `tech-partnerships` branch (added by PR #842) — it does not exist on `main`; check out `tech-partnerships` (or a branch derived from it) before following these steps. Requires `ksh` (`sudo apt-get install -y ksh`) and, for the SFTP fixture, docker + `sshpass`.
+CLI-only demo estate; no web UI. The estate lives on the `tech-partnerships` branch (added by PR #842) — it does not exist on `main`; check out `tech-partnerships` (or a branch derived from it) before following these steps. Requires Python 3 for the guarded chain, `ksh` for legacy ingest/parity, and Docker + `sshpass` for the optional SFTP fixture.
 
 ## Run the chain
 - `export OTTERWORKS_LEGACY_ROOT=/tmp/otterworks-legacy-<something>` for an isolated run root (default /tmp/otterworks-legacy). Dirs: sftp-drop/upload, incoming, archive, parsed, reports.
 - `make legacy-etl-list` — list jobs.
 - `make legacy-etl-gen-data NS=dev` — deterministic generator (same NS ⇒ byte-identical files; case-insensitive: dev==DEV; anagram-safe: ved differs). Extra args via `perl etl/legacy-extra/tools/gen_sample_data.pl <NS> <NFILES> <ROWS>`.
-- `make legacy-etl-run JOB=sftp_ingest_poll|parse_custbill_fixedwidth|finance_excel_report|run_all` in that order. run_all uses `RUN_ALL_SLEEP` (Makefile defaults it to 0; the script alone defaults 600s).
+- `make legacy-etl-run JOB=run_all` runs guarded ingest, validation, replay and reporting. A rejected drop makes it exit nonzero and leaves the last good report untouched and flagged stale.
+- The individual `sftp_ingest_poll`, `parse_custbill_fixedwidth` and `finance_excel_report` Make jobs are the unguarded demo/parity baseline; do not run them against the guarded root.
+- `make legacy-etl-proof` writes `etl/legacy-extra/reports/guard-proof/summary.txt` after proving failure, automatic replay and reconciled totals in a fresh root.
+- For an approved producer change, add `layouts/<VERSION>.json` using CBCUST01 as the template (record byte width, each field's 1-based start and byte length). The header must contain `LAYOUT=<VERSION>` (or `VERSION=<VERSION>`); do not edit CBCUST01 or guess shifted fields. See `ops/RESTART_PROCEDURE.doc.txt` for replay and alerts.
 
 ## Verify
 - parsed/*.psv: 6 pipe fields, ISO dates, 2-decimal amounts, ccy USD/EUR/GBP, rt 01/02.
 - reports/finance_billing_YYYYMMDD.csv (and byte-identical .xls): recompute with
   `cat parsed/*.psv | awk -F'|' '{k=$5","(($6=="01")?"INVOICE":"CREDIT"); c[k]++; t[k]+=$4} END{for(k in c) printf "%s,%d,%.2f\n",k,c[k],t[k]}'` and compare.
-- Fresh empty root: finance_excel_report must still exit 0 with header-only report.
+- The unguarded finance_excel_report still produces a header-only report on a fresh empty root. The guarded chain leaves reports alone when there is no pending work.
 
 ## SFTP fixture
 - `make legacy-sftp-up` (passes LEGACY_SFTP_UID=$(id -u) so the bind-mounted drop dir is writable by both host and container), then
@@ -33,5 +36,5 @@ CLI-only demo estate; no web UI. The estate lives on the `tech-partnerships` bra
 - `parity/fixtures/CUSTBILL_EDGES.dat` produces four PSV rows: HDR/TRL disappear, trailing name spaces disappear, `02` credits remain positive, `99` becomes `UNKNOWN(99)` in the report, and the 12-digit maximum becomes `9999999999.99`. The deliberately incorrect trailer count (99 vs 4) is only logged. EUR/GBP/USD stay separate; report rows sort by currency then raw record type. `CUSTBILL_HEADER_ONLY.dat` produces a zero-byte PSV, while an empty drop produces header-only CSV/XLS. XLS is a byte copy of CSV.
 
 ## Gotchas
-- Intentional legacy quirks (do NOT flag as bugs): /tmp/*.lock files never removed ("lock file present ... continuing anyway" messages are expected), 2>/dev/null||true suppression, hardcoded prod/uat hostname branches, plaintext mvsprod credential, /tmp/cb_body.$$ temp file.
+- Intentional quirks in the individual legacy jobs (not the guarded chain): /tmp/*.lock files never removed ("lock file present ... continuing anyway" messages are expected), 2>/dev/null||true suppression, hardcoded prod/uat hostname branches, plaintext demo fixture credential, /tmp/cb_body.$$ temp file.
 - mawk (default awk) does not support `{n}` regex intervals — use grep -E for field validation, not awk regexes.

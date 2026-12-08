@@ -76,8 +76,7 @@ act_blast() {
     echo "[cron] when it runs is part of the business logic:"
     grep -n 'CUSTBILL\|run_all\|02:0\|every 15' "$ESTATE/crontab" | sed 's/^/    crontab:/'
     echo
-    echo "[bash] orchestration = sleep:"
-    grep -n 'sleep \$SLEEP\|done (probably)' "$ESTATE/run_all.sh" | sed 's/^/    run_all.sh:/'
+    echo "This demo runs the three legacy jobs directly; live cron uses the guarded chain."
     echo
     echo "SCORECARD: 1 business rule -> 3 languages + cron, 0 tests, 0 validation,"
     echo "           and the only person who understood the chain left in 2020."
