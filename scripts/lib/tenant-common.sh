@@ -25,10 +25,23 @@ err()  { echo -e "${RED}[tenant]${NC} $*" >&2; }
 
 # Shared constants ------------------------------------------------------------
 AWS_REGION="${AWS_REGION:-us-east-1}"
+KUBE_BACKEND="${KUBE_BACKEND:-k3s}"
 EKS_CLUSTER="${EKS_CLUSTER:-otterworks-dev}"
 ECR_PREFIX="otterworks/"
 SYSTEM_NAMESPACE="otterworks-system"   # holds the reaper CronJob + RBAC
 INGRESS_NAMESPACE="ingress-nginx"
+
+tenant_kubeconfig() {
+  [ -z "${KUBERNETES_SERVICE_HOST:-}" ] || return 0
+  if [ "${KUBE_BACKEND}" = eks ]; then
+    aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}" --alias "${EKS_CLUSTER}" >/dev/null
+  elif [ "${KUBE_BACKEND}" = k3s ] && [ -n "${KUBECONFIG:-}" ]; then
+    kubectl get --raw /readyz >/dev/null
+  else
+    err "Set KUBECONFIG for OtterWorks k3s and open the SSM tunnel with scripts/node.sh tunnel."
+    return 1
+  fi
+}
 
 # Naming ----------------------------------------------------------------------
 # Namespace must be RFC-1123 (lowercase alnum + '-'); DB name uses '_'.
@@ -86,9 +99,14 @@ require_bins() {
 load_infra_outputs() {
   local d="${REPO_ROOT}/infrastructure/terraform"
   terraform -chdir="$d" init -input=false >/dev/null 2>&1 || true
-  local rds; rds="$(terraform -chdir="$d" output -raw rds_endpoint 2>/dev/null || echo "")"
-  RDS_HOST="${rds%%:*}"; RDS_PORT="${rds##*:}"
-  [ "$RDS_PORT" = "$rds" ] && RDS_PORT=5432 || true
+  if [ "${KUBE_BACKEND}" = eks ]; then
+    local rds; rds="$(terraform -chdir="$d" output -raw rds_endpoint 2>/dev/null || echo "")"
+    RDS_HOST="${rds%%:*}"; RDS_PORT="${rds##*:}"
+    [ "$RDS_PORT" = "$rds" ] && RDS_PORT=5432 || true
+  else
+    RDS_HOST="${POSTGRES_HOST:-postgres.otterworks-platform.svc.cluster.local}"
+    RDS_PORT="${POSTGRES_PORT:-5432}"
+  fi
   S3_FILE_BUCKET="$(terraform -chdir="$d" output -raw s3_file_bucket 2>/dev/null || echo "")"
   S3_AUDIT_BUCKET="$(terraform -chdir="$d" output -raw s3_audit_archive_bucket 2>/dev/null || echo "")"
   DDB_FILE_META="$(terraform -chdir="$d" output -raw dynamodb_file_metadata_table 2>/dev/null || echo "")"
@@ -129,7 +147,7 @@ resolve_db_endpoint() {
 
   [ "${DB_VIA_PGBOUNCER:-true}" = "true" ] || return 0
   kubectl -n "${PGBOUNCER_NAMESPACE:-otterworks-platform}" get svc pgbouncer >/dev/null 2>&1 || {
-    warn "pgbouncer not found; wiring services straight to RDS (install with demo-platform/scripts/install-pgbouncer.sh)"
+    warn "pgbouncer not found; wiring services straight to PostgreSQL (install with demo-platform/scripts/install-pgbouncer.sh)"
     return 0
   }
 
@@ -237,7 +255,12 @@ build_helm_args() {
   EXTRA_ARGS+=(--set service.type=ClusterIP)
 
   local role; role="$(irsa_arn "$service")"
-  if [ -n "$role" ]; then EXTRA_ARGS+=(--set "serviceAccount.roleArn=${role}"); fi
+  if [ -n "$role" ]; then
+    EXTRA_ARGS+=(--set "serviceAccount.roleArn=${role}")
+    if [ "${KUBE_BACKEND}" = k3s ]; then
+      EXTRA_ARGS+=(--post-renderer "${REPO_ROOT}/scripts/lib/k3s-aws-identity.py" --post-renderer-args "${role}")
+    fi
+  fi
   if [[ -n "${JVM_SERVICE[$service]:-}" ]]; then
     EXTRA_ARGS+=(--set resources.requests.memory=512Mi --set resources.limits.memory=1024Mi --set resources.limits.cpu=1000m)
   fi

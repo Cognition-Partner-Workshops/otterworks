@@ -23,6 +23,10 @@
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
+if [ "${KUBE_BACKEND:-k3s}" = k3s ]; then
+  exec "$(dirname "$0")/node.sh" start
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
