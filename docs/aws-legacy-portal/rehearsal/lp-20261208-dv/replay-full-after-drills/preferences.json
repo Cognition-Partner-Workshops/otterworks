@@ -1,0 +1,415 @@
+{
+  "context": "preferences",
+  "stage": "full",
+  "casesInCorpus": 20,
+  "casesRun": 20,
+  "identical": 20,
+  "different": 0,
+  "firstDivergence": null,
+  "divergentIds": [],
+  "status": "all identical",
+  "cases": [
+    {
+      "id": "pref-01",
+      "method": "GET",
+      "path": "/api/preferences/newuser",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 253,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"newuser\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"newuser\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-02",
+      "method": "PUT",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 383,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"dark\", \"locale\": \"fr-FR\", \"emailNotifications\": false}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"dark\", \"locale\": \"fr-FR\", \"emailNotifications\": false}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-03",
+      "method": "GET",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 219,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"dark\", \"locale\": \"fr-FR\", \"emailNotifications\": false}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"dark\", \"locale\": \"fr-FR\", \"emailNotifications\": false}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-04",
+      "method": "PUT",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 264,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": false}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": false}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-05",
+      "method": "GET",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 207,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": false}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u1\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": false}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-06",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 206,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-07",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 197,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-08",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 199,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-09",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 198,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-10",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 197,
+      "java": {
+        "status": 415,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 415, \"error\": \"Unsupported Media Type\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 415,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 415, \"error\": \"Unsupported Media Type\", \"path\": \"/api/preferences/u2\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-11",
+      "method": "PUT",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 349,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u2\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u2\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-12",
+      "method": "GET",
+      "path": "/api/preferences/u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 260,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u2\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"u2\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-13",
+      "method": "POST",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 200,
+      "java": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/preferences/u1\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/preferences/u1\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-14",
+      "method": "DELETE",
+      "path": "/api/preferences/u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 192,
+      "java": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/preferences/u1\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/preferences/u1\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-15",
+      "method": "GET",
+      "path": "/api/preferences/",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 200,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/preferences/\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/preferences/\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-16",
+      "method": "GET",
+      "path": "/api/preferences/user%20with%20space",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 206,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"user with space\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"user with space\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-17",
+      "method": "GET",
+      "path": "/api/preferences/newuser",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 221,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"newuser\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"newuser\", \"theme\": \"light\", \"locale\": \"en-US\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-18",
+      "method": "GET",
+      "path": "/API/preferences/alice",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 195,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/API/preferences/alice\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/API/preferences/alice\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-19",
+      "method": "PUT",
+      "path": "/api/preferences/trailing",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 292,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"trailing\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"userId\": \"trailing\", \"theme\": \"dark\", \"locale\": \"de-DE\", \"emailNotifications\": true}",
+        "raw": null
+      }
+    },
+    {
+      "id": "pref-20",
+      "method": "GET",
+      "path": "/api/preferences/trailing",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 208,
+      "java": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      },
+      "target": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      }
+    }
+  ],
+  "base": "https://68708auqya.execute-api.us-east-1.amazonaws.com/",
+  "startedUtc": "2026-12-08T15:01:37Z"
+}

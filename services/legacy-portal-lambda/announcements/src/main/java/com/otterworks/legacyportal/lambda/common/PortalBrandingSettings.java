@@ -34,12 +34,4 @@ public class PortalBrandingSettings {
     public String bannerText() {
         return configuration.getString("portal.banner", "OtterWorks Portal");
     }
-
-    public String supportContact() {
-        return configuration.getString("portal.support", "");
-    }
-
-    public String interpolate(String template) {
-        return String.valueOf(configuration.getInterpolator().interpolate(template));
-    }
 }

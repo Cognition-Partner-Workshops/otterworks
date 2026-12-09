@@ -1,0 +1,20 @@
+# lp-deploy run=lp-20261208-dv started 2026-12-08T13:56:08Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+building and publishing the Java handlers from services/legacy-portal-lambda at 9d9790dcb
+NOTE: Picked up JDK_JAVA_OPTIONS: -XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics
+NOTE: Picked up JDK_JAVA_OPTIONS: -XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+  announcements: uploaded services/legacy-portal-lambda/announcements/target/legacy-portal-lambda-announcements-1.0.0.jar (11M)
+  announcements: live 1 -> 2, CodeDeployDefault.LambdaAllAtOnce, alarm rollback off
+deployment d-COCZEP69N
+d-COCZEP69N announcements Succeeded CodeDeployDefault.LambdaAllAtOnce
+started probe lp-20261208-dv-probe: GET /api/announcements and GET /api/preferences/synthetic-probe every minute
+live aliases:
+  lp-20261208-dv-announcements:live -> v2 (java21)
+  lp-20261208-dv-preferences:live -> v1 (python3.12)
+  lp-20261208-dv-feedback:live -> v1 (python3.12)
+lp-deploy wall clock: 60 s (1.0 min)
+# lp-deploy finished 2026-12-08T13:57:09Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/deploy-20261208T135607Z.log

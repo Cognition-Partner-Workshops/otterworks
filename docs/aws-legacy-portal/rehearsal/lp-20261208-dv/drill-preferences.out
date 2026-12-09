@@ -1,0 +1,44 @@
+assume.sh: builder as session devin-a00af7c191394c43adc7754c9e87fbbd until 2026-12-08T15:22:14+00:00
+== preferences LKG before break: alias live -> v2
+before:
+  /health {'200': 40} 0.0 % p95 218.4
+  /api/announcements {'200': 40} 0.0 % p95 266.7
+  /api/preferences/synthetic-probe {'200': 40} 0.0 % p95 244.0
+  /api/feedback/average-rating {'200': 40} 0.0 % p95 269.3
+break exit 0
+  preferences: live 2 -> 3, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback on
+deployment: d-TU24M279N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+  lp-20261208-dv-api-5xx-rate ALARM since 2026-12-08T14:29:58Z: Threshold Crossed: 2 out of the last 3 datapoints [76.92307692307692 (08/12/26 14:28:00), 21.428571428571427 (08/12/26 14:27:00)] were greater than the threshold (20.0) (minimum 2 datapoints for OK -> ALARM transition).
+  lp-20261208-dv-page ALARM since 2026-12-08T14:29:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to ALARM at Tuesday 08 December, 2026 14:29:58 UTC
+lp-break wall clock: 451 s (7.5 min)
+     14 deploy=InProgress live=v2
+      6 deploy=Succeeded live=v3
+during canary:
+  /health {'200': 40} 0.0 % p95 207.9
+  /api/announcements {'200': 40} 0.0 % p95 223.9
+  /api/preferences/synthetic-probe {'500': 5, '200': 35} 12.5 % p95 264.2
+  /api/feedback/average-rating {'200': 40} 0.0 % p95 249.2
+broken:
+  /health {'200': 40} 0.0 % p95 215.1
+  /api/announcements {'200': 40} 0.0 % p95 253.8
+  /api/preferences/synthetic-probe {'500': 40} 100.0 % p95 203.1
+  /api/feedback/average-rating {'200': 40} 0.0 % p95 246.4
+assume.sh: builder as session devin-a00af7c191394c43adc7754c9e87fbbd until 2026-12-08T15:31:02+00:00
+heal exit 0
+alarm rollback is off for this deployment: the alarm is already in ALARM from the bad version and would stop it at once
+  preferences: live 3 -> 4, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback off
+deployment: d-4FP26I79N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+  lp-20261208-dv-api-5xx-rate OK since 2026-12-08T14:39:58Z: Threshold Crossed: 2 out of the last 3 datapoints [0.0 (08/12/26 14:38:00), 0.0 (08/12/26 14:37:00)] were not greater than the threshold (20.0) (minimum 2 datapoints for ALARM -> OK transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page OK since 2026-12-08T14:39:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to OK at Tuesday 08 December, 2026 14:39:58 UTC
+lp-heal wall clock: 544 s (9.1 min)
+after:
+  /health {'200': 40} 0.0 % p95 243.9
+  /api/announcements {'200': 40} 0.0 % p95 270.3
+  /api/preferences/synthetic-probe {'200': 40} 0.0 % p95 281.0
+  /api/feedback/average-rating {'200': 40} 0.0 % p95 278.8
+1	2LCb0KQp752rWuHCKA12rn4U1UWInUstcuR2iNIb1ao=	0	python3.12
+2	6+myMYvktLtRiDPnPQTsX60N+5MUGBXODxkfYfOqEEQ=	0	java21
+3	6+myMYvktLtRiDPnPQTsX60N+5MUGBXODxkfYfOqEEQ=	1	java21
+4	6+myMYvktLtRiDPnPQTsX60N+5MUGBXODxkfYfOqEEQ=	0	java21
+4	None
