@@ -54,6 +54,7 @@ def test_redact_body_masks_minted_tokens_only() -> None:
 async def test_logged_request_keeps_body_but_not_bearer_token(
     client: AsyncClient,
     owner_id: uuid.UUID,
+    owner_headers: dict[str, str],
     tmp_path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -63,14 +64,14 @@ async def test_logged_request_keeps_body_but_not_bearer_token(
     resp = await client.get(
         "/api/v1/documents/",
         params={"owner_id": str(owner_id)},
-        headers={"Authorization": "Bearer top-secret", "Cookie": "sid=1"},
+        headers={**owner_headers, "Cookie": "sid=1"},
     )
     assert resp.status_code == 200
 
     files = list(tmp_path.iterdir())
     assert len(files) == 1
     raw = files[0].read_text()
-    assert "top-secret" not in raw
+    assert owner_headers["Authorization"].split()[1] not in raw
     assert "sid=1" not in raw
     record = json.loads(raw.splitlines()[-1])
     assert record["headers"]["authorization"] == REDACTED

@@ -56,12 +56,13 @@ def _extract_user_id(request: Request) -> UUID | None:
         secret = _get_jwt_secret()
         if secret:
             try:
-                payload = jwt.decode(token, secret, algorithms=["HS256", "HS384"])
+                # auth-service (jjwt) signs with HS512 once the secret is 64+ bytes.
+                payload = jwt.decode(token, secret, algorithms=["HS256", "HS384", "HS512"])
                 user_id_str = payload.get("user_id") or payload.get("sub")
                 if user_id_str:
                     return UUID(str(user_id_str))
-            except (jwt.PyJWTError, ValueError):
-                pass
+            except (jwt.PyJWTError, ValueError) as exc:
+                logger.warning("jwt_rejected", reason=type(exc).__name__)
         else:
             forwarded_user_id = request.headers.get("X-User-ID")
             if forwarded_user_id:
@@ -83,6 +84,20 @@ def _require_user_id(request: Request) -> UUID:
 def _ensure_owner(document: object, user_id: UUID) -> None:
     if getattr(document, "owner_id", None) != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
+
+
+def _list_owner(request: Request, owner_id: UUID | None) -> UUID | None:
+    """Owner to list for: a token holder only ever sees their own documents.
+
+    Calls without an Authorization header can only come from inside the cluster
+    (the api-gateway rejects them), e.g. search-service's reindex crawl.
+    """
+    if "Authorization" not in request.headers:
+        return owner_id
+    caller = _require_user_id(request)
+    if owner_id and owner_id != caller:
+        raise HTTPException(status_code=403, detail="Access denied")
+    return caller
 
 
 async def _do_create_document(
@@ -267,7 +282,7 @@ async def list_documents(
     db: AsyncSession = Depends(get_db),
 ):
     """List documents with optional filtering and pagination."""
-    effective_owner = owner_id or _extract_user_id(request)
+    effective_owner = _list_owner(request, owner_id)
     if _is_filtered(title, content_type, sort, direction):
         return await _do_filter_documents(
             effective_owner,
@@ -301,7 +316,7 @@ async def list_documents_no_slash(
     db: AsyncSession = Depends(get_db),
 ):
     """List documents (no trailing slash)."""
-    effective_owner = owner_id or _extract_user_id(request)
+    effective_owner = _list_owner(request, owner_id)
     if _is_filtered(title, content_type, sort, direction):
         return await _do_filter_documents(
             effective_owner,
