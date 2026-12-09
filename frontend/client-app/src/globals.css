@@ -22,3 +22,21 @@ body {
   background-color: var(--background);
   color: var(--text-primary);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .files-listing[data-view="grid"] {
+    animation: files-grid-enter 220ms ease-out;
+  }
+
+  .files-listing[data-view="list"] {
+    animation: files-list-enter 220ms ease-out;
+  }
+
+  @keyframes files-grid-enter {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  @keyframes files-list-enter {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+}

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, Suspense } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, memo, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -32,6 +32,9 @@ import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 import type { ViewMode, SortField } from "@/types";
 
+const ListingFileCard = memo(FileCard);
+const ListingFolderCard = memo(FolderCard);
+
 // Run a delete operation over a list of ids, tallying successes and failures
 // so a single failure doesn't abort the rest of a bulk action.
 async function runDeletions(
@@ -55,7 +58,10 @@ function FileBrowserContent() {
   const [searchParams] = useSearchParams();
   const folderId = searchParams.get("folder");
   const queryClient = useQueryClient();
-  const { viewMode, setViewMode, sortConfig, setSortConfig } = useUIStore();
+  const viewMode = useUIStore((state) => state.viewMode);
+  const setViewMode = useUIStore((state) => state.setViewMode);
+  const sortConfig = useUIStore((state) => state.sortConfig);
+  const setSortConfig = useUIStore((state) => state.setSortConfig);
   const [showUpload, setShowUpload] = useState(false);
   const uploadDropzoneRef = useRef<FileUploadDropzoneHandle>(null);
   const [showNewFolder, setShowNewFolder] = useState(false);
@@ -87,7 +93,7 @@ function FileBrowserContent() {
 
   const isLoading = filesLoading || foldersLoading;
 
-  const deleteMutation = useMutation({
+  const { mutate: deleteFile } = useMutation({
     mutationFn: filesApi.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -98,7 +104,7 @@ function FileBrowserContent() {
     onError: () => toast.error("Failed to move file to trash"),
   });
 
-  const deleteFolderMutation = useMutation({
+  const { mutate: deleteFolder } = useMutation({
     mutationFn: filesApi.deleteFolder,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -122,7 +128,7 @@ function FileBrowserContent() {
     onError: () => toast.error("Failed to create folder"),
   });
 
-  const renameFileMutation = useMutation({
+  const { mutate: renameFile } = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => filesApi.renameFile(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -131,7 +137,7 @@ function FileBrowserContent() {
     onError: () => toast.error("Failed to rename file"),
   });
 
-  const renameFolderMutation = useMutation({
+  const { mutate: renameFolder } = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => filesApi.renameFolder(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -165,26 +171,24 @@ function FileBrowserContent() {
     : null;
 
   const folders = folderItems ?? [];
-  const rawFiles = data?.data ?? [];
-
-  const sortedFiles = [...rawFiles].sort((a, b) => {
+  const rawFiles = data?.data;
+  const files = useMemo(() => {
     const dir = sortConfig.direction === "asc" ? 1 : -1;
-    switch (sortConfig.field) {
-      case "name":
-        return dir * a.name.localeCompare(b.name);
-      case "size":
-        return dir * (a.size - b.size);
-      case "updatedAt":
-        return dir * (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
-      case "createdAt":
-        return dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-      default:
-        return 0;
-    }
-  });
-
-  const files = sortedFiles;
-  const items = [...folders, ...files];
+    return [...(rawFiles ?? [])].sort((a, b) => {
+      switch (sortConfig.field) {
+        case "name":
+          return dir * a.name.localeCompare(b.name);
+        case "size":
+          return dir * (a.size - b.size);
+        case "updatedAt":
+          return dir * (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
+        case "createdAt":
+          return dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        default:
+          return 0;
+      }
+    });
+  }, [rawFiles, sortConfig.direction, sortConfig.field]);
 
   const toggleSort = (field: SortField) => {
     if (sortConfig.field === field) {
@@ -194,17 +198,20 @@ function FileBrowserContent() {
     }
   };
 
-  const toggleSelect = (id: string) => {
+  const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+  }, []);
+
+  const handleRenameFile = useCallback((id: string, name: string) => renameFile({ id, name }), [renameFile]);
+  const handleRenameFolder = useCallback((id: string, name: string) => renameFolder({ id, name }), [renameFolder]);
 
   const selectAll = () => {
-    const allIds = items.map((i) => i.id);
+    const allIds = [...folders.map((folder) => folder.id), ...files.map((file) => file.id)];
     setSelectedIds(new Set(allIds));
   };
 
@@ -315,7 +322,7 @@ function FileBrowserContent() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-gray-900">Files</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
               setSelectionActive(!selectionActive);
@@ -429,7 +436,7 @@ function FileBrowserContent() {
       {/* File listing */}
       {isLoading ? (
         viewMode === "list" ? <FileListSkeleton /> : <FileGridSkeleton />
-      ) : items.length === 0 ? (
+      ) : folders.length === 0 && files.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
           title="This folder is empty"
@@ -437,7 +444,7 @@ function FileBrowserContent() {
           action={{ label: "Upload files", onClick: () => setShowUpload(true) }}
         />
       ) : (
-        <div className="space-y-6">
+        <div className="files-listing space-y-6" data-view={viewMode}>
           {viewMode === "list" && (
             <div className="flex items-center gap-4 px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">
               {selectionActive && <div className="w-4" />}
@@ -460,12 +467,12 @@ function FileBrowserContent() {
                 )}
               >
                 {folders.map((folder) => (
-                  <FolderCard
+                  <ListingFolderCard
                     key={folder.id}
                     folder={folder}
                     view={viewMode}
-                    onDelete={(id) => deleteFolderMutation.mutate(id)}
-                    onRename={(id, name) => renameFolderMutation.mutate({ id, name })}
+                    onDelete={deleteFolder}
+                    onRename={handleRenameFolder}
                     selected={selectedIds.has(folder.id)}
                     onSelect={toggleSelect}
                     selectionActive={selectionActive}
@@ -487,13 +494,13 @@ function FileBrowserContent() {
                 )}
               >
                 {files.map((file) => (
-                  <FileCard
+                  <ListingFileCard
                     key={file.id}
                     file={file}
                     view={viewMode}
-                    onDelete={(id) => deleteMutation.mutate(id)}
-                    onShare={(id) => setShareFileId(id)}
-                    onRename={(id, name) => renameFileMutation.mutate({ id, name })}
+                    onDelete={deleteFile}
+                    onShare={setShareFileId}
+                    onRename={handleRenameFile}
                     onDownload={handleDownload}
                     selected={selectedIds.has(file.id)}
                     onSelect={toggleSelect}
@@ -548,6 +555,8 @@ function ViewModeButton({
   return (
     <button
       onClick={onClick}
+      aria-label={mode === "grid" ? "Grid view" : "List view"}
+      aria-pressed={mode === current}
       className={cn(
         "p-2 transition",
         mode === current
