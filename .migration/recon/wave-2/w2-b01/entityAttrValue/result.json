@@ -1,0 +1,123 @@
+{
+  "unit": "entityAttrValue",
+  "mode": "live",
+  "target_class": "migration_cluster",
+  "mapping_version": "map-draft-2",
+  "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+  "tolerance_version": "tol-2",
+  "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad",
+  "git_head": "dc03bd1e9c7b7779f2e1087700d3625bf2a352ab",
+  "git_dirty": false,
+  "source_db": "FREEPDB1",
+  "source_server": "hmac-sha256:70521c21f5967900",
+  "ops_sha256": "d2d4d3b636677ad4669ae14c3fe51bbbc374d1a631bf3d1c7c43ee1f9ed583e4",
+  "collections": [
+    "entityAttrValue"
+  ],
+  "seed": 0,
+  "params": {},
+  "snapshot": null,
+  "generated_at": "2026-12-09T16:11:59.607736+00:00",
+  "redacted": true,
+  "redaction_salted": true,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 2,
+      "stats": {
+        "source_counts": {
+          "entityAttrValue": 8337
+        },
+        "embed_source_counts": {}
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 0,
+      "stats": {
+        "deferred_to_tier3": [
+          "entityAttrValue.entityType",
+          "entityAttrValue.entityId",
+          "entityAttrValue.attrName",
+          "entityAttrValue.attrValue",
+          "entityAttrValue.attrType",
+          "entityAttrValue.createdDt"
+        ],
+        "string_aggregates_deferred_to_tier3": [
+          {
+            "field": "entityAttrValue.entityType",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "entityAttrValue.entityId",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "entityAttrValue.attrName",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "entityAttrValue.attrValue",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "entityAttrValue.attrType",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          }
+        ],
+        "fields_fully_deferred": 6
+      },
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 8337,
+      "stats": {
+        "entityAttrValue": {
+          "mode": "full_diff",
+          "population": 8337,
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 4,
+      "name": "app_level_parity",
+      "passed": true,
+      "checks_run": 9,
+      "stats": {},
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "verdict": "PASS",
+  "error": null
+}

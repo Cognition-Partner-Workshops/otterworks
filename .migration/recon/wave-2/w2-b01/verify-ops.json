@@ -1,0 +1,93 @@
+[
+  {
+    "name": "codes_lookup_full_rows",
+    "collection": "codes",
+    "source_sql": "SELECT CODE_TYPE AS \"codeType\", CODE_VAL AS \"codeVal\", CODE_DESC AS \"codeDesc\" FROM CODES",
+    "target_pipeline": [
+      {"$project": {"_id": 0, "codeType": 1, "codeVal": 1, "codeDesc": 1}}
+    ],
+    "rules": ["empty_string_is_null"]
+  },
+  {
+    "name": "cm_status_credit_rollup",
+    "collection": "customerMaster",
+    "source_sql": "SELECT STATUS_CD AS \"statusCd\", COUNT(*) AS \"custCount\", SUM(CREDIT_LIMIT_AMT) AS \"creditLimitSum\" FROM CUSTOMER_MASTER GROUP BY STATUS_CD",
+    "target_pipeline": [
+      {"$group": {"_id": "$statusCd", "custCount": {"$sum": 1}, "creditLimitSum": {"$sum": "$creditLimitAmt"}}},
+      {"$project": {"_id": 0, "statusCd": "$_id", "custCount": 1, "creditLimitSum": 1}}
+    ],
+    "rules": ["decimal_round"]
+  },
+  {
+    "name": "cm_exempt_hold_flag_decode",
+    "collection": "customerMaster",
+    "source_sql": "SELECT RTRIM(TAX_EXEMPT_YN) AS \"taxExempt\", RTRIM(CREDIT_HOLD_YN) AS \"creditHold\", COUNT(*) AS \"n\" FROM CUSTOMER_MASTER GROUP BY TAX_EXEMPT_YN, CREDIT_HOLD_YN",
+    "target_pipeline": [
+      {"$group": {"_id": {"t": "$taxExempt", "c": "$creditHold"}, "n": {"$sum": 1}}},
+      {"$project": {"_id": 0, "taxExempt": {"$cond": {"if": "$_id.t", "then": "Y", "else": "N"}}, "creditHold": {"$cond": {"if": "$_id.c", "then": "Y", "else": "N"}}, "n": 1}}
+    ],
+    "rules": []
+  },
+  {
+    "name": "invhdr_status_totals",
+    "collection": "invoiceHeader",
+    "source_sql": "SELECT STATUS_CD AS \"statusCd\", COUNT(*) AS \"invoiceCount\", SUM(TOTAL_AMT) AS \"totalAmtSum\" FROM INVOICE_HEADER GROUP BY STATUS_CD",
+    "target_pipeline": [
+      {"$group": {"_id": "$statusCd", "invoiceCount": {"$sum": 1}, "totalAmtSum": {"$sum": "$totalAmt"}}},
+      {"$project": {"_id": 0, "statusCd": "$_id", "invoiceCount": 1, "totalAmtSum": 1}}
+    ],
+    "rules": ["decimal_round"]
+  },
+  {
+    "name": "invhdr_invoice_dt_bounds",
+    "collection": "invoiceHeader",
+    "source_sql": "SELECT TO_CHAR(MIN(TO_DATE(INVOICE_DT, 'DD-MON-RR')), 'YYYY-MM-DD') AS \"minInvoiceDt\", TO_CHAR(MAX(TO_DATE(INVOICE_DT, 'DD-MON-RR')), 'YYYY-MM-DD') AS \"maxInvoiceDt\" FROM INVOICE_HEADER",
+    "target_pipeline": [
+      {"$group": {"_id": null, "mn": {"$min": "$invoiceDt"}, "mx": {"$max": "$invoiceDt"}}},
+      {"$project": {"_id": 0, "minInvoiceDt": {"$dateToString": {"format": "%Y-%m-%d", "date": "$mn", "timezone": "UTC"}}, "maxInvoiceDt": {"$dateToString": {"format": "%Y-%m-%d", "date": "$mx", "timezone": "UTC"}}}}
+    ],
+    "rules": []
+  },
+  {
+    "name": "invline_type_amount_rollup",
+    "collection": "invoiceLine",
+    "source_sql": "SELECT LINE_TYPE_CD AS \"lineTypeCd\", COUNT(*) AS \"lineCount\", SUM(QTY) AS \"qtySum\", SUM(AMOUNT) AS \"amountSum\" FROM INVOICE_LINE GROUP BY LINE_TYPE_CD",
+    "target_pipeline": [
+      {"$group": {"_id": "$lineTypeCd", "lineCount": {"$sum": 1}, "qtySum": {"$sum": "$qty"}, "amountSum": {"$sum": "$amount"}}},
+      {"$project": {"_id": 0, "lineTypeCd": "$_id", "lineCount": 1, "qtySum": 1, "amountSum": 1}}
+    ],
+    "rules": ["decimal_round"]
+  },
+  {
+    "name": "invline_glacct_cardinality",
+    "collection": "invoiceLine",
+    "source_sql": "SELECT LENGTH(GL_ACCT_CSV) - LENGTH(REPLACE(GL_ACCT_CSV, ',', '')) + 1 AS \"glCount\", COUNT(*) AS \"n\" FROM INVOICE_LINE GROUP BY LENGTH(GL_ACCT_CSV) - LENGTH(REPLACE(GL_ACCT_CSV, ',', '')) + 1",
+    "target_pipeline": [
+      {"$match": {"glAcct": {"$type": "array"}}},
+      {"$project": {"glCount": {"$size": "$glAcct"}}},
+      {"$group": {"_id": "$glCount", "n": {"$sum": 1}}},
+      {"$project": {"_id": 0, "glCount": "$_id", "n": 1}}
+    ],
+    "rules": []
+  },
+  {
+    "name": "eav_type_attr_counts",
+    "collection": "entityAttrValue",
+    "source_sql": "SELECT ENTITY_TYPE AS \"entityType\", ATTR_NAME AS \"attrName\", COUNT(*) AS \"n\" FROM ENTITY_ATTR_VALUE GROUP BY ENTITY_TYPE, ATTR_NAME",
+    "target_pipeline": [
+      {"$group": {"_id": {"et": "$entityType", "an": "$attrName"}, "n": {"$sum": 1}}},
+      {"$project": {"_id": 0, "entityType": "$_id.et", "attrName": "$_id.an", "n": 1}}
+    ],
+    "rules": []
+  },
+  {
+    "name": "eav_created_dt_bounds",
+    "collection": "entityAttrValue",
+    "source_sql": "SELECT TO_CHAR(MIN(TO_DATE(CREATED_DT, 'DD-MON-RR')), 'YYYY-MM-DD') AS \"minCreatedDt\", TO_CHAR(MAX(TO_DATE(CREATED_DT, 'DD-MON-RR')), 'YYYY-MM-DD') AS \"maxCreatedDt\" FROM ENTITY_ATTR_VALUE",
+    "target_pipeline": [
+      {"$group": {"_id": null, "mn": {"$min": "$createdDt"}, "mx": {"$max": "$createdDt"}}},
+      {"$project": {"_id": 0, "minCreatedDt": {"$dateToString": {"format": "%Y-%m-%d", "date": "$mn", "timezone": "UTC"}}, "maxCreatedDt": {"$dateToString": {"format": "%Y-%m-%d", "date": "$mx", "timezone": "UTC"}}}}
+    ],
+    "rules": []
+  }
+]
