@@ -4,10 +4,10 @@
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
 - Tolerance version: `tol-2` (sha256 `2b53516a3e97`)
-- Evidence: git `78cad2c48cc9` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `1bd0dbd133b0`
+- Evidence: git `d8f3c2c4398b` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `1bd0dbd133b0`
 - Collections: `invoices`
 - Seed: `0`
-- Generated: 2026-12-09T18:51:21.519147+00:00
+- Generated: 2026-12-09T18:55:51.806931+00:00
 - 6 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 2 string fields: min/max/distinct deferred to Tier 3
 
