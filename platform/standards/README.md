@@ -29,7 +29,7 @@ conftest checks the Dockerfile and the rendered chart in the pipeline (`policy/c
 
 ## Pipeline stages
 
-Unit tests, container build, Trivy image and secret scan, Syft SBOM, the policy gate, then a kind cluster on the runner with Kyverno enforcing, a Helm install and the smoke paths. The run uploads the scan, the SBOM, the policy output and the pod logs and events as one artifact, and posts a results table on the pull request. With `eks_deploy: true` and the repository variable `BANK_W1_EKS` set, the image goes to ECR and the chart to an ephemeral namespace on `otterworks-dev`, deployed by the pipeline's OIDC role.
+Unit tests, container build, Trivy image and secret scan, Syft SBOM, the policy gate, then a kind cluster on the runner with Kyverno enforcing, a Helm install and the smoke paths. The run uploads the scan, the SBOM, the policy output and the pod logs and events as one artifact, and posts a results table on the pull request. The direct Kubernetes deployment stage is disabled; `eks_deploy` is accepted for compatibility but ignored. Tenant CD uses the ops dashboard API via `cd-tenant.yml`.
 
 ## Changing the standard
 

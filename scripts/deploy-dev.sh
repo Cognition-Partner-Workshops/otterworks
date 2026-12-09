@@ -13,6 +13,16 @@
 # ------------------------------------------------------------------------------
 set -euo pipefail
 
+if [ "${KUBE_BACKEND:-k3s}" = k3s ]; then
+  if [ "$#" -ne 0 ]; then
+    printf 'For k3s, deploy-dev.sh takes no arguments; set IMAGE_TAG or use deploy-tenant.sh directly.\n' >&2
+    exit 2
+  fi
+  args=()
+  [ -z "${IMAGE_TAG:-}" ] || args+=(--image-tag "${IMAGE_TAG}")
+  exec "$(dirname "$0")/deploy-tenant.sh" main --branch main --ttl never --host-suffix otterworks.app "${args[@]}"
+fi
+
 AWS_REGION="${AWS_REGION:-us-east-1}"
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:?ERROR: AWS_ACCOUNT_ID must be set}"
 EKS_CLUSTER="${EKS_CLUSTER:-otterworks-dev}"
