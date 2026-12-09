@@ -1,0 +1,92 @@
+{
+  "unit": "tenants",
+  "mode": "live",
+  "target_class": "migration_cluster",
+  "mapping_version": "map-draft-2",
+  "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+  "tolerance_version": "tol-2",
+  "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad",
+  "git_head": "fa3c1c4b60f76c8fbda0cf00a0028fc06c3d97af",
+  "git_dirty": false,
+  "source_db": "FREEPDB1",
+  "source_server": "hmac-sha256:70521c21f5967900",
+  "ops_sha256": "f95fd699681cbb2d31d5bf9662c46cbfdb96f322e8dba173eaef92fe5bc9c05b",
+  "collections": [
+    "tenants"
+  ],
+  "seed": 0,
+  "params": {},
+  "snapshot": null,
+  "generated_at": "2026-12-09T16:19:07.225923+00:00",
+  "redacted": true,
+  "redaction_salted": true,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 3,
+      "stats": {
+        "source_counts": {
+          "tenants": 70
+        },
+        "embed_source_counts": {
+          "tenants.notifications": 1
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 2,
+      "stats": {
+        "deferred_to_tier3": [
+          "tenants.name",
+          "tenants.taxExempt"
+        ],
+        "string_aggregates_deferred_to_tier3": [
+          {
+            "field": "tenants.name",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          }
+        ],
+        "fields_fully_deferred": 1
+      },
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 71,
+      "stats": {
+        "tenants": {
+          "mode": "full_diff",
+          "population": 70,
+          "duplicate_source_key_count": 0
+        },
+        "embeds_graded": {
+          "tenants.notifications": 1
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 4,
+      "name": "app_level_parity",
+      "passed": true,
+      "checks_run": 2,
+      "stats": {},
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "verdict": "PASS",
+  "error": null
+}
