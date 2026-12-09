@@ -1,13 +1,19 @@
 """Tests for the loan processing API."""
 
+import os
 import uuid
 from datetime import date, timedelta
 
+import jwt
 import pytest
 from httpx import AsyncClient
 
+TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-pad32"  # noqa: S105
+os.environ.setdefault("JWT_SECRET", TEST_JWT_SECRET)
+
 OFFICER = str(uuid.uuid4())
-HEADERS = {"Authorization": "Bearer local", "X-User-ID": OFFICER}
+TOKEN = jwt.encode({"user_id": OFFICER}, TEST_JWT_SECRET, algorithm="HS256")
+HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 
 AUTO = {
     "product": "auto",
