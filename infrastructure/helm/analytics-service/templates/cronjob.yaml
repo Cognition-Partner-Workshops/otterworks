@@ -42,6 +42,10 @@ spec:
                 - "app.jar"
                 - "com.otterworks.analytics.batch.UsageRollupJob"
               env:
+                {{- if (.Values.jvm).javaToolOptions }}
+                - name: JAVA_TOOL_OPTIONS
+                  value: {{ .Values.jvm.javaToolOptions | quote }}
+                {{- end }}
                 - name: ROLLUP_INPUT
                   value: {{ .Values.cronjob.input | quote }}
                 - name: ROLLUP_OUTPUT

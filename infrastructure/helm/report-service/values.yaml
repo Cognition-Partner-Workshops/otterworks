@@ -36,6 +36,11 @@ resources:
     cpu: 100m
     memory: 256Mi
 
+# Container-aware Java 21 JVM options injected via JAVA_TOOL_OPTIONS so heap
+# sizing tracks the cgroup memory limit and pods exit cleanly on OOM.
+jvm:
+  javaToolOptions: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+
 healthCheck:
   path: /health
   initialDelaySeconds: 30
