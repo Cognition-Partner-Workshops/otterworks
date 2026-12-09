@@ -310,6 +310,11 @@ def _month_end_status_pipeline(batch_no):
                 "_id": "$status_desc",
                 "invoice_count": {"$sum": 1},
                 "header_total": {"$sum": "$totalAmt"},
+                # Oracle SUM(x) is NULL when every x is NULL; MongoDB $sum
+                # returns int 0. Count non-nulls and blank the total below.
+                "header_total_n": {
+                    "$sum": {"$cond": [{"$ne": ["$totalAmt", None]}, 1, 0]}
+                },
             }
         },
         {
@@ -317,7 +322,9 @@ def _month_end_status_pipeline(batch_no):
                 "_id": 0,
                 "status_desc": "$_id",
                 "invoice_count": 1,
-                "header_total": 1,
+                "header_total": {
+                    "$cond": [{"$gt": ["$header_total_n", 0]}, "$header_total", None]
+                },
             }
         },
         {"$sort": {"status_desc": 1}},
@@ -352,6 +359,10 @@ def _month_end_line_pipeline(batch_no):
                 "line_count": {"$sum": 1},
                 "line_amount": {"$sum": "$amount"},
                 "line_tax": {"$sum": "$taxAmt"},
+                # Oracle SUM(x) is NULL when every x is NULL; MongoDB $sum
+                # returns int 0. Count non-nulls and blank the sums below.
+                "amount_n": {"$sum": {"$cond": [{"$ne": ["$amount", None]}, 1, 0]}},
+                "tax_n": {"$sum": {"$cond": [{"$ne": ["$taxAmt", None]}, 1, 0]}},
                 "invs": {"$addToSet": "$inv"},
             }
         },
@@ -360,8 +371,8 @@ def _month_end_line_pipeline(batch_no):
                 "status_desc": "$_id.status_desc",
                 "line_type": "$_id.line_type",
                 "line_count": 1,
-                "line_amount": 1,
-                "line_tax": 1,
+                "line_amount": {"$cond": [{"$gt": ["$amount_n", 0]}, "$line_amount", None]},
+                "line_tax": {"$cond": [{"$gt": ["$tax_n", 0]}, "$line_tax", None]},
                 "invoices_touched": {"$size": "$invs"},
             }
         },
@@ -378,6 +389,17 @@ def _balances_pipeline(batch_no):
                 "customer_count": {"$sum": 1},
                 "cur": {"$sum": "$curBalAmt"},
                 "due": {"$sum": "$pastDueAmt"},
+                # Oracle SUM(x) is NULL when every x is NULL; MongoDB $sum
+                # returns int 0. Count non-nulls and blank the totals below.
+                "cur_n": {"$sum": {"$cond": [{"$ne": ["$curBalAmt", None]}, 1, 0]}},
+                "due_n": {"$sum": {"$cond": [{"$ne": ["$pastDueAmt", None]}, 1, 0]}},
+            }
+        },
+        {
+            "$project": {
+                "customer_count": 1,
+                "cur": {"$cond": [{"$gt": ["$cur_n", 0]}, "$cur", None]},
+                "due": {"$cond": [{"$gt": ["$due_n", 0]}, "$due", None]},
             }
         },
     ]
@@ -446,7 +468,9 @@ def month_end_status_rows(batch_no):
     tuples, the same positional shape the oracle SQL hands shape_status_rows."""
     rows = _collection("invoiceHeader").aggregate(_month_end_status_pipeline(batch_no))
     return [
-        (row["status_desc"], row["invoice_count"], _fmt_amount(row["header_total"]))
+        # Oracle wire: COUNT arrives as Decimal and Flask renders it as a
+        # string, so counts are strings here too.
+        (row["status_desc"], str(row["invoice_count"]), _fmt_amount(row["header_total"]))
         for row in rows
     ]
 
@@ -459,10 +483,10 @@ def month_end_line_rows(batch_no):
         (
             row["status_desc"],
             row["line_type"],
-            row["line_count"],
+            str(row["line_count"]),
             _fmt_amount(row["line_amount"]),
             _fmt_amount(row["line_tax"]),
-            row["invoices_touched"],
+            str(row["invoices_touched"]),
         )
         for row in rows
     ]
@@ -484,11 +508,19 @@ def reconciliation(batch_no):
         pipe_cur = None
     scan_count = customers.count_documents({"conversionBatchNo": batch_no})
     scan_cur = Decimal("0")
+    saw_amount = False
     for doc in customers.find({"conversionBatchNo": batch_no}, projection={"curBalAmt": 1}):
         if doc.get("curBalAmt") is not None:
             scan_cur += doc["curBalAmt"].to_decimal()
-    pipe_cur_dec = pipe_cur.to_decimal() if pipe_cur is not None else None
-    scan_cur_or_none = scan_cur if scan_count else None
+            saw_amount = True
+    if pipe_cur is None:
+        pipe_cur_dec = None
+    elif hasattr(pipe_cur, "to_decimal"):
+        pipe_cur_dec = pipe_cur.to_decimal()
+    else:
+        pipe_cur_dec = Decimal(str(pipe_cur))
+    # Oracle SUM over an all-null (or empty) set is NULL, not zero.
+    scan_cur_or_none = scan_cur if saw_amount else None
     checks = [
         {
             "name": "customers-count",
@@ -504,7 +536,7 @@ def reconciliation(batch_no):
         },
     ]
     balances = (
-        pipe_count,
+        str(pipe_count),
         _fmt_amount(pipe_cur),
         _fmt_amount(row["due"]) if grouped else None,
     )

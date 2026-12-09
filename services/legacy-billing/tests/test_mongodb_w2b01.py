@@ -57,14 +57,15 @@ def _expected_status_rows(db, batch_no):
     groups = {}
     for header in db["invoiceHeader"].find({"batchNo": batch_no}):
         desc = _status_desc(codes, header.get("statusCd"))
-        count, total = groups.get(desc, (0, Decimal("0")))
-        groups[desc] = (
-            count + 1,
-            total + (_dec(header["totalAmt"]) if header.get("totalAmt") is not None else Decimal("0")),
-        )
+        count, total, saw = groups.get(desc, (0, Decimal("0"), False))
+        if header.get("totalAmt") is not None:
+            total += _dec(header["totalAmt"])
+            saw = True
+        groups[desc] = (count + 1, total, saw)
+    # oracle wire: counts stringify, and SUM over an all-null set is NULL
     return [
-        (desc, count, "%.2f" % total)
-        for desc, (count, total) in sorted(groups.items())
+        (desc, str(count), "%.2f" % total if saw else None)
+        for desc, (count, total, saw) in sorted(groups.items())
     ]
 
 
@@ -85,16 +86,26 @@ def _expected_line_rows(db, batch_no):
             "UNKNOWN(%s)" % ("" if line.get("lineTypeCd") is None else line.get("lineTypeCd")),
         )
         key = (desc, line_type)
-        count, amount, tax, invs = groups.get(key, (0, Decimal("0"), Decimal("0"), set()))
-        groups[key] = (
-            count + 1,
-            amount + (_dec(line["amount"]) if line.get("amount") is not None else Decimal("0")),
-            tax + (_dec(line["taxAmt"]) if line.get("taxAmt") is not None else Decimal("0")),
-            invs | {header["_id"]},
+        count, amount, tax, invs, saw_amt, saw_tax = groups.get(
+            key, (0, Decimal("0"), Decimal("0"), set(), False, False)
         )
+        if line.get("amount") is not None:
+            amount += _dec(line["amount"])
+            saw_amt = True
+        if line.get("taxAmt") is not None:
+            tax += _dec(line["taxAmt"])
+            saw_tax = True
+        groups[key] = (count + 1, amount, tax, invs | {header["_id"]}, saw_amt, saw_tax)
     return [
-        (desc, line_type, count, "%.2f" % amount, "%.2f" % tax, len(invs))
-        for (desc, line_type), (count, amount, tax, invs) in sorted(groups.items())
+        (
+            desc,
+            line_type,
+            str(count),
+            "%.2f" % amount if saw_amt else None,
+            "%.2f" % tax if saw_tax else None,
+            str(len(invs)),
+        )
+        for (desc, line_type), (count, amount, tax, invs, saw_amt, saw_tax) in sorted(groups.items())
     ]
 
 
@@ -142,13 +153,16 @@ def test_reconciliation_checks_pass_and_balances_match_scan():
             {"conversionBatchNo": 1, "curBalAmt": {"$ne": None}}, {"curBalAmt": 1})),
         Decimal("0"),
     )
-    assert balances[0] == scan_count
+    assert balances[0] == str(scan_count)  # oracle wire stringifies COUNT
     assert [c["status"] for c in checks] == ["pass", "pass"]
     assert {c["name"] for c in checks} == {"customers-count", "customers-checksum"}
-    if scan_count:
+    saw_amount = db["customerMaster"].count_documents(
+        {"conversionBatchNo": 1, "curBalAmt": {"$ne": None}}
+    ) > 0
+    if saw_amount:
         assert balances[1] == "%.2f" % scan_cur
     else:
-        assert balances[1] is None
+        assert balances[1] is None  # oracle SUM over an all-null set is NULL
 
 
 def test_month_end_endpoint_serves_mongodb_engine(monkeypatch):
@@ -161,7 +175,7 @@ def test_month_end_endpoint_serves_mongodb_engine(monkeypatch):
     assert body["batch_no"] == body["batch_no"]  # ns-derived deterministic batch
     for row in body["by_status"]:
         assert set(row) == {"status", "invoice_count", "header_total_amt"}
-        assert isinstance(row["invoice_count"], int)
+        assert isinstance(row["invoice_count"], str)  # oracle Decimal renders as text
         assert row["header_total_amt"] is None or "." in row["header_total_amt"]
     for row in body["by_status_line_type"]:
         assert set(row) == {
@@ -178,7 +192,42 @@ def test_reconciliation_endpoint_pass_on_mongodb(monkeypatch):
     assert body["source"]["engine"] == "mongodb"
     assert body["status"] == "pass"
     assert all(check["status"] == "pass" for check in body["checks"])
-    assert body["balances"]["customer_count"] >= 0
+    assert isinstance(body["balances"]["customer_count"], str)
+    assert int(body["balances"]["customer_count"]) >= 0
+
+
+def test_all_null_amounts_render_null_not_zero():
+    # Oracle SUM(x) is NULL when every x is NULL; MongoDB $sum returns int 0.
+    # Regression: reconciliation must not 503 or fabricate "0.00".
+    db = _db()
+    batch_no = 99999999  # outside the seeded batch range (<= 91,000,000)
+    headers = db["invoiceHeader"]
+    lines = db["invoiceLine"]
+    customers = db["customerMaster"]
+    try:
+        headers.insert_one(
+            {"_id": "nulltest-h1", "batchNo": batch_no, "statusCd": None, "totalAmt": None}
+        )
+        lines.insert_one(
+            {"_id": "nulltest-l1", "invoiceId": "nulltest-h1", "lineTypeCd": 1,
+             "amount": None, "taxAmt": None}
+        )
+        customers.insert_many(
+            {"_id": "nulltest-c%d" % i, "conversionBatchNo": batch_no,
+             "curBalAmt": None, "pastDueAmt": None}
+            for i in range(2)
+        )
+        assert mongodb.month_end_status_rows(batch_no) == [("UNKNOWN()", "1", None)]
+        assert mongodb.month_end_line_rows(batch_no) == [
+            ("UNKNOWN()", "CHARGE", "1", None, None, "1")
+        ]
+        balances, checks = mongodb.reconciliation(batch_no)
+        assert balances == ("2", None, None)
+        assert [c["status"] for c in checks] == ["pass", "pass"]
+    finally:
+        headers.delete_many({"batchNo": batch_no})
+        lines.delete_many({"invoiceId": "nulltest-h1"})
+        customers.delete_many({"conversionBatchNo": batch_no})
 
 
 def test_customer_served_on_mongodb_backend(monkeypatch):
