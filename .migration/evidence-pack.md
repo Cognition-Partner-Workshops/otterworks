@@ -122,7 +122,7 @@ Point of no return: none before decommission; the first irreversible step is ret
 
 ## 7. Bill
 
-ACU and wall-time figures read from the board sessions by the manager, 2026-12-09. Wall times are session active spans; gaps between a ticket's creation and its session settling reflect inactivity suspensions, not continuous work. Session links: `https://partner-workshops.devinenterprise.com/sessions/<id>`. The manager session row is **TBD** — the manager closes it out at the end. Cutover tickets UNT22-23 … -26 are pending (**TBD**).
+ACU and wall-time figures read from the board sessions by the manager, 2026-12-09. Wall times are session active spans; gaps between a ticket's creation and its session settling reflect inactivity suspensions, not continuous work. Session links: `https://partner-workshops.devinenterprise.com/sessions/<id>`.
 
 ### Per phase
 
@@ -133,8 +133,9 @@ ACU and wall-time figures read from the board sessions by the manager, 2026-12-0
 | p3 model (design decisions, unit derivation) | UNT22-8, -9 | 26.01 |
 | p4 waves 1–4 (migrate + verify) | UNT22-10 .. -19 | 258.27 |
 | p5 parallel run (delta sync + parity) | UNT22-20, -21 | 35.50 |
-| p6 cutover (this pack; catch-up, repoint pack, post-verify, drill) | UNT22-22 .. -26 | 6.01 so far — in progress / pending |
-| **Manager session** (orchestration, grading, wave closes) | — | **TBD** |
+| p6 cutover (evidence pack, catch-up recon, repoint pack; post-verify/drill never run — see per-ticket) | UNT22-22 .. -26 | 20.69 |
+| **Manager session** (orchestration, grading, wave closes; snapshot as of 2026-12-09 22:12) | — | 118.52 |
+| **Run total** | | **560.53** |
 
 Worker subtotal through p5: **421.32 ACU**.
 
@@ -197,8 +198,12 @@ Worker subtotal through p5: **421.32 ACU**.
 
 | Ticket | Step | Session | ACU | Wall (UTC) |
 |---|---|---|---|---|
-| UNT22-22 | s6.1 evidence pack (this pack) | [a8e3ea198252400a99efbaa3fdfc1c6c](https://partner-workshops.devinenterprise.com/sessions/a8e3ea198252400a99efbaa3fdfc1c6c) | 6.01 so far | in progress |
-| UNT22-23 … -26 | s6.2 … s6.5 (catch-up recon, repoint pack, post-cutover verify, rollback drill) | pending | TBD | — |
-| **Manager session** | orchestration / grading / wave closes | [605ac823d41b40a4811398b18606650a](https://partner-workshops.devinenterprise.com/sessions/605ac823d41b40a4811398b18606650a) | **TBD** — manager closes it out at the end | ongoing since 2026-12-08 |
+| UNT22-22 | s6.1 evidence pack (this pack) | [a8e3ea198252400a99efbaa3fdfc1c6c](https://partner-workshops.devinenterprise.com/sessions/a8e3ea198252400a99efbaa3fdfc1c6c) | 9.95 | 2026-12-09 20:11 → 21:32 |
+| UNT22-23 | s6.2 catch-up recon | [c4fc1069716a44008ffd282b77864692](https://partner-workshops.devinenterprise.com/sessions/c4fc1069716a44008ffd282b77864692) | 5.66 | 22:02 → 22:10 |
+| UNT22-24 | s6.3 repoint pack (never executed) | [4de4b6dad1a24752be310fd6507e8aee](https://partner-workshops.devinenterprise.com/sessions/4de4b6dad1a24752be310fd6507e8aee) | 5.08 | 22:10 → 22:12 |
+| UNT22-25, -26 | s6.4 post-cutover verify, s6.5 rollback drill | never run in this scope — post-cutover, blocked by design: the owner executes any repoint | 0.00 | — |
+| | **p6 subtotal** | | **20.69** | |
+| **Manager session** | orchestration / grading / wave closes | [605ac823d41b40a4811398b18606650a](https://partner-workshops.devinenterprise.com/sessions/605ac823d41b40a4811398b18606650a) | 118.52 (snapshot as of 2026-12-09 22:12) | active since 2026-12-08 15:57 |
+| | **Run total** | | **560.53** | |
 
 Per the cutover skill, the cutover tickets' rows and the run total land here when the last cutover ticket closes, after post-cutover verification — never earlier.
