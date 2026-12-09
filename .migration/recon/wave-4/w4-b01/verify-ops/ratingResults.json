@@ -1,0 +1,77 @@
+[
+  {
+    "name": "verify_rating_results_full_keys_amounts",
+    "collection": "ratingResults",
+    "source_sql": "SELECT ID, PERIOD_ID, SUBSCRIPTION_ID, USED_UNITS, QUOTA_UNITS, ROLLOVER_UNITS, BILLABLE_UNITS, OVERAGE_AMOUNT, CREATED_AT FROM RATING_RESULTS",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "PERIOD_ID": "$periodId",
+          "SUBSCRIPTION_ID": "$subscriptionId",
+          "USED_UNITS": "$usedUnits",
+          "QUOTA_UNITS": "$quotaUnits",
+          "ROLLOVER_UNITS": "$rolloverUnits",
+          "BILLABLE_UNITS": "$billableUnits",
+          "OVERAGE_AMOUNT": "$overageAmount",
+          "CREATED_AT": "$createdAt"
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  },
+  {
+    "name": "verify_rating_results_period_subscription_rollup",
+    "collection": "ratingResults",
+    "source_sql": "SELECT PERIOD_ID, SUBSCRIPTION_ID, COUNT(*) AS RESULT_COUNT, SUM(USED_UNITS) AS USED_UNITS_SUM, SUM(QUOTA_UNITS) AS QUOTA_UNITS_SUM, SUM(ROLLOVER_UNITS) AS ROLLOVER_UNITS_SUM, SUM(BILLABLE_UNITS) AS BILLABLE_UNITS_SUM, SUM(OVERAGE_AMOUNT) AS OVERAGE_AMOUNT_SUM FROM RATING_RESULTS GROUP BY PERIOD_ID, SUBSCRIPTION_ID",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": {
+            "periodId": "$periodId",
+            "subscriptionId": "$subscriptionId"
+          },
+          "RESULT_COUNT": {
+            "$sum": 1
+          },
+          "USED_UNITS_SUM": {
+            "$sum": "$usedUnits"
+          },
+          "QUOTA_UNITS_SUM": {
+            "$sum": "$quotaUnits"
+          },
+          "ROLLOVER_UNITS_SUM": {
+            "$sum": "$rolloverUnits"
+          },
+          "BILLABLE_UNITS_SUM": {
+            "$sum": "$billableUnits"
+          },
+          "OVERAGE_AMOUNT_SUM": {
+            "$sum": "$overageAmount"
+          }
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "PERIOD_ID": "$_id.periodId",
+          "SUBSCRIPTION_ID": "$_id.subscriptionId",
+          "RESULT_COUNT": 1,
+          "USED_UNITS_SUM": 1,
+          "QUOTA_UNITS_SUM": 1,
+          "ROLLOVER_UNITS_SUM": 1,
+          "BILLABLE_UNITS_SUM": 1,
+          "OVERAGE_AMOUNT_SUM": 1
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  }
+]

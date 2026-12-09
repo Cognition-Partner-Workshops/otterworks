@@ -1,0 +1,155 @@
+[
+  {
+    "name": "verify_invoices_full_totals_statuses",
+    "collection": "invoices",
+    "source_sql": "SELECT ID, TENANT_ID, PERIOD_ID, ISSUED_AT, SUBTOTAL, TAX, TOTAL, STATUS_CD FROM INVOICES",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "TENANT_ID": "$tenantId",
+          "PERIOD_ID": "$periodId",
+          "ISSUED_AT": "$issuedAt",
+          "SUBTOTAL": "$subtotal",
+          "TAX": "$tax",
+          "TOTAL": "$total",
+          "STATUS_CD": "$statusCd"
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  },
+  {
+    "name": "verify_invoice_lines_full_population",
+    "collection": "invoices",
+    "source_sql": "SELECT INVOICE_ID, LINE_NO, ID, LINE_TYPE, DESCRIPTION, AMOUNT FROM INVOICE_LINES",
+    "target_pipeline": [
+      {
+        "$unwind": "$lines"
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "INVOICE_ID": "$_id",
+          "LINE_NO": "$lines.lineNo",
+          "ID": "$lines.id",
+          "LINE_TYPE": "$lines.lineType",
+          "DESCRIPTION": "$lines.description",
+          "AMOUNT": "$lines.amount"
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  },
+  {
+    "name": "verify_invoice_line_rollup",
+    "collection": "invoices",
+    "source_sql": "SELECT INVOICE_ID, COUNT(*) AS LINE_COUNT, SUM(AMOUNT) AS LINE_AMOUNT_SUM, MIN(LINE_NO) AS FIRST_LINE_NO, MAX(LINE_NO) AS LAST_LINE_NO FROM INVOICE_LINES GROUP BY INVOICE_ID",
+    "target_pipeline": [
+      {
+        "$unwind": "$lines"
+      },
+      {
+        "$group": {
+          "_id": "$_id",
+          "LINE_COUNT": {
+            "$sum": 1
+          },
+          "LINE_AMOUNT_SUM": {
+            "$sum": "$lines.amount"
+          },
+          "FIRST_LINE_NO": {
+            "$min": "$lines.lineNo"
+          },
+          "LAST_LINE_NO": {
+            "$max": "$lines.lineNo"
+          }
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "INVOICE_ID": "$_id",
+          "LINE_COUNT": 1,
+          "LINE_AMOUNT_SUM": 1,
+          "FIRST_LINE_NO": 1,
+          "LAST_LINE_NO": 1
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  },
+  {
+    "name": "verify_invoice_status_rollup",
+    "collection": "invoices",
+    "source_sql": "SELECT STATUS_CD, COUNT(*) AS INVOICE_COUNT, SUM(TOTAL) AS TOTAL_SUM, MIN(ISSUED_AT) AS FIRST_ISSUED_AT, MAX(ISSUED_AT) AS LAST_ISSUED_AT FROM INVOICES GROUP BY STATUS_CD",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": "$statusCd",
+          "INVOICE_COUNT": {
+            "$sum": 1
+          },
+          "TOTAL_SUM": {
+            "$sum": "$total"
+          },
+          "FIRST_ISSUED_AT": {
+            "$min": "$issuedAt"
+          },
+          "LAST_ISSUED_AT": {
+            "$max": "$issuedAt"
+          }
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "STATUS_CD": "$_id",
+          "INVOICE_COUNT": 1,
+          "TOTAL_SUM": 1,
+          "FIRST_ISSUED_AT": 1,
+          "LAST_ISSUED_AT": 1
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  },
+  {
+    "name": "verify_dunning_attempts_full_population",
+    "collection": "invoices",
+    "source_sql": "SELECT INVOICE_ID, ATTEMPT_NO, ID, TENANT_ID, SCHEDULED_FOR, STATUS_CD FROM DUNNING_ATTEMPTS",
+    "target_pipeline": [
+      {
+        "$unwind": "$dunningAttempts"
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "INVOICE_ID": "$_id",
+          "ATTEMPT_NO": "$dunningAttempts.attemptNo",
+          "ID": "$dunningAttempts.id",
+          "TENANT_ID": "$dunningAttempts.tenantId",
+          "SCHEDULED_FOR": "$dunningAttempts.scheduledFor",
+          "STATUS_CD": "$dunningAttempts.statusCd"
+        }
+      }
+    ],
+    "rules": [
+      "empty_string_is_null",
+      "datetime_utc_truncate_ms"
+    ]
+  }
+]

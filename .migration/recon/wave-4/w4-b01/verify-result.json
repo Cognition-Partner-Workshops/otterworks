@@ -1,0 +1,11 @@
+{
+  "batch": "w4-b01",
+  "verdict": "PASS",
+  "recon_results": [
+    ".migration/recon/wave-4/w4-b01/ratingResults/result.json",
+    ".migration/recon/wave-4/w4-b01/invoices/result.json"
+  ],
+  "findings": [],
+  "report_path": "recon/verify-w4-b01:.migration/recon/wave-4/w4-b01/verify-report.md",
+  "head_sha": "036261e90539454037eeece9c4d2f5e459051847"
+}

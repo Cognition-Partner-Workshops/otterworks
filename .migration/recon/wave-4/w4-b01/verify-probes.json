@@ -1,0 +1,585 @@
+{
+  "generated_at": "2026-12-09T19:12:43.825685+00:00",
+  "invoices": {
+    "boundary": {
+      "issuedAt": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 2,
+          "target_boundary_rows": 2,
+          "values_match": true
+        }
+      },
+      "statusCd": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 2,
+          "target_boundary_rows": 2,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        }
+      },
+      "subtotal": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        }
+      },
+      "tax": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        }
+      },
+      "total": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        }
+      }
+    },
+    "dunningAttempts": {
+      "array_lengths": {
+        "mismatched_invoice_count": 0,
+        "per_invoice_count_maps_equal": true,
+        "source_distribution": {
+          "0": 3,
+          "1": 1
+        },
+        "target_distribution": {
+          "0": 3,
+          "1": 1
+        }
+      },
+      "boundary": {
+        "scheduledFor": {
+          "match": true,
+          "max": {
+            "key_sets_match": true,
+            "source_boundary_rows": 1,
+            "target_boundary_rows": 1,
+            "values_match": true
+          },
+          "min": {
+            "key_sets_match": true,
+            "source_boundary_rows": 1,
+            "target_boundary_rows": 1,
+            "values_match": true
+          }
+        },
+        "statusCd": {
+          "match": true,
+          "max": {
+            "key_sets_match": true,
+            "source_boundary_rows": 1,
+            "target_boundary_rows": 1,
+            "values_match": true
+          },
+          "min": {
+            "key_sets_match": true,
+            "source_boundary_rows": 1,
+            "target_boundary_rows": 1,
+            "values_match": true
+          }
+        }
+      },
+      "duplicate_source_keys": 0,
+      "duplicate_target_keys": 0,
+      "null_missing": {
+        "attemptNo": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "id": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "scheduledFor": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "statusCd": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "tenantId": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        }
+      },
+      "source_count": 1,
+      "spot_digest": {
+        "match": true,
+        "source": [
+          "ccd43776acd23298",
+          1
+        ],
+        "target": [
+          "ccd43776acd23298",
+          1
+        ]
+      },
+      "target_count": 1
+    },
+    "duplicate_source_keys": 0,
+    "duplicate_target_keys": 0,
+    "empty_collection": false,
+    "lines": {
+      "array_lengths": {
+        "mismatched_invoice_count": 0,
+        "per_invoice_count_maps_equal": true,
+        "source_distribution": {
+          "0": 2,
+          "2": 2
+        },
+        "target_distribution": {
+          "0": 2,
+          "2": 2
+        }
+      },
+      "boundary": {
+        "amount": {
+          "match": true,
+          "max": {
+            "key_sets_match": true,
+            "source_boundary_rows": 2,
+            "target_boundary_rows": 2,
+            "values_match": true
+          },
+          "min": {
+            "key_sets_match": true,
+            "source_boundary_rows": 2,
+            "target_boundary_rows": 2,
+            "values_match": true
+          }
+        },
+        "lineNo": {
+          "match": true,
+          "max": {
+            "key_sets_match": true,
+            "source_boundary_rows": 2,
+            "target_boundary_rows": 2,
+            "values_match": true
+          },
+          "min": {
+            "key_sets_match": true,
+            "source_boundary_rows": 2,
+            "target_boundary_rows": 2,
+            "values_match": true
+          }
+        }
+      },
+      "duplicate_source_keys": 0,
+      "duplicate_target_keys": 0,
+      "null_missing": {
+        "amount": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "description": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "id": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "lineNo": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        },
+        "lineType": {
+          "match": true,
+          "source_null_or_empty": 0,
+          "source_rate": 0.0,
+          "target_missing_or_null": 0,
+          "target_rate": 0.0
+        }
+      },
+      "source_count": 4,
+      "spot_digest": {
+        "match": true,
+        "source": [
+          "d7107853de2a8a93",
+          4
+        ],
+        "target": [
+          "d7107853de2a8a93",
+          4
+        ]
+      },
+      "target_count": 4
+    },
+    "null_missing": {
+      "ID": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "issuedAt": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "periodId": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "statusCd": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "subtotal": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "tax": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "tenantId": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "total": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      }
+    },
+    "references": [
+      {
+        "distinct_refs": 4,
+        "missing_count": 0,
+        "pass": true,
+        "target_collection": "tenants"
+      },
+      {
+        "distinct_refs": 2,
+        "missing_count": 0,
+        "pass": true,
+        "target_collection": "ratingPeriods"
+      },
+      {
+        "distinct_refs": 1,
+        "missing_count": 0,
+        "pass": true,
+        "target_collection": "tenants"
+      }
+    ],
+    "source_count": 4,
+    "spot_digest": {
+      "match": true,
+      "source": [
+        "4f7014ba06478b71",
+        4
+      ],
+      "target": [
+        "4f7014ba06478b71",
+        4
+      ]
+    },
+    "target_count": 4
+  },
+  "merged_reference_collections_confirmed": [
+    "tenants",
+    "ratingPeriods",
+    "subscriptions"
+  ],
+  "ratingResults": {
+    "boundary": {
+      "billableUnits": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        }
+      },
+      "createdAt": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 1,
+          "target_boundary_rows": 1,
+          "values_match": true
+        }
+      },
+      "overageAmount": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        }
+      },
+      "quotaUnits": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        }
+      },
+      "rolloverUnits": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        }
+      },
+      "usedUnits": {
+        "match": true,
+        "max": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        },
+        "min": {
+          "key_sets_match": true,
+          "source_boundary_rows": 3,
+          "target_boundary_rows": 3,
+          "values_match": true
+        }
+      }
+    },
+    "duplicate_source_keys": 0,
+    "duplicate_target_keys": 0,
+    "empty_collection": false,
+    "null_missing": {
+      "ID": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "billableUnits": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "createdAt": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "overageAmount": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "periodId": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "quotaUnits": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "ratingPeriods.periodStart": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "ratingPeriods.tenantId": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "rolloverUnits": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "subscriptionId": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      },
+      "usedUnits": {
+        "match": true,
+        "source_null_or_empty": 0,
+        "source_rate": 0.0,
+        "target_missing_or_null": 0,
+        "target_rate": 0.0
+      }
+    },
+    "references": [
+      {
+        "distinct_refs": 3,
+        "missing_count": 0,
+        "pass": true,
+        "target_collection": "ratingPeriods"
+      },
+      {
+        "distinct_refs": 1,
+        "missing_count": 0,
+        "pass": true,
+        "target_collection": "subscriptions"
+      }
+    ],
+    "source_count": 3,
+    "spot_digest": {
+      "match": true,
+      "source": [
+        "06c6108d27bb837f",
+        3
+      ],
+      "target": [
+        "06c6108d27bb837f",
+        3
+      ]
+    },
+    "target_count": 3
+  },
+  "scope": [
+    "ratingResults",
+    "invoices"
+  ],
+  "target_db": "tp_mongodb_20261208T155825Z"
+}
