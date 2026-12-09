@@ -14,7 +14,7 @@ describe("TextFilePreview", () => {
     ["UTF-8 with a BOM", Buffer.from("\uFEFF" + unicodeText), "text/plain; charset=windows-1252", unicodeText],
     ["UTF-16LE with a BOM", Buffer.from("\uFEFF" + unicodeText, "utf16le"), "text/plain", unicodeText],
     ["UTF-16BE with a BOM", Buffer.from("\uFEFF" + unicodeText, "utf16le").swap16(), "text/plain", unicodeText],
-    ["a declared charset", Uint8Array.of(0x63, 0x61, 0x66, 0xe9, 0x20, 0x97), 'text/plain; charset="windows-1252"', "café —"],
+    ["a declared charset", Uint8Array.of(0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2), 'text/plain; charset="windows-1251"', "Привет"],
     ["an unknown charset", Buffer.from(unicodeText), "text/plain; charset=unknown", unicodeText],
   ])("renders %s from the presigned response", async (_label, bytes, contentType, expected) => {
     billingServer.use(
