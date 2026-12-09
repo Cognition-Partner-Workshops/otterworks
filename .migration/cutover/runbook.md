@@ -82,7 +82,11 @@ evidenced in PR [#3686](https://github.com/Cognition-Partner-Workshops/otterwork
 ### 3.2 Final delta check
 
 Re-run the incremental-load watermark check against the committed state
-(`.migration/sync/state.json` on the delta-sync branch):
+(`.migration/sync/state.json` on the delta-sync branch). **Tool location:** `migration/delta_sync.py`
+is not committed on the run branch — it lives on the evidence branch `devin/p5-delta-sync`
+(PR [#3671](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3671), evidence-only,
+unmergeable under the Active ruleset). Fetch/checkout that branch (or copy the `migration/`
+tooling from it) into the executor's workspace before the window:
 
 ```
 python -m migration.delta_sync \
@@ -91,6 +95,10 @@ python -m migration.delta_sync \
     --target-uri-secret MONGODB_ATLAS_URI_SCOPED \
     --target-db tp_mongodb_20261208T155825Z
 ```
+
+Manual fallback (no tooling needed): per watched source table run
+`SELECT COUNT(*), MAX(ORA_ROWSCN) FROM <table>` and compare each pair against the committed
+watermark state — any pair that moved is a delta.
 
 Secret names only; values come from the environment and are never printed or persisted.
 **Go** only on verdict `ZERO_DELTA`: 0 delta rows, 19/19 tables unmoved, 16/16 count cross-checks
