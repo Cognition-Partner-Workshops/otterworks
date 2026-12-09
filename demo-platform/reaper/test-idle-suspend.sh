@@ -24,6 +24,7 @@ declare -A NS_RUNNING NS_CHAOS METRIC
 SUSPENDED=""
 
 ctl_tenant_exists() { [ -n "${ITEM_COUNT[$1]+x}" ] || [ -n "${NS_RUNNING[otterworks-$1]+x}" ]; }
+# shellcheck disable=SC2329
 ctl_get() {
   local id="${1#TENANT#}"
   jq -n --arg c "${ITEM_COUNT[$id]:-}" --arg s "${ITEM_SINCE[$id]:-}" \
@@ -276,6 +277,7 @@ INGRESS_METRICS_URL="http://ingress-metrics.test/metrics"
 # shellcheck disable=SC2034
 INGRESS_NAMESPACE="ingress-nginx"
 CURL_BODY=""; CURL_RC=0
+# shellcheck disable=SC2329
 curl() { [ "${CURL_RC}" -eq 0 ] || return "${CURL_RC}"; printf '%s' "${CURL_BODY}"; }
 
 CURL_BODY='nginx_ingress_controller_requests{namespace="otterworks-a",path="/"} 12

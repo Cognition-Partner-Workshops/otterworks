@@ -13,9 +13,14 @@ spec:
         app: oidc-discovery
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
       containers:
         - name: discovery
           image: nginxinc/nginx-unprivileged:1.28-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
           ports:
             - containerPort: 8080
           volumeMounts:

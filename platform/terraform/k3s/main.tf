@@ -118,8 +118,10 @@ resource "aws_iam_role_policy" "ecr" {
     Version = "2012-10-17"
     Statement = [
       {
+        # The kubelet ECR credential provider requires this account-wide API;
+        # layer and image reads are restricted to the repositories below.
         Effect   = "Allow"
-        Action   = "ecr:GetAuthorizationToken"
+        Action   = "ecr:GetAuthorizationToken" # nosemgrep: terraform.lang.security.iam.no-iam-creds-exposure.no-iam-creds-exposure
         Resource = "*"
       },
       {
@@ -139,7 +141,8 @@ resource "aws_iam_instance_profile" "node" {
   role = aws_iam_role.node.name
 }
 
-resource "aws_ebs_volume" "data" {
+# Keep the existing encrypted data volume on the default EBS KMS key.
+resource "aws_ebs_volume" "data" { # nosemgrep: terraform.aws.security.aws-ebs-volume-encrypted-with-cmk.aws-ebs-volume-encrypted-with-cmk
   availability_zone = var.availability_zone
   size              = 100
   type              = "gp3"
@@ -152,7 +155,9 @@ resource "aws_ebs_volume" "data" {
   tags = { Name = "otterworks-dev-k3s-data" }
 }
 
-resource "aws_instance" "node" {
+# Public networking is needed for bootstrap before EIP association and for
+# direct web ingress afterwards. Only 80/443 are open; administration is via SSM.
+resource "aws_instance" "node" { # nosemgrep: terraform.aws.security.aws-ec2-has-public-ip.aws-ec2-has-public-ip
   ami                         = data.aws_ssm_parameter.ami.value
   instance_type               = "m6a.2xlarge"
   subnet_id                   = data.aws_subnet.public.id
