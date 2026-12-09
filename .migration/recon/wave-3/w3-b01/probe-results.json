@@ -1,0 +1,301 @@
+{
+  "generated_at": "2026-12-09T18:36:03.727580+00:00",
+  "head_sha": "b16bb514f8568cf997b4f19f734c805bb3be8e37",
+  "target_db": "tp_mongodb_20261208T155825Z",
+  "collections": {
+    "ratingPeriods": {
+      "source_rows": 3,
+      "target_docs": 3,
+      "empty": false,
+      "duplicate_key_rows": {
+        "source": 0,
+        "target": 0
+      },
+      "key_overlap": {
+        "source_only_count": 0,
+        "target_only_count": 0,
+        "key_set_equal": true
+      },
+      "boundary_checks": {
+        "first_sorted_key_equal": true,
+        "last_sorted_key_equal": true,
+        "scalar_minmax": {
+          "tenantId": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "periodStart": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "periodEnd": {
+            "min_equal": true,
+            "max_equal": true
+          }
+        }
+      },
+      "field_null_missing_rates": {
+        "tenantId": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "periodStart": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "periodEnd": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        }
+      },
+      "embed_arrays": "none declared",
+      "reference_checks": {
+        "TENANT_ID->tenants": {
+          "checked_refs": 3,
+          "null_refs": 0,
+          "missing_target_refs": 0
+        }
+      },
+      "spot_checks": {
+        "row_count_equal": true,
+        "tenant_distinct_count_equal": true
+      }
+    },
+    "creditNotes": {
+      "source_rows": 5,
+      "target_docs": 5,
+      "empty": false,
+      "duplicate_key_rows": {
+        "source": 0,
+        "target": 0
+      },
+      "key_overlap": {
+        "source_only_count": 0,
+        "target_only_count": 0,
+        "key_set_equal": true
+      },
+      "boundary_checks": {
+        "first_sorted_key_equal": true,
+        "last_sorted_key_equal": true,
+        "scalar_minmax": {
+          "tenantId": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "issuedOn": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "amount": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "remainingAmount": {
+            "min_equal": true,
+            "max_equal": true
+          }
+        }
+      },
+      "field_null_missing_rates": {
+        "tenantId": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "issuedOn": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "amount": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "remainingAmount": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        }
+      },
+      "embed_arrays": "none declared",
+      "reference_checks": {
+        "TENANT_ID->tenants": {
+          "checked_refs": 5,
+          "null_refs": 0,
+          "missing_target_refs": 0
+        }
+      },
+      "spot_checks": {
+        "row_count_equal": true,
+        "remaining_sum_equal": true
+      }
+    },
+    "subscriptions": {
+      "source_rows": 70,
+      "target_docs": 70,
+      "empty": false,
+      "duplicate_key_rows": {
+        "source": 0,
+        "target": 0
+      },
+      "key_overlap": {
+        "source_only_count": 0,
+        "target_only_count": 0,
+        "key_set_equal": true
+      },
+      "boundary_checks": {
+        "first_sorted_key_equal": true,
+        "last_sorted_key_equal": true,
+        "scalar_minmax": {
+          "tenantId": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "planId": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "startsOn": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "statusCd": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "suspendedOn": {
+            "min_equal": true,
+            "max_equal": true
+          }
+        }
+      },
+      "field_null_missing_rates": {
+        "tenantId": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "planId": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "startsOn": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "endsOn": {
+          "source_null_rate": 1.0,
+          "target_null_or_missing_rate": 1.0,
+          "rates_equal": true
+        },
+        "statusCd": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "suspendedOn": {
+          "source_null_rate": 0.985714,
+          "target_null_or_missing_rate": 0.985714,
+          "rates_equal": true
+        }
+      },
+      "embed_arrays": "none declared",
+      "reference_checks": {
+        "TENANT_ID->tenants": {
+          "checked_refs": 70,
+          "null_refs": 0,
+          "missing_target_refs": 0
+        },
+        "PLAN_ID->plans": {
+          "checked_refs": 70,
+          "null_refs": 0,
+          "missing_target_refs": 0
+        },
+        "extended_reference_plans": {
+          "copy_mismatches": 0
+        }
+      },
+      "spot_checks": {
+        "row_count_equal": true,
+        "status_distinct_count_equal": true
+      }
+    },
+    "usageEvents": {
+      "source_rows": 817,
+      "target_docs": 817,
+      "empty": false,
+      "duplicate_key_rows": {
+        "source": 0,
+        "target": 0
+      },
+      "key_overlap": {
+        "source_only_count": 0,
+        "target_only_count": 0,
+        "key_set_equal": true
+      },
+      "boundary_checks": {
+        "first_sorted_key_equal": true,
+        "last_sorted_key_equal": true,
+        "scalar_minmax": {
+          "tenantId": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "occurredAt": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "units": {
+            "min_equal": true,
+            "max_equal": true
+          },
+          "kindCd": {
+            "min_equal": true,
+            "max_equal": true
+          }
+        }
+      },
+      "field_null_missing_rates": {
+        "tenantId": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "occurredAt": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "units": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        },
+        "kindCd": {
+          "source_null_rate": 0.0,
+          "target_null_or_missing_rate": 0.0,
+          "rates_equal": true
+        }
+      },
+      "embed_arrays": "none declared",
+      "reference_checks": {
+        "TENANT_ID->tenants": {
+          "checked_refs": 817,
+          "null_refs": 0,
+          "missing_target_refs": 0
+        }
+      },
+      "spot_checks": {
+        "row_count_equal": true,
+        "units_sum_equal": true,
+        "kind_distinct_count_equal": true
+      }
+    }
+  }
+}

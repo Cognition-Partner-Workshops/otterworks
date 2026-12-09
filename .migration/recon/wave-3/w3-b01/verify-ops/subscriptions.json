@@ -1,0 +1,64 @@
+[
+  {
+    "name": "verify_subscription_population_rows",
+    "collection": "subscriptions",
+    "source_sql": "SELECT s.id, s.tenant_id, s.plan_id, s.starts_on, s.ends_on, s.status_cd, s.suspended_on FROM subscriptions s",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "TENANT_ID": "$tenantId",
+          "PLAN_ID": "$planId",
+          "STARTS_ON": "$startsOn",
+          "ENDS_ON": "$endsOn",
+          "STATUS_CD": "$statusCd",
+          "SUSPENDED_ON": "$suspendedOn"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  },
+  {
+    "name": "verify_subscription_plan_copy_rows",
+    "collection": "subscriptions",
+    "source_sql": "SELECT s.id, p.code AS plan_code, p.tier_cd, p.monthly_fee, p.included_units FROM subscriptions s LEFT JOIN plans p ON p.id = s.plan_id",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "PLAN_CODE": "$plans.code",
+          "TIER_CD": "$plans.tierCd",
+          "MONTHLY_FEE": "$plans.monthlyFee",
+          "INCLUDED_UNITS": "$plans.includedUnits"
+        }
+      }
+    ]
+  },
+  {
+    "name": "verify_subscription_status_rollup",
+    "collection": "subscriptions",
+    "source_sql": "SELECT s.status_cd, COUNT(*) AS subscription_rows, MIN(s.starts_on) AS first_starts_on, MAX(s.ends_on) AS last_ends_on FROM subscriptions s GROUP BY s.status_cd",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": "$statusCd",
+          "subscription_rows": {"$sum": 1},
+          "first_starts_on": {"$min": "$startsOn"},
+          "last_ends_on": {"$max": "$endsOn"}
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "STATUS_CD": "$_id",
+          "SUBSCRIPTION_ROWS": "$subscription_rows",
+          "FIRST_STARTS_ON": "$first_starts_on",
+          "LAST_ENDS_ON": "$last_ends_on"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "batch": "w3-b01",
+  "verdict": "PASS",
+  "recon_results": [
+    ".migration/recon/wave-3/w3-b01/ratingPeriods/result.json",
+    ".migration/recon/wave-3/w3-b01/creditNotes/result.json",
+    ".migration/recon/wave-3/w3-b01/subscriptions/result.json",
+    ".migration/recon/wave-3/w3-b01/usageEvents/result.json"
+  ],
+  "findings": [],
+  "report_path": "recon/verify-w3-b01:.migration/recon/wave-3/w3-b01/verify-report.md",
+  "head_sha": "b16bb514f8568cf997b4f19f734c805bb3be8e37"
+}

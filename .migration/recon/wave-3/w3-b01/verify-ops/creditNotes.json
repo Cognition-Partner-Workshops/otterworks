@@ -1,0 +1,47 @@
+[
+  {
+    "name": "verify_credit_note_population_rows",
+    "collection": "creditNotes",
+    "source_sql": "SELECT cn.id, cn.tenant_id, cn.issued_on, cn.amount, cn.remaining_amount FROM credit_notes cn",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "TENANT_ID": "$tenantId",
+          "ISSUED_ON": "$issuedOn",
+          "AMOUNT": "$amount",
+          "REMAINING_AMOUNT": "$remainingAmount"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  },
+  {
+    "name": "verify_credit_note_tenant_rollup",
+    "collection": "creditNotes",
+    "source_sql": "SELECT cn.tenant_id, COUNT(*) AS note_rows, SUM(cn.amount) AS issued_total, SUM(cn.remaining_amount) AS remaining_total, MAX(cn.issued_on) AS latest_issued_on FROM credit_notes cn GROUP BY cn.tenant_id",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": "$tenantId",
+          "note_rows": {"$sum": 1},
+          "issued_total": {"$sum": "$amount"},
+          "remaining_total": {"$sum": "$remainingAmount"},
+          "latest_issued_on": {"$max": "$issuedOn"}
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "TENANT_ID": "$_id",
+          "NOTE_ROWS": "$note_rows",
+          "ISSUED_TOTAL": "$issued_total",
+          "REMAINING_TOTAL": "$remaining_total",
+          "LATEST_ISSUED_ON": "$latest_issued_on"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "verify_rating_period_population_rows",
+    "collection": "ratingPeriods",
+    "source_sql": "SELECT rp.id, rp.tenant_id, rp.period_start, rp.period_end FROM rating_periods rp",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "TENANT_ID": "$tenantId",
+          "PERIOD_START": "$periodStart",
+          "PERIOD_END": "$periodEnd"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  },
+  {
+    "name": "verify_rating_period_tenant_spans",
+    "collection": "ratingPeriods",
+    "source_sql": "SELECT rp.tenant_id, COUNT(*) AS period_rows, MIN(rp.period_start) AS first_period_start, MAX(rp.period_end) AS last_period_end FROM rating_periods rp GROUP BY rp.tenant_id",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": "$tenantId",
+          "period_rows": {"$sum": 1},
+          "first_period_start": {"$min": "$periodStart"},
+          "last_period_end": {"$max": "$periodEnd"}
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "TENANT_ID": "$_id",
+          "PERIOD_ROWS": "$period_rows",
+          "FIRST_PERIOD_START": "$first_period_start",
+          "LAST_PERIOD_END": "$last_period_end"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  }
+]

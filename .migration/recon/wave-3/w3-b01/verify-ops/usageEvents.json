@@ -1,0 +1,48 @@
+[
+  {
+    "name": "verify_usage_event_population_rows",
+    "collection": "usageEvents",
+    "source_sql": "SELECT u.id, u.tenant_id, u.occurred_at, u.units, u.kind_cd FROM usage_events u",
+    "target_pipeline": [
+      {
+        "$project": {
+          "_id": 0,
+          "ID": "$_id",
+          "TENANT_ID": "$tenantId",
+          "OCCURRED_AT": "$occurredAt",
+          "UNITS": "$units",
+          "KIND_CD": "$kindCd"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  },
+  {
+    "name": "verify_usage_tenant_kind_rollup",
+    "collection": "usageEvents",
+    "source_sql": "SELECT u.tenant_id, u.kind_cd, COUNT(*) AS event_rows, SUM(u.units) AS units_total, MIN(u.occurred_at) AS first_occurred_at, MAX(u.occurred_at) AS last_occurred_at FROM usage_events u GROUP BY u.tenant_id, u.kind_cd",
+    "target_pipeline": [
+      {
+        "$group": {
+          "_id": {"tenantId": "$tenantId", "kindCd": "$kindCd"},
+          "event_rows": {"$sum": 1},
+          "units_total": {"$sum": "$units"},
+          "first_occurred_at": {"$min": "$occurredAt"},
+          "last_occurred_at": {"$max": "$occurredAt"}
+        }
+      },
+      {
+        "$project": {
+          "_id": 0,
+          "TENANT_ID": "$_id.tenantId",
+          "KIND_CD": "$_id.kindCd",
+          "EVENT_ROWS": "$event_rows",
+          "UNITS_TOTAL": "$units_total",
+          "FIRST_OCCURRED_AT": "$first_occurred_at",
+          "LAST_OCCURRED_AT": "$last_occurred_at"
+        }
+      }
+    ],
+    "rules": ["datetime_utc_truncate_ms"]
+  }
+]
