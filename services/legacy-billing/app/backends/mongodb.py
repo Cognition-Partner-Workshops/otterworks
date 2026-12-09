@@ -899,9 +899,18 @@ def usage_rating(tenant_id, start, end):
         and start_dt <= sub["suspendedOn"] <= end_dt
     ):
         suspended_d = sub["suspendedOn"].date()
-        factor = Decimal((end_d - suspended_d).days + 1) / Decimal((end_d - start_d).days + 1)
-        billable = int(_oracle_round(Decimal(billable) * factor, 0))
-        overage = _oracle_round(overage * factor, 2) if overage is not None else None
+        factor_num = Decimal((end_d - suspended_d).days + 1)
+        factor_den = Decimal((end_d - start_d).days + 1)
+        # Multiply before dividing: dividing first rounds the factor at 28
+        # significant digits and can pull an exact .5 below the half-way mark
+        # (14 units suspended on day 28 of 28: 14*(1/28) -> 0.4999.. -> 0
+        # instead of 1). Oracle NUMBER arithmetic does not lose that digit.
+        billable = int(_oracle_round(Decimal(billable) * factor_num / factor_den, 0))
+        overage = (
+            _oracle_round(overage * factor_num / factor_den, 2)
+            if overage is not None
+            else None
+        )
 
     return [
         {
