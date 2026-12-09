@@ -1,0 +1,75 @@
+{
+ "cycle": "cycle-3",
+ "recon": {
+  "plans": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "codes": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "entityAttrValue": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "invoiceHeader": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "customerMaster": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "invoiceLine": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "billingAuditLog": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "customerMasterHist": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "subscriptionsHist": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "tenants": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "ratingPeriods": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "creditNotes": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "subscriptions": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "usageEvents": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "ratingResults": {
+   "verdict": "PASS",
+   "rc": 0
+  },
+  "invoices": {
+   "verdict": "PASS",
+   "rc": 0
+  }
+ },
+ "parity": {
+  "pass": 12,
+  "fail": 0,
+  "total": 12
+ },
+ "green": true
+}

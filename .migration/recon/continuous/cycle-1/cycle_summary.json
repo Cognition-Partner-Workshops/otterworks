@@ -1,0 +1,197 @@
+{
+ "cycle": "cycle-1",
+ "recon": {
+  "billingAuditLog": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "billingAuditLog"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "codes": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "codes"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "creditNotes": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "creditNotes"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "customerMaster": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "customerMaster"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": [
+    "document field customerMaster.relatedAcctIds: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population",
+    "document field customerMaster.childAcctIds: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population",
+    "document field customerMaster.promoCodes: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population"
+   ]
+  },
+  "customerMasterHist": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "customerMasterHist"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "entityAttrValue": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "entityAttrValue"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "invoiceHeader": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "invoiceHeader"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "invoiceLine": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "invoiceLine"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": [
+    "document field invoiceLine.glAcct: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population"
+   ]
+  },
+  "invoices": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "invoices"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "plans": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "plans"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "ratingPeriods": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "ratingPeriods"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "ratingResults": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "ratingResults"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "subscriptions": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "subscriptions"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "subscriptionsHist": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "subscriptionsHist"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "tenants": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "tenants"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  },
+  "usageEvents": {
+   "verdict": "PASS",
+   "mode": "continuous",
+   "collections": [
+    "usageEvents"
+   ],
+   "mapping_sha256": "ca9c4ea57281",
+   "tolerance_version": "tol-2",
+   "source_server": "hmac-sha256:70521c21f5967900",
+   "warnings": []
+  }
+ },
+ "recon_all_pass": true,
+ "parity": {
+  "pass": 12,
+  "fail": 0,
+  "total": 12
+ },
+ "green": true,
+ "notes": [
+  "codes/tenants/ratingPeriods/subscriptions/ratingResults first attempts hit Atlas M0 TLS handshake flakes (TLSV1_ALERT_INTERNAL_ERROR); whole-run retries passed with identical inputs."
+ ]
+}

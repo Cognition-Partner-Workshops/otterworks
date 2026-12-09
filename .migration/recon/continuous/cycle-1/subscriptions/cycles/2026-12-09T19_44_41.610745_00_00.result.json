@@ -1,0 +1,31 @@
+{
+  "unit": "subscriptions",
+  "mode": "continuous",
+  "target_class": "migration_cluster",
+  "mapping_version": "map-draft-2",
+  "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+  "tolerance_version": "tol-2",
+  "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad",
+  "git_head": "3057ecf3a5d5048599c53fb6011a5ff08312230c",
+  "git_dirty": false,
+  "source_db": "FREEPDB1",
+  "source_server": "hmac-sha256:70521c21f5967900",
+  "ops_sha256": null,
+  "collections": [
+    "subscriptions"
+  ],
+  "seed": 0,
+  "params": {},
+  "snapshot": null,
+  "generated_at": "2026-12-09T19:44:41.610745+00:00",
+  "redacted": true,
+  "redaction_salted": true,
+  "tiers": [],
+  "warnings": [],
+  "verdict": "ERROR",
+  "error": {
+    "type": "AutoReconnect",
+    "message": "SSL handshake failed: ac-zsgrgnt-shard-00-02.cgbijgv.mongodb.net:27017: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1007) (configured timeouts: connectTimeoutMS: 20000.0ms)",
+    "traceback": "omitted (redacted run)"
+  }
+}

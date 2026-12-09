@@ -1,0 +1,373 @@
+{
+ "generated_at": "2026-12-09T19:57:10Z",
+ "as_of": "2026-12-09",
+ "ns": "demo",
+ "inputs": {
+  "tenant_a": "00000000-0000-0000-0000-000000000002",
+  "tenant_admin": "a0000000-0000-0000-0000-000000000001",
+  "invoice_a": "60000000-0000-0000-0000-000000000001",
+  "usage_period": [
+   "2026-02-01",
+   "2026-02-28"
+  ],
+  "usage_tenant_live": "1ebff090-9150-f94d-395b-9cbfb0f5bf74",
+  "usage_tenant_fixture": "ff160000-0000-0000-0000-000000000001"
+ },
+ "mongo_targets": {
+  "atlas": "Atlas migration cluster, db tp_mongodb_20261208T155825Z",
+  "rehearsal": "local rehearsal MongoDB loaded from the migration fixture"
+ },
+ "oracle_sources": {
+  "frozen": "frozen EC2 source, RO principal, CURRENT_SCHEMA=OW_BILLING (read-only)",
+  "fixture": "local fixture Oracle (free:23.9.0.0), .migration/fixtures/manifest.json"
+ },
+ "surfaces": [
+  {
+   "name": "plans",
+   "oracle_source": "fixture",
+   "mongo_target": "atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_plans.fn_list_plans is not executable by the frozen source's RO principal (PLS-00904); fixture oracle stands in per the wave-2/3 precedent",
+    "standin_basis": "statically seeded rows verified byte-identical to the frozen source for every table this read path touches",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/plans",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "dc8a0b39b378c490",
+      "mongo": "dc8a0b39b378c490"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "customer",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/customer",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "7742b1657821ee73",
+      "mongo": "7742b1657821ee73"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "customer_attrs",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/customer attributes",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "61e1b8f0709976d3",
+      "mongo": "61e1b8f0709976d3"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "month_end_rpt114",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/reports/month-end?ns=demo",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "6f5921f570c68079",
+      "mongo": "d6b3ba924dbbd862"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "reconciliation",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/reports/reconciliation?ns=demo",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "3bcdc84837a8ce84",
+      "mongo": "d59651a9720b4ac2"
+     },
+     "equal": true,
+     "assertions": [
+      {
+       "check": "mongo_status",
+       "passed": true
+      },
+      {
+       "check": "oracle_status",
+       "passed": true
+      }
+     ]
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "me",
+   "oracle_source": "fixture",
+   "mongo_target": "atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_plans.fn_entitlement is not executable by the frozen source's RO principal (PLS-00904); fixture oracle stands in per the wave-2/3 precedent",
+    "standin_basis": "statically seeded rows verified byte-identical to the frozen source for every table this read path touches",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/me (tenant A)",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "12ed4cd06b809667",
+      "mongo": "12ed4cd06b809667"
+     },
+     "equal": true
+    },
+    {
+     "kind": "GET /api/v1/billing/me (admin tenant)",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "d2dafa8ec00f0122",
+      "mongo": "d2dafa8ec00f0122"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "entitlement",
+   "oracle_source": "fixture",
+   "mongo_target": "atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_plans.fn_entitlement is not executable by the frozen source's RO principal (PLS-00904); fixture oracle stands in per the wave-2/3 precedent",
+    "standin_basis": "statically seeded rows verified byte-identical to the frozen source for every table this read path touches",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/entitlement (tenant A)",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "112b52af15cb58cc",
+      "mongo": "112b52af15cb58cc"
+     },
+     "equal": true
+    },
+    {
+     "kind": "GET /api/v1/billing/entitlement (admin tenant)",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "2032307745186c3c",
+      "mongo": "2032307745186c3c"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "invoices",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/invoices",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "330efcddbc63201d",
+      "mongo": "330efcddbc63201d"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "invoice_lines",
+   "oracle_source": "fixture",
+   "mongo_target": "atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_invoicing.fn_invoice_lines is not executable by the frozen source's RO principal (PLS-00904); fixture oracle stands in per the wave-2/3 precedent",
+    "standin_basis": "statically seeded rows verified byte-identical to the frozen source for every table this read path touches",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/invoices/<id>/lines",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "403742e9ddeef4ed",
+      "mongo": "403742e9ddeef4ed"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "admin_overdue",
+   "oracle_source": "fixture",
+   "mongo_target": "atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_dunning.fn_overdue_accounts is not executable by the frozen source's RO principal (PLS-00904); fixture oracle stands in per the wave-2/3 precedent",
+    "standin_basis": "statically seeded rows verified byte-identical to the frozen source for every table this read path touches",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/admin/overdue",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "bb521e794bf42a84",
+      "mongo": "bb521e794bf42a84"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "admin_dunning",
+   "oracle_source": "frozen",
+   "mongo_target": "atlas",
+   "attribution": null,
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/admin/dunning",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "2c80c105d2145955",
+      "mongo": "2c80c105d2145955"
+     },
+     "equal": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "name": "usage",
+   "oracle_source": "fixture",
+   "mongo_target": "rehearsal+atlas",
+   "attribution": {
+    "oracle_source": "fixture",
+    "reason": "pkg_rating.fn_usage_summary/fn_usage_rating are not executable by the frozen source's RO principal (PLS-00904), and fixture usage_events differ from the frozen source for the static tenants, so a direct fixture stand-in is invalid",
+    "method": "byte parity oracle-backend(fixture) vs mongodb-backend(rehearsal) on the same fixture data, plus an availability/shape check of the Atlas endpoint on production data",
+    "fixture_manifest": ".migration/fixtures/manifest.json"
+   },
+   "comparisons": [
+    {
+     "kind": "GET /api/v1/billing/usage (fixture pair, tenant ff160000-0000-0000-0000-000000000001)",
+     "status": {
+      "oracle": 200,
+      "mongo": 200
+     },
+     "normalization": "timestamps truncated to millisecond precision (BSON datetime limit; accepted fixed platform precision under tol-2)",
+     "payload_sha256": {
+      "oracle": "23710d3b12a80394",
+      "mongo": "23710d3b12a80394"
+     },
+     "equal": true
+    },
+    {
+     "kind": "atlas availability/shape",
+     "status": {
+      "mongo": 200
+     },
+     "shape_ok": true,
+     "row_counts": {
+      "summary": 3,
+      "rating": 1,
+      "events": 25
+     }
+    }
+   ],
+   "verdict": "PASS"
+  }
+ ],
+ "summary": {
+  "pass": 12,
+  "fail": 0,
+  "total": 12
+ }
+}
