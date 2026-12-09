@@ -1,0 +1,12 @@
+autoscaling:
+  enabled: true
+podDisruptionBudget:
+  enabled: true
+topologySpread:
+  enabled: true
+podAntiAffinity:
+  enabled: true
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0

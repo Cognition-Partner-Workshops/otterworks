@@ -1,5 +1,23 @@
 replicaCount: 1
 
+podDisruptionBudget:
+  enabled: false
+  maxUnavailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: null
+
+topologySpread:
+  enabled: false
+  whenUnsatisfiable: ScheduleAnyway
+
+podAntiAffinity:
+  enabled: false
+
 image:
   repository: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/workshop/otterworks-file-service
   tag: ""  # Set at deploy time (ECR uses IMMUTABLE tags)
