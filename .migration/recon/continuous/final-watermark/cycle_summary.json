@@ -1,0 +1,188 @@
+{
+ "cycle": "final-watermark",
+ "freeze_watermark": "2026-12-09T22:03:16.764859+00:00",
+ "recon": {
+  "plans": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 3,
+   "target_docs": 3,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "codes": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 32,
+   "target_docs": 32,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "entityAttrValue": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 8337,
+   "target_docs": 8337,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "invoiceHeader": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 18750,
+   "target_docs": 18750,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "customerMaster": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 25001,
+   "target_docs": 25001,
+   "warnings": 3,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "invoiceLine": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 150000,
+   "target_docs": 150000,
+   "warnings": 1,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "billingAuditLog": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 0,
+   "target_docs": 0,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "customerMasterHist": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 0,
+   "target_docs": 0,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "subscriptionsHist": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 0,
+   "target_docs": 0,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "tenants": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 70,
+   "target_docs": 70,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "ratingPeriods": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 3,
+   "target_docs": 3,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "creditNotes": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 5,
+   "target_docs": 5,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "subscriptions": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 70,
+   "target_docs": 70,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "usageEvents": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 817,
+   "target_docs": 817,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "ratingResults": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 3,
+   "target_docs": 3,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  },
+  "invoices": {
+   "verdict": "PASS",
+   "rc": 0,
+   "source_root_rows": 4,
+   "target_docs": 4,
+   "warnings": 0,
+   "mode": "continuous",
+   "git_head": "ab24d4de0cd8fe91618a0538c8f7c62eab6521af",
+   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+   "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad"
+  }
+ },
+ "delta_sync": {
+  "verdict": "ZERO_DELTA",
+  "delta_rows_total": 0,
+  "tables_watched": 19,
+  "count_mismatches": 0
+ }
+}
