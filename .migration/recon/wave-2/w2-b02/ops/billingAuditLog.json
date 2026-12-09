@@ -1,0 +1,18 @@
+[
+  {
+    "name": "audit_log_message_saturation_totals",
+    "collection": "billingAuditLog",
+    "source_sql": "SELECT (SELECT COUNT(*) FROM tenants) AS tenant_rows, (SELECT COUNT(*) FROM billing_audit_log) AS audit_rows, (SELECT COUNT(*) FROM billing_audit_log WHERE message IS NOT NULL) AS messaged_rows FROM dual",
+    "target_pipeline": [
+      {"$unionWith": {"coll": "tenants"}},
+      {"$group": {
+        "_id": null,
+        "tenant_rows": {"$sum": {"$cond": [{"$eq": [{"$type": "$name"}, "missing"]}, 0, 1]}},
+        "audit_rows": {"$sum": {"$cond": [{"$eq": [{"$type": "$loggedAt"}, "missing"]}, 0, 1]}},
+        "messaged_rows": {"$sum": {"$cond": [{"$eq": [{"$type": "$message"}, "string"]}, 1, 0]}}
+      }},
+      {"$project": {"_id": 0, "TENANT_ROWS": "$tenant_rows", "AUDIT_ROWS": "$audit_rows", "MESSAGED_ROWS": "$messaged_rows"}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

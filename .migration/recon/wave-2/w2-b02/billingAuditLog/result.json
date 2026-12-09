@@ -1,0 +1,96 @@
+{
+  "unit": "billingAuditLog",
+  "mode": "live",
+  "target_class": "migration_cluster",
+  "mapping_version": "map-draft-2",
+  "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+  "tolerance_version": "tol-2",
+  "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad",
+  "git_head": "593862e990d6ef4e4954bd23406081e8e6b70e6c",
+  "git_dirty": false,
+  "source_db": "FREEPDB1",
+  "source_server": "hmac-sha256:70521c21f5967900",
+  "ops_sha256": "492aa70442661354c95e663a7217a5793080481cda94eedb6233b4eb146e6100",
+  "collections": [
+    "billingAuditLog"
+  ],
+  "seed": 0,
+  "params": {},
+  "snapshot": null,
+  "generated_at": "2026-12-09T16:26:06.007354+00:00",
+  "redacted": true,
+  "redaction_salted": true,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "counts_through_mapping",
+      "passed": true,
+      "checks_run": 1,
+      "stats": {
+        "source_counts": {
+          "billingAuditLog": 0
+        },
+        "embed_source_counts": {}
+      },
+      "findings": []
+    },
+    {
+      "tier": 2,
+      "name": "per_field_aggregates",
+      "passed": true,
+      "checks_run": 1,
+      "stats": {
+        "deferred_to_tier3": [
+          "billingAuditLog.loggedAt",
+          "billingAuditLog.module",
+          "billingAuditLog.message"
+        ],
+        "string_aggregates_deferred_to_tier3": [
+          {
+            "field": "billingAuditLog.module",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          },
+          {
+            "field": "billingAuditLog.message",
+            "stats": [
+              "min",
+              "max",
+              "distinct_count"
+            ]
+          }
+        ],
+        "fields_fully_deferred": 2
+      },
+      "findings": []
+    },
+    {
+      "tier": 3,
+      "name": "keyed_diffs",
+      "passed": true,
+      "checks_run": 0,
+      "stats": {
+        "billingAuditLog": {
+          "mode": "full_diff",
+          "population": 0,
+          "duplicate_source_key_count": 0
+        }
+      },
+      "findings": []
+    },
+    {
+      "tier": 4,
+      "name": "app_level_parity",
+      "passed": true,
+      "checks_run": 1,
+      "stats": {},
+      "findings": []
+    }
+  ],
+  "warnings": [],
+  "verdict": "PASS",
+  "error": null
+}

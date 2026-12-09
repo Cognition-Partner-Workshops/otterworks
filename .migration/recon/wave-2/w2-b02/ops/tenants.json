@@ -1,0 +1,33 @@
+[
+  {
+    "name": "tenant_status_exemption_rollup",
+    "collection": "tenants",
+    "source_sql": "SELECT t.status_cd AS status_cd, COUNT(*) AS tenant_rows, SUM(CASE WHEN t.tax_exempt_yn = 'Y' THEN 1 ELSE 0 END) AS exempt_rows FROM tenants t GROUP BY t.status_cd ORDER BY t.status_cd",
+    "target_pipeline": [
+      {"$group": {
+        "_id": "$statusCd",
+        "tenant_rows": {"$sum": 1},
+        "exempt_rows": {"$sum": {"$cond": ["$taxExempt", 1, 0]}}
+      }},
+      {"$project": {"_id": 0, "STATUS_CD": "$_id", "TENANT_ROWS": "$tenant_rows", "EXEMPT_ROWS": "$exempt_rows"}},
+      {"$sort": {"STATUS_CD": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "notification_kind_fanout",
+    "collection": "tenants",
+    "source_sql": "SELECT n.kind_cd AS kind_cd, COUNT(*) AS notif_rows, COUNT(DISTINCT n.tenant_id) AS tenants_touched FROM notifications n GROUP BY n.kind_cd ORDER BY n.kind_cd",
+    "target_pipeline": [
+      {"$unwind": {"path": "$notifications", "preserveNullAndEmptyArrays": false}},
+      {"$group": {
+        "_id": "$notifications.kindCd",
+        "notif_rows": {"$sum": 1},
+        "tenant_set": {"$addToSet": "$_id"}
+      }},
+      {"$project": {"_id": 0, "KIND_CD": "$_id", "NOTIF_ROWS": "$notif_rows", "TENANTS_TOUCHED": {"$size": "$tenant_set"}}},
+      {"$sort": {"KIND_CD": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

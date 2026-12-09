@@ -1,0 +1,18 @@
+[
+  {
+    "name": "subscription_history_closure_per_tenant",
+    "collection": "subscriptionsHist",
+    "source_sql": "SELECT COALESCE(t.id, h.tenant_id) AS tenant_id, COUNT(h.hist_id) AS hist_rows, COUNT(h.ends_on) AS closed_rows FROM tenants t FULL OUTER JOIN subscriptions_hist h ON h.tenant_id = t.id GROUP BY COALESCE(t.id, h.tenant_id) ORDER BY COALESCE(t.id, h.tenant_id)",
+    "target_pipeline": [
+      {"$unionWith": {"coll": "tenants"}},
+      {"$group": {
+        "_id": {"$ifNull": ["$tenantId", "$_id"]},
+        "hist_rows": {"$sum": {"$cond": [{"$eq": [{"$type": "$planId"}, "missing"]}, 0, 1]}},
+        "closed_rows": {"$sum": {"$cond": [{"$or": [{"$eq": [{"$type": "$endsOn"}, "missing"]}, {"$eq": ["$endsOn", null]}]}, 0, 1]}}
+      }},
+      {"$project": {"_id": 0, "TENANT_ID": "$_id", "HIST_ROWS": "$hist_rows", "CLOSED_ROWS": "$closed_rows"}},
+      {"$sort": {"TENANT_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
