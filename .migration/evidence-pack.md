@@ -110,49 +110,83 @@ Point of no return: none before decommission; the first irreversible step is ret
 
 ## 6. Bill
 
-ACU figures as shown on board UNT22 tickets ("last 12 months, every session that worked this ticket"), read 2026-12-09. Wall time = ticket claim → Done per ticket history, including review/merge latency — not pure session runtime. Session links: `https://partner-workshops.devinenterprise.com/sessions/<id>`. Where a number cannot be read it is **TBD** — the manager fills the bill.
+ACU and wall-time figures read from the board sessions by the manager, 2026-12-09. Wall times are session active spans; gaps between a ticket's creation and its session settling reflect inactivity suspensions, not continuous work. Session links: `https://partner-workshops.devinenterprise.com/sessions/<id>`. The manager session row is **TBD** — the manager closes it out at the end. Cutover tickets UNT22-23 … -26 are pending (**TBD**).
 
 ### Per phase
 
-| Phase | Tickets | ACU | Wall span (UTC) |
-|---|---|---|---|
-| p1 intake/preflight | UNT22-1, -2 | 7.08 | 2026-12-08 15:59 → 16:46 |
-| p2 analysis (pipeline, access, deps, fixture, observe) | UNT22-3, -4, -5, -6, -7 | 94.46 | 16:06 → 19:09 |
-| p3 modeling decisions + unit derivation | UNT22-8, -9 | 26.01 | 17:52 → 18:58 |
-| p4 waves 1–4 (migrate + verify) | UNT22-10 .. -19 | 254.37 | 2026-12-08 19:31 → 2026-12-09 19:15 |
-| p5 parallel run (delta sync + parity) | UNT22-20, -21 | 35.50 | 2026-12-09 19:15 → 20:11 |
-| p6 cutover (this pack; catch-up, repoint pack, post-verify, drill) | UNT22-22 .. -26 | TBD — in progress / pending | — |
-| **Manager session** (orchestration, grading, wave closes) | — | **TBD** (not readable from board tickets) | 2026-12-08 ~15:59 → ongoing |
+| Phase | Tickets | ACU |
+|---|---|---|
+| p1 setup | UNT22-1 | 7.08 |
+| p2 inventory (pipeline, access review, dependency register, fixture, co-writes) | UNT22-3, -4, -5, -6, -7 | 94.46 |
+| p3 model (design decisions, unit derivation) | UNT22-8, -9 | 26.01 |
+| p4 waves 1–4 (migrate + verify) | UNT22-10 .. -19 | 258.27 |
+| p5 parallel run (delta sync + parity) | UNT22-20, -21 | 35.50 |
+| p6 cutover (this pack; catch-up, repoint pack, post-verify, drill) | UNT22-22 .. -26 | 6.01 so far — in progress / pending |
+| **Manager session** (orchestration, grading, wave closes) | — | **TBD** |
 
-Worker subtotal through p5: **417.42 ACU**.
+Worker subtotal through p5: **421.32 ACU**.
 
 ### Per ticket
 
-| Ticket | Step | Session | ACU | Wall (claim → Done, UTC) |
+**p1 setup**
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
 |---|---|---|---|---|
-| UNT22-1 | s1.1-blueprint | [devin-838597955eb74c1a9ed5324d8b12d7f8](https://partner-workshops.devinenterprise.com/sessions/838597955eb74c1a9ed5324d8b12d7f8) | 7.08 | 15:59:03 → 16:04:58 (6m) |
-| UNT22-2 | s1.2-connectivity | (no worker claim — manager-run) | 0.00 (as shown) | TBD (no claim recorded; Done 16:46:13) |
-| UNT22-3 | s2.1-pipeline | [devin-610bf35eb92c4478976b4618cca8e341](https://partner-workshops.devinenterprise.com/sessions/610bf35eb92c4478976b4618cca8e341) | 34.51 | 16:06:59 → 17:52:54 (1h46m) |
-| UNT22-4 | s2.2-access-review | [devin-373cb80689134b08a79bd1e1ffdff586](https://partner-workshops.devinenterprise.com/sessions/373cb80689134b08a79bd1e1ffdff586) | 15.37 | 16:15:50 → 17:52:10 (1h36m) |
-| UNT22-5 | s2.3-dependency-register | [devin-f8221749149243f4bb9ce1c64dc2a7cc](https://partner-workshops.devinenterprise.com/sessions/f8221749149243f4bb9ce1c64dc2a7cc) | 7.83 | 17:43:51 → 17:49:16 (5m) |
-| UNT22-6 | s2.5-observe | [devin-5f3e36b8d3804ba384733f5286e5d2b8](https://partner-workshops.devinenterprise.com/sessions/5f3e36b8d3804ba384733f5286e5d2b8) | 6.73 | 17:24:43 → 17:43:32 (19m) |
-| UNT22-7 | s2.4-fixture | [devin-a13f599e13414dfdb2d047b5462e1da8](https://partner-workshops.devinenterprise.com/sessions/a13f599e13414dfdb2d047b5462e1da8) | 30.02 | 16:22:38 → 19:09:51 (2h47m) |
-| UNT22-8 | s3.1-design-decisions | [devin-251bee771826494b979ffb12e303e9d4](https://partner-workshops.devinenterprise.com/sessions/251bee771826494b979ffb12e303e9d4) | 10.66 | 17:52:38 → 17:59:20 (7m) |
-| UNT22-9 | s3.3-unit-derivation | [devin-1d06977cbd224c6f925a1a8be108a8bc](https://partner-workshops.devinenterprise.com/sessions/1d06977cbd224c6f925a1a8be108a8bc) | 15.35 | 18:24:51 → 18:58:10 (33m) |
-| UNT22-10 | s4.1.b01 migrate w1-b01 | [devin-42e5f6a852b1401fb510d78f1464a579](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579) | 110.58 | 19:31:53 → 03:03:52 +1d (7h32m) |
-| UNT22-11 | s4.1.verify.b01 | [devin-2b04820bdc6e4f1f8341cdb5b4a4ed5b](https://partner-workshops.devinenterprise.com/sessions/2b04820bdc6e4f1f8341cdb5b4a4ed5b) | 7.09 | 21:54:19 → 21:57:13 (3m) |
-| UNT22-12 | s4.2.b01 migrate w2-b01 | [devin-b59dffcd57414d55b96a97ab17bfaf29](https://partner-workshops.devinenterprise.com/sessions/b59dffcd57414d55b96a97ab17bfaf29) | 33.78 | 03:04:29 → 16:20:08 (13h16m) |
-| UNT22-13 | s4.2.b02 migrate w2-b02 | [devin-8b2c08fe002c4e4387124fdc1ec2d7ef](https://partner-workshops.devinenterprise.com/sessions/8b2c08fe002c4e4387124fdc1ec2d7ef) | 26.64 | 03:04:30 → 16:27:07 (13h23m) |
-| UNT22-14 | s4.2.verify.b01 | [devin-780e07216768425eb602ecee5a507948](https://partner-workshops.devinenterprise.com/sessions/780e07216768425eb602ecee5a507948) | 12.36 | 16:09:27 → 16:20:28 (11m) |
-| UNT22-15 | s4.2.verify.b02 | [devin-49de84a7aa2b4eefbd7157c6120a2b22](https://partner-workshops.devinenterprise.com/sessions/49de84a7aa2b4eefbd7157c6120a2b22) | 7.82 | 16:23:01 → 17:25:09 (1h02m) |
-| UNT22-16 | s4.3.b01 migrate w3-b01 | [devin-2ca2839f4af747d59243aafa8a097d0d](https://partner-workshops.devinenterprise.com/sessions/2ca2839f4af747d59243aafa8a097d0d) | 23.32 | 17:25:15 → 18:41:05 (1h16m) |
-| UNT22-17 | s4.3.verify.b01 | [devin-71a99fc39a99490e83ef92ae851f450d](https://partner-workshops.devinenterprise.com/sessions/71a99fc39a99490e83ef92ae851f450d) | 1.96 | 18:26:11 → 18:39:41 (13m) |
-| UNT22-18 | s4.4.b01 migrate w4-b01 | [devin-404e420a1b8443cd93e8e36ae3603295](https://partner-workshops.devinenterprise.com/sessions/404e420a1b8443cd93e8e36ae3603295) | 28.77 | 18:44:31 → 19:15:22 (31m) |
-| UNT22-19 | s4.4.verify.b01 | [devin-4f4d02fb40294a7f88bcd9076f2adf52](https://partner-workshops.devinenterprise.com/sessions/4f4d02fb40294a7f88bcd9076f2adf52) | 2.05 | 19:05:37 → 19:15:25 (10m) |
-| UNT22-20 | s5.1-delta-sync | [devin-bdb653e5e699495e95dfa1ca51d056e6](https://partner-workshops.devinenterprise.com/sessions/bdb653e5e699495e95dfa1ca51d056e6) | 10.11 | 19:15:49 → 20:11:16 (55m) |
-| UNT22-21 | s5.2-parity-queries | [devin-4561498cf9d14fa48e5196a7f17d2de6](https://partner-workshops.devinenterprise.com/sessions/4561498cf9d14fa48e5196a7f17d2de6) | 25.39 | 19:15:50 → 20:11:17 (55m) |
-| UNT22-22 | s6.1-evidence-pack (this pack) | [devin-a8e3ea198252400a99efbaa3fdfc1c6c](https://partner-workshops.devinenterprise.com/sessions/a8e3ea198252400a99efbaa3fdfc1c6c) | 0.28 so far — final **TBD** | in progress |
-| **Manager session** | orchestration / grading / wave closes | [devin-605ac823d41b40a4811398b18606650a](https://partner-workshops.devinenterprise.com/sessions/605ac823d41b40a4811398b18606650a) | **TBD** (not readable from board tickets) | ongoing since 2026-12-08 |
+| UNT22-1 | s1.1-blueprint | [838597955eb74c1a9ed5324d8b12d7f8](https://partner-workshops.devinenterprise.com/sessions/838597955eb74c1a9ed5324d8b12d7f8) | 7.08 | 2026-12-08 15:59 → 16:04 |
+
+**p2 inventory**
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
+|---|---|---|---|---|
+| UNT22-3 | s2.1 modeling pipeline | [610bf35eb92c4478976b4618cca8e341](https://partner-workshops.devinenterprise.com/sessions/610bf35eb92c4478976b4618cca8e341) | 34.51 | 2026-12-08 16:06 → ~17:00 |
+| UNT22-4 | s2.2 access review | [373cb80689134b08a79bd1e1ffdff586](https://partner-workshops.devinenterprise.com/sessions/373cb80689134b08a79bd1e1ffdff586) | 15.37 | 16:15 → 17:52 |
+| UNT22-5 | s2.3 dependency register | [f8221749149243f4bb9ce1c64dc2a7cc](https://partner-workshops.devinenterprise.com/sessions/f8221749149243f4bb9ce1c64dc2a7cc) | 7.83 | 17:43 → 17:49 |
+| UNT22-6 | s2.5 co-writes observe | [5f3e36b8d3804ba384733f5286e5d2b8](https://partner-workshops.devinenterprise.com/sessions/5f3e36b8d3804ba384733f5286e5d2b8) | 6.73 | 17:24 → 17:43 |
+| UNT22-7 | s2.4 fixture | [a13f599e13414dfdb2d047b5462e1da8](https://partner-workshops.devinenterprise.com/sessions/a13f599e13414dfdb2d047b5462e1da8) | 30.02 | 16:22 → ~19:00 |
+| | **p2 subtotal** | | **94.46** | |
+
+**p3 model**
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
+|---|---|---|---|---|
+| UNT22-8 | s3.1 design decisions | [251bee771826494b979ffb12e303e9d4](https://partner-workshops.devinenterprise.com/sessions/251bee771826494b979ffb12e303e9d4) | 10.66 | 17:52 → 18:24 |
+| UNT22-9 | s3.3 unit derivation | [1d06977cbd224c6f925a1a8be108a8bc](https://partner-workshops.devinenterprise.com/sessions/1d06977cbd224c6f925a1a8be108a8bc) | 15.35 | 18:24 → 18:58 |
+| | **p3 subtotal** | | **26.01** | |
+
+**p4 waves** (migrate + verify per batch)
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
+|---|---|---|---|---|
+| UNT22-10 | s4.1.b01 migrate w1-b01 (+ recordings) | [42e5f6a852b1401fb510d78f1464a579](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579) | 114.48 | 2026-12-08 19:31 → ongoing (recording duties; this session doubles as the testing/recording agent) |
+| UNT22-11 | s4.1.verify.b01 | [2b04820bdc6e4f1f8341cdb5b4a4ed5b](https://partner-workshops.devinenterprise.com/sessions/2b04820bdc6e4f1f8341cdb5b4a4ed5b) | 7.09 | 21:54 → 22:02 |
+| | **wave 1 subtotal** | | **121.57** | |
+| UNT22-12 | s4.2.b01 migrate w2-b01 | [b59dffcd57414d55b96a97ab17bfaf29](https://partner-workshops.devinenterprise.com/sessions/b59dffcd57414d55b96a97ab17bfaf29) | 33.78 | 2026-12-09 03:04 → 16:20 |
+| UNT22-13 | s4.2.b02 migrate w2-b02 | [8b2c08fe002c4e4387124fdc1ec2d7ef](https://partner-workshops.devinenterprise.com/sessions/8b2c08fe002c4e4387124fdc1ec2d7ef) | 26.64 | 03:04 → 16:27 |
+| UNT22-14 | s4.2.verify.b01 | [780e07216768425eb602ecee5a507948](https://partner-workshops.devinenterprise.com/sessions/780e07216768425eb602ecee5a507948) | 12.36 | 16:09 → 16:25 |
+| UNT22-15 | s4.2.verify.b02 | [49de84a7aa2b4eefbd7157c6120a2b22](https://partner-workshops.devinenterprise.com/sessions/49de84a7aa2b4eefbd7157c6120a2b22) | 7.82 | 16:23 → 16:32 |
+| | **wave 2 subtotal** | | **80.60** | |
+| UNT22-16 | s4.3.b01 migrate w3-b01 | [2ca2839f4af747d59243aafa8a097d0d](https://partner-workshops.devinenterprise.com/sessions/2ca2839f4af747d59243aafa8a097d0d) | 23.32 | 17:25 → 18:45 |
+| UNT22-17 | s4.3.verify.b01 | [71a99fc39a99490e83ef92ae851f450d](https://partner-workshops.devinenterprise.com/sessions/71a99fc39a99490e83ef92ae851f450d) | 1.96 | 18:26 → 18:44 |
+| | **wave 3 subtotal** | | **25.28** | |
+| UNT22-18 | s4.4.b01 migrate w4-b01 | [404e420a1b8443cd93e8e36ae3603295](https://partner-workshops.devinenterprise.com/sessions/404e420a1b8443cd93e8e36ae3603295) | 28.77 | 18:44 → 19:03 |
+| UNT22-19 | s4.4.verify.b01 | [4f4d02fb40294a7f88bcd9076f2adf52](https://partner-workshops.devinenterprise.com/sessions/4f4d02fb40294a7f88bcd9076f2adf52) | 2.05 | 19:05 → 19:15 |
+| | **wave 4 subtotal** | | **30.82** | |
+| | **p4 subtotal** | | **258.27** | |
+
+**p5 parallel run**
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
+|---|---|---|---|---|
+| UNT22-20 | s5.1 delta sync | [bdb653e5e699495e95dfa1ca51d056e6](https://partner-workshops.devinenterprise.com/sessions/bdb653e5e699495e95dfa1ca51d056e6) | 10.11 | 19:15 → 19:38 |
+| UNT22-21 | s5.2 parity queries | [4561498cf9d14fa48e5196a7f17d2de6](https://partner-workshops.devinenterprise.com/sessions/4561498cf9d14fa48e5196a7f17d2de6) | 25.39 | 19:15 → 20:11 |
+| | **p5 subtotal** | | **35.50** | |
+
+**p6 cutover**
+
+| Ticket | Step | Session | ACU | Wall (UTC) |
+|---|---|---|---|---|
+| UNT22-22 | s6.1 evidence pack (this pack) | [a8e3ea198252400a99efbaa3fdfc1c6c](https://partner-workshops.devinenterprise.com/sessions/a8e3ea198252400a99efbaa3fdfc1c6c) | 6.01 so far | in progress |
 | UNT22-23 … -26 | s6.2 … s6.5 (catch-up recon, repoint pack, post-cutover verify, rollback drill) | pending | TBD | — |
+| **Manager session** | orchestration / grading / wave closes | [605ac823d41b40a4811398b18606650a](https://partner-workshops.devinenterprise.com/sessions/605ac823d41b40a4811398b18606650a) | **TBD** — manager closes it out at the end | ongoing since 2026-12-08 |
 
 Per the cutover skill, the cutover tickets' rows and the run total land here when the last cutover ticket closes, after post-cutover verification — never earlier.
