@@ -34,6 +34,10 @@ SOURCE = {
     "detail": "INVOICE_HEADER / INVOICE_LINE via CODES lookup (RPT-114)",
 }
 
+# Migrated backend: same contract, same numbers, only the engine label flips
+# (docs/tech-partnerships/billing-report-contract.md).
+SOURCE_MONGODB = {**SOURCE, "engine": "mongodb"}
+
 FINANCE_SOURCE = {
     "system": "CUSTBILL month-end batch",
     "detail": "ksh/Perl chain over Oracle CUSTBILL extract",
@@ -139,11 +143,21 @@ def oracle_query(sql, params):
         return cursor.fetchall()
 
 
-def report_meta(ns):
+def _mongodb_backend():
+    from backends import backend_name
+
+    if backend_name() == "mongodb":
+        from backends import mongodb
+
+        return mongodb
+    return None
+
+
+def report_meta(ns, engine="oracle"):
     return {
         "namespace": ns,
         "batch_no": ns_batch_no(ns),
-        "source": SOURCE,
+        "source": SOURCE_MONGODB if engine == "mongodb" else SOURCE,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 
@@ -160,13 +174,18 @@ def _admin_report_allowed():
 def month_end():
     ns = request.args.get("ns", "demo")
     batch_no = ns_batch_no(ns)
+    mongo = _mongodb_backend()
     try:
-        status_rows = oracle_query(STATUS_SQL, {"batch_no": batch_no})
-        line_rows = oracle_query(LINE_SQL, {"batch_no": batch_no})
+        if mongo is not None:
+            status_rows = mongo.month_end_status_rows(batch_no)
+            line_rows = mongo.month_end_line_rows(batch_no)
+        else:
+            status_rows = oracle_query(STATUS_SQL, {"batch_no": batch_no})
+            line_rows = oracle_query(LINE_SQL, {"batch_no": batch_no})
     except Exception:  # estate offline: fail closed, never fabricate numbers
         logger.exception("month-end report failed for ns=%s", ns)
         return jsonify(ESTATE_UNAVAILABLE), 503
-    body = report_meta(ns)
+    body = report_meta(ns, engine=mongo.NAME if mongo is not None else "oracle")
     body["report"] = "month-end-finance"
     body["by_status"] = shape_status_rows(status_rows)
     body["by_status_line_type"] = shape_line_rows(line_rows)
@@ -184,18 +203,30 @@ def admin_month_end():
 def reconciliation():
     ns = request.args.get("ns", "demo")
     batch_no = ns_batch_no(ns)
+    mongo = _mongodb_backend()
     try:
-        balance_rows = oracle_query(BALANCES_SQL, {"batch_no": batch_no})
+        if mongo is not None:
+            balances, checks = mongo.reconciliation(batch_no)
+        else:
+            balance_rows = oracle_query(BALANCES_SQL, {"batch_no": batch_no})
+            balances = balance_rows[0]
     except Exception:
         logger.exception("reconciliation report failed for ns=%s", ns)
         return jsonify(ESTATE_UNAVAILABLE), 503
-    body = report_meta(ns)
-    body["balances"] = shape_balances(balance_rows[0])
-    # The legacy estate IS the source of truth: there is nothing to reconcile
-    # against, so it reports baseline with no checks. Post-migration backends
-    # return status pass|fail with per-check results instead.
-    body["status"] = "baseline"
-    body["checks"] = []
+    body = report_meta(ns, engine=mongo.NAME if mongo is not None else "oracle")
+    body["balances"] = shape_balances(balances)
+    if mongo is not None:
+        # Migrated backend: the MongoDB store is checked against itself
+        # (pipeline answer vs independent scan) since the estate it replaced
+        # no longer serves these tables.
+        body["checks"] = checks
+        body["status"] = "pass" if all(c["status"] == "pass" for c in checks) else "fail"
+    else:
+        # The legacy estate IS the source of truth: there is nothing to reconcile
+        # against, so it reports baseline with no checks. Post-migration backends
+        # return status pass|fail with per-check results instead.
+        body["status"] = "baseline"
+        body["checks"] = []
     return jsonify(body)
 
 

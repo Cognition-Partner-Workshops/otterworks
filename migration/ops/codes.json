@@ -1,0 +1,17 @@
+[
+  {
+    "name": "codes_lookup_replay",
+    "collection": "codes",
+    "source_sql": "SELECT code_type, code_val, code_desc FROM codes ORDER BY code_type, code_val",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "CODE_TYPE": "$codeType",
+        "CODE_VAL": "$codeVal",
+        "CODE_DESC": "$codeDesc"
+      }},
+      {"$sort": {"CODE_TYPE": 1, "CODE_VAL": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

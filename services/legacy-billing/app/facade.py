@@ -287,6 +287,22 @@ def customer():
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        # customer_master + entity_attr_value migrated in wave 2 batch w2-b01.
+        # ensure_tenant stays Oracle-side until tenants migrates (batch w2-b02),
+        # so this read skips it on the MongoDB backend.
+        backend = get_backend()
+        try:
+            body = backend.customer_first(tenant_id)
+            if body is None:
+                return jsonify(error="customer not found"), 404
+            body["attributes"] = backend.customer_attributes(body["cust_id"])
+            return jsonify(body)
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     try:
