@@ -79,15 +79,16 @@ impl S3Client {
         &self,
         key: &str,
         expires_in_secs: u64,
+        content_type: Option<&str>,
     ) -> Result<String, ServiceError> {
         let presigning = PresigningConfig::expires_in(Duration::from_secs(expires_in_secs))
             .map_err(|e| ServiceError::S3Error(format!("presign config error: {e}")))?;
 
-        let presigned = self
-            .client
-            .get_object()
-            .bucket(&self.bucket)
-            .key(key)
+        let mut request = self.client.get_object().bucket(&self.bucket).key(key);
+        if let Some(content_type) = content_type {
+            request = request.response_content_type(content_type);
+        }
+        let presigned = request
             .presigned(presigning)
             .await
             .map_err(|e| ServiceError::S3Error(format!("presign failed: {e}")))?;
@@ -123,5 +124,50 @@ impl S3Client {
 
         tracing::info!(source = %source_key, dest = %dest_key, "Copied object in S3");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use actix_web::web::Query;
+    use aws_sdk_s3::config::{BehaviorVersion, Credentials, Region};
+
+    use super::S3Client;
+
+    async fn presigned_query(content_type: Option<&str>) -> HashMap<String, String> {
+        let config = aws_sdk_s3::Config::builder()
+            .behavior_version(BehaviorVersion::latest())
+            .region(Region::new("us-east-1"))
+            .credentials_provider(Credentials::new("test", "test", None, None, "test"))
+            .force_path_style(true)
+            .build();
+        let s3 = S3Client {
+            client: aws_sdk_s3::Client::from_conf(config),
+            bucket: "test-bucket".into(),
+        };
+        let url = s3
+            .presigned_download_url("file.pdf", 3600, content_type)
+            .await
+            .unwrap();
+        let (_, query) = url.split_once('?').unwrap();
+        Query::<HashMap<String, String>>::from_query(query)
+            .unwrap()
+            .into_inner()
+    }
+
+    #[tokio::test]
+    async fn presigned_download_sets_response_content_type() {
+        let query = presigned_query(Some("application/pdf")).await;
+        assert_eq!(query["response-content-type"], "application/pdf");
+        assert!(!query.contains_key("response-content-disposition"));
+    }
+
+    #[tokio::test]
+    async fn presigned_download_omits_unspecified_content_type() {
+        let query = presigned_query(None).await;
+        assert!(!query.contains_key("response-content-type"));
+        assert!(!query.contains_key("response-content-disposition"));
     }
 }
