@@ -31,9 +31,16 @@ spec:
           ports:
             - containerPort: {{ .Values.service.targetPort }}
               protocol: TCP
-          {{- with include "archive.env" . }}
+          {{- $archiveEnv := include "archive.env" . }}
+          {{- if or (.Values.jvm).javaToolOptions $archiveEnv }}
           env:
+            {{- if (.Values.jvm).javaToolOptions }}
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ .Values.jvm.javaToolOptions | quote }}
+            {{- end }}
+            {{- with $archiveEnv }}
             {{- . | nindent 12 }}
+            {{- end }}
           {{- end }}
           envFrom:
             - configMapRef:
