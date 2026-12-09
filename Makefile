@@ -197,6 +197,25 @@ test-api-flows: ## Run black-box API flow tests against the local API gateway
 test-api-flows-collect: ## Collect black-box API flow tests without running them
 	UV_PROJECT_ENVIRONMENT=.venv uv run python -m pytest tests/api --collect-only -q
 
+.PHONY: test-contracts test-contract-schemas test-contract-providers test-golden-journeys
+CONTRACT_PYTHON ?= python
+
+test-contracts: test-contract-schemas test-contract-providers test-golden-journeys ## Run contract checks and golden journeys against the running core stack
+
+test-contract-schemas: ## Validate shared OpenAPI and event schemas without a running stack
+	$(CONTRACT_PYTHON) -m pytest -q tests/contract/test_shared_schemas.py
+
+test-contract-providers: ## Check live OpenAPI and SNS producers and consumers
+	OTTERWORKS_API_REQUIRE_GATEWAY=1 $(CONTRACT_PYTHON) -m pytest -q tests/contract --ignore=tests/contract/test_shared_schemas.py
+
+test-golden-journeys: ## Run the core API and WebSocket happy paths through the gateway
+	OTTERWORKS_API_REQUIRE_GATEWAY=1 $(CONTRACT_PYTHON) -m pytest -q \
+		tests/api/test_auth_flow.py::test_register_login_profile_refresh_and_logout \
+		tests/api/test_file_flow.py::test_file_folder_upload_lifecycle_share_and_download \
+		tests/api/test_document_flow.py::test_document_crud_versions_export_comments_and_template_flow \
+		tests/api/test_search_flow.py::test_search_index_query_suggest_advanced_and_delete_flow \
+		tests/api/test_websocket_collaboration_flow.py::test_socketio_two_users_join_same_document_and_presence_updates
+
 lint: ## Lint all services
 	@echo "=== API Gateway ===" && cd services/api-gateway && golangci-lint run
 	@echo "=== Auth Service ===" && cd services/auth-service && ./gradlew spotlessCheck
