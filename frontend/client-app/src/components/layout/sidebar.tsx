@@ -15,6 +15,7 @@ import {
   X,
   Plus,
   LogOut,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,10 @@ interface NavGroup {
 }
 
 const navGroups: NavGroup[] = [
+  {
+    label: "Lending",
+    items: [{ href: "/loans", label: "Loan pipeline", icon: Landmark }],
+  },
   {
     label: "Workspace",
     items: [

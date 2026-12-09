@@ -1,0 +1,2 @@
+# Not used by the loan pipeline; kept installed at zero replicas.
+replicaCount: 0

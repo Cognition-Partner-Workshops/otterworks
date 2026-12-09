@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import telemetry
-from app.api import comments, documents, health, templates
+from app.api import comments, documents, health, loans, templates
 from app.config import settings
 from app.db.migrate import upgrade_to_head
 from app.db.session import async_session, engine
@@ -71,3 +71,4 @@ app.include_router(health.router)
 app.include_router(documents.router, prefix="/api/v1/documents", tags=["documents"])
 app.include_router(comments.router, prefix="/api/v1/documents", tags=["comments"])
 app.include_router(templates.router, prefix="/api/v1/templates", tags=["templates"])
+app.include_router(loans.router, prefix="/api/v1/loans", tags=["loans"])
