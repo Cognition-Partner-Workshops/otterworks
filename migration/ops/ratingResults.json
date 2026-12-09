@@ -1,0 +1,60 @@
+[
+  {
+    "name": "rating_results_roster",
+    "collection": "ratingResults",
+    "source_sql": "SELECT rr.id, rr.period_id, rr.subscription_id, rr.used_units, rr.quota_units, rr.rollover_units, rr.billable_units, rr.overage_amount, TO_CHAR(rr.created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at FROM rating_results rr ORDER BY rr.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "PERIOD_ID": "$periodId",
+        "SUBSCRIPTION_ID": "$subscriptionId",
+        "USED_UNITS": "$usedUnits",
+        "QUOTA_UNITS": "$quotaUnits",
+        "ROLLOVER_UNITS": "$rolloverUnits",
+        "BILLABLE_UNITS": "$billableUnits",
+        "OVERAGE_AMOUNT": "$overageAmount",
+        "CREATED_AT": {"$dateToString": {"format": "%Y-%m-%d %H:%M:%S", "date": "$createdAt"}}
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "rating_period_copies",
+    "collection": "ratingResults",
+    "source_sql": "SELECT rr.id, rp.tenant_id, TO_CHAR(rp.period_start, 'YYYY-MM-DD') AS period_start FROM rating_results rr LEFT JOIN rating_periods rp ON rp.id = rr.period_id ORDER BY rr.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$ratingPeriods.tenantId",
+        "PERIOD_START": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ratingPeriods.periodStart"}}
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "rollover_units_per_period",
+    "collection": "ratingResults",
+    "source_sql": "SELECT rr.period_id, COUNT(*) AS results, SUM(rr.rollover_units) AS rollover_total, SUM(rr.overage_amount) AS overage_total FROM rating_results rr GROUP BY rr.period_id ORDER BY rr.period_id",
+    "target_pipeline": [
+      {"$group": {
+        "_id": "$periodId",
+        "results": {"$sum": 1},
+        "rollover_total": {"$sum": "$rolloverUnits"},
+        "overage_total": {"$sum": "$overageAmount"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "PERIOD_ID": "$_id",
+        "RESULTS": "$results",
+        "ROLLOVER_TOTAL": "$rollover_total",
+        "OVERAGE_TOTAL": "$overage_total"
+      }},
+      {"$sort": {"PERIOD_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

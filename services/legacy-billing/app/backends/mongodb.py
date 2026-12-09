@@ -22,13 +22,24 @@ rating_results (wave 4); the invoice and dunning endpoints need wave-4
 invoices. Write paths (plan-change, usage ingest, rating finalize) stay on
 the source until cutover.
 
+Wave 4 batch w4-b01 migrates the ratingResults and invoices collections —
+the last unmigrated tables — and with them the remaining Oracle-gated
+reads: /usage (pkg_rating.fn_usage_summary + fn_usage_rating, whose
+compute_rating is ported here with Oracle NULL-propagating arithmetic),
+/invoices, /invoices/<id>/lines (invoice lines now ride inside the invoice
+document's lines array), /admin/overdue (pkg_dunning.fn_overdue_accounts)
+and /admin/dunning (the dunningAttempts embed scanned like the table).
+Write paths (plan-change, usage ingest, rating finalize, invoice issue,
+dunning schedule/suspend) still stay on the source until cutover.
+
 Connection: MONGO_LOCAL_URI env var (the run's target URI secret name; tests
 and tours point it at the local rehearsal MongoDB, harness runs at the
 migration cluster). The database is the run's committed target database.
 """
 
+import calendar
 import os
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pymongo
@@ -656,3 +667,416 @@ def tenant_overview(tenant_id):
         "status": status,
         "tax_exempt": _wire_value(doc.get("taxExempt"), "bool"),
     }
+
+
+# --- Wave 4: /usage, invoices and dunning reads (pkg_rating / pkg_invoicing /
+# pkg_dunning parity). Oracle NUMBER arithmetic propagates NULL: any op with a
+# NULL operand is NULL; NVL collapses it. The helpers below keep that shape.
+
+
+def _as_date(value):
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    if isinstance(value, datetime):
+        return value.date()
+    return date.fromisoformat(str(value))
+
+
+def _midnight(value):
+    d = _as_date(value)
+    return datetime(d.year, d.month, d.day)
+
+
+def _add_months(d, months):
+    # Oracle ADD_MONTHS: same day-of-month months later/earlier; when the
+    # source day is the month's last, or the target month is shorter, the
+    # result is the target month's last day.
+    total = (d.year * 12 + (d.month - 1)) + months
+    year, month = total // 12, total % 12 + 1
+    last = calendar.monthrange(year, month)[1]
+    if d.day >= calendar.monthrange(d.year, d.month)[1] or d.day > last:
+        day = last
+    else:
+        day = d.day
+    return date(year, month, day)
+
+
+def _num(value):
+    # BSON numeric -> python numeric, keeping Decimal for Decimal128.
+    if hasattr(value, "to_decimal"):
+        return value.to_decimal()
+    return value
+
+
+def _oracle_round(value, scale=0):
+    # Oracle ROUND(x[,n]) rounds half away from zero. The stored NUMBER keeps
+    # no padded zeros: ROUND(12.3, 2) is the same value as 12.3, and the wire
+    # form is str of that, so trailing fractional zeros are stripped after the
+    # quantize.
+    if value is None:
+        return None
+    rounded = value.quantize(Decimal(1).scaleb(-scale), rounding="ROUND_HALF_UP")
+    return _strip_zeros(rounded)
+
+
+def _strip_zeros(value):
+    # str() of an Oracle-fetched Decimal has no insignificant trailing zeros.
+    if not isinstance(value, Decimal):
+        return value
+    exponent = value.as_tuple().exponent
+    while exponent < 0 and value == value.quantize(Decimal(1).scaleb(exponent + 1)):
+        value = value.quantize(Decimal(1).scaleb(exponent + 1))
+        exponent = value.as_tuple().exponent
+    return value
+
+
+def _wire_num(value):
+    # NUMBER columns arrive over the oracle wire as str(Decimal) — long fields
+    # included — because oracle_conn sets fetch_decimals=True.
+    if value is None:
+        return None
+    return str(_strip_zeros(_num(value)))
+
+
+def _wire_dt(value):
+    if value is None:
+        return None
+    if value.time() == time.min:
+        return value.date().isoformat()
+    return value.isoformat()
+
+
+def _code_desc(code_type, code_val):
+    if code_val is None:
+        return None
+    code = _collection("codes").find_one({"codeType": code_type, "codeVal": code_val})
+    return code.get("codeDesc") if code is not None else None
+
+
+_USAGE_KIND_LABELS = {1: "api", 2: "storage", 3: "compute"}
+
+
+def usage_summary(tenant_id, start, end):
+    """pkg_rating.fn_usage_summary parity: event count and summed units per
+    decoded kind over the period (TO_CHAR date-granularity inclusive both
+    ends), ordered by kind."""
+    start_dt = _midnight(start)
+    end_exclusive = _midnight(_as_date(end) + timedelta(days=1))
+    groups = {}
+    for event in _collection("usageEvents").find(
+        {"tenantId": tenant_id, "occurredAt": {"$gte": start_dt, "$lt": end_exclusive}},
+        projection={"units": 1, "kindCd": 1},
+    ):
+        kind = _USAGE_KIND_LABELS.get(event.get("kindCd"), "UNKNOWN")
+        group = groups.setdefault(kind, [0, 0])
+        group[0] += 1
+        units = event.get("units")
+        if units is not None:
+            group[1] += units
+    # NVL(SUM(units), 0): the MongoDB scan already yields 0 for an all-null
+    # group; Oracle COUNT(*) arrives as a stringified Decimal on the wire.
+    return [
+        {"kind": kind, "event_count": str(count), "units": str(units)}
+        for kind, (count, units) in sorted(groups.items())
+    ]
+
+
+def usage_events_page(tenant_id, start, end):
+    """The /usage events block: newest 50 usage events in the period with the
+    USAGE_KIND decode (inner join: events whose kind_cd has no codes row drop
+    out), ORDER BY occurred_at DESC, id DESC."""
+    start_dt = _midnight(start)
+    end_exclusive = _midnight(_as_date(end) + timedelta(days=1))
+    kinds = {
+        doc["codeVal"]: doc.get("codeDesc")
+        for doc in _collection("codes").find({"codeType": "USAGE_KIND"})
+    }
+    cursor = (
+        _collection("usageEvents")
+        .find(
+            {"tenantId": tenant_id, "occurredAt": {"$gte": start_dt, "$lt": end_exclusive}},
+            projection={"occurredAt": 1, "units": 1, "kindCd": 1},
+        )
+        .sort([("occurredAt", -1), ("_id", -1)])
+        .limit(50)
+    )
+    rows = []
+    for doc in cursor:
+        kind = kinds.get(doc.get("kindCd"))
+        if kind is None:
+            continue  # inner join
+        rows.append(
+            {
+                "id": doc["_id"],
+                "occurred_at": _wire_dt(doc.get("occurredAt")),
+                "units": _wire_num(doc.get("units")),
+                "kind": kind,
+            }
+        )
+    return rows
+
+
+def usage_rating(tenant_id, start, end):
+    """pkg_rating.fn_usage_rating parity: compute_rating ported field for
+    field, with Oracle NULL-propagating arithmetic. Rollover credit joins
+    rating_results to rating_periods exactly like the source (inner join —
+    a result whose period is missing contributes nothing)."""
+    start_d = _as_date(start)
+    end_d = _as_date(end)
+    start_dt = _midnight(start_d)
+    end_dt = _midnight(end_d)
+
+    subs = list(
+        _collection("subscriptions")
+        .find(
+            {
+                "tenantId": tenant_id,
+                "startsOn": {"$lte": end_dt},
+                "$or": [{"endsOn": None}, {"endsOn": {"$gte": start_dt}}],
+            },
+            projection={"planId": 1, "statusCd": 1, "suspendedOn": 1},
+        )
+        .sort([("startsOn", -1)])
+        .limit(1)
+    )
+    sub = subs[0] if subs else None
+    plan = (
+        _collection("plans").find_one(
+            {"_id": sub.get("planId")}, projection={"includedUnits": 1, "overageRate": 1}
+        )
+        if sub is not None and sub.get("planId") is not None
+        else None
+    )
+    included = _num(plan.get("includedUnits")) if plan is not None else None
+    rate = _num(plan.get("overageRate")) if plan is not None else None
+
+    end_exclusive = _midnight(end_d + timedelta(days=1))
+    used = 0
+    for event in _collection("usageEvents").find(
+        {"tenantId": tenant_id, "occurredAt": {"$gte": start_dt, "$lt": end_exclusive}},
+        projection={"units": 1},
+    ):
+        if event.get("units") is not None:
+            used += event["units"]
+
+    cutoff_dt = _midnight(_add_months(start_d, -3))
+    period_ids = {
+        doc["_id"]
+        for doc in _collection("ratingPeriods").find(
+            {"tenantId": tenant_id, "periodStart": {"$gte": cutoff_dt, "$lt": start_dt}},
+            projection={"_id": 1},
+        )
+    }
+    prior = 0
+    for result in _collection("ratingResults").find(
+        {"periodId": {"$in": list(period_ids)}},
+        projection={"rolloverUnits": 1},
+    ):
+        if result.get("rolloverUnits") is not None:
+            prior += result["rolloverUnits"]
+
+    # LEAST/NVL with Oracle NULL propagation (see compute_rating's own comment:
+    # operands collapse so a period with no covering plan rates the same).
+    if included is not None:
+        prior = min(2 * included, prior)
+    quota = included
+    rollover = min(prior, included * 2) if included is not None else prior
+    diff = None if included is None or rollover is None else used - rollover - included
+    billable = max(diff if diff is not None else 0, 0)
+    first_tier = min(billable, 101)
+    second_tier = max(billable - 101, 0)
+    if rate is None:
+        overage = None
+    else:
+        overage = _oracle_round(
+            Decimal(first_tier) * rate + Decimal(second_tier) * rate * Decimal("1.5"), 2
+        )
+
+    if (
+        sub is not None
+        and sub.get("statusCd") == 20
+        and sub.get("suspendedOn") is not None
+        and start_dt <= sub["suspendedOn"] <= end_dt
+    ):
+        suspended_d = sub["suspendedOn"].date()
+        factor_num = Decimal((end_d - suspended_d).days + 1)
+        factor_den = Decimal((end_d - start_d).days + 1)
+        # Multiply before dividing: dividing first rounds the factor at 28
+        # significant digits and can pull an exact .5 below the half-way mark
+        # (14 units suspended on day 28 of 28: 14*(1/28) -> 0.4999.. -> 0
+        # instead of 1). Oracle NUMBER arithmetic does not lose that digit.
+        billable = int(_oracle_round(Decimal(billable) * factor_num / factor_den, 0))
+        overage = (
+            _oracle_round(overage * factor_num / factor_den, 2)
+            if overage is not None
+            else None
+        )
+
+    return [
+        {
+            "tenant_id": tenant_id,
+            "period_start": start_d.isoformat(),
+            "period_end": end_d.isoformat(),
+            "used_units": str(used),
+            "quota_units": _wire_num(quota),
+            "rollover_units": str(rollover) if rollover is not None else None,
+            "billable_units": str(billable) if billable is not None else None,
+            "first_tier_units": str(first_tier) if first_tier is not None else None,
+            "second_tier_units": str(second_tier) if second_tier is not None else None,
+            "overage_amount": _wire_num(overage),
+        }
+    ]
+
+
+def list_invoices(tenant_id):
+    """The /invoices read: invoices joined to their rating period (inner join)
+    with the INV_STATUS decode (left join), ORDER BY issued_at DESC, id DESC.
+    Period start/end come from the document's frozen extended_reference copies
+    only when the ratingPeriods document still exists."""
+    periods = {
+        doc["_id"]: doc
+        for doc in _collection("ratingPeriods").find(
+            {}, projection={"periodStart": 1, "periodEnd": 1}
+        )
+    }
+    rows = []
+    for doc in _collection("invoices").find({"tenantId": tenant_id}):
+        period = periods.get(doc.get("periodId"))
+        if period is None:
+            continue  # inner join
+        rows.append(
+            {
+                "invoice_id": doc["_id"],
+                "period_start": _wire_dt(period.get("periodStart")),
+                "period_end": _wire_dt(period.get("periodEnd")),
+                "subtotal": _wire_num(doc.get("subtotal")),
+                "tax": _wire_num(doc.get("tax")),
+                "total": _wire_num(doc.get("total")),
+                "status": _code_desc("INV_STATUS", doc.get("statusCd")),
+                "_sort_issued": doc.get("issuedAt"),
+            }
+        )
+    rows.sort(
+        key=lambda row: (
+            row["_sort_issued"] if row["_sort_issued"] is not None else datetime.min,
+            row["invoice_id"],
+        ),
+        reverse=True,
+    )
+    for row in rows:
+        del row["_sort_issued"]
+    return rows
+
+
+def invoice_owned(invoice_id, tenant_id):
+    # SELECT 1 FROM invoices WHERE id = :1 AND tenant_id = :2
+    return (
+        _collection("invoices").count_documents(
+            {"_id": invoice_id, "tenantId": tenant_id}, limit=1
+        )
+        > 0
+    )
+
+
+def invoice_lines(invoice_id):
+    """pkg_invoicing.fn_invoice_lines parity: the invoice's lines ordered by
+    line_no. Lines ride inside the invoice document's lines array now."""
+    doc = _collection("invoices").find_one(
+        {"_id": invoice_id}, projection={"lines": 1}
+    )
+    if doc is None:
+        return []
+    lines = sorted(doc.get("lines") or [], key=lambda line: line.get("lineNo") or 0)
+    return [
+        {
+            "line_no": _wire_num(line.get("lineNo")),
+            "line_type": line.get("lineType"),
+            "description": line.get("description"),
+            "amount": _wire_num(line.get("amount")),
+        }
+        for line in lines
+    ]
+
+
+def overdue(as_of):
+    """pkg_dunning.fn_overdue_accounts parity: status 40 invoices issued
+    strictly before as_of, tenant status DECODE(10 active, 20 suspended, else
+    UNKNOWN) on the outer join, days_overdue in whole days, ORDER BY issued_at,
+    id."""
+    cutoff = _midnight(as_of)
+    tenants = {
+        doc["_id"]: doc.get("statusCd")
+        for doc in _collection("tenants").find({}, projection={"statusCd": 1})
+    }
+    rows = []
+    for doc in _collection("invoices").find({"statusCd": 40, "issuedAt": {"$lt": cutoff}}):
+        issued_d = doc["issuedAt"].date()
+        rows.append(
+            {
+                "tenant_id": doc.get("tenantId"),
+                "invoice_id": doc["_id"],
+                "total": _wire_num(doc.get("total")),
+                "days_overdue": str((_as_date(as_of) - issued_d).days),
+                "tenant_status": {10: "active", 20: "suspended"}.get(
+                    tenants.get(doc.get("tenantId")), "UNKNOWN"
+                ),
+                "_sort_issued": doc["issuedAt"],
+            }
+        )
+    rows.sort(key=lambda row: (row["_sort_issued"], row["invoice_id"]))
+    for row in rows:
+        del row["_sort_issued"]
+    return rows
+
+
+def dunning_attempts(as_of):
+    """The /admin/dunning scan: every dunning attempt scheduled on or before
+    as_of with the DUN_STATUS decode (left join), ORDER BY scheduled_for DESC,
+    id DESC, first 200. Attempts ride inside the invoice documents'
+    dunningAttempts arrays, so this unwinds them."""
+    as_of_dt = _midnight(as_of)
+    pipeline = [
+        {"$unwind": "$dunningAttempts"},
+        {"$match": {"dunningAttempts.scheduledFor": {"$lte": as_of_dt}}},
+        {
+            "$lookup": {
+                "from": "codes",
+                "let": {"cd": "$dunningAttempts.statusCd"},
+                "pipeline": [
+                    {
+                        "$match": {
+                            "codeType": "DUN_STATUS",
+                            "$expr": {"$eq": ["$codeVal", "$$cd"]},
+                        }
+                    }
+                ],
+                "as": "st",
+            }
+        },
+        {
+            "$project": {
+                "_id": 0,
+                "id": "$dunningAttempts.id",
+                "tenant_id": "$dunningAttempts.tenantId",
+                "invoice_id": "$_id",
+                "attempt_no": "$dunningAttempts.attemptNo",
+                "scheduled_for": "$dunningAttempts.scheduledFor",
+                "status": {"$ifNull": [{"$first": "$st.codeDesc"}, None]},
+            }
+        },
+        {"$sort": {"scheduled_for": -1, "id": -1}},
+        {"$limit": 200},
+    ]
+    rows = []
+    for doc in _collection("invoices").aggregate(pipeline):
+        rows.append(
+            {
+                "id": doc.get("id"),
+                "tenant_id": doc.get("tenant_id"),
+                "invoice_id": doc.get("invoice_id"),
+                "attempt_no": _wire_num(doc.get("attempt_no")),
+                "scheduled_for": _wire_dt(doc.get("scheduled_for")),
+                "status": doc.get("status"),
+            }
+        )
+    return rows

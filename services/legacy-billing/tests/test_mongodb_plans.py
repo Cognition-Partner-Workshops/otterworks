@@ -44,9 +44,7 @@ def test_plans_served_on_mongodb_backend(monkeypatch):
 def test_oracle_only_endpoints_stay_gated_on_mongodb_backend(monkeypatch):
     monkeypatch.setenv("BILLING_BACKEND", "mongodb")
     client = app.test_client()
-    # /usage stays gated: fn_usage_rating reads rating_results (wave 4).
-    response = client.get("/api/v1/billing/usage", headers={"X-User-ID": "tenant"})
-    assert response.status_code == 501
+    # Write paths stay gated until cutover (/usage migrated in w4-b01).
     response = client.post(
         "/api/v1/billing/plan-change",
         headers={"X-User-ID": "tenant"},
