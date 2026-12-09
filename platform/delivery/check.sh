@@ -31,6 +31,27 @@ yaml_section_scalar() {
   local file="$1" section="$2" key="$3"
   awk -v section="$section" -v key="$key" '
     BEGIN { in_section = 0; section_indent = -1 }
+    $0 ~ "^" section ":[[:space:]]*\\{" {
+      line = $0
+      sub("^" section ":[[:space:]]*\\{", "", line)
+      sub(/#.*$/, "", line)
+      sub(/\}[[:space:]]*$/, "", line)
+      n = split(line, pairs, /,/)
+      for (i = 1; i <= n; i++) {
+        p = pairs[i]
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", p)
+        if (p ~ "^" key "[[:space:]]*:[[:space:]]*") {
+          val = p
+          sub("^" key "[[:space:]]*:[[:space:]]*", "", val)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", val)
+          gsub(/^["'\'']|["'\'']$/, "", val)
+          print val
+          exit
+        }
+      }
+      in_section = 0
+      next
+    }
     $0 ~ "^" section ":[[:space:]]*(#.*)?$" {
       in_section = 1
       section_indent = -1
@@ -63,13 +84,24 @@ yaml_section_scalar() {
 extract_dockerfile_expose_ports() {
   local file="$1"
   awk '
+    BEGIN { count = 0 }
+    tolower($0) ~ /^[[:space:]]*from[[:space:]]+/ {
+      delete ports
+      count = 0
+      next
+    }
     tolower($0) ~ /^[[:space:]]*expose[[:space:]]+/ {
       line = $0
       sub(/^[[:space:]]*[Ee][Xx][Pp][Oo][Ss][Ee][[:space:]]+/, "", line)
       sub(/[[:space:]]+#.*$/, "", line)
       n = split(line, toks, /[[:space:]]+/)
       for (i = 1; i <= n; i++) {
-        if (toks[i] != "") print toks[i]
+        if (toks[i] != "") ports[++count] = toks[i]
+      }
+    }
+    END {
+      for (i = 1; i <= count; i++) {
+        print ports[i]
       }
     }
   ' "$file"
@@ -238,7 +270,7 @@ while IFS=$'\t' read -r svc ctx port jvm; do
     [[ -z "${JVM_SERVICE[$svc]+x}" ]] \
       || fail "${svc}: JVM_SERVICE must be unset when jvm!=true (got ${JVM_SERVICE[$svc]})"
   fi
-done < <(jq -r '.[] | [.name, .context, (.port // ""), (.jvm // false)] | @tsv' "$catalog_file")
+done < <(jq -r '.[] | [.name, .context, ((.port // "-") | tostring), ((.jvm // false) | tostring)] | @tsv' "$catalog_file")
 
 # Verify PROFILE_CORE_SERVICES parity, required core set, and admin-service exclusion
 expected_core="$(jq -r '.[] | select(.core == true) | .name' "$catalog_file")"
