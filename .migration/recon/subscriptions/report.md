@@ -4,10 +4,10 @@
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
 - Tolerance version: `tol-2` (sha256 `2b53516a3e97`)
-- Evidence: git `1ccb34871d99` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `fb4f5e527a67`
+- Evidence: git `4085501daf42` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `fb4f5e527a67`
 - Collections: `subscriptions`
 - Seed: `0`
-- Generated: 2026-12-09T17:31:47.384089+00:00
+- Generated: 2026-12-09T17:36:13.428277+00:00
 - 5 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 2 string fields: min/max/distinct deferred to Tier 3
 
