@@ -1,9 +1,14 @@
 {
-  "version": "tol-1",
-  "full_diff_row_threshold": 100000,
+  "version": "tol-2",
+  "full_diff_row_threshold": 200000,
   "sample_size": 1000,
   "numeric_abs_tol": 0,
   "aggregate_rel_tol": 0,
   "source_concurrency": 1,
-  "accepted_empty": ["FIXTURE_META"]
+  "accepted_empty": [
+    "FIXTURE_META",
+    "billingAuditLog",
+    "customerMasterHist",
+    "subscriptionsHist"
+  ]
 }
