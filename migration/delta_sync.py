@@ -90,8 +90,27 @@ def count_changed_rows(conn, table: str, prev_max_scn: int) -> int:
 
 
 def mongo_counts(client, target_db: str, collections: list[str]) -> dict:
+    """Per-collection document count plus existence: a missing collection reads
+    as count 0, which must not pass the drift check for a legitimately empty
+    unit."""
     db = client[target_db]
-    return {c: db[c].count_documents({}) for c in collections}
+    existing = set(db.list_collection_names())
+    return {c: {"count": db[c].count_documents({}), "exists": c in existing} for c in collections}
+
+
+class _StagedDb:
+    """Database shim redirecting a collection name to its staging namespace, so a
+    drift reload builds the replacement beside the live collection and swaps it
+    in with one rename instead of dropping the live data first."""
+
+    def __init__(self, db):
+        self._db = db
+
+    def __getitem__(self, name):
+        return self._db[f"{name}__delta_stage"]
+
+    def create_collection(self, name):
+        return self._db.create_collection(f"{name}__delta_stage")
 
 
 def run(args) -> dict:
@@ -114,13 +133,22 @@ def run(args) -> dict:
             coll = spec_by_name[coll_name]
             all_collections.append(coll_name)
             root_count_check[coll_name] = coll["root_table"]
-            for t in [coll["root_table"]] + [e["child_table"] for e in coll.get("embeds", []) if e.get("child_table")]:
+            watched = [coll["root_table"]]
+            watched += [e["child_table"] for e in coll.get("embeds", []) if e.get("child_table")]
+            # extended_reference sources: a change there invalidates the copies
+            # this collection holds, so it owns the reload too.
+            watched += [cf["from_table"] for cf in coll.get("copied_fields", [])]
+            for t in watched:
                 tables.add(t)
                 table_collections.setdefault(t, set()).add(coll_name)
 
     secret_raw = _secret(args.source_dsn_secret)
     fingerprint = _fingerprint(secret_raw)
     expected = (connectivity.get("source") or {}).get("server")
+    if expected and fingerprint is None:
+        raise LoaderError(
+            "RECON_REDACT_SALT is not set: cannot verify the frozen-source "
+            "fingerprint against connectivity.json; refusing to run unbound")
     if fingerprint is not None and expected and fingerprint != expected:
         raise LoaderError(
             f"source fingerprint {fingerprint} does not match connectivity.json {expected}: "
@@ -172,11 +200,12 @@ def run(args) -> dict:
         root = root_count_check[coll_name]
         src = watermarks[root]["count"]
         tgt = target_counts[coll_name]
-        match = src == tgt
+        match = tgt["exists"] and src == tgt["count"]
         if not match:
             count_mismatches.append(coll_name)
         collection_rows.append({"collection": coll_name, "root_table": root,
-                                "source_root_count": src, "target_count": tgt, "match": match})
+                                "source_root_count": src, "target_count": tgt["count"],
+                                "target_exists": tgt["exists"], "match": match})
 
     actions = []
     if drift_tables or count_mismatches:
@@ -188,13 +217,21 @@ def run(args) -> dict:
         canon_rules = spec.get("canonicalization", {}).get("rules", [])
         date_fmt = next((r["params"]["format"] for r in canon_rules
                          if r.get("rule") == "date_string_to_date" and "format" in r.get("params", {})), None)
+        db = client[args.target_db]
+        staged = _StagedDb(db)
         for coll_name in sorted(reloads):
-            result = load_collection(conn, client[args.target_db], spec_by_name[coll_name], date_fmt)
-            actions.append({"action": "incremental_reload", **result})
+            result = load_collection(conn, staged, spec_by_name[coll_name], date_fmt)
+            # Atomic swap: the live collection keeps serving reads until the
+            # fully-built replacement renames over it (dropTarget), so a reload
+            # never leaves a dropped/empty window; an interrupted run leaves
+            # only a stale staging namespace the next reload drops.
+            db[f"{coll_name}__delta_stage"].rename(coll_name, dropTarget=True)
+            actions.append({"action": "incremental_reload", "staged": True, **result})
         target_counts = mongo_counts(client, args.target_db, all_collections)
         for row in collection_rows:
-            row["target_count_post_sync"] = target_counts[row["collection"]]
-            row["match_post_sync"] = row["source_root_count"] == target_counts[row["collection"]]
+            row["target_count_post_sync"] = target_counts[row["collection"]]["count"]
+            row["match_post_sync"] = (target_counts[row["collection"]]["exists"]
+                                      and row["source_root_count"] == target_counts[row["collection"]]["count"])
 
     verdict = "ZERO_DELTA" if not drift_tables and not count_mismatches else "DRIFT"
     evidence = {
