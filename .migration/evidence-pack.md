@@ -4,6 +4,8 @@ Plan step `s6.1-evidence-pack` (board UNT22, ticket UNT22-22). Compiled 2026-12-
 
 **Cutover shape:** single window (`d-cutover-shape`). The repoint is **never executed by Devin** — cutover principal and rollback owner: **dhrov.subramanian@cognition.ai** (customer-held, plugin AGENTS.md rule 5). **The run stops at `d-cutover-authorization`**: no repoint step proceeds without the customer's explicit authorization of that named decision in the Plan view.
 
+**Headline video proof:** [final walkthrough — full app serving every migrated read path from MongoDB Atlas with Oracle disconnected](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=9e5a4ef3-d583-49ea-a748-1496b1e0a401). Per-wave recordings in §4 Recordings.
+
 ## 1. Coverage
 
 All **16 collections** of the approved mapping spec are migrated and evidenced. Spec pins, byte-verified at run-branch head with `sha256sum`:
@@ -88,15 +90,25 @@ Results:
 - **Zero red runs, zero drift entries, zero fix tickets** — drift reports at `.migration/recon/continuous/drift_report.md` on both evidence branches.
 - Green streak of 3 consecutive fully-green cycles met → evidence for gate `g-parallel-run-clean` (manager owns the gate).
 
-Constant documented deviations (not drift): fixture-oracle stand-in for pkg_* surfaces (see §4.1); `/usage` method deviation (§4.1); timestamp normalization to millisecond precision both sides (BSON ms-only vs Oracle TIMESTAMP µs — accepted as the migrated platform's fixed precision; recon passes under tol-2); volatile fields `generated_at` and `meta.source.engine` excluded by design on report surfaces, with reconciliation comparing balances exactly.
+Constant documented deviations (not drift): fixture-oracle stand-in for pkg_* surfaces (see §5.1); `/usage` method deviation (§5.1); timestamp normalization to millisecond precision both sides (BSON ms-only vs Oracle TIMESTAMP µs — accepted as the migrated platform's fixed precision; recon passes under tol-2); volatile fields `generated_at` and `meta.source.engine` excluded by design on report surfaces, with reconciliation comparing balances exactly.
 
-## 4. Open issues
+## 4. Recordings
+
+End-to-end screen recordings, all captured on the wave-1 session [`42e5f6a852b1401fb510d78f1464a579`](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579) (which doubles as the testing/recording agent). Each opens in the chaptered viewer.
+
+- [Wave 1](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=f5bba6d3-df9f-4736-b820-4afd380dcd86) — the plans canary read path serving from Atlas with parity green. Caveats: canary scale (3 rows); graded under tol-1 (pre-amendment), immaterial since plans holds no accepted-empty collection.
+- [Wave 2](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=9d9c9dfb-9773-4a90-ba2d-9cbe918c4c4c) — billing-core read paths (codes, entityAttrValue, invoiceHeader, customerMaster, invoiceLine; then tenants + hist/audit) serving from Atlas, including the dirty `signupDt` quarantine behavior. Caveats: hist/audit collections are zero-row by design (`accepted_empty`); pkg-derived surfaces are fixture-verified per §5.1.
+- [Wave 3](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=92900c01-9c34-41e7-ad4b-993035347dba) — subscriptions/usageEvents/ratingPeriods/creditNotes read paths serving from Atlas. Caveat: the `/usage` method deviation of §5.1 applies to its parity basis.
+- [Wave 4](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=597413bb-fbe7-4d33-b514-866464a9d202) — ratingResults/invoices read paths serving from Atlas with embedded `lines`/`dunningAttempts` arrays intact. Caveat: invoice population is fixture-scale (4 invoices) in the frozen source.
+- [Final walkthrough — Oracle disconnected](https://partner-workshops.devinenterprise.com/sessions/42e5f6a852b1401fb510d78f1464a579?testRecording=9e5a4ef3-d583-49ea-a748-1496b1e0a401) — headline proof: the full application serving every migrated read path from MongoDB Atlas with the Oracle source disconnected. Caveats: pkg-derived surfaces rest on the fixture-verified basis of §5.1; the target is a demo-scale M0 cluster, not production sizing.
+
+## 5. Open issues
 
 1. **pkg_* grant gap (fixture-verified surfaces).** The frozen source's read-only principal cannot execute `pkg_plans`/`pkg_rating`/`pkg_invoicing`/`pkg_dunning` (PLS-00904). Per the wave-2/3 precedent, pkg-dependent parity surfaces use the fixture oracle for the oracle side: **`/plans`, `/me`, `/entitlement`, `/invoices/<id>/lines`, `/admin/overdue`** — with the statically seeded tables those packages read verified byte-identical between fixture and frozen source at fixture assembly. **`/usage` is amber**: fixture `usage_events` differ from the frozen source for the static tenants, so a direct fixture stand-in is invalid; parity there is byte comparison oracle-backend(fixture) vs mongodb-backend(rehearsal) on identical fixture data **plus** an availability/shape check of the Atlas endpoint on production data. Full procedure parity against production Oracle remains unproven until the customer grants execution (or accepts the fixture basis) — a call for the cutover principal, not a merge blocker under the ratified precedent.
 2. **`histDt` fixture caveat (Tier-3 quarantine).** Fixture-mode `histDt` evidence for `subscriptionsHist`/`customerMasterHist` is UNVERIFIED: trigger-written `DD-MON-YY HH24:MI:SS` vs pinned `%d-%b-%y` format mismatch quarantined to null (`date_string_to_date!unconverted` on all fixture rows), ratified by the wave manager and documented in [PR #3668's body](https://github.com/Cognition-Partner-Workshops/otterworks/pull/3668). It cannot affect merge evidence: both tables are zero-row in the frozen live source, `accepted_empty` under tol-2, never graded.
 3. **Atlas M0 TLS handshake flakes.** The demo M0 cluster intermittently fails TLS handshakes (`TLSV1_ALERT_INTERNAL_ERROR`, roughly a third to a half of connects, TLS-version-independent). Behavior is defined and observed: the loader retries connects (5×); the recon harness does **not** retry, so an affected unit run is retried whole with identical inputs — safe per the harness skill because a pre-grading connect failure produces no verdict, so the retry is not a second live run. Parallel-run retries: cycle-1 five units, cycle-2 zero, cycle-3 three; parity runner retries estate-unavailable 503s. w4 `ratingResults` needed one whole-run retry. No data impact; operational noise only — but production-grade clusters should be sized above M0 for the real window.
 
-## 5. Rollback steps
+## 6. Rollback steps
 
 Write paths never left Oracle pre-cutover: every production write still lands on Oracle, and the frozen source is unchanged (delta sync proved watermarks identical across all cycles). Rollback is therefore a pure read-path reversal, executable by the rollback owner (dhrov.subramanian@cognition.ai) without Devin:
 
@@ -108,7 +120,7 @@ Write paths never left Oracle pre-cutover: every production write still lands on
 
 Point of no return: none before decommission; the first irreversible step is retiring the Oracle source, which nothing in this run does.
 
-## 6. Bill
+## 7. Bill
 
 ACU and wall-time figures read from the board sessions by the manager, 2026-12-09. Wall times are session active spans; gaps between a ticket's creation and its session settling reflect inactivity suspensions, not continuous work. Session links: `https://partner-workshops.devinenterprise.com/sessions/<id>`. The manager session row is **TBD** — the manager closes it out at the end. Cutover tickets UNT22-23 … -26 are pending (**TBD**).
 
