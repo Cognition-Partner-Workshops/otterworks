@@ -1,0 +1,31 @@
+[
+  {
+    "name": "credit_notes_roster",
+    "collection": "creditNotes",
+    "source_sql": "SELECT cn.id, cn.tenant_id, TO_CHAR(cn.issued_on, 'YYYY-MM-DD') AS issued_on, cn.amount, cn.remaining_amount FROM credit_notes cn ORDER BY cn.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$tenantId",
+        "ISSUED_ON": {"$dateToString": {"format": "%Y-%m-%d", "date": "$issuedOn"}},
+        "AMOUNT": "$amount",
+        "REMAINING_AMOUNT": "$remainingAmount"
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "open_credit_per_tenant",
+    "collection": "creditNotes",
+    "source_sql": "SELECT cn.tenant_id, SUM(cn.remaining_amount) AS open_credit FROM credit_notes cn WHERE cn.remaining_amount > 0 GROUP BY cn.tenant_id ORDER BY cn.tenant_id",
+    "target_pipeline": [
+      {"$match": {"remainingAmount": {"$gt": 0}}},
+      {"$group": {"_id": "$tenantId", "open_credit": {"$sum": "$remainingAmount"}}},
+      {"$project": {"_id": 0, "TENANT_ID": "$_id", "OPEN_CREDIT": "$open_credit"}},
+      {"$sort": {"TENANT_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

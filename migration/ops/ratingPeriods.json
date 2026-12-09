@@ -1,0 +1,29 @@
+[
+  {
+    "name": "rating_periods_roster",
+    "collection": "ratingPeriods",
+    "source_sql": "SELECT rp.id, rp.tenant_id, TO_CHAR(rp.period_start, 'YYYY-MM-DD') AS period_start, TO_CHAR(rp.period_end, 'YYYY-MM-DD') AS period_end FROM rating_periods rp ORDER BY rp.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$tenantId",
+        "PERIOD_START": {"$dateToString": {"format": "%Y-%m-%d", "date": "$periodStart"}},
+        "PERIOD_END": {"$dateToString": {"format": "%Y-%m-%d", "date": "$periodEnd"}}
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "periods_per_tenant",
+    "collection": "ratingPeriods",
+    "source_sql": "SELECT rp.tenant_id, COUNT(*) AS periods FROM rating_periods rp GROUP BY rp.tenant_id ORDER BY rp.tenant_id",
+    "target_pipeline": [
+      {"$group": {"_id": "$tenantId", "periods": {"$sum": 1}}},
+      {"$project": {"_id": 0, "TENANT_ID": "$_id", "PERIODS": "$periods"}},
+      {"$sort": {"TENANT_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

@@ -107,6 +107,37 @@ def me():
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        # tenants (w2-b02), subscriptions/plans (w3-b01/w1) and customer_master
+        # (w2-b01) are all migrated. ensure_tenant stays Oracle-side (it is a
+        # write), so this read skips it on the MongoDB backend.
+        on, date_error = _parse_date(request.args.get("on"), "on")
+        if date_error:
+            return date_error
+        backend = get_backend()
+        try:
+            body = backend.tenant_overview(tenant_id)
+            if body is None:
+                return jsonify(error="tenant not found"), 404
+            body["entitlement"] = backend.entitlement(tenant_id, on)
+            customer = backend.customer_first(tenant_id)
+            # Oracle /me projects customer_master to five fields; keep the
+            # same shape on the MongoDB backend.
+            body["customer"] = (
+                {
+                    key: customer[key]
+                    for key in ("cust_no", "cust_name", "cur_bal_amt",
+                                "past_due_amt", "credit_hold_yn")
+                }
+                if customer is not None
+                else None
+            )
+            return jsonify(body)
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     on, date_error = _parse_date(request.args.get("on"), "on")
@@ -147,6 +178,20 @@ def entitlement():
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        # fn_entitlement reads only tenants + subscriptions + plans, all
+        # migrated (waves 1-3), so the read is served from MongoDB.
+        on, date_error = _parse_date(request.args.get("on"), "on")
+        if date_error:
+            return date_error
+        backend = get_backend()
+        try:
+            return jsonify(backend.entitlement(tenant_id, on))
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     on, date_error = _parse_date(request.args.get("on"), "on")

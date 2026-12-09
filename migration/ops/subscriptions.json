@@ -1,0 +1,38 @@
+[
+  {
+    "name": "subscription_roster",
+    "collection": "subscriptions",
+    "source_sql": "SELECT s.id, s.tenant_id, s.plan_id, TO_CHAR(s.starts_on, 'YYYY-MM-DD') AS starts_on, TO_CHAR(s.ends_on, 'YYYY-MM-DD') AS ends_on, s.status_cd, TO_CHAR(s.suspended_on, 'YYYY-MM-DD') AS suspended_on FROM subscriptions s ORDER BY s.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$tenantId",
+        "PLAN_ID": "$planId",
+        "STARTS_ON": {"$dateToString": {"format": "%Y-%m-%d", "date": "$startsOn"}},
+        "ENDS_ON": {"$dateToString": {"format": "%Y-%m-%d", "date": "$endsOn"}},
+        "STATUS_CD": "$statusCd",
+        "SUSPENDED_ON": {"$dateToString": {"format": "%Y-%m-%d", "date": "$suspendedOn"}}
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "subscription_plan_copies",
+    "collection": "subscriptions",
+    "source_sql": "SELECT s.id, p.code AS plan_code, p.tier_cd, p.monthly_fee, p.included_units FROM subscriptions s LEFT JOIN plans p ON p.id = s.plan_id ORDER BY s.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "PLAN_CODE": "$plans.code",
+        "TIER_CD": "$plans.tierCd",
+        "MONTHLY_FEE": "$plans.monthlyFee",
+        "INCLUDED_UNITS": "$plans.includedUnits"
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
