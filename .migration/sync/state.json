@@ -1,7 +1,7 @@
 {
  "kind": "delta-sync-watermarks",
- "updated_at": "2026-12-09T19:17:13.416363+00:00",
- "cycle": 1,
+ "updated_at": "2026-12-09T19:19:27.258647+00:00",
+ "cycle": 2,
  "watermarks": {
   "BILLING_AUDIT_LOG": {
    "count": 0,

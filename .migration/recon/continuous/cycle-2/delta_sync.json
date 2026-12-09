@@ -1,0 +1,291 @@
+{
+ "kind": "delta-sync-cycle",
+ "plan_step": "s5.1-delta-sync",
+ "cycle": 2,
+ "run_at": "2026-12-09T19:19:27.258647+00:00",
+ "mechanism": "incremental-load",
+ "sync_mechanism_note": "oracle family: no mongosync; per-cycle high-watermark (COUNT(*), MAX(ORA_ROWSCN)) re-query per source table plus target-vs-source count cross-check; moved tables reload through the shared loader at collection granularity",
+ "mode": "continuous",
+ "git_head": "85beb7af03a59defd415eb69a71bfcff0715fb8a",
+ "target_db": "tp_mongodb_20261208T155825Z",
+ "source_db": "FREEPDB1",
+ "source_server": "hmac-sha256:70521c21f5967900",
+ "redacted": true,
+ "redaction_salted": true,
+ "mapping_version": "map-draft-2",
+ "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
+ "recon_tolerances_version": "tol-2",
+ "tolerance_sha256": "2b53516a3e9760fc3efdef0e3e6ddcf1099cad57be292a04df19336bf9d53bad",
+ "baseline": false,
+ "tables": [
+  {
+   "table": "BILLING_AUDIT_LOG",
+   "count": 0,
+   "max_scn": null,
+   "prev_count": 0,
+   "prev_max_scn": null,
+   "delta_detected": false
+  },
+  {
+   "table": "CODES",
+   "count": 32,
+   "max_scn": 2104982,
+   "prev_count": 32,
+   "prev_max_scn": 2104982,
+   "delta_detected": false
+  },
+  {
+   "table": "CREDIT_NOTES",
+   "count": 5,
+   "max_scn": 2106409,
+   "prev_count": 5,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "CUSTOMER_MASTER",
+   "count": 25001,
+   "max_scn": 2132554,
+   "prev_count": 25001,
+   "prev_max_scn": 2132554,
+   "delta_detected": false
+  },
+  {
+   "table": "CUSTOMER_MASTER_HIST",
+   "count": 0,
+   "max_scn": null,
+   "prev_count": 0,
+   "prev_max_scn": null,
+   "delta_detected": false
+  },
+  {
+   "table": "DUNNING_ATTEMPTS",
+   "count": 1,
+   "max_scn": 2106409,
+   "prev_count": 1,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "ENTITY_ATTR_VALUE",
+   "count": 8337,
+   "max_scn": 2132640,
+   "prev_count": 8337,
+   "prev_max_scn": 2132640,
+   "delta_detected": false
+  },
+  {
+   "table": "INVOICES",
+   "count": 4,
+   "max_scn": 2106409,
+   "prev_count": 4,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "INVOICE_HEADER",
+   "count": 18750,
+   "max_scn": 2132923,
+   "prev_count": 18750,
+   "prev_max_scn": 2132923,
+   "delta_detected": false
+  },
+  {
+   "table": "INVOICE_LINE",
+   "count": 150000,
+   "max_scn": 2134982,
+   "prev_count": 150000,
+   "prev_max_scn": 2134982,
+   "delta_detected": false
+  },
+  {
+   "table": "INVOICE_LINES",
+   "count": 4,
+   "max_scn": 2106409,
+   "prev_count": 4,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "NOTIFICATIONS",
+   "count": 1,
+   "max_scn": 2106409,
+   "prev_count": 1,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "PLANS",
+   "count": 3,
+   "max_scn": 2106409,
+   "prev_count": 3,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "RATING_PERIODS",
+   "count": 3,
+   "max_scn": 2106409,
+   "prev_count": 3,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "RATING_RESULTS",
+   "count": 3,
+   "max_scn": 2106409,
+   "prev_count": 3,
+   "prev_max_scn": 2106409,
+   "delta_detected": false
+  },
+  {
+   "table": "SUBSCRIPTIONS",
+   "count": 70,
+   "max_scn": 2135001,
+   "prev_count": 70,
+   "prev_max_scn": 2135001,
+   "delta_detected": false
+  },
+  {
+   "table": "SUBSCRIPTIONS_HIST",
+   "count": 0,
+   "max_scn": null,
+   "prev_count": 0,
+   "prev_max_scn": null,
+   "delta_detected": false
+  },
+  {
+   "table": "TENANTS",
+   "count": 70,
+   "max_scn": 2135001,
+   "prev_count": 70,
+   "prev_max_scn": 2135001,
+   "delta_detected": false
+  },
+  {
+   "table": "USAGE_EVENTS",
+   "count": 817,
+   "max_scn": 2135001,
+   "prev_count": 817,
+   "prev_max_scn": 2135001,
+   "delta_detected": false
+  }
+ ],
+ "collections": [
+  {
+   "collection": "billingAuditLog",
+   "root_table": "BILLING_AUDIT_LOG",
+   "source_root_count": 0,
+   "target_count": 0,
+   "match": true
+  },
+  {
+   "collection": "codes",
+   "root_table": "CODES",
+   "source_root_count": 32,
+   "target_count": 32,
+   "match": true
+  },
+  {
+   "collection": "creditNotes",
+   "root_table": "CREDIT_NOTES",
+   "source_root_count": 5,
+   "target_count": 5,
+   "match": true
+  },
+  {
+   "collection": "customerMaster",
+   "root_table": "CUSTOMER_MASTER",
+   "source_root_count": 25001,
+   "target_count": 25001,
+   "match": true
+  },
+  {
+   "collection": "customerMasterHist",
+   "root_table": "CUSTOMER_MASTER_HIST",
+   "source_root_count": 0,
+   "target_count": 0,
+   "match": true
+  },
+  {
+   "collection": "entityAttrValue",
+   "root_table": "ENTITY_ATTR_VALUE",
+   "source_root_count": 8337,
+   "target_count": 8337,
+   "match": true
+  },
+  {
+   "collection": "invoiceHeader",
+   "root_table": "INVOICE_HEADER",
+   "source_root_count": 18750,
+   "target_count": 18750,
+   "match": true
+  },
+  {
+   "collection": "invoiceLine",
+   "root_table": "INVOICE_LINE",
+   "source_root_count": 150000,
+   "target_count": 150000,
+   "match": true
+  },
+  {
+   "collection": "invoices",
+   "root_table": "INVOICES",
+   "source_root_count": 4,
+   "target_count": 4,
+   "match": true
+  },
+  {
+   "collection": "plans",
+   "root_table": "PLANS",
+   "source_root_count": 3,
+   "target_count": 3,
+   "match": true
+  },
+  {
+   "collection": "ratingPeriods",
+   "root_table": "RATING_PERIODS",
+   "source_root_count": 3,
+   "target_count": 3,
+   "match": true
+  },
+  {
+   "collection": "ratingResults",
+   "root_table": "RATING_RESULTS",
+   "source_root_count": 3,
+   "target_count": 3,
+   "match": true
+  },
+  {
+   "collection": "subscriptions",
+   "root_table": "SUBSCRIPTIONS",
+   "source_root_count": 70,
+   "target_count": 70,
+   "match": true
+  },
+  {
+   "collection": "subscriptionsHist",
+   "root_table": "SUBSCRIPTIONS_HIST",
+   "source_root_count": 0,
+   "target_count": 0,
+   "match": true
+  },
+  {
+   "collection": "tenants",
+   "root_table": "TENANTS",
+   "source_root_count": 70,
+   "target_count": 70,
+   "match": true
+  },
+  {
+   "collection": "usageEvents",
+   "root_table": "USAGE_EVENTS",
+   "source_root_count": 817,
+   "target_count": 817,
+   "match": true
+  }
+ ],
+ "actions": [],
+ "delta_rows_total": 0,
+ "verdict": "ZERO_DELTA"
+}
