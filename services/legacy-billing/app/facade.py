@@ -3,9 +3,10 @@ import re
 from datetime import date, datetime, timezone
 
 import oracledb
+import pymongo
 from flask import Blueprint, jsonify, request
 
-from backends import backend_name
+from backends import backend_name, get_backend
 from backends import oracle
 
 facade = Blueprint("facade", __name__, url_prefix="/api/v1/billing")
@@ -74,24 +75,31 @@ def plans():
     _, error = _identity()
     if error:
         return error
-    if not _oracle_only():
+    if backend_name() not in ("oracle", "mongodb"):
         return _not_available()
+    backend = get_backend()
     try:
-        return jsonify(
-            [
-                {
-                    "plan_id": row.get("plan_id"),
-                    "plan_code": row["code"],
-                    "tier": row["tier"],
-                    "monthly_fee": row.get("monthly_fee"),
-                    "included_units": row.get("included_units"),
-                    "overage_rate": row.get("overage_rate"),
-                }
-                for row in oracle.list_plans()
-            ]
-        )
+        rows = backend.list_plans()
     except oracledb.Error:
         return jsonify(UNAVAILABLE), 503
+    except pymongo.errors.PyMongoError:
+        return jsonify(
+            error="legacy estate unavailable",
+            detail="the MongoDB billing target is not reachable",
+        ), 503
+    return jsonify(
+        [
+            {
+                "plan_id": row.get("plan_id"),
+                "plan_code": row["code"],
+                "tier": row["tier"],
+                "monthly_fee": row.get("monthly_fee"),
+                "included_units": row.get("included_units"),
+                "overage_rate": row.get("overage_rate"),
+            }
+            for row in rows
+        ]
+    )
 
 
 @facade.get("/me")
