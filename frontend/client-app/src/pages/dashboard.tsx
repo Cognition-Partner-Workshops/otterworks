@@ -17,6 +17,7 @@ import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { filesApi, documentsApi, activityApi, storageApi } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 import { formatFileSize, formatRelativeTime } from "@/lib/utils";
 import type { ActivityItem } from "@/types";
 
@@ -153,15 +154,12 @@ function DashboardContent() {
                 view="grid"
                 onDownload={async (id, name) => {
                   try {
-                    const downloadUrl = await filesApi.getDownloadUrl(id);
-                    const a = document.createElement("a");
-                    a.href = downloadUrl;
-                    a.download = name;
-                    a.rel = "noopener";
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    toast.success("File downloaded successfully");
+                    const result = await downloadFile(id, name);
+                    toast.success(
+                      result.savedToFiles
+                        ? `Saved ${result.fileName} to Files`
+                        : "File downloaded successfully"
+                    );
                   } catch {
                     toast.error("Download failed. Please try again.");
                   }

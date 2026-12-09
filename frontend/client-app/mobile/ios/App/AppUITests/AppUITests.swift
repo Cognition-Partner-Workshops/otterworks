@@ -133,8 +133,57 @@ final class AppUITests: AppUITestCase {
         }
     }
 
-    func testDownloadPersistsToFiles() throws {
-        throw XCTSkip("Known native download bug: blob-anchor downloads do not persist through Capacitor Filesystem; testFileDetailDownloadButton covers the entry point")
+    func openOnMyIPhoneInFiles(_ filesApp: XCUIApplication) {
+        filesApp.terminate()
+        filesApp.launch()
+        let browseTab = filesApp.tabBars.buttons["Browse"].firstMatch
+        if browseTab.waitForExistence(timeout: 10) {
+            browseTab.tap()
+        } else {
+            let browseButton = filesApp.buttons["Browse"].firstMatch
+            XCTAssertTrue(browseButton.waitForExistence(timeout: 10), "Browse tab not found in Files app")
+            browseButton.tap()
+        }
+        // Files may open Browse directly inside On My iPhone, or on the Browse root list.
+        if filesApp.navigationBars["On My iPhone"].waitForExistence(timeout: 2) {
+            return
+        }
+        let onMyIPhone = filesApp.cells.staticTexts["On My iPhone"].firstMatch
+        if !onMyIPhone.waitForExistence(timeout: 3) {
+            if browseTab.exists {
+                browseTab.tap()
+            } else if filesApp.navigationBars.buttons["Browse"].exists {
+                filesApp.navigationBars.buttons["Browse"].tap()
+            }
+        }
+        if filesApp.navigationBars["On My iPhone"].exists {
+            return
+        }
+        let location = onMyIPhone.exists ? onMyIPhone : filesApp.staticTexts["On My iPhone"].firstMatch
+        XCTAssertTrue(location.waitForExistence(timeout: 10), "On My iPhone not found in Files app")
+        location.tap()
+    }
+
+    func testDownloadPersistsToFiles() {
+        login()
+        navigate("Files")
+        let title = element(.staticText, "Harbor report.txt")
+        reveal(title)
+        let actionsButton = element(.button, "More actions for Harbor report.txt")
+        XCTAssertTrue(actionsButton.waitForExistence(timeout: 5), "Missing Files list actions button for Harbor report.txt")
+        actionsButton.tap()
+        let downloadButton = element(.button, "Download")
+        XCTAssertTrue(downloadButton.waitForExistence(timeout: 5), "Missing Download menu item in Files list")
+        downloadButton.tap()
+        assertText("Saved Harbor report.txt to Files")
+
+        let filesApp = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        openOnMyIPhoneInFiles(filesApp)
+        let otterWorksFolder = filesApp.staticTexts["OtterWorks"].firstMatch
+        XCTAssertTrue(otterWorksFolder.waitForExistence(timeout: 10), "OtterWorks folder not found under On My iPhone")
+        otterWorksFolder.tap()
+        let savedReport = filesApp.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Harbor report")).firstMatch
+        XCTAssertTrue(savedReport.waitForExistence(timeout: 10), "Harbor report.txt not found in Files -> On My iPhone -> OtterWorks")
     }
 
     func testBadPassword() {
@@ -169,9 +218,7 @@ final class AppUITests: AppUITestCase {
         title.doubleTap()
         XCTAssertTrue(app.buttons["Download"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["Download"].firstMatch.tap()
-        // Known native bug: blob-anchor downloads are not persisted via Filesystem.
-        // Do not claim a saved file; the browser suite verifies the response payload.
-        assertText("Harbor report.txt")
+        assertText("Saved Harbor report.txt to Files")
     }
 
     func testDocumentEditing() {

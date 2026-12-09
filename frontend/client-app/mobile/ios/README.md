@@ -71,9 +71,9 @@ Xcode test builds; keep it in version control, unlike built web assets and repor
 
 ## Current native validation status
 
-The iPhone 17 / iOS 26.5 full run executes 11 tests with 1 skipped and 0 failures:
-9 ordinary passes, the documented safe-area expected failure and the Filesystem
-download skip above. All six previously failing flows pass without additional
+The iPhone 17 / iOS 26.5 full run executes 11 tests with 0 skipped and 0 failures:
+10 ordinary passes (including `testDownloadPersistsToFiles` verifying reports land
+in Files → On My iPhone → OtterWorks) and the documented safe-area expected failure. All six previously failing flows pass without additional
 skips or expected failures. The mocked WebKit suite passes all 7 flows; it does
 not substitute for native validation. XCTest failures retain a screenshot and
 accessibility hierarchy in the result bundle for follow-up. Margins data can be
