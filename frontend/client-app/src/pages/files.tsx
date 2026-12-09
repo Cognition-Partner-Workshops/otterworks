@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useDropzone } from "react-dropzone";
 import {
@@ -30,7 +30,10 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { filesApi } from "@/lib/api";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
-import type { ViewMode, SortField } from "@/types";
+import type { ViewMode, SortConfig, SortField } from "@/types";
+
+const filesListKey = (folderId: string | null, sort: SortConfig) =>
+  ["files", "list", folderId, sort.field, sort.direction] as const;
 
 // Run a delete operation over a list of ids, tallying successes and failures
 // so a single failure doesn't abort the rest of a bulk action.
@@ -69,9 +72,19 @@ function FileBrowserContent() {
     setSelectionActive(false);
   }, [folderId]);
 
-  const { data, isLoading: filesLoading } = useQuery({
-    queryKey: ["files", "list", folderId],
-    queryFn: () => filesApi.list(folderId),
+  const {
+    data,
+    isLoading: filesLoading,
+    isFetching: filesFetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey: filesListKey(folderId, sortConfig),
+    queryFn: ({ pageParam, signal }) => filesApi.list(folderId, pageParam, 50, sortConfig, signal),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.page + 1 : undefined,
   });
 
   const { data: folderItems, isLoading: foldersLoading } = useQuery({
@@ -165,32 +178,21 @@ function FileBrowserContent() {
     : null;
 
   const folders = folderItems ?? [];
-  const rawFiles = data?.data ?? [];
-
-  const sortedFiles = [...rawFiles].sort((a, b) => {
-    const dir = sortConfig.direction === "asc" ? 1 : -1;
-    switch (sortConfig.field) {
-      case "name":
-        return dir * a.name.localeCompare(b.name);
-      case "size":
-        return dir * (a.size - b.size);
-      case "updatedAt":
-        return dir * (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
-      case "createdAt":
-        return dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-      default:
-        return 0;
-    }
-  });
-
-  const files = sortedFiles;
+  const files = data?.pages.flatMap((page) => page.data) ?? [];
   const items = [...folders, ...files];
+
+  const changeSort = (sort: SortConfig) => {
+    if (sort.field === sortConfig.field && sort.direction === sortConfig.direction) return;
+    queryClient.removeQueries({ queryKey: filesListKey(folderId, sort), exact: true });
+    clearSelection();
+    setSortConfig(sort);
+  };
 
   const toggleSort = (field: SortField) => {
     if (sortConfig.field === field) {
-      setSortConfig({ field, direction: sortConfig.direction === "asc" ? "desc" : "asc" });
+      changeSort({ field, direction: sortConfig.direction === "asc" ? "desc" : "asc" });
     } else {
-      setSortConfig({ field, direction: "asc" });
+      changeSort({ field, direction: "asc" });
     }
   };
 
@@ -347,10 +349,11 @@ function FileBrowserContent() {
           </button>
 
           <select
+            aria-label="Sort files"
             value={`${sortConfig.field}-${sortConfig.direction}`}
             onChange={(e) => {
               const [field, direction] = e.target.value.split("-") as [SortField, "asc" | "desc"];
-              setSortConfig({ field, direction });
+              changeSort({ field, direction });
             }}
             className="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-otter-500"
           >
@@ -501,6 +504,23 @@ function FileBrowserContent() {
                   />
                 ))}
               </div>
+              {hasNextPage && (
+                <div className="mt-4 flex flex-col items-center gap-2">
+                  {isFetchNextPageError && (
+                    <p role="alert" className="text-sm text-red-700">
+                      Could not load more files. Please try again.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void fetchNextPage({ cancelRefetch: false })}
+                    disabled={filesFetching}
+                    className="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition"
+                  >
+                    {isFetchingNextPage ? "Loading…" : "Load more"}
+                  </button>
+                </div>
+              )}
             </section>
           )}
         </div>

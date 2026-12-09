@@ -14,6 +14,7 @@ import type {
   UserSettings,
   PaginatedResponse,
   SharedUser,
+  SortConfig,
 } from "@/types";
 
 // Shape after the axios camelCase interceptor transforms the file-service response
@@ -159,11 +160,17 @@ export const filesApi = {
   list: async (
     parentId?: string | null,
     page = 1,
-    pageSize = 50
+    pageSize = 50,
+    sort?: SortConfig,
+    signal?: AbortSignal,
   ): Promise<PaginatedResponse<FileItem>> => {
     const params: Record<string, string | number> = { page, page_size: pageSize };
     if (parentId) params.folder_id = parentId;
-    const { data } = await apiClient.get<RawFileListResponse>("/files", { params });
+    if (sort) {
+      params.sort_by = sort.field;
+      params.sort_direction = sort.direction;
+    }
+    const { data } = await apiClient.get<RawFileListResponse>("/files", { params, signal });
     return {
       data: (data.files ?? []).map(mapRawFile),
       total: data.total ?? 0,
