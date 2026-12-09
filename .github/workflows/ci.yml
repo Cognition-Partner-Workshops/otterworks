@@ -242,7 +242,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y sbt
       - run: sbt compile
-      - run: sbt test
+      # Docker Engine 29.x rejects Testcontainers' default API version (1.32).
+      - run: sbt -Dapi.version=1.44 test
+        env:
+          DOCKER_API_VERSION: '1.44'
 
   # Ruby - Admin Service
   admin-service:
