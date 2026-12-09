@@ -161,6 +161,28 @@ final class AppUITests: AppUITestCase {
         // exercise multipart upload; native tests keep the picker entry point honest.
     }
 
+    func testFilesSwitchBetweenGridAndList() {
+        login()
+        navigate("Files")
+        let nameHeader = element(.button, "Name")
+        let listView = element(.switch, "List view")
+        let gridView = element(.switch, "Grid view")
+        assertText("Harbor report.txt")
+        XCTAssertFalse(nameHeader.exists)
+
+        reveal(listView)
+        listView.tap()
+        XCTAssertTrue(nameHeader.waitForExistence(timeout: 5))
+        assertText("Voyages")
+        assertText("Harbor report.txt")
+
+        reveal(gridView)
+        gridView.tap()
+        XCTAssertTrue(nameHeader.waitForNonExistence(timeout: 5))
+        assertText("Voyages")
+        assertText("Harbor report.txt")
+    }
+
     func testFileDetailDownloadButton() {
         login()
         navigate("Files")
