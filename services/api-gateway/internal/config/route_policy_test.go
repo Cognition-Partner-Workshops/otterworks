@@ -38,3 +38,12 @@ func TestRoutePolicyOverridesOnlyTheNamedPrefix(t *testing.T) {
 	require.Equal(t, 29*time.Second, socket.Timeout)
 	require.Equal(t, 1024, socket.MaxInFlight)
 }
+
+func TestRoutePolicyBreakerProbeLimitFitsUint32(t *testing.T) {
+	t.Setenv("CB_MAX_REQUESTS", "5")
+	cfg := Load()
+	t.Setenv("ROUTE_FILES_CB_MAX_REQUESTS", "4294967295")
+	require.Equal(t, ^uint32(0), cfg.RoutePolicy("/api/v1/files").CBMaxRequests)
+	t.Setenv("ROUTE_FILES_CB_MAX_REQUESTS", "4294967296")
+	require.Equal(t, uint32(5), cfg.RoutePolicy("/api/v1/files").CBMaxRequests)
+}

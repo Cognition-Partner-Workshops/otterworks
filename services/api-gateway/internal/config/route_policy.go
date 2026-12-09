@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strconv"
 	"strings"
 	"time"
 )
@@ -41,7 +42,7 @@ func (c *Config) RoutePolicy(prefix string) RoutePolicy {
 	if v := getEnvInt(key+"_MAX_IN_FLIGHT", 0); v > 0 {
 		policy.MaxInFlight = v
 	}
-	if v := getEnvInt(key+"_CB_MAX_REQUESTS", 0); v > 0 && uint64(v) <= uint64(^uint32(0)) {
+	if v, err := strconv.ParseUint(getEnv(key+"_CB_MAX_REQUESTS", ""), 10, 32); err == nil && v > 0 {
 		policy.CBMaxRequests = uint32(v)
 	}
 	if v := routeSeconds(key + "_CB_INTERVAL_SECONDS"); v >= 0 {
