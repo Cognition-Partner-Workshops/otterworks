@@ -1,0 +1,37 @@
+[
+  {
+    "name": "rpt114_status_rollup",
+    "collection": "invoiceHeader",
+    "source_sql": "SELECT NVL(st.code_desc, 'UNKNOWN(' || TO_CHAR(h.status_cd) || ')') AS status_desc, COUNT(*) AS invoice_count, SUM(h.total_amt) AS header_total_amt FROM invoice_header h, codes st WHERE st.code_type (+) = 'INV_STATUS' AND st.code_val (+) = h.status_cd GROUP BY NVL(st.code_desc, 'UNKNOWN(' || TO_CHAR(h.status_cd) || ')') ORDER BY 1",
+    "target_pipeline": [
+      {"$lookup": {
+        "from": "codes",
+        "let": {"cd": "$statusCd"},
+        "pipeline": [
+          {"$match": {"codeType": "INV_STATUS", "$expr": {"$eq": ["$codeVal", "$$cd"]}}}
+        ],
+        "as": "st"
+      }},
+      {"$project": {
+        "status_desc": {"$ifNull": [
+          {"$first": "$st.codeDesc"},
+          {"$concat": ["UNKNOWN(", {"$ifNull": [{"$toString": "$statusCd"}, ""]}, ")"]}
+        ]},
+        "totalAmt": 1
+      }},
+      {"$group": {
+        "_id": "$status_desc",
+        "invoice_count": {"$sum": 1},
+        "header_total": {"$sum": "$totalAmt"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "STATUS_DESC": "$_id",
+        "INVOICE_COUNT": "$invoice_count",
+        "HEADER_TOTAL_AMT": "$header_total"
+      }},
+      {"$sort": {"STATUS_DESC": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

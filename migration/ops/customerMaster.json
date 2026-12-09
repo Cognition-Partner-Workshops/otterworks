@@ -1,0 +1,22 @@
+[
+  {
+    "name": "rpt114_balances_rollup",
+    "collection": "customerMaster",
+    "source_sql": "SELECT COUNT(*) AS customer_count, SUM(cur_bal_amt) AS current_balance_total, SUM(past_due_amt) AS past_due_total FROM customer_master",
+    "target_pipeline": [
+      {"$group": {
+        "_id": null,
+        "customer_count": {"$sum": 1},
+        "cur": {"$sum": "$curBalAmt"},
+        "due": {"$sum": "$pastDueAmt"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "CUSTOMER_COUNT": "$customer_count",
+        "CURRENT_BALANCE_TOTAL": "$cur",
+        "PAST_DUE_TOTAL": "$due"
+      }}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

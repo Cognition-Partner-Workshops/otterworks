@@ -1,0 +1,22 @@
+[
+  {
+    "name": "customer_attributes_read",
+    "collection": "entityAttrValue",
+    "source_sql": "SELECT eav_id, entity_type, entity_id, attr_name, attr_value, attr_type, TO_CHAR(TO_DATE(created_dt, 'DD-Mon-YY'), 'YYYY-MM-DD') AS created_dt FROM entity_attr_value WHERE entity_type = 'CUSTOMER' ORDER BY eav_id",
+    "target_pipeline": [
+      {"$match": {"entityType": "CUSTOMER"}},
+      {"$project": {
+        "_id": 0,
+        "EAV_ID": "$_id",
+        "ENTITY_TYPE": "$entityType",
+        "ENTITY_ID": "$entityId",
+        "ATTR_NAME": "$attrName",
+        "ATTR_VALUE": "$attrValue",
+        "ATTR_TYPE": "$attrType",
+        "CREATED_DT": {"$dateToString": {"format": "%Y-%m-%d", "date": "$createdDt"}}
+      }},
+      {"$sort": {"EAV_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

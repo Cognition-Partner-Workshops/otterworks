@@ -1,0 +1,60 @@
+[
+  {
+    "name": "rpt114_line_rollup",
+    "collection": "invoiceLine",
+    "source_sql": "SELECT NVL(st.code_desc, 'UNKNOWN(' || TO_CHAR(h.status_cd) || ')') AS status_desc, DECODE(l.line_type_cd, 1, 'CHARGE', 2, 'CREDIT', 3, 'ADJUSTMENT', 9, 'MISC', 'UNKNOWN(' || TO_CHAR(l.line_type_cd) || ')') AS line_type, COUNT(*) AS line_count, SUM(l.amount) AS line_amount, SUM(l.tax_amt) AS line_tax, COUNT(DISTINCT h.invoice_id) AS invoices_touched FROM invoice_header h, invoice_line l, codes st WHERE h.invoice_id = l.invoice_id AND st.code_type (+) = 'INV_STATUS' AND st.code_val (+) = h.status_cd GROUP BY NVL(st.code_desc, 'UNKNOWN(' || TO_CHAR(h.status_cd) || ')'), DECODE(l.line_type_cd, 1, 'CHARGE', 2, 'CREDIT', 3, 'ADJUSTMENT', 9, 'MISC', 'UNKNOWN(' || TO_CHAR(l.line_type_cd) || ')') ORDER BY 1, 2",
+    "target_pipeline": [
+      {"$lookup": {
+        "from": "invoiceHeader",
+        "localField": "invoiceId",
+        "foreignField": "_id",
+        "as": "h"
+      }},
+      {"$unwind": "$h"},
+      {"$lookup": {
+        "from": "codes",
+        "let": {"cd": "$h.statusCd"},
+        "pipeline": [
+          {"$match": {"codeType": "INV_STATUS", "$expr": {"$eq": ["$codeVal", "$$cd"]}}}
+        ],
+        "as": "st"
+      }},
+      {"$project": {
+        "status_desc": {"$ifNull": [
+          {"$first": "$st.codeDesc"},
+          {"$concat": ["UNKNOWN(", {"$ifNull": [{"$toString": "$h.statusCd"}, ""]}, ")"]}
+        ]},
+        "line_type": {"$switch": {
+          "branches": [
+            {"case": {"$eq": ["$lineTypeCd", 1]}, "then": "CHARGE"},
+            {"case": {"$eq": ["$lineTypeCd", 2]}, "then": "CREDIT"},
+            {"case": {"$eq": ["$lineTypeCd", 3]}, "then": "ADJUSTMENT"},
+            {"case": {"$eq": ["$lineTypeCd", 9]}, "then": "MISC"}
+          ],
+          "default": {"$concat": ["UNKNOWN(", {"$ifNull": [{"$toString": "$lineTypeCd"}, ""]}, ")"]}
+        }},
+        "amount": 1,
+        "taxAmt": 1,
+        "inv": "$h._id"
+      }},
+      {"$group": {
+        "_id": {"status_desc": "$status_desc", "line_type": "$line_type"},
+        "line_count": {"$sum": 1},
+        "line_amount": {"$sum": "$amount"},
+        "line_tax": {"$sum": "$taxAmt"},
+        "invs": {"$addToSet": "$inv"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "STATUS_DESC": "$_id.status_desc",
+        "LINE_TYPE": "$_id.line_type",
+        "LINE_COUNT": "$line_count",
+        "LINE_AMOUNT": "$line_amount",
+        "LINE_TAX": "$line_tax",
+        "INVOICES_TOUCHED": {"$size": "$invs"}
+      }},
+      {"$sort": {"STATUS_DESC": 1, "LINE_TYPE": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
