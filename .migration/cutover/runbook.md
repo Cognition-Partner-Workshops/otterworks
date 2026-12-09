@@ -183,10 +183,15 @@ either direction.
   or the application error rate breaching the rollback trigger. Decision: the rollback owner,
   dhrov.subramanian@cognition.ai.
 - **Steps:**
-  1. Set `BILLING_BACKEND=oracle` (leave `MONGO_LOCAL_URI` in place; it is unused under `oracle`).
-  2. Restart the legacy-billing service.
-  3. Verify rollback: `GET /health` → `backend: oracle`; re-run the §3.5 smoke checklist and
-     confirm the 12 parity surfaces serve Oracle data.
+  1. Reverse the env config edit of §3.4 (compose `environment:` block / ConfigMap back to
+     `BILLING_BACKEND=oracle`; `MONGO_LOCAL_URI` may stay — it is unused under `oracle`).
+  2. Recreate the service with the restored environment (`up -d` / rollout restart — same
+     recreate-not-restart rule as §3.4).
+  3. Verify rollback against **Oracle expectations** (not the §3.5 MongoDB checklist):
+     `GET /health` → `backend: oracle`; the 12 parity surfaces serve Oracle data; reconciliation
+     returns `baseline` — the legacy estate carries no self-checks, so `baseline` (not `pass`)
+     is the healthy Oracle contract; smoke item 10 no longer applies (write endpoints are
+     available again under the Oracle backend).
   4. Stand down the window. The MongoDB target stays read-only evidence; decommissioning and
      credential revocation happen only after the rollback window closes.
 - **Point of no return:** none before decommission. The first irreversible step is retiring the
