@@ -1,8 +1,19 @@
+// io.ktor.plugin 2.3.x still depends on the legacy com.github.johnrengelman shadow 7.1.2,
+// which cannot read Java 21 (classfile 65) bytecode. Both artifacts declare the same
+// capability, so resolve the conflict in favor of com.gradleup.shadow.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.capabilitiesResolution.withCapability("gradle.plugin.com.github.johnrengelman:shadow") {
+            select("com.gradleup.shadow:shadow-gradle-plugin:8.3.11")
+        }
+    }
+}
+
 plugins {
-    kotlin("jvm") version "1.9.23"
-    kotlin("plugin.serialization") version "1.9.23"
-    id("io.ktor.plugin") version "2.3.9"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    kotlin("jvm") version "1.9.25"
+    kotlin("plugin.serialization") version "1.9.25"
+    id("io.ktor.plugin") version "2.3.13"
+    id("com.gradleup.shadow") version "8.3.11"
 }
 
 group = "com.otterworks"
@@ -16,7 +27,7 @@ repositories {
     mavenCentral()
 }
 
-val ktorVersion = "2.3.9"
+val ktorVersion = "2.3.13"
 val awsSdkVersion = "1.0.70"
 val coroutinesVersion = "1.8.0"
 val koinVersion = "3.5.3"
@@ -76,14 +87,14 @@ dependencies {
     // Testing
     testImplementation("io.ktor:ktor-server-tests-jvm:$ktorVersion")
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.23")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.25")
     testImplementation("io.mockk:mockk:1.13.10")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
     testImplementation("io.insert-koin:koin-test:$koinVersion")
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }
 
 tasks.withType<Test> {
