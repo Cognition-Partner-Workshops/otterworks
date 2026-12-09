@@ -4,10 +4,10 @@
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
 - Tolerance version: `tol-1` (sha256 `dfe5fff007b5`)
-- Evidence: git `9e8ee5b8d14a` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `ea936a960a9d`
+- Evidence: git `217379e593f6` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `ea936a960a9d`
 - Collections: `entityAttrValue`
 - Seed: `0`
-- Generated: 2026-12-09T03:15:30.144432+00:00
+- Generated: 2026-12-09T03:28:55.045329+00:00
 - 6 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 5 string fields: min/max/distinct deferred to Tier 3
 

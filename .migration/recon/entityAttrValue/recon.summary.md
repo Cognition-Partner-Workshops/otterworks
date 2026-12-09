@@ -2,7 +2,7 @@
 
 - Mode: `live`
 - Mapping `map-draft-2` / tolerances `tol-1` / seed `0`
-- Generated: 2026-12-09T03:15:30.144432+00:00
+- Generated: 2026-12-09T03:28:55.045329+00:00
 
 | Tier | Checks | Result |
 |---|---|---|

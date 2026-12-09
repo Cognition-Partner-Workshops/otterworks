@@ -4,10 +4,10 @@
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
 - Tolerance version: `tol-1` (sha256 `dfe5fff007b5`)
-- Evidence: git `9e8ee5b8d14a` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `181311bd7960`
+- Evidence: git `217379e593f6` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `181311bd7960`
 - Collections: `invoiceLine`
 - Seed: `0`
-- Generated: 2026-12-09T03:17:51.456342+00:00
+- Generated: 2026-12-09T03:33:31.958328+00:00
 - **WARNING: document field invoiceLine.glAcct: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population**
 - 19 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 10 string fields: min/max/distinct deferred to Tier 3

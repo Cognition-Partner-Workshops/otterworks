@@ -2,7 +2,7 @@
 
 - Mode: `live`
 - Mapping `map-draft-2` / tolerances `tol-1` / seed `0`
-- Generated: 2026-12-09T03:17:51.456342+00:00
+- Generated: 2026-12-09T03:33:31.958328+00:00
 - **WARNING: document field invoiceLine.glAcct: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population**
 
 | Tier | Checks | Result |
