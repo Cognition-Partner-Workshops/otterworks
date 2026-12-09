@@ -18,8 +18,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http // nosemgrep: java.spring.security.audit.spring-csrf-disabled.spring-csrf-disabled
-            .csrf(csrf -> csrf.disable())
+        http
+            .csrf(csrf -> csrf
+                .ignoringRequestMatchers(
+                    "/api/v1/reports/**",
+                    "/api/reports/reconciliation/**",
+                    "/api/archive/**",
+                    "/api/v1/archive/**"))
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
