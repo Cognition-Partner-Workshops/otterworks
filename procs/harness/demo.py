@@ -4,37 +4,42 @@ import argparse
 import json
 import zlib
 from collections import Counter
+from contextlib import closing
 from datetime import datetime, timezone
 from html import escape
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from string import Template
-from urllib.request import urlopen
 
 HARNESS = Path(__file__).resolve().parent
 REPORT = HARNESS.parent / "reports" / "parity.json"
 
 
-def get_json(url: str):
-    with urlopen(url, timeout=2) as response:
-        return json.load(response)
+def get_json(port: int, path: str):
+    with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as connection:
+        connection.request("GET", path)
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise OSError(f"Unexpected HTTP status: {response.status}")
+            return json.load(response)
 
 
-def service_snapshot(base_url: str, endpoint: str) -> tuple[bool, list | None]:
+def service_snapshot(port: int, endpoint: str) -> tuple[bool, list | None]:
     try:
-        health = get_json(base_url + "/health")
+        health = get_json(port, "/health")
         healthy = health["status"] in ("UP", "healthy")
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
         healthy = False
     try:
-        plans = get_json(base_url + endpoint)
+        plans = get_json(port, endpoint)
         if not isinstance(plans, list):
             raise ValueError("expected a list of plans")
         catalog = sorted(
             [(row["code"], row["tier"], row["monthly_fee"], row["included_units"]) for row in plans],
             key=lambda row: row[0],
         )
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
         catalog = None
     return healthy, catalog
 
@@ -47,7 +52,7 @@ def catalog_status(legacy: list | None, modern: list | None) -> tuple[str, str]:
     return "good", f"Live catalog match · {len(legacy)} plans"
 
 
-def render_service(title, stack, base_url, endpoint, app_path, healthy, catalog):
+def render_service(title, stack, port, endpoint, app_path, healthy, catalog):
     if catalog:
         rows = "".join(
             "<tr>" + "".join(f"<td>{escape(str(cell))}</td>" for cell in (code, tier, f"${fee}", units)) + "</tr>"
@@ -59,7 +64,7 @@ def render_service(title, stack, base_url, endpoint, app_path, healthy, catalog)
         )
     else:
         plans = "<p>Plan response unavailable.</p>" if catalog is None else "<p>No active plans returned.</p>"
-    service_url = escape(base_url)
+    service_url = f"http://127.0.0.1:{port}"
     return (
         '<article class="card">'
         f'<div class="row"><h2>{title}</h2><span class="pill {"good" if healthy else "bad"}">'
@@ -97,17 +102,17 @@ def format_time(timestamp: float) -> str:
     return datetime.fromtimestamp(timestamp, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
-def render_page(legacy_url: str, modern_url: str) -> bytes:
-    legacy_health, legacy = service_snapshot(legacy_url, "/plans")
-    modern_health, modern = service_snapshot(modern_url, "/api/plans")
+def render_page(legacy_port: int, modern_port: int) -> bytes:
+    legacy_health, legacy = service_snapshot(legacy_port, "/plans")
+    modern_health, modern = service_snapshot(modern_port, "/api/plans")
     style, status = catalog_status(legacy, modern)
     return Template((HARNESS / "demo.html").read_text()).substitute(
         catalog_status=f'<span class="pill {style}">{status}</span>',
         legacy=render_service(
-            "Legacy Billing", "Flask · PostgreSQL stored procedures", legacy_url, "/plans", "/", legacy_health, legacy,
+            "Legacy Billing", "Flask · PostgreSQL stored procedures", legacy_port, "/plans", "/", legacy_health, legacy,
         ),
         modern=render_service(
-            "Extracted Billing", "FastAPI · separate PostgreSQL database", modern_url,
+            "Extracted Billing", "FastAPI · separate PostgreSQL database", modern_port,
             "/api/plans", "/docs", modern_health, modern,
         ),
         checked=format_time(datetime.now(timezone.utc).timestamp()),
@@ -121,13 +126,13 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8098)
     args = parser.parse_args()
     offset = zlib.crc32(args.namespace.encode()) % 1000
-    legacy_url = f"http://127.0.0.1:{8096 + offset}"
-    modern_url = f"http://127.0.0.1:{12096 + offset}"
+    legacy_port = 8096 + offset
+    modern_port = 12096 + offset
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/":
-                body, content_type = render_page(legacy_url, modern_url), "text/html; charset=utf-8"
+                body, content_type = render_page(legacy_port, modern_port), "text/html; charset=utf-8"
             elif self.path == "/parity.json":
                 try:
                     body, content_type = REPORT.read_bytes(), "application/json"
