@@ -26,8 +26,16 @@ against `connectivity.json` before querying.
 | 1 | ZERO_DELTA | 0 | 0/16 | `cycle-1/delta_sync.json` (baseline) |
 | 2 | ZERO_DELTA | 0 | 0/16 | `cycle-2/delta_sync.json` |
 | 3 | ZERO_DELTA | 0 | 0/16 | `cycle-3/delta_sync.json` |
+| 4 | ZERO_DELTA | 0 | 0/16 | `cycle-4/delta_sync.json` (post-review hardening) |
 
-19 source tables, 203,101 rows total, watermarks identical across cycles 1–3.
+19 source tables, 203,101 rows total, watermarks identical across cycles 1–4.
+Cycle 4 ran the hardened mechanism (Devin Review fixes on PR #3671): drift
+reloads now build in a `__delta_stage` namespace and swap atomically via
+`rename(dropTarget=True)` (validated live on `plans`: 3 rows, indexes carried,
+staging namespace cleaned up), missing collections fail the count check via
+`list_collection_names`, `copied_fields` source tables join the watermark watch
+set, and a cycle without `RECON_REDACT_SALT` refuses to run unbound (exit 2,
+writes nothing).
 
 ## Red runs
 
@@ -35,6 +43,6 @@ None. No drift entries, no fix tickets.
 
 ## Green streak
 
-**3 consecutive fully-green cycles** — target met (streak target 3 →
+**4 consecutive fully-green cycles** — target met (streak target 3 →
 `g-parallel-run-clean`, subject to the parity worker's continuous recon +
 app-level parity results for the same cycles).
