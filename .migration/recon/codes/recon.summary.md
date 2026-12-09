@@ -1,8 +1,8 @@
 # Recon summary: `codes` - **PASS**
 
 - Mode: `live`
-- Mapping `map-draft-2` / tolerances `tol-1` / seed `0`
-- Generated: 2026-12-09T03:33:38.750754+00:00
+- Mapping `map-draft-2` / tolerances `tol-2` / seed `0`
+- Generated: 2026-12-09T15:59:22.607194+00:00
 
 | Tier | Checks | Result |
 |---|---|---|

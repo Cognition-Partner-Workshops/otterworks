@@ -1,8 +1,8 @@
 # Recon summary: `invoiceHeader` - **PASS**
 
 - Mode: `live`
-- Mapping `map-draft-2` / tolerances `tol-1` / seed `0`
-- Generated: 2026-12-09T03:34:00.120190+00:00
+- Mapping `map-draft-2` / tolerances `tol-2` / seed `0`
+- Generated: 2026-12-09T16:00:04.619466+00:00
 
 | Tier | Checks | Result |
 |---|---|---|

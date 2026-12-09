@@ -3,11 +3,11 @@
 - **Verdict: PASS** (values redacted)
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
-- Tolerance version: `tol-1` (sha256 `dfe5fff007b5`)
-- Evidence: git `217379e593f6` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `cba999505f02`
+- Tolerance version: `tol-2` (sha256 `2b53516a3e97`)
+- Evidence: git `a0235aad41f6` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `cba999505f02`
 - Collections: `customerMaster`
 - Seed: `0`
-- Generated: 2026-12-09T03:30:55.826876+00:00
+- Generated: 2026-12-09T16:01:52.484878+00:00
 - 155 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 113 string fields: min/max/distinct deferred to Tier 3
 

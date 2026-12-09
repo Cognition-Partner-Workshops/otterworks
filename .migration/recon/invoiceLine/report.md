@@ -3,12 +3,11 @@
 - **Verdict: PASS** (values redacted)
 - Mode: `live`
 - Mapping version: `map-draft-2` (sha256 `ca9c4ea57281`)
-- Tolerance version: `tol-1` (sha256 `dfe5fff007b5`)
-- Evidence: git `3ada0478f46d` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `43df7cd6a739`
+- Tolerance version: `tol-2` (sha256 `2b53516a3e97`)
+- Evidence: git `a0235aad41f6` | source db `FREEPDB1` | source server `hmac-sha256:70521c21f5967900` | ops sha256 `43df7cd6a739`
 - Collections: `invoiceLine`
 - Seed: `0`
-- Generated: 2026-12-09T03:47:21.299026+00:00
-- **WARNING: document field invoiceLine.glAcct: Tier 2 extremes deferred to a sampled Tier 3; not reconciled over the whole population**
+- Generated: 2026-12-09T16:08:31.997791+00:00
 - 19 fields: Tier 2 aggregates deferred to Tier 3 (rules change the value)
 - 10 string fields: min/max/distinct deferred to Tier 3
 
@@ -16,7 +15,7 @@
 |---|---|---|---|
 | 1 | counts_through_mapping | 1 | PASS |
 | 2 | per_field_aggregates | 3 | PASS |
-| 3 | keyed_diffs | 1004 | PASS |
+| 3 | keyed_diffs | 150000 | PASS |
 | 4 | app_level_parity | 2 | PASS |
 
 ## Tier 1 coverage
@@ -149,10 +148,8 @@
 ```json
 {
   "invoiceLine": {
-    "mode": "stratified_sample",
+    "mode": "full_diff",
     "population": 150000,
-    "sampled": 1004,
-    "coverage": 0.006693,
     "duplicate_source_key_count": 0
   }
 }
