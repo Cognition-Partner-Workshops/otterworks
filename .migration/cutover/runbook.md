@@ -127,8 +127,12 @@ step 3.2 applied an increment.
    service's `environment:` block and does not inject `MONGO_LOCAL_URI`; `docker compose restart`
    reuses the existing container's environment and silently keeps Oracle. The flip must edit the
    deployment's env config first — compose: set `BILLING_BACKEND: mongodb` and add `MONGO_LOCAL_URI`
-   in the `environment:` block (or an override file), then `docker compose -f docker-compose.tp.yml up -d legacy-billing`
-   so compose recreates the container on the config change. Kubernetes/Helm: update the ConfigMap/Secret
+   in the `environment:` block (or an override file), then recreate with the estate's full compose
+   invocation, exactly as `make tp-up` runs it (`TP_COMPOSE` in the Makefile):
+   `docker compose -f docker-compose.yml -f docker-compose.tp.yml up -d legacy-billing`.
+   Both files are required: `docker-compose.tp.yml` carries only overlay fragments (its
+   `api-gateway`/`web-app` stanzas have no image/build of their own), so passing it alone makes
+   Compose reject the project and the flip never happens. Kubernetes/Helm: update the ConfigMap/Secret
    and `rollout restart`. No rebuild, no image change.
 4. Confirm the flip landed: `GET /health` → `{"status": "UP", "service": "legacy-billing", "backend": "mongodb"}`.
 
