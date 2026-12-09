@@ -1,0 +1,83 @@
+{
+ "kind": "delta-sync-watermarks",
+ "updated_at": "2026-12-09T19:17:13.416363+00:00",
+ "cycle": 1,
+ "watermarks": {
+  "BILLING_AUDIT_LOG": {
+   "count": 0,
+   "max_scn": null
+  },
+  "CODES": {
+   "count": 32,
+   "max_scn": 2104982
+  },
+  "CREDIT_NOTES": {
+   "count": 5,
+   "max_scn": 2106409
+  },
+  "CUSTOMER_MASTER": {
+   "count": 25001,
+   "max_scn": 2132554
+  },
+  "CUSTOMER_MASTER_HIST": {
+   "count": 0,
+   "max_scn": null
+  },
+  "DUNNING_ATTEMPTS": {
+   "count": 1,
+   "max_scn": 2106409
+  },
+  "ENTITY_ATTR_VALUE": {
+   "count": 8337,
+   "max_scn": 2132640
+  },
+  "INVOICES": {
+   "count": 4,
+   "max_scn": 2106409
+  },
+  "INVOICE_HEADER": {
+   "count": 18750,
+   "max_scn": 2132923
+  },
+  "INVOICE_LINE": {
+   "count": 150000,
+   "max_scn": 2134982
+  },
+  "INVOICE_LINES": {
+   "count": 4,
+   "max_scn": 2106409
+  },
+  "NOTIFICATIONS": {
+   "count": 1,
+   "max_scn": 2106409
+  },
+  "PLANS": {
+   "count": 3,
+   "max_scn": 2106409
+  },
+  "RATING_PERIODS": {
+   "count": 3,
+   "max_scn": 2106409
+  },
+  "RATING_RESULTS": {
+   "count": 3,
+   "max_scn": 2106409
+  },
+  "SUBSCRIPTIONS": {
+   "count": 70,
+   "max_scn": 2135001
+  },
+  "SUBSCRIPTIONS_HIST": {
+   "count": 0,
+   "max_scn": null
+  },
+  "TENANTS": {
+   "count": 70,
+   "max_scn": 2135001
+  },
+  "USAGE_EVENTS": {
+   "count": 817,
+   "max_scn": 2135001
+  }
+ }
+}
