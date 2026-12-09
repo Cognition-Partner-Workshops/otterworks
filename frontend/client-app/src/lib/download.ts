@@ -15,33 +15,43 @@ export function sanitizeFileName(name: string): string {
   return base;
 }
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+function splitFileName(fileName: string): { stem: string; ext: string } {
+  const dotIdx = fileName.lastIndexOf(".");
+  if (dotIdx <= 0) {
+    return { stem: fileName, ext: "" };
   }
-  return btoa(binary);
+  return {
+    stem: fileName.slice(0, dotIdx),
+    ext: fileName.slice(dotIdx),
+  };
+}
+
+async function allocateUniqueFileName(desiredName: string): Promise<string> {
+  const { stem, ext } = splitFileName(desiredName);
+  let candidate = desiredName;
+  for (let suffix = 2; suffix <= 1000; suffix++) {
+    try {
+      await Filesystem.stat({ path: candidate, directory: Directory.Documents });
+      candidate = `${stem} (${suffix})${ext}`;
+    } catch {
+      return candidate;
+    }
+  }
+  return `${stem} (${Date.now()})${ext}`;
 }
 
 export async function downloadFromUrl(url: string, name: string): Promise<DownloadResult> {
   const safeName = sanitizeFileName(name);
 
-  if (Capacitor.isNativePlatform()) {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Download failed with status ${response.status}`);
-    }
-    const buffer = await response.arrayBuffer();
-    const data = arrayBufferToBase64(buffer);
-    await Filesystem.writeFile({
-      path: safeName,
-      data,
+  if (Capacitor.getPlatform() === "ios") {
+    const fileName = await allocateUniqueFileName(safeName);
+    await Filesystem.downloadFile({
+      url,
+      path: fileName,
       directory: Directory.Documents,
       recursive: true,
     });
-    return { savedToFiles: true, fileName: safeName };
+    return { savedToFiles: true, fileName };
   }
 
   const a = document.createElement("a");

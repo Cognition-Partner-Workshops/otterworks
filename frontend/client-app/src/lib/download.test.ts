@@ -1,21 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { isNativePlatformMock, writeFileMock, getDownloadUrlMock } = vi.hoisted(() => ({
-  isNativePlatformMock: vi.fn(),
-  writeFileMock: vi.fn(),
+const { getPlatformMock, statMock, downloadFileMock, getDownloadUrlMock } = vi.hoisted(() => ({
+  getPlatformMock: vi.fn(),
+  statMock: vi.fn(),
+  downloadFileMock: vi.fn(),
   getDownloadUrlMock: vi.fn(),
 }));
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: {
-    isNativePlatform: isNativePlatformMock,
+    getPlatform: getPlatformMock,
   },
 }));
 
 vi.mock("@capacitor/filesystem", () => ({
   Directory: { Documents: "DOCUMENTS" },
   Filesystem: {
-    writeFile: writeFileMock,
+    stat: statMock,
+    downloadFile: downloadFileMock,
   },
 }));
 
@@ -46,56 +48,62 @@ describe("sanitizeFileName", () => {
 describe("downloadFile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getDownloadUrlMock.mockResolvedValue("http://127.0.0.1:4010/download/file-1");
+    getDownloadUrlMock.mockResolvedValue("https://bucket.s3.amazonaws.com/file-1?X-Amz-Signature=abc");
   });
 
-  it("writes base64 bytes to Documents via Capacitor Filesystem on native", async () => {
-    isNativePlatformMock.mockReturnValue(true);
-    writeFileMock.mockResolvedValue({ uri: "file:///Documents/Harbor%20report.txt" });
-    const bytes = new TextEncoder().encode("Harbor report mock content");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => bytes.buffer,
-      }),
-    );
+  it("downloads directly via Capacitor Filesystem on iOS to bypass WebView CORS", async () => {
+    getPlatformMock.mockReturnValue("ios");
+    statMock.mockRejectedValue(new Error("File does not exist"));
+    downloadFileMock.mockResolvedValue({ path: "file:///Documents/Harbor%20report.txt" });
 
     const result = await downloadFile("file-1", "Harbor report.txt");
 
     expect(result).toEqual({ savedToFiles: true, fileName: "Harbor report.txt" });
-    expect(writeFileMock).toHaveBeenCalledWith({
+    expect(downloadFileMock).toHaveBeenCalledWith({
+      url: "https://bucket.s3.amazonaws.com/file-1?X-Amz-Signature=abc",
       path: "Harbor report.txt",
-      data: btoa("Harbor report mock content"),
       directory: "DOCUMENTS",
       recursive: true,
     });
   });
 
-  it("throws when native fetch returns a non-OK status", async () => {
-    isNativePlatformMock.mockReturnValue(true);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 404,
-      }),
-    );
+  it("allocates a non-conflicting filename when a same-name offline copy already exists", async () => {
+    getPlatformMock.mockReturnValue("ios");
+    statMock
+      .mockResolvedValueOnce({ type: "file", size: 25 })
+      .mockRejectedValueOnce(new Error("File does not exist"));
+    downloadFileMock.mockResolvedValue({ path: "file:///Documents/Harbor%20report%20(2).txt" });
 
-    await expect(downloadFile("file-1", "Harbor report.txt")).rejects.toThrow("404");
-    expect(writeFileMock).not.toHaveBeenCalled();
+    const result = await downloadFile("file-2", "Harbor report.txt");
+
+    expect(result).toEqual({ savedToFiles: true, fileName: "Harbor report (2).txt" });
+    expect(downloadFileMock).toHaveBeenCalledWith({
+      url: "https://bucket.s3.amazonaws.com/file-1?X-Amz-Signature=abc",
+      path: "Harbor report (2).txt",
+      directory: "DOCUMENTS",
+      recursive: true,
+    });
   });
 
-  it("uses an anchor download on web", async () => {
-    isNativePlatformMock.mockReturnValue(false);
+  it("propagates errors when native download fails", async () => {
+    getPlatformMock.mockReturnValue("ios");
+    statMock.mockRejectedValue(new Error("File does not exist"));
+    downloadFileMock.mockRejectedValue(new Error("Error downloading file"));
+
+    await expect(downloadFile("file-1", "Harbor report.txt")).rejects.toThrow("Error downloading file");
+  });
+
+  it("retains anchor download on web and Android", async () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    const result = await downloadFile("file-1", "Harbor report.txt");
+    for (const platform of ["web", "android"]) {
+      getPlatformMock.mockReturnValue(platform);
+      const result = await downloadFile("file-1", "Harbor report.txt");
+      expect(result).toEqual({ savedToFiles: false, fileName: "Harbor report.txt" });
+    }
 
-    expect(result).toEqual({ savedToFiles: false, fileName: "Harbor report.txt" });
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(writeFileMock).not.toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    expect(downloadFileMock).not.toHaveBeenCalled();
     clickSpy.mockRestore();
   });
 });

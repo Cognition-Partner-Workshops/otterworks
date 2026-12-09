@@ -175,7 +175,8 @@ final class AppUITests: AppUITestCase {
         let downloadButton = element(.button, "Download")
         XCTAssertTrue(downloadButton.waitForExistence(timeout: 5), "Missing Download menu item in Files list")
         downloadButton.tap()
-        assertText("Saved Harbor report.txt to Files")
+        assertText("Saved Harbor report")
+        assertText("to Files")
 
         let filesApp = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
         openOnMyIPhoneInFiles(filesApp)
@@ -218,7 +219,8 @@ final class AppUITests: AppUITestCase {
         title.doubleTap()
         XCTAssertTrue(app.buttons["Download"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["Download"].firstMatch.tap()
-        assertText("Saved Harbor report.txt to Files")
+        assertText("Saved Harbor report")
+        assertText("to Files")
     }
 
     func testDocumentEditing() {
