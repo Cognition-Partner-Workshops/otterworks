@@ -1,10 +1,14 @@
 package proxy
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog"
@@ -15,16 +19,20 @@ import (
 
 // Route defines a mapping from a URL prefix to a backend service.
 type Route struct {
-	Prefix    string
-	TargetURL string
+	Prefix      string
+	TargetURL   string
+	Timeout     time.Duration
+	HeadersOnly bool
+	MaxInFlight int
+	Breaker     *CircuitBreakerConfig
 }
 
 // RouterConfig holds configuration for the reverse proxy router.
 type RouterConfig struct {
-	Routes         []Route
-	CBManager      *CircuitBreakerManager
-	Logger         zerolog.Logger
-	EnableTracing  bool
+	Routes        []Route
+	CBManager     *CircuitBreakerManager
+	Logger        zerolog.Logger
+	EnableTracing bool
 }
 
 // NewRouter creates a chi router with all service routes mounted.
@@ -60,6 +68,11 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 	}
 
 	proxy := httputil.NewSingleHostReverseProxy(target)
+	if route.HeadersOnly && route.Timeout > 0 {
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.ResponseHeaderTimeout = route.Timeout
+		proxy.Transport = transport
+	}
 
 	// Wrap the default director to forward authenticated user identity.
 	// The auth-service issues JWTs with the user ID in the standard "sub" claim
@@ -86,10 +99,16 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 			Str("method", r.Method).
 			Msg("proxy error")
 
+		status, message := http.StatusBadGateway, "service unavailable"
+		var upstreamErr net.Error
+		if errors.Is(r.Context().Err(), context.DeadlineExceeded) ||
+			(route.HeadersOnly && errors.As(err, &upstreamErr) && upstreamErr.Timeout()) {
+			status, message = http.StatusGatewayTimeout, "service timed out"
+		}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadGateway)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error":  "service unavailable",
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"error":  message,
 			"target": route.Prefix,
 		})
 	}
@@ -99,22 +118,48 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 		handler = otelhttp.NewHandler(proxy, "proxy:"+route.Prefix)
 	}
 
-	cb := cfg.CBManager.Get(route.Prefix)
+	breakerConfig := cfg.CBManager.config
+	if route.Breaker != nil {
+		breakerConfig = *route.Breaker
+	}
+	cb := cfg.CBManager.get(route.Prefix, breakerConfig)
+	var slots chan struct{}
+	if route.MaxInFlight > 0 {
+		slots = make(chan struct{}, route.MaxInFlight)
+	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
+		if slots != nil {
+			select {
+			case slots <- struct{}{}:
+				defer func() { <-slots }()
+			default:
+				writeRejection(w, route.Prefix, "route concurrency limit reached")
+				return
+			}
+		}
+		if !route.HeadersOnly && route.Timeout > 0 {
+			ctx, cancel := context.WithTimeout(r.Context(), route.Timeout)
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
 		if err := cb.Execute(handler, w, r); err != nil {
 			cfg.Logger.Warn().
 				Str("circuit_breaker", route.Prefix).
 				Str("state", cb.State().String()).
 				Msg("circuit breaker rejected request")
 
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusServiceUnavailable)
-			json.NewEncoder(w).Encode(map[string]string{
-				"error":   "service temporarily unavailable",
-				"service": route.Prefix,
-				"reason":  "circuit breaker open",
-			})
+			writeRejection(w, route.Prefix, "circuit breaker open")
 		}
 	}
+}
+
+func writeRejection(w http.ResponseWriter, prefix, reason string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"error":   "service temporarily unavailable",
+		"service": prefix,
+		"reason":  reason,
+	})
 }
