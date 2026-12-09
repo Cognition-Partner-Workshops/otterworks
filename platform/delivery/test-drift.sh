@@ -260,5 +260,45 @@ fx="$(new_fixture core-includes-admin)"
 edit_catalog "${fx}/platform/delivery/services.json" 'map(if .name == "admin-service" then .core = true else . end)'
 assert_fail "14b. deploy-profile invariant violation (admin-service core=true)" 'admin-service|core|profile' run_check_fixture "$fx"
 
+# 15a. Multi-stage Dockerfile inherits valid EXPOSE port from named base stage
+fx="$(new_fixture multistage-inherit-valid)"
+cat > "${fx}/services/file-service/Dockerfile" <<'EOF'
+FROM debian:bookworm-slim AS runtime-base
+EXPOSE 8082
+FROM runtime-base AS final
+CMD ["/app/file-service"]
+EOF
+assert_pass "15a. multi-stage Dockerfile inherits valid EXPOSE port (file-service)" run_check_fixture "$fx"
+
+# 15b. Multi-stage Dockerfile inherits extra EXPOSE port alongside matching final-stage port
+fx="$(new_fixture multistage-inherit-extra)"
+cat > "${fx}/services/file-service/Dockerfile" <<'EOF'
+FROM debian:bookworm-slim AS runtime-base
+EXPOSE 9090
+FROM runtime-base AS final
+EXPOSE 8082
+EOF
+assert_fail "15b. multi-stage Dockerfile inherits extra EXPOSE port (file-service)" 'file-service|multiple EXPOSE|9090|8082' run_check_fixture "$fx"
+
+# 15c. Multi-stage Dockerfile ignores independent builder EXPOSE port when runtime stage matches
+fx="$(new_fixture multistage-independent-builder)"
+cat > "${fx}/services/file-service/Dockerfile" <<'EOF'
+FROM rust:1.80 AS builder
+EXPOSE 9999
+FROM debian:bookworm-slim AS final
+EXPOSE 8082
+EOF
+assert_pass "15c. multi-stage Dockerfile ignores independent builder EXPOSE (file-service)" run_check_fixture "$fx"
+
+# 15d. Multi-stage Dockerfile rejects builder-only EXPOSE when independent runtime stage omits EXPOSE
+fx="$(new_fixture multistage-builder-only-expose)"
+cat > "${fx}/services/file-service/Dockerfile" <<'EOF'
+FROM rust:1.80 AS builder
+EXPOSE 8082
+FROM debian:bookworm-slim AS final
+CMD ["/app/file-service"]
+EOF
+assert_fail "15d. multi-stage Dockerfile rejects builder-only EXPOSE (file-service)" 'file-service|EXPOSE' run_check_fixture "$fx"
+
 echo "Delivery drift regression tests: ${passed} passed, ${failed} failed (total $((passed + failed)))"
 [[ "$failed" -eq 0 ]]

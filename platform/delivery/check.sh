@@ -84,10 +84,34 @@ yaml_section_scalar() {
 extract_dockerfile_expose_ports() {
   local file="$1"
   awk '
-    BEGIN { count = 0 }
+    BEGIN { stage = 0 }
     tolower($0) ~ /^[[:space:]]*from[[:space:]]+/ {
-      delete ports
-      count = 0
+      line = $0
+      sub(/^[[:space:]]*[Ff][Rr][Oo][Mm][[:space:]]+/, "", line)
+      sub(/[[:space:]]+#.*$/, "", line)
+      n = split(line, toks, /[[:space:]]+/)
+      idx = 1
+      while (idx <= n && toks[idx] ~ /^--/) idx++
+      base = (idx <= n) ? tolower(toks[idx]) : ""
+      alias = ""
+      if (idx + 2 <= n && tolower(toks[idx + 1]) == "as") {
+        alias = tolower(toks[idx + 2])
+      }
+      stage++
+      stage_count[stage] = 0
+      if (base != "" && (base in stage_idx)) {
+        parent = stage_idx[base]
+        for (i = 1; i <= stage_count[parent]; i++) {
+          p = stage_ports[parent, i]
+          if (!((stage, p) in stage_seen)) {
+            stage_seen[stage, p] = 1
+            stage_ports[stage, ++stage_count[stage]] = p
+          }
+        }
+      }
+      if (alias != "") {
+        stage_idx[alias] = stage
+      }
       next
     }
     tolower($0) ~ /^[[:space:]]*expose[[:space:]]+/ {
@@ -96,12 +120,16 @@ extract_dockerfile_expose_ports() {
       sub(/[[:space:]]+#.*$/, "", line)
       n = split(line, toks, /[[:space:]]+/)
       for (i = 1; i <= n; i++) {
-        if (toks[i] != "") ports[++count] = toks[i]
+        p = toks[i]
+        if (p != "" && !((stage, p) in stage_seen)) {
+          stage_seen[stage, p] = 1
+          stage_ports[stage, ++stage_count[stage]] = p
+        }
       }
     }
     END {
-      for (i = 1; i <= count; i++) {
-        print ports[i]
+      for (i = 1; i <= stage_count[stage]; i++) {
+        print stage_ports[stage, i]
       }
     }
   ' "$file"
