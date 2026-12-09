@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.main import app
 from app.middleware import request_log
 from app.models.document import Comment, Document, DocumentVersion, Template  # noqa: F401
+from app.models.loan import LoanApplication, LoanDocument, LoanEvent  # noqa: F401
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
