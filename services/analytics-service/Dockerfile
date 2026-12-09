@@ -1,4 +1,4 @@
-FROM sbtscala/scala-sbt:eclipse-temurin-jammy-17.0.10_7_1.9.9_3.4.1 AS builder
+FROM sbtscala/scala-sbt:eclipse-temurin-jammy-21.0.2_13_1.10.2_3.4.3@sha256:811db93daf975c767163abfd74599c4b9b1ad875b5e5045910db02005fe59565 AS builder
 
 WORKDIR /app
 COPY build.sbt ./
@@ -8,7 +8,7 @@ RUN sbt update || true
 COPY src ./src
 RUN sbt assembly
 
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/target/scala-3.4.0/analytics-service-assembly-*.jar app.jar
