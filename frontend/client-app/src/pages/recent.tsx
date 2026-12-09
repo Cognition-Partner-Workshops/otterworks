@@ -8,6 +8,7 @@ import { DocumentCard } from "@/components/documents/document-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { filesApi, documentsApi } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 import type { FileItem, Document } from "@/types";
 
 type RecentItem =
@@ -131,15 +132,12 @@ function RecentContent() {
                         view="grid"
                         onDownload={async (id, name) => {
                           try {
-                            const downloadUrl = await filesApi.getDownloadUrl(id);
-                            const a = document.createElement("a");
-                            a.href = downloadUrl;
-                            a.download = name;
-                            a.rel = "noopener";
-                            document.body.appendChild(a);
-                            a.click();
-                            a.remove();
-                            toast.success("File downloaded successfully");
+                            const result = await downloadFile(id, name);
+                            toast.success(
+                              result.savedToFiles
+                                ? `Saved ${result.fileName} to Files`
+                                : "File downloaded successfully"
+                            );
                           } catch {
                             toast.error("Download failed. Please try again.");
                           }
