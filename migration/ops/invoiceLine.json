@@ -56,5 +56,27 @@
       {"$sort": {"STATUS_DESC": 1, "LINE_TYPE": 1}}
     ],
     "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "glacct_full_population_distribution",
+    "collection": "invoiceLine",
+    "source_sql": "SELECT GL_ACCT_CSV, COUNT(*) AS LINE_COUNT FROM invoice_line GROUP BY GL_ACCT_CSV ORDER BY GL_ACCT_CSV",
+    "target_pipeline": [
+      {"$group": {
+        "_id": {"$reduce": {
+          "input": {"$ifNull": ["$glAcct", []]},
+          "initialValue": "",
+          "in": {"$cond": [
+            {"$eq": ["$$value", ""]},
+            "$$this",
+            {"$concat": ["$$value", ",", "$$this"]}
+          ]}
+        }},
+        "LINE_COUNT": {"$sum": 1}
+      }},
+      {"$project": {"_id": 0, "GL_ACCT_CSV": "$_id", "LINE_COUNT": 1}},
+      {"$sort": {"GL_ACCT_CSV": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
   }
 ]
