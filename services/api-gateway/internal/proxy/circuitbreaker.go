@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -41,13 +42,14 @@ type CircuitBreakerConfig struct {
 
 // CircuitBreaker implements the circuit breaker pattern for a single backend.
 type CircuitBreaker struct {
-	mu     sync.Mutex
-	name   string
-	state  CircuitState
-	config CircuitBreakerConfig
-	counts counts
-	expiry time.Time
-	now    func() time.Time
+	mu         sync.Mutex
+	name       string
+	state      CircuitState
+	config     CircuitBreakerConfig
+	counts     counts
+	generation uint64
+	expiry     time.Time
+	now        func() time.Time
 }
 
 type counts struct {
@@ -86,6 +88,7 @@ func NewCircuitBreaker(name string, cfg CircuitBreakerConfig) *CircuitBreaker {
 		config: cfg,
 		now:    time.Now,
 	}
+	cb.toNewGeneration(cb.now())
 	return cb
 }
 
@@ -104,7 +107,7 @@ func (cb *CircuitBreaker) currentState() CircuitState {
 			cb.toNewGeneration(now)
 		}
 	case StateOpen:
-		if cb.expiry.Before(now) {
+		if !now.Before(cb.expiry) {
 			cb.setState(StateHalfOpen, now)
 		}
 	}
@@ -113,25 +116,18 @@ func (cb *CircuitBreaker) currentState() CircuitState {
 
 func (cb *CircuitBreaker) setState(state CircuitState, now time.Time) {
 	cb.state = state
-	cb.counts.reset()
-
-	switch state {
-	case StateClosed:
-		if cb.config.Interval > 0 {
-			cb.expiry = now.Add(cb.config.Interval)
-		}
-	case StateOpen:
-		cb.expiry = now.Add(cb.config.Timeout)
-	case StateHalfOpen:
-		cb.expiry = time.Time{}
-	}
+	cb.toNewGeneration(now)
 }
 
 func (cb *CircuitBreaker) toNewGeneration(now time.Time) {
+	cb.generation++
 	cb.counts.reset()
-	if cb.config.Interval > 0 {
+	switch {
+	case cb.state == StateOpen:
+		cb.expiry = now.Add(cb.config.Timeout)
+	case cb.state == StateClosed && cb.config.Interval > 0:
 		cb.expiry = now.Add(cb.config.Interval)
-	} else {
+	default:
 		cb.expiry = time.Time{}
 	}
 }
@@ -152,20 +148,36 @@ func (cb *CircuitBreaker) Execute(handler http.Handler, w http.ResponseWriter, r
 	}
 
 	cb.counts.requests++
+	generation := cb.generation
 	cb.mu.Unlock()
 
-	// Use a response recorder to detect failures
 	rec := &statusRecorder{ResponseWriter: w, statusCode: http.StatusOK}
-	handler.ServeHTTP(rec, r)
-
-	cb.mu.Lock()
-	defer cb.mu.Unlock()
-
-	if rec.statusCode >= 500 {
-		cb.onFailure()
-		return nil
+	recorded := false
+	record := func(completed bool) {
+		if recorded {
+			return
+		}
+		recorded = true
+		ctxErr := r.Context().Err()
+		cb.mu.Lock()
+		defer cb.mu.Unlock()
+		cb.currentState()
+		if cb.generation != generation {
+			return
+		}
+		switch {
+		case ctxErr == context.DeadlineExceeded || rec.statusCode >= 500 && ctxErr != context.Canceled:
+			cb.onFailure()
+		case ctxErr == context.Canceled || !completed:
+			cb.counts.requests--
+		default:
+			cb.onSuccess()
+		}
 	}
-	cb.onSuccess()
+	rec.onHijack = func() { record(true) }
+	defer func() { record(false) }()
+	handler.ServeHTTP(rec, r)
+	record(true)
 	return nil
 }
 
@@ -203,10 +215,11 @@ type statusRecorder struct {
 	http.ResponseWriter
 	statusCode int
 	written    bool
+	onHijack   func()
 }
 
 func (r *statusRecorder) WriteHeader(code int) {
-	if !r.written {
+	if !r.written && (code >= 200 || code == http.StatusSwitchingProtocols) {
 		r.statusCode = code
 		r.written = true
 	}
@@ -235,7 +248,11 @@ func (r *statusRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	if !ok {
 		return nil, nil, fmt.Errorf("wrapped response writer does not support hijacking")
 	}
-	return hijacker.Hijack()
+	conn, rw, err := hijacker.Hijack()
+	if err == nil {
+		r.onHijack()
+	}
+	return conn, rw, err
 }
 
 // CircuitBreakerManager manages circuit breakers for multiple backends.
@@ -255,6 +272,10 @@ func NewCircuitBreakerManager(cfg CircuitBreakerConfig) *CircuitBreakerManager {
 
 // Get returns the circuit breaker for the given backend, creating one if needed.
 func (m *CircuitBreakerManager) Get(name string) *CircuitBreaker {
+	return m.get(name, m.config)
+}
+
+func (m *CircuitBreakerManager) get(name string, cfg CircuitBreakerConfig) *CircuitBreaker {
 	m.mu.RLock()
 	cb, ok := m.breakers[name]
 	m.mu.RUnlock()
@@ -268,7 +289,7 @@ func (m *CircuitBreakerManager) Get(name string) *CircuitBreaker {
 	if cb, ok = m.breakers[name]; ok {
 		return cb
 	}
-	cb = NewCircuitBreaker(name, m.config)
+	cb = NewCircuitBreaker(name, cfg)
 	m.breakers[name] = cb
 	return cb
 }

@@ -56,9 +56,19 @@ func main() {
 	// Build routes
 	var routes []proxy.Route
 	for prefix, target := range cfg.ServiceRoutes() {
+		policy := cfg.RoutePolicy(prefix)
 		routes = append(routes, proxy.Route{
-			Prefix:    prefix,
-			TargetURL: target,
+			Prefix:      prefix,
+			TargetURL:   target,
+			Timeout:     policy.Timeout,
+			HeadersOnly: policy.HeadersOnly,
+			MaxInFlight: policy.MaxInFlight,
+			Breaker: &proxy.CircuitBreakerConfig{
+				MaxRequests:  policy.CBMaxRequests,
+				Interval:     policy.CBInterval,
+				Timeout:      policy.CBTimeout,
+				FailureRatio: policy.CBFailureRatio,
+			},
 		})
 	}
 
