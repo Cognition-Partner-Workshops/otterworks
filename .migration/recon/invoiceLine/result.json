@@ -6,18 +6,18 @@
   "mapping_sha256": "ca9c4ea572816b70c2d7151df9cc7fc7adad00662a2bbf7b82a3604c40c0e52a",
   "tolerance_version": "tol-1",
   "tolerance_sha256": "dfe5fff007b5f89c8185a574594413501e4cbed1a4d5df77bdbcf682282c2f71",
-  "git_head": "217379e593f66c83aa855af8a849dbaf8413fdda",
+  "git_head": "3ada0478f46dfabbd3c3d8182db6758f5dd247ef",
   "git_dirty": false,
   "source_db": "FREEPDB1",
   "source_server": "hmac-sha256:70521c21f5967900",
-  "ops_sha256": "181311bd7960ddd505429bc30cdc87d5b307b7d54df0a3e1011c44086415ef46",
+  "ops_sha256": "43df7cd6a739f15834bb7635bca498a51ea3546fa8a05ff876bc64daac36deb3",
   "collections": [
     "invoiceLine"
   ],
   "seed": 0,
   "params": {},
   "snapshot": null,
-  "generated_at": "2026-12-09T03:33:31.958328+00:00",
+  "generated_at": "2026-12-09T03:47:21.299026+00:00",
   "redacted": true,
   "redaction_salted": true,
   "tiers": [
@@ -173,7 +173,7 @@
       "tier": 4,
       "name": "app_level_parity",
       "passed": true,
-      "checks_run": 1,
+      "checks_run": 2,
       "stats": {},
       "findings": []
     }
