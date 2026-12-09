@@ -1,0 +1,36 @@
+[
+  {
+    "name": "tenant_roster_with_notification_counts",
+    "collection": "tenants",
+    "source_sql": "SELECT t.id AS tenant_id, t.name, t.tax_exempt_yn, t.status_cd, (SELECT COUNT(*) FROM notifications n WHERE n.tenant_id = t.id) AS notif_count FROM tenants t ORDER BY t.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "TENANT_ID": "$_id",
+        "NAME": "$name",
+        "TAX_EXEMPT_YN": {"$cond": [{"$eq": ["$taxExempt", true]}, "Y", "N"]},
+        "STATUS_CD": "$statusCd",
+        "NOTIF_COUNT": {"$size": {"$ifNull": ["$notifications", []]}}
+      }},
+      {"$sort": {"TENANT_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "notification_rows_unwound",
+    "collection": "tenants",
+    "source_sql": "SELECT n.tenant_id, n.id AS notif_id, n.kind_cd, TO_CHAR(n.sent_at, 'YYYY-MM-DD HH24:MI:SS') AS sent_at FROM notifications n ORDER BY n.tenant_id, n.id",
+    "target_pipeline": [
+      {"$unwind": {"path": "$notifications", "preserveNullAndEmptyArrays": false}},
+      {"$project": {
+        "_id": 0,
+        "TENANT_ID": "$_id",
+        "NOTIF_ID": "$notifications.id",
+        "KIND_CD": "$notifications.kindCd",
+        "SENT_AT": {"$dateToString": {"format": "%Y-%m-%d %H:%M:%S", "date": "$notifications.sentAt"}}
+      }},
+      {"$sort": {"TENANT_ID": 1, "NOTIF_ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]

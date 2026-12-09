@@ -1,0 +1,17 @@
+[
+  {
+    "name": "audit_entries_total_replay",
+    "collection": "billingAuditLog",
+    "source_sql": "SELECT (SELECT COUNT(*) FROM tenants) AS anchor_rows, (SELECT COUNT(*) FROM billing_audit_log) AS audit_entries FROM dual",
+    "target_pipeline": [
+      {"$unionWith": {"coll": "tenants"}},
+      {"$group": {
+        "_id": null,
+        "anchor_rows": {"$sum": {"$cond": [{"$eq": [{"$type": "$name"}, "missing"]}, 0, 1]}},
+        "audit_entries": {"$sum": {"$cond": [{"$eq": [{"$type": "$module"}, "missing"]}, 0, 1]}}
+      }},
+      {"$project": {"_id": 0, "ANCHOR_ROWS": "$anchor_rows", "AUDIT_ENTRIES": "$audit_entries"}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
