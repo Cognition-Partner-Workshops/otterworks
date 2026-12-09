@@ -35,7 +35,9 @@ reloads now build in a `__delta_stage` namespace and swap atomically via
 staging namespace cleaned up), missing collections fail the count check via
 `list_collection_names`, `copied_fields` source tables join the watermark watch
 set, and a cycle without `RECON_REDACT_SALT` refuses to run unbound (exit 2,
-writes nothing).
+writes nothing). A second review round added per-invocation staging tokens
+(`__delta_stage_<uuid12>`, with a leftover-stage sweep) so overlapping repair
+runs can never share a staging namespace.
 
 ## Red runs
 
