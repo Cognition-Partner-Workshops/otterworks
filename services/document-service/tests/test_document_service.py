@@ -237,3 +237,58 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_query_count_is_constant(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    from sqlalchemy import event
+
+    service = DocumentService(db_session)
+    for i in range(12):
+        doc = await service.create(
+            DocumentCreate(title=f"Doc {i}", content="v1", owner_id=owner_id)
+        )
+        for v in range(2, 8):
+            await service.update(
+                doc.id, DocumentUpdate(title=f"Doc {i} v{v}", content=f"body {v}")
+            )
+
+    sync_engine = db_session.bind.sync_engine
+
+    def _measure_queries() -> tuple[list[str], object]:
+        statements: list[str] = []
+
+        def _before_cursor_execute(
+            conn, cursor, statement, parameters, context, executemany
+        ):
+            statements.append(statement)
+
+        event.listen(sync_engine, "before_cursor_execute", _before_cursor_execute)
+        return statements, _before_cursor_execute
+
+    small_stmts, small_cb = _measure_queries()
+    try:
+        small_items, small_total = await service.list_documents(
+            owner_id=owner_id, page=1, size=2
+        )
+    finally:
+        event.remove(sync_engine, "before_cursor_execute", small_cb)
+
+    large_stmts, large_cb = _measure_queries()
+    try:
+        large_items, large_total = await service.list_documents(
+            owner_id=owner_id, page=1, size=12
+        )
+    finally:
+        event.remove(sync_engine, "before_cursor_execute", large_cb)
+
+    assert small_total == 12
+    assert large_total == 12
+    assert len(small_items) == 2
+    assert len(large_items) == 12
+    assert len(small_stmts) == len(large_stmts)
+    assert len(large_stmts) <= 5
+    for doc in large_items:
+        assert [v.version_number for v in doc.recent_versions] == [7, 6, 5, 4, 3]
