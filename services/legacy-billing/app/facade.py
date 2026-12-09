@@ -120,7 +120,18 @@ def me():
             if body is None:
                 return jsonify(error="tenant not found"), 404
             body["entitlement"] = backend.entitlement(tenant_id, on)
-            body["customer"] = backend.customer_first(tenant_id)
+            customer = backend.customer_first(tenant_id)
+            # Oracle /me projects customer_master to five fields; keep the
+            # same shape on the MongoDB backend.
+            body["customer"] = (
+                {
+                    key: customer[key]
+                    for key in ("cust_no", "cust_name", "cur_bal_amt",
+                                "past_due_amt", "credit_hold_yn")
+                }
+                if customer is not None
+                else None
+            )
             return jsonify(body)
         except pymongo.errors.PyMongoError:
             return jsonify(

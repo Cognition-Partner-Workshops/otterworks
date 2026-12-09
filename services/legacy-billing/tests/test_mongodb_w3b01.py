@@ -303,7 +303,10 @@ def test_me_and_entitlement_routes_mongodb(db, monkeypatch):
     )
     assert body["status"] == (status_code["codeDesc"] if status_code else None)
     assert body["entitlement"] == _expected_entitlement(db, tenant_id, dt.date(2026, 3, 15))
-    assert body["customer"] is None or body["customer"]["tenant_id"] == tenant_id
+    # Oracle /me projects customer_master to exactly these five fields.
+    assert body["customer"] is None or set(body["customer"]) == {
+        "cust_no", "cust_name", "cur_bal_amt", "past_due_amt", "credit_hold_yn"
+    }
 
     # Unknown tenant: no auto-provisioning on the migrated read path.
     response = client.get("/api/v1/billing/me", headers={"X-User-ID": "no-such-tenant"})
