@@ -11,13 +11,24 @@ reconciliation rollup (customer_master) and the storefront /customer read
 (customer_master + entity_attr_value). Endpoints whose tables land in later
 waves (tenants, subscriptions, usage, invoices, dunning) stay gated on Oracle.
 
+Wave 3 batch w3-b01 migrates the subscriptions/usageEvents/ratingPeriods/
+creditNotes collections and with them the entitlement read (pkg_plans
+fn_entitlement: tenants + subscriptions + plans, all now migrated) behind
+/api/v1/billing/me, /api/v1/billing/entitlement and the storefront
+/plans/<tenant_id>/entitlement. The subscription documents carry frozen
+extended_reference copies of their plan's code/fee/units/tier, so the read
+is lookup-free. /usage stays Oracle-gated: pkg_rating.fn_usage_rating reads
+rating_results (wave 4); the invoice and dunning endpoints need wave-4
+invoices. Write paths (plan-change, usage ingest, rating finalize) stay on
+the source until cutover.
+
 Connection: MONGO_LOCAL_URI env var (the run's target URI secret name; tests
 and tours point it at the local rehearsal MongoDB, harness runs at the
 migration cluster). The database is the run's committed target database.
 """
 
 import os
-from datetime import time
+from datetime import date, datetime, time
 from decimal import Decimal
 
 import pymongo
@@ -575,3 +586,73 @@ def customer_attributes(cust_id):
         }
         for doc in docs
     ]
+
+
+# pkg_plans.fn_entitlement decodes (db/oracle/packages/02_pkg_plans.sql):
+# DECODE(tier_cd, 1 starter, 2 growth, 3 scale, else UNKNOWN) and
+# DECODE(status_cd, 10 active, 20 suspended, 30 cancelled, else UNKNOWN).
+_TIER_LABELS = {1: "starter", 2: "growth", 3: "scale"}
+_SUB_STATUS_LABELS = {10: "active", 20: "suspended", 30: "cancelled"}
+
+
+def entitlement(tenant_id, on):
+    """pkg_plans.fn_entitlement parity: the latest subscription covering `on`
+    (starts_on <= on, ends_on null or >= on, ORDER BY starts_on DESC,
+    ROWNUM <= 1), with plan fields served from the document's frozen
+    extended_reference copies — the same values the outer join
+    p.id (+) = s.plan_id yields, NULL when no plan matches. Rendered in the
+    oracle wire form (numbers stringified, dates ISO)."""
+    on_date = date.fromisoformat(str(on))
+    on_dt = datetime(on_date.year, on_date.month, on_date.day)
+    docs = list(
+        _collection("subscriptions").find(
+            {
+                "tenantId": tenant_id,
+                "startsOn": {"$lte": on_dt},
+                "$or": [{"endsOn": None}, {"endsOn": {"$gte": on_dt}}],
+            },
+            sort=[("startsOn", -1)],
+            limit=1,
+        )
+    )
+    rows = []
+    for doc in docs:
+        plans_copy = doc.get("plans") or {}
+        starts_on = doc.get("startsOn")
+        # GREATEST(starts_on, p_on); Oracle GREATEST is NULL when an operand is.
+        effective = None if starts_on is None else max(starts_on, on_dt)
+        rows.append(
+            {
+                "tenant_id": doc.get("tenantId"),
+                "plan_code": plans_copy.get("code"),
+                "tier": _TIER_LABELS.get(plans_copy.get("tierCd"), "UNKNOWN"),
+                "monthly_fee": _wire_value(plans_copy.get("monthlyFee"), "decimal"),
+                "included_units": _wire_value(plans_copy.get("includedUnits"), "long"),
+                "subscription_status": _SUB_STATUS_LABELS.get(doc.get("statusCd"), "UNKNOWN"),
+                # Oracle DATEs are midnight, so the wire form is the bare date.
+                "effective_on": effective.date().isoformat() if effective is not None else None,
+            }
+        )
+    return rows
+
+
+def tenant_overview(tenant_id):
+    """The /me tenant block: the tenants row with its TENANT_STATUS code
+    decode (LEFT JOIN codes) rendered in the oracle wire form, or None when
+    the tenant is unknown."""
+    doc = _collection("tenants").find_one({"_id": tenant_id})
+    if doc is None:
+        return None
+    status = None
+    if doc.get("statusCd") is not None:
+        code = _collection("codes").find_one(
+            {"codeType": "TENANT_STATUS", "codeVal": doc["statusCd"]}
+        )
+        if code is not None:
+            status = code.get("codeDesc")
+    return {
+        "tenant_id": doc["_id"],
+        "name": doc.get("name"),
+        "status": status,
+        "tax_exempt": _wire_value(doc.get("taxExempt"), "bool"),
+    }

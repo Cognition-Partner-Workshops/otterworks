@@ -1,0 +1,46 @@
+[
+  {
+    "name": "usage_summary_by_kind",
+    "collection": "usageEvents",
+    "source_sql": "SELECT DECODE(u.kind_cd, 1, 'api', 2, 'storage', 3, 'compute', 'UNKNOWN') AS kind, COUNT(*) AS event_count, NVL(SUM(u.units), 0) AS units FROM usage_events u GROUP BY DECODE(u.kind_cd, 1, 'api', 2, 'storage', 3, 'compute', 'UNKNOWN') ORDER BY 1",
+    "target_pipeline": [
+      {"$group": {
+        "_id": {"$switch": {
+          "branches": [
+            {"case": {"$eq": ["$kindCd", 1]}, "then": "api"},
+            {"case": {"$eq": ["$kindCd", 2]}, "then": "storage"},
+            {"case": {"$eq": ["$kindCd", 3]}, "then": "compute"}
+          ],
+          "default": "UNKNOWN"
+        }},
+        "event_count": {"$sum": 1},
+        "units": {"$sum": "$units"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "KIND": "$_id",
+        "EVENT_COUNT": "$event_count",
+        "UNITS": "$units"
+      }},
+      {"$sort": {"KIND": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "usage_events_roster",
+    "collection": "usageEvents",
+    "source_sql": "SELECT u.id, u.tenant_id, TO_CHAR(u.occurred_at, 'YYYY-MM-DD HH24:MI:SS') AS occurred_at, u.units, u.kind_cd FROM usage_events u ORDER BY u.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$tenantId",
+        "OCCURRED_AT": {"$dateToString": {"format": "%Y-%m-%d %H:%M:%S", "date": "$occurredAt"}},
+        "UNITS": "$units",
+        "KIND_CD": "$kindCd"
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
