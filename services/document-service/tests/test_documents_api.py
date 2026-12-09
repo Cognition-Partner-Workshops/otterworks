@@ -54,13 +54,17 @@ async def test_get_document_not_found(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_list_documents(client: AsyncClient, owner_id: uuid.UUID):
+async def test_list_documents(
+    client: AsyncClient, owner_id: uuid.UUID, owner_headers: dict[str, str]
+):
     for i in range(3):
         await client.post(
             "/api/v1/documents/",
             json={"title": f"Doc {i}", "content": "", "owner_id": str(owner_id)},
         )
-    resp = await client.get("/api/v1/documents/", params={"owner_id": str(owner_id)})
+    resp = await client.get(
+        "/api/v1/documents/", params={"owner_id": str(owner_id)}, headers=owner_headers
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert data["total"] == 3
@@ -68,14 +72,17 @@ async def test_list_documents(client: AsyncClient, owner_id: uuid.UUID):
 
 
 @pytest.mark.asyncio
-async def test_list_documents_pagination(client: AsyncClient, owner_id: uuid.UUID):
+async def test_list_documents_pagination(
+    client: AsyncClient, owner_id: uuid.UUID, owner_headers: dict[str, str]
+):
     for i in range(5):
         await client.post(
             "/api/v1/documents/",
             json={"title": f"Doc {i}", "content": "", "owner_id": str(owner_id)},
         )
     resp = await client.get(
-        "/api/v1/documents/", params={"owner_id": str(owner_id), "page": 1, "size": 2}
+        "/api/v1/documents/", params={"owner_id": str(owner_id), "page": 1, "size": 2},
+        headers=owner_headers,
     )
     data = resp.json()
     assert data["total"] == 5
@@ -279,3 +286,49 @@ async def test_create_document_no_auth_returns_401(client: AsyncClient):
         json={"title": "No Auth Doc"},
     )
     assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_list_documents_rejects_unverified_token(
+    client: AsyncClient, owner_id: uuid.UUID
+):
+    await client.post("/api/v1/documents/", json={"title": "Mine", "owner_id": str(owner_id)})
+    forged = jwt.encode({"user_id": str(owner_id)}, "not-the-secret", algorithm="HS256")
+    for path in ("/api/v1/documents/", "/api/v1/documents"):
+        for params in ({}, {"owner_id": str(owner_id)}, {"title": "mine"}):
+            resp = await client.get(
+                path, params=params, headers={"Authorization": f"Bearer {forged}"}
+            )
+            assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_list_documents_is_scoped_to_caller(
+    client: AsyncClient, owner_id: uuid.UUID, owner_headers: dict[str, str]
+):
+    other = uuid.uuid4()
+    await client.post("/api/v1/documents/", json={"title": "Mine", "owner_id": str(owner_id)})
+    await client.post("/api/v1/documents/", json={"title": "Theirs", "owner_id": str(other)})
+
+    resp = await client.get("/api/v1/documents/", headers=owner_headers)
+    assert resp.status_code == 200
+    assert [item["title"] for item in resp.json()["items"]] == ["Mine"]
+
+    for params in ({"owner_id": str(other)}, {"owner_id": str(other), "title": "t"}):
+        resp = await client.get("/api/v1/documents/", params=params, headers=owner_headers)
+        assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_hs512_token_from_auth_service_is_accepted(client: AsyncClient):
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, TEST_JWT_SECRET, algorithm="HS512")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    resp = await client.post("/api/v1/documents/", json={"title": "Via HS512"}, headers=headers)
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_id)
+
+    resp = await client.get("/api/v1/documents/", headers=headers)
+    assert resp.status_code == 200
+    assert [item["title"] for item in resp.json()["items"]] == ["Via HS512"]
