@@ -3,6 +3,21 @@ import { File, AlertCircle } from "lucide-react";
 
 const MAX_PREVIEW_SIZE = 500_000; // 500 KB — truncate beyond this
 
+function getTextDecoder(bytes: Uint8Array, contentType: string | null) {
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder("utf-8");
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le");
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be");
+
+  const charset = contentType?.match(/;\s*charset\s*=\s*(?:"([^"]+)"|([^;\s]+))/i);
+  try {
+    return new TextDecoder(charset?.[1] ?? charset?.[2]);
+  } catch {
+    return new TextDecoder();
+  }
+}
+
 interface TextFilePreviewProps {
   presignedUrl?: string;
   fileName: string;
@@ -30,12 +45,16 @@ export function TextFilePreview({ presignedUrl, fileName }: TextFilePreviewProps
       headers: { Range: `bytes=0-${MAX_PREVIEW_SIZE - 1}` },
     })
       .then(async (res) => {
-        // 206 = partial content (Range honored), 200 = full file (Range ignored)
-        if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
         if (cancelled) return;
-        setContent(text);
-        setTruncated(res.status === 206);
+
+        const range = res.headers.get("Content-Range")?.match(/^bytes 0-(\d+)\/(\d+)$/i);
+        const isTruncated = res.status === 206 &&
+          (range ? Number(range[1]) + 1 < Number(range[2]) : bytes.length === MAX_PREVIEW_SIZE);
+        const decoder = getTextDecoder(bytes, res.headers.get("Content-Type"));
+        setContent(decoder.decode(bytes, { stream: isTruncated }));
+        setTruncated(isTruncated);
       })
       .catch(() => {
         if (!cancelled) setUseIframeFallback(true);
