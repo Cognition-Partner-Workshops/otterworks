@@ -101,16 +101,21 @@ def mongo_counts(client, target_db: str, collections: list[str]) -> dict:
 class _StagedDb:
     """Database shim redirecting a collection name to its staging namespace, so a
     drift reload builds the replacement beside the live collection and swaps it
-    in with one rename instead of dropping the live data first."""
+    in with one rename instead of dropping the live data first. The per-invocation
+    token keeps overlapping repair runs from sharing a staging name."""
 
-    def __init__(self, db):
+    def __init__(self, db, token: str):
         self._db = db
+        self._token = token
+
+    def staged_name(self, name: str) -> str:
+        return f"{name}__delta_stage_{self._token}"
 
     def __getitem__(self, name):
-        return self._db[f"{name}__delta_stage"]
+        return self._db[self.staged_name(name)]
 
     def create_collection(self, name):
-        return self._db.create_collection(f"{name}__delta_stage")
+        return self._db.create_collection(self.staged_name(name))
 
 
 def run(args) -> dict:
@@ -217,15 +222,21 @@ def run(args) -> dict:
         canon_rules = spec.get("canonicalization", {}).get("rules", [])
         date_fmt = next((r["params"]["format"] for r in canon_rules
                          if r.get("rule") == "date_string_to_date" and "format" in r.get("params", {})), None)
+        import uuid
+
         db = client[args.target_db]
-        staged = _StagedDb(db)
+        # Unique tokens mean an interrupted run's leftover stage is never reused;
+        # sweep any survivors before staging fresh replacements.
+        for leftover in [n for n in db.list_collection_names() if "__delta_stage_" in n]:
+            db.drop_collection(leftover)
+        staged = _StagedDb(db, uuid.uuid4().hex[:12])
         for coll_name in sorted(reloads):
             result = load_collection(conn, staged, spec_by_name[coll_name], date_fmt)
             # Atomic swap: the live collection keeps serving reads until the
             # fully-built replacement renames over it (dropTarget), so a reload
             # never leaves a dropped/empty window; an interrupted run leaves
             # only a stale staging namespace the next reload drops.
-            db[f"{coll_name}__delta_stage"].rename(coll_name, dropTarget=True)
+            db[staged.staged_name(coll_name)].rename(coll_name, dropTarget=True)
             actions.append({"action": "incremental_reload", "staged": True, **result})
         target_counts = mongo_counts(client, args.target_db, all_collections)
         for row in collection_rows:
