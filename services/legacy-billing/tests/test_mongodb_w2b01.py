@@ -294,7 +294,10 @@ def test_other_oracle_endpoints_stay_gated_on_mongodb_backend(monkeypatch):
     monkeypatch.setenv("BILLING_BACKEND", "mongodb")
     client = app.test_client()
     headers = {"X-User-ID": "tenant"}
-    # /usage, /invoices join tables owned by later waves; they stay gated.
-    # (/me migrated in w3-b01: tenants + subscriptions + plans + customer_master.)
-    assert client.get("/api/v1/billing/usage", headers=headers).status_code == 501
-    assert client.get("/api/v1/billing/invoices", headers=headers).status_code == 501
+    # Write paths stay gated until cutover. (/me migrated in w3-b01; /usage,
+    # /invoices, /admin/overdue and /admin/dunning migrated in w4-b01.)
+    assert client.post(
+        "/api/v1/billing/plan-change",
+        headers=headers,
+        json={"plan_id": "x", "effective_on": "2026-01-01"},
+    ).status_code == 501

@@ -251,6 +251,25 @@ def usage():
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        # usageEvents/ratingResults/subscriptions/plans/codes are all migrated
+        # (waves 1-4). ensure_tenant stays Oracle-side (it is a write), so
+        # this read skips it on the MongoDB backend.
+        start, end, date_error = _usage_range()
+        if date_error:
+            return date_error
+        backend = get_backend()
+        try:
+            return jsonify(
+                summary=backend.usage_summary(tenant_id, start, end),
+                rating=backend.usage_rating(tenant_id, start, end),
+                events=backend.usage_events_page(tenant_id, start, end),
+            )
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     start, end, date_error = _usage_range()
@@ -285,6 +304,17 @@ def invoices():
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        # invoices/ratingPeriods/codes are all migrated (waves 2-4);
+        # ensure_tenant stays Oracle-side (it is a write).
+        backend = get_backend()
+        try:
+            return jsonify(backend.list_invoices(tenant_id))
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     try:
@@ -312,6 +342,17 @@ def invoice_lines(invoice_id):
     tenant_id, error = _identity()
     if error:
         return error
+    if backend_name() == "mongodb":
+        backend = get_backend()
+        try:
+            if not backend.invoice_owned(invoice_id, tenant_id):
+                return jsonify(error="invoice not found"), 404
+            return jsonify(backend.invoice_lines(invoice_id))
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     try:
@@ -374,6 +415,26 @@ def customer():
 def admin_overdue():
     if not _admin():
         return jsonify(error="forbidden"), 403
+    if backend_name() == "mongodb":
+        # invoices/tenants are all migrated (waves 2-4).
+        as_of, date_error = _parse_date(request.args.get("as_of"), "as_of")
+        if date_error:
+            return date_error
+        backend = get_backend()
+        try:
+            rows = backend.overdue(as_of)
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
+        normalized = []
+        for row in rows:
+            row = dict(row)
+            if "total" in row:
+                row.setdefault("amount", row["total"])
+            normalized.append(row)
+        return jsonify(normalized)
     if not _oracle_only():
         return _not_available()
     as_of, date_error = _parse_date(request.args.get("as_of"), "as_of")
@@ -396,6 +457,19 @@ def admin_overdue():
 def admin_dunning():
     if not _admin():
         return jsonify(error="forbidden"), 403
+    if backend_name() == "mongodb":
+        # dunning attempts ride inside the migrated invoices documents.
+        as_of, date_error = _parse_date(request.args.get("as_of"), "as_of")
+        if date_error:
+            return date_error
+        backend = get_backend()
+        try:
+            return jsonify(backend.dunning_attempts(as_of))
+        except pymongo.errors.PyMongoError:
+            return jsonify(
+                error="legacy estate unavailable",
+                detail="the MongoDB billing target is not reachable",
+            ), 503
     if not _oracle_only():
         return _not_available()
     as_of, date_error = _parse_date(request.args.get("as_of"), "as_of")

@@ -317,20 +317,32 @@ def test_me_and_entitlement_routes_mongodb(db, monkeypatch):
     assert response.status_code == 200
 
 
-def test_usage_stays_oracle_gated(db, monkeypatch):
-    # fn_usage_rating reads rating_results (wave 4), so /usage and the other
-    # write/w4-table endpoints keep returning 501 on the mongodb backend.
+def test_write_endpoints_stay_oracle_gated(db, monkeypatch):
+    # Write paths stay on the source until cutover: plan-change and usage
+    # ingest keep returning 501 on the mongodb backend. (The w4-table reads —
+    # /usage, /invoices, /admin/overdue, /admin/dunning — migrated in batch
+    # w4-b01 and are covered in test_mongodb_w4b01.py.)
     monkeypatch.setenv("BILLING_BACKEND", "mongodb")
     from app import app
 
     client = app.test_client()
     tenant_id = sorted(d["_id"] for d in db.tenants.find({}))[0]
     headers = {"X-User-ID": tenant_id}
-    for path in (
-        "/api/v1/billing/usage",
-        "/api/v1/billing/invoices",
-        "/api/v1/billing/admin/overdue",
-    ):
-        extra = {"X-User-Roles": "ADMIN"} if "admin" in path else {}
-        response = client.get(path, headers={**headers, **extra})
-        assert response.status_code == 501, path
+    response = client.post(
+        "/api/v1/billing/plan-change",
+        json={"plan_id": "p1", "effective_on": "2099-01-01"},
+        headers=headers,
+    )
+    assert response.status_code == 501
+    response = client.post(
+        "/internal/usage/events",
+        json={
+            "tenant_id": tenant_id,
+            "event_id": "123e4567-e89b-12d3-a456-426614174000",
+            "kind": "api",
+            "units": 1,
+            "occurred_at": "2026-03-01T00:00:00Z",
+        },
+        headers={**headers, "X-Internal-Token": os.environ.get("USAGE_INTERNAL_TOKEN", "")},
+    )
+    assert response.status_code in (401, 501, 503)

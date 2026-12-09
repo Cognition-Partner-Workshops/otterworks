@@ -1,0 +1,95 @@
+[
+  {
+    "name": "invoices_roster",
+    "collection": "invoices",
+    "source_sql": "SELECT i.id, i.tenant_id, i.period_id, TO_CHAR(i.issued_at, 'YYYY-MM-DD HH24:MI:SS') AS issued_at, i.subtotal, i.tax, i.total, i.status_cd FROM invoices i ORDER BY i.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "TENANT_ID": "$tenantId",
+        "PERIOD_ID": "$periodId",
+        "ISSUED_AT": {"$dateToString": {"format": "%Y-%m-%d %H:%M:%S", "date": "$issuedAt"}},
+        "SUBTOTAL": "$subtotal",
+        "TAX": "$tax",
+        "TOTAL": "$total",
+        "STATUS_CD": "$statusCd"
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "invoice_period_copies",
+    "collection": "invoices",
+    "source_sql": "SELECT i.id, TO_CHAR(rp.period_start, 'YYYY-MM-DD') AS period_start, TO_CHAR(rp.period_end, 'YYYY-MM-DD') AS period_end FROM invoices i LEFT JOIN rating_periods rp ON rp.id = i.period_id ORDER BY i.id",
+    "target_pipeline": [
+      {"$project": {
+        "_id": 0,
+        "ID": "$_id",
+        "PERIOD_START": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ratingPeriods.periodStart"}},
+        "PERIOD_END": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ratingPeriods.periodEnd"}}
+      }},
+      {"$sort": {"ID": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "invoice_lines_roster",
+    "collection": "invoices",
+    "source_sql": "SELECT l.invoice_id, l.line_no, l.id, l.line_type, l.description, l.amount FROM invoice_lines l ORDER BY l.invoice_id, l.line_no",
+    "target_pipeline": [
+      {"$unwind": "$lines"},
+      {"$project": {
+        "_id": 0,
+        "INVOICE_ID": "$_id",
+        "LINE_NO": "$lines.lineNo",
+        "ID": "$lines.id",
+        "LINE_TYPE": "$lines.lineType",
+        "DESCRIPTION": "$lines.description",
+        "AMOUNT": "$lines.amount"
+      }},
+      {"$sort": {"INVOICE_ID": 1, "LINE_NO": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "dunning_attempts_roster",
+    "collection": "invoices",
+    "source_sql": "SELECT d.invoice_id, d.attempt_no, d.id, d.tenant_id, TO_CHAR(d.scheduled_for, 'YYYY-MM-DD') AS scheduled_for, d.status_cd FROM dunning_attempts d ORDER BY d.invoice_id, d.attempt_no",
+    "target_pipeline": [
+      {"$unwind": "$dunningAttempts"},
+      {"$project": {
+        "_id": 0,
+        "INVOICE_ID": "$_id",
+        "ATTEMPT_NO": "$dunningAttempts.attemptNo",
+        "ID": "$dunningAttempts.id",
+        "TENANT_ID": "$dunningAttempts.tenantId",
+        "SCHEDULED_FOR": {"$dateToString": {"format": "%Y-%m-%d", "date": "$dunningAttempts.scheduledFor"}},
+        "STATUS_CD": "$dunningAttempts.statusCd"
+      }},
+      {"$sort": {"INVOICE_ID": 1, "ATTEMPT_NO": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  },
+  {
+    "name": "invoice_totals_by_status",
+    "collection": "invoices",
+    "source_sql": "SELECT i.status_cd, COUNT(*) AS invoice_count, SUM(i.total) AS total_amount FROM invoices i GROUP BY i.status_cd ORDER BY i.status_cd",
+    "target_pipeline": [
+      {"$group": {
+        "_id": "$statusCd",
+        "invoice_count": {"$sum": 1},
+        "total_amount": {"$sum": "$total"}
+      }},
+      {"$project": {
+        "_id": 0,
+        "STATUS_CD": "$_id",
+        "INVOICE_COUNT": "$invoice_count",
+        "TOTAL_AMOUNT": "$total_amount"
+      }},
+      {"$sort": {"STATUS_CD": 1}}
+    ],
+    "rules": ["decimal_round", "empty_string_is_null"]
+  }
+]
