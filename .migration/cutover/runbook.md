@@ -122,8 +122,14 @@ step 3.2 applied an increment.
 
 1. Set `BILLING_BACKEND=mongodb` in the legacy-billing service environment.
 2. Set `MONGO_LOCAL_URI` to the Atlas migration-cluster URI (secret `MONGODB_ATLAS_URI_SCOPED`).
-3. Restart the legacy-billing service so the process picks up the new environment
-   (config flip + restart; no redeploy, no image change).
+3. **Recreate the service with the new environment — a plain restart is not enough.**
+   In the wired compose estate, `docker-compose.tp.yml` pins `BILLING_BACKEND: oracle` in the
+   service's `environment:` block and does not inject `MONGO_LOCAL_URI`; `docker compose restart`
+   reuses the existing container's environment and silently keeps Oracle. The flip must edit the
+   deployment's env config first — compose: set `BILLING_BACKEND: mongodb` and add `MONGO_LOCAL_URI`
+   in the `environment:` block (or an override file), then `docker compose -f docker-compose.tp.yml up -d legacy-billing`
+   so compose recreates the container on the config change. Kubernetes/Helm: update the ConfigMap/Secret
+   and `rollout restart`. No rebuild, no image change.
 4. Confirm the flip landed: `GET /health` → `{"status": "UP", "service": "legacy-billing", "backend": "mongodb"}`.
 
 ### 3.5 Smoke checklist (immediately after the flip)
