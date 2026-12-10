@@ -196,9 +196,7 @@ impl<'a> opentelemetry::propagation::Extractor for HeaderMapExtractor<'a> {
 }
 
 pub fn extract_context(headers: &actix_web::http::header::HeaderMap) -> opentelemetry::Context {
-    global::get_text_map_propagator(|propagator| {
-        propagator.extract(&HeaderMapExtractor(headers))
-    })
+    global::get_text_map_propagator(|propagator| propagator.extract(&HeaderMapExtractor(headers)))
 }
 
 pub fn extract_from_map(map: &HashMap<String, String>) -> opentelemetry::Context {

@@ -145,9 +145,10 @@ where
                     "Request completed"
                 );
             }
-            otel_cx
-                .span()
-                .set_attribute(KeyValue::new("http.response.status_code", status_code as i64));
+            otel_cx.span().set_attribute(KeyValue::new(
+                "http.response.status_code",
+                status_code as i64,
+            ));
             otel_cx.span().end();
 
             Ok(res)
