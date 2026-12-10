@@ -1,0 +1,4 @@
+apiVersion: v2
+name: observability-oncall
+description: Tenant document-list latency alert and Devin On-Call delivery
+version: 0.1.0
