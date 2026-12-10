@@ -1,0 +1,280 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "This chart is only for the otterworks-clickhouse tenant" }}
+{{- end }}
+{{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "330m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "100m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: {{ $component.image }}
+          ports:
+            - name: http
+              containerPort: {{ $component.port }}
+          readinessProbe:
+            httpGet:
+              path: {{ $component.probe }}
+              port: http
+          startupProbe:
+            httpGet:
+              path: {{ $component.probe }}
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+          resources:
+            requests: {cpu: {{ $component.cpu }}, memory: {{ $component.memory }}}
+            limits: {cpu: "2", memory: {{ $component.limit }}}
+          volumeMounts:
+            - name: data
+              mountPath: {{ $component.path }}
+          {{- if eq $name "loki" }}
+            - name: config
+              mountPath: /etc/tenant-loki
+              readOnly: true
+          args: ["-config.file=/etc/tenant-loki/loki.yaml"]
+          securityContext:
+            runAsUser: 0
+          {{- else }}
+            - name: metadata
+              mountPath: /data/db
+          env:
+            - name: HYPERDX_APP_URL
+              value: {{ printf "https://%s" $.Values.host | quote }}
+            - name: FRONTEND_URL
+              value: {{ printf "https://%s" $.Values.host | quote }}
+            - name: USAGE_STATS_ENABLED
+              value: "false"
+            - name: ENABLE_INGESTION_API_KEY
+              value: "true"
+            - name: INGESTION_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: baseline-otlp
+                  key: key
+          {{- end }}
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/otterworks/observability-baseline/{{ $name }}
+            type: DirectoryOrCreate
+        {{- if eq $name "loki" }}
+        - name: config
+          configMap:
+            name: baseline-loki
+        {{- else }}
+        - name: metadata
+          hostPath:
+            path: /var/lib/otterworks/observability-baseline/clickstack-mongo
+            type: DirectoryOrCreate
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $component.port }}
+      targetPort: http
+    {{- if eq $name "clickstack" }}
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+    {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: clickstack
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: {{ .Values.basicAuthSecret }}
+    nginx.ingress.kubernetes.io/auth-realm: OtterWorks observability
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [{{ .Values.host }}]
+      secretName: clickstack-tls
+  rules:
+    - host: {{ .Values.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: clickstack
+                port:
+                  name: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-loki
+data:
+  loki.yaml: |
+    auth_enabled: false
+    server:
+      http_listen_port: 3100
+    common:
+      path_prefix: /loki
+      replication_factor: 1
+      ring:
+        kvstore:
+          store: inmemory
+      storage:
+        filesystem:
+          chunks_directory: /loki/chunks
+          rules_directory: /loki/rules
+    schema_config:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: tenant_index_
+            period: 24h
+    limits_config:
+      retention_period: 240h
+      reject_old_samples_max_age: 216h
+    compactor:
+      working_directory: /loki/compactor
+      retention_enabled: true
+      delete_request_store: filesystem
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-log-collector
+data:
+  collector.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+      filelog:
+        include: [/var/log/pods/otterworks-clickhouse_*/*/*.log]
+        exclude:
+          - /var/log/pods/otterworks-clickhouse_loki-*/*/*.log
+          - /var/log/pods/otterworks-clickhouse_clickstack-*/*/*.log
+          - /var/log/pods/otterworks-clickhouse_baseline-log-collector-*/*/*.log
+        include_file_path: true
+        operators:
+          - type: container
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 200
+        spike_limit_mib: 40
+      batch:
+    exporters:
+      otlphttp/loki:
+        endpoint: http://loki:3100/otlp
+      otlphttp/clickstack:
+        endpoint: http://clickstack:4318
+        headers:
+          Authorization: "${env:OTLP_INGEST_TOKEN}"
+    service:
+      pipelines:
+        logs:
+          receivers: [filelog]
+          processors: [memory_limiter, batch]
+          exporters: [otlphttp/loki]
+        logs/otlp:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [otlphttp/clickstack]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [otlphttp/clickstack]
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [otlphttp/clickstack]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: baseline-log-collector
+spec:
+  selector:
+    app: baseline-log-collector
+  ports:
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: baseline-log-collector
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: baseline-log-collector
+  template:
+    metadata:
+      labels:
+        app: baseline-log-collector
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: collector
+          image: {{ .Values.collectorImage }}
+          args: ["--config=/etc/tenant-collector/collector.yaml"]
+          env:
+            - name: OTLP_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: baseline-otlp
+                  key: key
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 70m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tenant-collector
+              readOnly: true
+            - name: pod-logs
+              mountPath: /var/log/pods
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: baseline-log-collector
+        - name: pod-logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory
