@@ -90,6 +90,8 @@ spec:
                 secretKeyRef:
                   name: {{ $.Values.otlpSecretName }}
                   key: key
+            - name: WEBHOOK_HOSTNAME_ALLOWLIST
+              value: {{ (and $.Values.clickstack $.Values.clickstack.webhookHostnameAllowlist) | default "alert-webhook-sink,alert-webhook-sink.otterworks-clickhouse.svc.cluster.local" | quote }}
           {{- end }}
       volumes:
         - name: data
