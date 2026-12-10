@@ -7,8 +7,9 @@ import contextvars
 import logging
 import os
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -244,6 +245,144 @@ def _signal_endpoint(signal_env: str, base_endpoint: str, suffix: str) -> str:
     return f"{base}{suffix}"
 
 
+_REDACTED = "[redacted]"
+
+_SENSITIVE_QUERY_PARAMS = frozenset(
+    {
+        "token",
+        "share_token",
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "api_key",
+        "apikey",
+        "secret",
+        "signature",
+        "sig",
+        "key",
+        "password",
+        "passwd",
+        "auth",
+        "authorization",
+        "code",
+    }
+)
+
+_URL_ATTRIBUTE_KEYS = frozenset(
+    {
+        "url.full",
+        "http.url",
+        "url.path",
+        "http.target",
+        "http.route",
+        "url.query",
+    }
+)
+
+
+def redact_path(path: str) -> str:
+    """Replace the token segment immediately following a share route segment."""
+    if not path:
+        return path
+    parts = path.split("/")
+    for i in range(len(parts) - 1):
+        if parts[i].lower() in ("shared", "share") and parts[i + 1]:
+            parts[i + 1] = _REDACTED
+    return "/".join(parts)
+
+
+def redact_query(raw_query: str) -> str:
+    """Replace values of sensitive query parameters with [redacted]."""
+    if not raw_query:
+        return raw_query
+    pairs = raw_query.split("&")
+    changed = False
+    for i, pair in enumerate(pairs):
+        if not pair:
+            continue
+        key, _, _ = pair.partition("=")
+        if unquote(key).lower() in _SENSITIVE_QUERY_PARAMS:
+            pairs[i] = f"{key}={_REDACTED}"
+            changed = True
+    return "&".join(pairs) if changed else raw_query
+
+
+def redact_url(raw: str) -> str:
+    """Redact share-token path segments and sensitive query params from a URL or target."""
+    if not raw:
+        return raw
+    if "://" in raw:
+        parsed = urlsplit(raw)
+        netloc = parsed.netloc.rsplit("@", 1)[-1]
+        return urlunsplit(
+            (
+                parsed.scheme,
+                netloc,
+                redact_path(parsed.path),
+                redact_query(parsed.query),
+                parsed.fragment,
+            )
+        )
+    path_part, sep, query_part = raw.partition("?")
+    redacted_path = redact_path(path_part)
+    if not sep:
+        return redacted_path
+    return f"{redacted_path}?{redact_query(query_part)}"
+
+
+def _redact_span_name(name: str) -> str:
+    if "/" not in name and "?" not in name:
+        return name
+    tokens = name.split(" ")
+    return " ".join(
+        redact_url(tok) if ("/" in tok or "?" in tok) else tok for tok in tokens
+    )
+
+
+def build_redacting_span_exporter(inner: Any) -> Any:
+    """Wrap a SpanExporter to redact share tokens and secret query params before export."""
+    from opentelemetry.sdk.trace import ReadableSpan
+    from opentelemetry.sdk.trace.export import SpanExporter
+
+    class _RedactingSpanExporter(SpanExporter):
+        def export(self, spans: Sequence[ReadableSpan]) -> Any:
+            sanitized: list[ReadableSpan] = []
+            for span in spans:
+                attrs = dict(span.attributes or {})
+                for key, val in list(attrs.items()):
+                    if not isinstance(val, str):
+                        continue
+                    if key == "url.query":
+                        attrs[key] = redact_query(val)
+                    elif key in _URL_ATTRIBUTE_KEYS:
+                        attrs[key] = redact_url(val)
+                sanitized.append(
+                    ReadableSpan(
+                        name=_redact_span_name(span.name),
+                        context=span.context,
+                        parent=span.parent,
+                        resource=span.resource,
+                        attributes=attrs,
+                        events=span.events,
+                        links=span.links,
+                        kind=span.kind,
+                        status=span.status,
+                        start_time=span.start_time,
+                        end_time=span.end_time,
+                        instrumentation_scope=span.instrumentation_scope,
+                    )
+                )
+            return inner.export(sanitized)
+
+        def shutdown(self) -> None:
+            inner.shutdown()
+
+        def force_flush(self, timeout_millis: int = 30000) -> bool:
+            return inner.force_flush(timeout_millis)
+
+    return _RedactingSpanExporter()
+
+
 def _otel_enabled() -> bool:
     if os.environ.get("OTEL_SDK_DISABLED", "").lower() == "true":
         return False
@@ -309,7 +448,9 @@ def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
 
         tracer_provider = TracerProvider(resource=resource)
         tracer_provider.add_span_processor(
-            BatchSpanProcessor(OTLPSpanExporter(endpoint=traces_endpoint))
+            BatchSpanProcessor(
+                build_redacting_span_exporter(OTLPSpanExporter(endpoint=traces_endpoint))
+            )
         )
         trace.set_tracer_provider(tracer_provider)
         _tracer_provider = tracer_provider

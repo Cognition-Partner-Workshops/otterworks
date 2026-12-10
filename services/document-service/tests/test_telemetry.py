@@ -40,3 +40,74 @@ def test_otel_log_bridge_preserves_event_dict():
     snapshot = dict(original)
     result = otel_log_bridge(None, "info", original)
     assert result == snapshot
+
+
+@pytest.mark.asyncio
+async def test_share_request_redacts_tokens_in_fastapi_spans():
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from app.telemetry import build_redacting_span_exporter
+
+    query_token = "share-query-secret-998877"
+    path_token = "share-path-secret-554433"
+    api_key = "secret-apikey-112233"
+
+    test_app = FastAPI()
+
+    @test_app.get("/api/v1/documents/shared")
+    async def shared_query(document_id: str, token: str):
+        return {"document_id": document_id, "got_token": token == query_token}
+
+    @test_app.get("/api/v1/documents/shared/{share_token}")
+    async def shared_path(share_token: str, api_key: str = ""):
+        return {"got_path": share_token == path_token, "got_key": bool(api_key)}
+
+    mem_exporter = InMemorySpanExporter()
+    tp = TracerProvider()
+    tp.add_span_processor(SimpleSpanProcessor(build_redacting_span_exporter(mem_exporter)))
+    FastAPIInstrumentor.instrument_app(test_app, tracer_provider=tp)
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=test_app), base_url="http://testserver"
+        ) as ac:
+            r1 = await ac.get(
+                "/api/v1/documents/shared",
+                params={"document_id": "doc-42", "token": query_token},
+            )
+            assert r1.status_code == 200
+            assert r1.json()["got_token"] is True
+
+            r2 = await ac.get(
+                f"/api/v1/documents/shared/{path_token}",
+                params={"api_key": api_key},
+            )
+            assert r2.status_code == 200
+            assert r2.json()["got_path"] is True
+            assert r2.json()["got_key"] is True
+    finally:
+        FastAPIInstrumentor.uninstrument_app(test_app)
+        tp.shutdown()
+
+    spans = mem_exporter.get_finished_spans()
+    assert len(spans) >= 2
+    secrets = (query_token, path_token, api_key)
+    saw_redacted_url = False
+    for sp in spans:
+        for secret in secrets:
+            assert secret not in sp.name, f"span name leaked secret: {sp.name}"
+        for k, v in (sp.attributes or {}).items():
+            sval = str(v)
+            for secret in secrets:
+                assert secret not in sval, f"span {sp.name} attr {k} leaked secret: {sval}"
+            if (
+                k in ("http.url", "url.full", "http.target", "url.path", "url.query")
+                and "[redacted]" in sval
+            ):
+                saw_redacted_url = True
+    assert saw_redacted_url, "expected redacted placeholder in exported span URL attributes"
