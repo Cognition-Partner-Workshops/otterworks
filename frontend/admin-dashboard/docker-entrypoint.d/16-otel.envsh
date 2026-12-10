@@ -1,0 +1,21 @@
+#!/bin/sh
+# Sourced by the nginx image entrypoint before the templates are rendered.
+# Derives the browser OpenTelemetry settings (see nginx.conf.template) from
+# OTEL_EXPORTER_OTLP_ENDPOINT. nginx resolves proxy_pass hosts at startup, so a
+# collector host that does not resolve turns browser telemetry off instead of
+# stopping nginx.
+OTEL_EXPORTER_OTLP_ENDPOINT="$(printf '%s' "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" | sed 's:/*$::')"
+OTEL_RUM_ENABLED=false
+OTEL_RUM_UPSTREAM="http://127.0.0.1:4200"
+if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT}" ]; then
+  otel_host="$(printf '%s' "${OTEL_EXPORTER_OTLP_ENDPOINT}" | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
+  if getent hosts "${otel_host}" >/dev/null 2>&1; then
+    OTEL_RUM_ENABLED=true
+    OTEL_RUM_UPSTREAM="${OTEL_EXPORTER_OTLP_ENDPOINT}"
+  else
+    echo "16-otel.envsh: ${otel_host} does not resolve; browser telemetry disabled" >&2
+  fi
+fi
+OTEL_SERVICE_NAME="${OTEL_SERVICE_NAME:-admin-dashboard}"
+OTEL_RESOURCE_ATTRIBUTES="${OTEL_RESOURCE_ATTRIBUTES:-}"
+export OTEL_EXPORTER_OTLP_ENDPOINT OTEL_RUM_ENABLED OTEL_RUM_UPSTREAM OTEL_SERVICE_NAME OTEL_RESOURCE_ATTRIBUTES
