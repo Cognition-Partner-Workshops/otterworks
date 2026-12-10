@@ -117,3 +117,22 @@ def test_compose_mirrors_pinned_digests_and_hardened_collector():
     assert "ALL" in compose
     assert "./observability/otel/baseline-collector-config.yaml:/etc/tenant-collector/collector.yaml:ro" in compose
     assert "collector_queue:/var/lib/otelcol/queue" in compose
+
+
+def test_compose_binds_published_ports_to_loopback():
+    compose = COMPOSE_FILE.read_text()
+    port_mappings = []
+    in_ports = False
+    for line in compose.splitlines():
+        if re.match(r"^\s+ports:\s*$", line):
+            in_ports = True
+            continue
+        if in_ports:
+            m = re.match(r'^\s+-\s*"?([^"#\s]+)"?\s*$', line)
+            if m:
+                port_mappings.append(m.group(1))
+            elif line.strip():
+                in_ports = False
+    assert port_mappings, "Expected published port mappings in compose file"
+    for mapping in port_mappings:
+        assert mapping.startswith("127.0.0.1:"), f"Compose port must bind to 127.0.0.1, got {mapping!r}"
