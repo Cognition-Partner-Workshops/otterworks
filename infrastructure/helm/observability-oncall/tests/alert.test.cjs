@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {alert, windowQuery} = require('../files/alert.cjs');
+const {alert, pageDue, windowQuery} = require('../files/alert.cjs');
 
 const end = Date.parse('2026-12-10T22:20:00Z');
 
@@ -22,4 +22,10 @@ test('only breaches with enough samples page, using a separate test identity', (
   assert.match(historical.message, /^\[TEST: historical replay/);
   assert.equal(live.alerts[0].labels.namespace, 'otterworks-clickhouse');
   assert.notEqual(live.groupKey, historical.groupKey);
+});
+
+test('live pages are at least 30 minutes apart', () => {
+  assert.equal(pageDue(-Infinity, end), true);
+  assert.equal(pageDue(end, end + 29 * 60_000), false);
+  assert.equal(pageDue(end, end + 30 * 60_000), true);
 });

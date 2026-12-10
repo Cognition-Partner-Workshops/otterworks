@@ -7,7 +7,7 @@ helm upgrade --install observability-oncall infrastructure/helm/observability-on
   -n otterworks-clickhouse --set enabled=true
 ```
 
-The evaluator posts read-only SQL to hosted ClickHouse once a minute. It pages once per breach per process when document-service server spans for the exact document-list route exceed 1s p95 with at least 10 requests in two minutes. This is a demo alert, not Prometheus histogram or hold-time parity. The tenant ClickHouse has a dedicated collector; allow untagged app spans, but reject spans explicitly tagged to a different namespace. The relay sends an Alertmanager-shaped firing payload with a top-level `message` and independent SQL instructions for the responder using the existing EXT org secrets. Neither shared Alertmanager nor ClickStack configuration is changed.
+The evaluator posts read-only SQL to hosted ClickHouse once a minute. It pages once per breach, and at most once every 30 minutes per process, when document-service server spans for the exact document-list route exceed 1s p95 with at least 10 requests in two minutes. This is a demo alert, not Prometheus histogram or hold-time parity. The tenant ClickHouse has a dedicated collector; allow untagged app spans, but reject spans explicitly tagged to a different namespace. The relay sends an Alertmanager-shaped firing payload with a top-level `message` and independent SQL instructions for the responder using the existing EXT org secrets. Neither shared Alertmanager nor ClickStack configuration is changed.
 
 For a single, clearly labeled historical test page with no replay or faults, first identify a two-minute window with a real breach, then run (replace the timestamp with that window's end):
 
@@ -17,4 +17,4 @@ helm upgrade --install observability-oncall-test infrastructure/helm/observabili
 kubectl -n otterworks-clickhouse logs job/observability-oncall-test-test
 ```
 
-Open [EXT On-Call Alerts & Bugs](https://partner-workshops.devinenterprise.com/org/ext-core-otterworks/oncall?tab=alerts), confirm the test event is Investigated, and check its investigation report for the independent SQL result. Disable live evaluation without deleting resources by scaling the Deployment to zero. The evaluator suppresses repeats while running, but restarting it during a breach can send the same alert again.
+Open [EXT On-Call Alerts & Bugs](https://partner-workshops.devinenterprise.com/org/ext-core-otterworks/oncall?tab=alerts), confirm the test event is Investigated, and check its investigation report for the independent SQL result. Disable live evaluation without deleting resources by scaling the Deployment to zero. The evaluator suppresses repeats and enforces the 30-minute minimum while running, but both reset on restart, so restarting it during a breach can send the same alert again.

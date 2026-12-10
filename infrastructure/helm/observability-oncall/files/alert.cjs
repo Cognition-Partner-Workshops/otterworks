@@ -3,6 +3,7 @@ const namespace = 'otterworks-clickhouse';
 const interval = 60_000;
 const minRequests = 10;
 const thresholdSeconds = 1;
+const minPageInterval = 30 * 60_000;
 
 function windowQuery(end) {
   const ts = Math.floor(end / 1000);
@@ -30,6 +31,10 @@ function alert(result, end, test) {
     commonAnnotations: annotations, alerts: [{status: 'firing', labels, annotations, startsAt: time}], message};
 }
 
+function pageDue(lastPageAt, now) {
+  return now - lastPageAt >= minPageInterval;
+}
+
 async function post(url, headers, body) {
   const response = await fetch(url, {method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(10000)});
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -46,15 +51,17 @@ async function main(env) {
   }
   const basic = Buffer.from(`${env.CLICKHOUSE_RO_USER}:${env.CLICKHOUSE_RO_PASSWORD}`).toString('base64');
   let fired = false;
+  let lastPageAt = -Infinity;
   async function evaluate(end, test) {
     const read = await post(sqlUrl, {Authorization: `Basic ${basic}`}, windowQuery(end));
     const payload = alert(await read.json(), end, test);
     if (!payload) {
       if (test) throw new Error('Selected test window did not breach the threshold');
       fired = false;
-    } else if (!fired) {
+    } else if (!fired && (test || pageDue(lastPageAt, end))) {
       const send = await post(target, {'Content-Type': 'application/json', 'X-Webhook-Secret': env.DEVIN_WEBHOOK_SECRET}, JSON.stringify(payload));
       fired = true;
+      lastPageAt = end;
       console.log(`On-Call HTTP ${send.status}: ${payload.commonAnnotations.summary}`);
     }
   }
@@ -69,7 +76,7 @@ async function main(env) {
   }
 }
 
-module.exports = {alert, windowQuery};
+module.exports = {alert, pageDue, windowQuery};
 if (require.main === module) {
   main(process.env).catch(error => {
     console.error('On-Call startup or test failed:', /^HTTP \d{3}$|^Selected test window/.test(error.message) ? error.message : error.name);
