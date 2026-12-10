@@ -1,0 +1,34 @@
+# Tenant values overlay for analytics-service in otterworks-clickhouse.
+# Fits within the 100m free CPU request quota (PR #3705) when deployed alongside
+# the five core services. Points OpenTelemetry Java Agent OTLP/HTTP protobuf
+# export (traces, metrics, logs) at the tenant baseline-log-collector.
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+cronjob:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+config:
+  OTEL_ENABLED: "true"
+  OTEL_SERVICE_NAME: analytics-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://baseline-log-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=otterworks,deployment.environment=clickhouse
+  OTEL_PROPAGATORS: tracecontext,baggage
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_LOGS_EXPORTER: otlp
+  OTEL_INSTRUMENTATION_LOGBACK_APPENDER_ENABLED: "true"
+  OTEL_INSTRUMENTATION_LOGBACK_MDC_ENABLED: "false"
