@@ -17,8 +17,8 @@ services:
       ENABLE_INGESTION_API_KEY: "true"
       INGESTION_API_KEY: "${OTLP_INGEST_TOKEN:-local-offline-otlp-token}"
     ports:
-      - "18080:8080"
-      - "14318:4318"
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:14318:4318"
     volumes:
       - clickstack_data:/var/lib/clickhouse
       - clickstack_mongo:/data/db
@@ -47,9 +47,9 @@ services:
     environment:
       OTLP_INGEST_TOKEN: "${OTLP_INGEST_TOKEN:-local-offline-otlp-token}"
     ports:
-      - "4318:4318"
-      - "8888:8888"
-      - "13133:13133"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:13133:13133"
     volumes:
       - ./observability/otel/baseline-collector-config.yaml:/etc/tenant-collector/collector.yaml:ro
       - collector_queue:/var/lib/otelcol/queue
