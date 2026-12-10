@@ -1,4 +1,4 @@
-"""Checks that versioned ClickHouse DDL stays synced with the Helm chart and never sets a TTL under 30 days."""
+"""Checks that versioned ClickHouse DDL stays synced with the Helm chart and follows retention policy."""
 
 from pathlib import Path
 import re
@@ -12,9 +12,11 @@ EXPECTED_DDL_FILES = [
     "001_retention_ttls.sql",
     "002_parity_indexes.sql",
     "003_parity_views.sql",
+    "004_compliance_log_retention.sql",
     "apply-ddl.sh",
 ]
 
+COMPLIANCE_MIGRATION = "004_compliance_log_retention.sql"
 MIN_CLICKHOUSE_TTL_DAYS = 30
 
 
@@ -29,8 +31,8 @@ def test_chart_ddl_files_match_canonical_copy():
         )
 
 
-def test_no_ddl_or_chart_file_sets_ttl_under_30_days():
-    """Enforces the non-shortening 30-day floor across all ClickHouse DDL and chart templates."""
+def test_no_other_ddl_or_chart_file_sets_ttl_under_30_days():
+    """Enforce the 30-day floor outside the separately checked compliance migration."""
     files_to_check = [
         *sorted(CANONICAL_DDL_DIR.glob("*.sql")),
         *sorted(CHART_DDL_DIR.glob("*.sql")),
@@ -46,6 +48,8 @@ def test_no_ddl_or_chart_file_sets_ttl_under_30_days():
     )
 
     for path in files_to_check:
+        if path.name == COMPLIANCE_MIGRATION:
+            continue
         text = path.read_text()
         for match in day_pattern.finditer(text):
             days = int(match.group(1) or match.group(2))
@@ -59,6 +63,17 @@ def test_no_ddl_or_chart_file_sets_ttl_under_30_days():
             )
 
 
+def test_compliance_ttl_is_limited_to_raw_logs_and_gives_audit_priority():
+    sql = (CANONICAL_DDL_DIR / COMPLIANCE_MIGRATION).read_text()
+    statements = re.sub(r"(?m)^--.*$", "", sql).split(";")
+    assert [" ".join(statement.split()) for statement in statements if statement.strip()] == [
+        "ALTER TABLE default.otel_logs MODIFY SETTING ttl_only_drop_parts = 0",
+        "ALTER TABLE default.otel_logs MODIFY TTL toDateTime(Timestamp) + toIntervalDay(multiIf("
+        " ServiceName = 'audit-service', 400,"
+        " SeverityNumber BETWEEN 5 AND 8 OR lowerUTF8(SeverityText) = 'debug', 3, 30 ))",
+    ]
+
+
 def test_apply_ddl_enforces_non_shortening_30d_guard():
     script = (CANONICAL_DDL_DIR / "apply-ddl.sh").read_text()
     assert 'MIN_TTL_DAYS="${MIN_TTL_DAYS:-30}"' in script
@@ -66,6 +81,7 @@ def test_apply_ddl_enforces_non_shortening_30d_guard():
     assert "guard_sql_file_ttls" in script
     assert "ensure_min_ttl" in script
     assert "would shorten live TTL" in script
+    assert f'"${{file##*/}}" == {COMPLIANCE_MIGRATION} && "${{db}}.${{tbl}}" == default.otel_logs' in script
 
 
 def test_parity_views_expose_required_attributes():
