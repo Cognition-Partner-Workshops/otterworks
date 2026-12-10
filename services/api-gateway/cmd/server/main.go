@@ -12,18 +12,14 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
-	"go.opentelemetry.io/otel/propagation"
-	"go.opentelemetry.io/otel/sdk/resource"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/chaos"
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/config"
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/health"
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/middleware"
 	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/proxy"
+	"github.com/Cognition-Partner-Workshops/otterworks/services/api-gateway/internal/telemetry"
 )
 
 func main() {
@@ -42,8 +38,11 @@ func main() {
 
 	middleware.SetLogLevel(cfg.LogLevel)
 
-	// OpenTelemetry tracing
-	shutdownTracer := initTracer()
+	// OpenTelemetry traces, metrics, and logs
+	logHook, shutdownTelemetry := telemetry.Init(context.Background(), "api-gateway")
+	if logHook != nil {
+		logger = logger.Hook(logHook)
+	}
 
 	// Circuit breaker manager
 	cbManager := proxy.NewCircuitBreakerManager(proxy.CircuitBreakerConfig{
@@ -66,6 +65,9 @@ func main() {
 	r := chi.NewRouter()
 
 	// Global middleware stack
+	r.Use(func(next http.Handler) http.Handler {
+		return otelhttp.NewHandler(next, "api-gateway")
+	})
 	r.Use(middleware.RequestID)
 	r.Use(chimw.RealIP)
 	r.Use(middleware.Metrics)
@@ -144,9 +146,9 @@ func main() {
 		logger.Fatal().Err(err).Msg("server forced to shutdown")
 	}
 
-	if shutdownTracer != nil {
-		if err := shutdownTracer(ctx); err != nil {
-			logger.Error().Err(err).Msg("failed to shutdown tracer")
+	if shutdownTelemetry != nil {
+		if err := shutdownTelemetry(ctx); err != nil {
+			logger.Error().Err(err).Msg("failed to shutdown telemetry")
 		}
 	}
 
@@ -159,42 +161,4 @@ func routePrefixes(routes []proxy.Route) []string {
 		prefixes = append(prefixes, route.Prefix)
 	}
 	return prefixes
-}
-
-// initTracer sets up the OpenTelemetry trace provider.
-func initTracer() func(context.Context) error {
-	ctx := context.Background()
-
-	l := zerolog.New(os.Stdout).With().Timestamp().Logger()
-
-	exporter, err := otlptracehttp.New(ctx)
-	if err != nil {
-		l.Warn().Err(err).Msg("failed to create OTLP exporter, tracing disabled")
-		return nil
-	}
-
-	res, err := resource.New(ctx,
-		resource.WithAttributes(
-			semconv.ServiceName("api-gateway"),
-			semconv.ServiceVersion("0.1.0"),
-		),
-	)
-	if err != nil {
-		exporter.Shutdown(ctx)
-		l.Warn().Err(err).Msg("failed to create trace resource")
-		return nil
-	}
-
-	tp := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(exporter),
-		sdktrace.WithResource(res),
-	)
-
-	otel.SetTracerProvider(tp)
-	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
-		propagation.TraceContext{},
-		propagation.Baggage{},
-	))
-
-	return tp.Shutdown
 }

@@ -96,6 +96,7 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 
 	var handler http.Handler = proxy
 	if cfg.EnableTracing {
+		proxy.Transport = otelhttp.NewTransport(http.DefaultTransport)
 		handler = otelhttp.NewHandler(proxy, "proxy:"+route.Prefix)
 	}
 
