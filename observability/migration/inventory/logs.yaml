@@ -1,0 +1,224 @@
+# Legacy log inventory for tenant `clickhouse` (namespace otterworks-clickhouse).
+# Legacy side of dual-write and parity (decision d-logs-source = tenant-loki).
+# Sources: infrastructure/helm/observability-baseline/, platform/delivery/services.json,
+# scripts/deploy-tenant.sh, scripts/seed-observability-baseline.py,
+# scripts/replay-observability-baseline.py, scripts/register-observability-loki.py.
+# Label sets below were observed on a local k3s cluster running the rendered chart;
+# see `verification`.
+decision: d-logs-source
+selected: tenant-loki
+tenant: clickhouse
+namespace: otterworks-clickhouse
+
+pipeline:
+  agent:
+    name: baseline-log-agent
+    image: grafana/alloy:v1.21.3
+    discovery: discovery.kubernetes role=pod, namespaces=[otterworks-clickhouse]
+    source: loki.source.kubernetes (pods/log via the Kubernetes API, no hostPath)
+    rbac: Role in otterworks-clickhouse only (pods get/list/watch, pods/log get)
+    dropped_pods:
+      # discovery.relabel drops on pod label `app`
+      label: app
+      regex: loki|clickstack|baseline-log-collector|baseline-log-agent
+    relabel:
+      __meta_kubernetes_namespace: k8s_namespace_name
+      __meta_kubernetes_pod_name: k8s_pod_name
+      __meta_kubernetes_pod_container_name: k8s_container_name
+    parsing: none (lines are stored verbatim; no stage.json / stage.labels)
+    push: http://loki:3100/loki/api/v1/push
+  store:
+    name: loki
+    image: grafana/loki:3.6.4
+    mode: single binary (-target=all), auth_enabled=false, tenant id `fake`
+    service: loki.otterworks-clickhouse.svc.cluster.local:3100 (ClusterIP)
+    storage: filesystem, tsdb schema v13 from 2024-01-01, index prefix tenant_index_, period 24h
+    data: hostPath /var/lib/otterworks/observability-baseline/loki on the node
+  other_writers:
+    - scripts/seed-observability-baseline.py pushes JSON streams to /loki/api/v1/push
+  readers:
+    - grafana: shared grafana.otterworks.app
+      datasource: {uid: ow-observability-loki, name: "Loki: Observability Migration", access: proxy}
+      url: http://loki.otterworks-clickhouse.svc.cluster.local:3100
+      registered_by: scripts/register-observability-loki.py
+  out_of_scope:
+    - Fluent Bit -> CloudWatch (infrastructure/helm/aws-for-fluent-bit, observability/logging/)
+    - baseline-log-collector OTLP pipelines (they export to ClickStack, not Loki)
+
+retention:
+  retention_period: 240h            # limits_config, global; no per-stream retention
+  retention_enabled: true           # compactor, delete_request_store filesystem
+  compaction_interval: 10m          # Loki default
+  retention_delete_delay: 2h        # Loki default
+  reject_old_samples: true
+  reject_old_samples_max_age: 216h  # 9d: oldest push accepted
+  max_query_length: 721h            # Loki default
+  query_ingesters_within: 3h        # Loki default; see gotchas.backfill_visibility
+  note: >-
+    Data older than 10 days (plus compaction delay) is deleted, so legacy history that
+    "stays readable in place" covers 10 days at most.
+
+labels:
+  # Index labels. Loki adds service_name (discover_service_name) to every stream.
+  k8s_namespace_name: {origin: agent relabel, values: [otterworks-clickhouse]}
+  k8s_pod_name: {origin: agent relabel, cardinality: one value per pod; changes on every rollout and CronJob run}
+  k8s_container_name: {origin: agent relabel, values: container name (chart name for catalog services)}
+  instance: {origin: loki.source.kubernetes, format: "<namespace>/<pod>:<container>"}
+  job: {origin: loki.source.kubernetes, values: [loki.source.kubernetes.pods]}
+  service_name:
+    origin: Loki discover_service_name
+    rule: >-
+      first present of service, app, application, app_name, name, app_kubernetes_io_name,
+      container, container_name, k8s_container_name, component, workload, job, k8s_job_name;
+      for agent streams that is k8s_container_name, for synthetic streams the pushed value
+  dataset: {origin: seed script, values: [synthetic]}
+  signal: {origin: seed script, values: [log, trace, metric]}
+structured_metadata:
+  detected_level:
+    origin: Loki discover_log_levels (log_level_fields=[level])
+    values: from the JSON `level` field; `unknown` for the synthetic lines (they have no level)
+
+streams:
+  # One stream per running container. Every pod is matched by
+  # {k8s_namespace_name="otterworks-clickhouse"}; none of them has an `app` label
+  # that the agent drops.
+  container_label_set: [instance, job, k8s_container_name, k8s_namespace_name, k8s_pod_name, service_name]
+  catalog_services:
+    # platform/delivery/services.json (full profile). Helm release, chart and container
+    # all use the service name; pods carry app.kubernetes.io/name=<service>.
+    - {service: api-gateway, k8s_container_name: api-gateway, profile: core, deployed_in_tenant_today: true}
+    - {service: auth-service, k8s_container_name: auth-service, profile: core, deployed_in_tenant_today: true}
+    - {service: file-service, k8s_container_name: file-service, profile: core, deployed_in_tenant_today: true}
+    - {service: document-service, k8s_container_name: document-service, profile: core, deployed_in_tenant_today: true}
+    - {service: web-app, k8s_container_name: web-app, profile: core, deployed_in_tenant_today: true}
+    - {service: collab-service, k8s_container_name: collab-service, profile: full, deployed_in_tenant_today: false}
+    - {service: notification-service, k8s_container_name: notification-service, profile: full, deployed_in_tenant_today: false}
+    - {service: search-service, k8s_container_name: search-service, profile: full, deployed_in_tenant_today: false}
+    - service: analytics-service
+      k8s_container_name: analytics-service
+      profile: full
+      deployed_in_tenant_today: false
+      extra_streams:
+        - k8s_container_name: usage-rollup
+          service_name: usage-rollup
+          workload: CronJob analytics-service-usage-rollup (0 2 * * *, cronjob.enabled=true by default)
+          k8s_pod_name: analytics-service-usage-rollup-<schedule>-<hash>, new pod each night
+    - {service: admin-service, k8s_container_name: admin-service, profile: full, deployed_in_tenant_today: false}
+    - {service: audit-service, k8s_container_name: audit-service, profile: full, deployed_in_tenant_today: false}
+    - {service: report-service, k8s_container_name: report-service, profile: full, deployed_in_tenant_today: false}
+    - {service: admin-dashboard, k8s_container_name: admin-dashboard, profile: full, deployed_in_tenant_today: false}
+  tenant_dependencies:
+    # Created by scripts/deploy-tenant.sh in every tenant, collected the same way.
+    - {k8s_container_name: redis, service_name: redis, workload: Deployment redis (label app=redis), deployed_in_tenant_today: true}
+    - {k8s_container_name: meilisearch, service_name: meilisearch, workload: Deployment meilisearch (label app=meilisearch), deployed_in_tenant_today: true}
+    - k8s_container_name: psql
+      service_name: psql
+      workload: Job tenant-db-init (ttlSecondsAfterFinished 120)
+      deployed_in_tenant_today: false
+      note: not run for clickhouse (deploy-observability-baseline.sh passes --database-ready)
+  excluded:
+    - {workload: loki, reason: dropped by app label}
+    - {workload: clickstack, reason: dropped by app label}
+    - {workload: baseline-log-collector, reason: dropped by app label}
+    - {workload: baseline-log-agent, reason: dropped by app label}
+    - {workload: any pod outside otterworks-clickhouse, reason: discovery and Role are namespace-scoped}
+  synthetic:
+    # scripts/seed-observability-baseline.py, one stream per signal, pushed as JSON.
+    producer: scripts/seed-observability-baseline.py --loki <url> --otlp <url> [--days 1-7] [--points-per-hour 1-1000]
+    label_set: [dataset, service_name, signal]
+    streams:
+      - {dataset: synthetic, service_name: document-service-fixture, signal: log}
+      - {dataset: synthetic, service_name: document-service-fixture, signal: trace}
+      - {dataset: synthetic, service_name: document-service-fixture, signal: metric}
+    line: >-
+      JSON {tenant_id, document_id, trace_id, dataset, event: document_listed, latency_ms, signal};
+      timestamps are on the hour grid, days * 24 * points_per_hour lines per stream
+      (default 7 * 24 * 100 = 16800); the same ids and timestamps go to ClickStack over OTLP.
+    correlation: tests/api/test_observability_baseline_fixture.py
+  replay:
+    # scripts/replay-observability-baseline.py adds no streams or labels of its own.
+    producer: scripts/replay-observability-baseline.py [--seconds 1-3600]
+    effect: >-
+      registers one user, then calls GET /api/v1/documents/?size=20 on
+      api-t-clickhouse.demo.otterworks.app at 2 requests/s; the lines land in the existing
+      api-gateway, auth-service and document-service container streams.
+
+queries:
+  dashboards:
+    - source: infrastructure/helm/observability-baseline/templates/grafana.yaml
+      dashboard: {uid: ow-observability-baseline, title: "OtterWorks Observability Migration: Legacy", time: now-7d..now}
+      datasource_uid: ow-observability-loki
+      panels:
+        - id: 1
+          title: Synthetic document logs
+          type: logs
+          expr: '{dataset="synthetic",signal="log"} | json'
+          result: log lines; json adds tenant_id, document_id, trace_id, event, latency_ms and
+            dataset_extracted / signal_extracted (they collide with stream labels)
+        - id: 2
+          title: Synthetic events by signal
+          type: timeseries
+          expr: 'sum by (signal) (count_over_time({dataset="synthetic"}[1h]))'
+          result: three series (log, trace, metric), one point per hour = points_per_hour
+        - id: 3
+          title: Live tenant container logs
+          type: logs
+          expr: '{k8s_namespace_name="otterworks-clickhouse"}'
+          result: every container stream above, including redis and meilisearch
+  runbooks: []
+  # docs/runbooks/*.md use `kubectl logs -l app=<service> -n otterworks | grep`, which reads the
+  # pods directly, not Loki. docs/observability/mobile-latency.md uses CloudWatch Logs Insights
+  # (Fluent Bit path, out of scope). No runbook or skill contains LogQL.
+  tooling: []
+  # No script, test or skill issues a LogQL query. The seed script only pushes, and
+  # register-observability-loki.py only creates the data source.
+  alerts: []
+  # observability/grafana/provisioning/alerting/alert-rules.yml and
+  # observability/prometheus/*.yml query Prometheus only.
+
+ruler:
+  enabled: true             # target=all runs the ruler with local storage
+  storage: local, directory /loki/rules (on the hostPath volume), rule_path /loki/rules-temp
+  evaluation_interval: 1m
+  alertmanager_url: ""      # no notifier configured
+  rules: []                 # the chart ships no rule files and nothing writes to /loki/rules
+  api: >-
+    GET /prometheus/api/v1/rules returns {"groups": []}; GET /loki/api/v1/rules returns
+    400 "unable to read rule dir /loki/rules/fake" until a rule file is created.
+
+gotchas:
+  backfill_visibility: >-
+    Pushed history older than query_ingesters_within (3h) is only visible once the
+    ingester flushes its chunks (chunk_idle_period 30m, max_chunk_age 2h, or POST /flush).
+    Right after a seed run, panel 2 over 7 days counts only the last ~2-3 hours.
+  json_label_collision: >-
+    `| json` on synthetic lines yields dataset_extracted and signal_extracted;
+    ClickHouse translations must not expect the plain names to be overwritten.
+  pod_name_churn: >-
+    k8s_pod_name and instance change on every rollout and CronJob run; parity should
+    group by k8s_container_name or service_name, not by pod.
+  service_name_source: >-
+    service_name is derived by Loki, not sent by the agent; the OTel side should set
+    service.name to the same value (container name) for parity joins.
+
+verification:
+  environment: local k3s v1.31.5 (rancher/k3s in Docker), helm 3.16.4
+  steps:
+    - helm lint and helm template of observability-baseline with --namespace otterworks-clickhouse
+    - applied the rendered loki and baseline-log-agent objects (clickstack and collector
+      replaced by busybox stand-ins carrying the same app labels)
+    - one busybox Deployment per catalog service with the chart labels and container name,
+      plus redis, meilisearch, a usage-rollup Job, a tenant-db-init Job and a pod in a
+      second namespace
+    - scripts/seed-observability-baseline.py --days 7 --points-per-hour 10 against the local
+      Loki (OTLP to a local sink)
+    - /loki/api/v1/labels, /label/<name>/values, /series, /config, /prometheus/api/v1/rules,
+      and the three dashboard queries via /query_range
+  results:
+    - 20 series: 17 container streams (13 catalog services, redis, meilisearch, usage-rollup, psql) and 3 synthetic
+    - no streams from the stand-in clickstack / baseline-log-collector pods or the other namespace
+    - synthetic count_over_time over 8d = 1680 per signal after POST /flush (23 before)
+    - ruler rule groups: 0
+  not_checked:
+    - the hosted tenant Loki (not queried; cluster access not used)
+    - other dashboards on the shared Grafana that might use data source ow-observability-loki
