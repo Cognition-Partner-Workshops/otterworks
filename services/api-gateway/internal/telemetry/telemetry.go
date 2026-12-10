@@ -3,6 +3,7 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -70,7 +71,7 @@ func Init(ctx context.Context, serviceName string) (zerolog.Hook, func(context.C
 		l.Warn().Err(err).Msg("failed to create OTLP trace exporter")
 	} else {
 		tp := sdktrace.NewTracerProvider(
-			sdktrace.WithBatcher(traceExp),
+			sdktrace.WithBatcher(NewRedactingSpanExporter(traceExp)),
 			sdktrace.WithResource(res),
 		)
 		otel.SetTracerProvider(tp)
@@ -154,4 +155,166 @@ func zerologSeverity(level zerolog.Level) otellog.Severity {
 	default:
 		return otellog.SeverityInfo
 	}
+}
+
+const redactedPlaceholder = "[redacted]"
+
+var sensitiveQueryParams = map[string]struct{}{
+	"token":         {},
+	"share_token":   {},
+	"access_token":  {},
+	"refresh_token": {},
+	"id_token":      {},
+	"api_key":       {},
+	"apikey":        {},
+	"secret":        {},
+	"signature":     {},
+	"sig":           {},
+	"key":           {},
+	"password":      {},
+	"passwd":        {},
+	"auth":          {},
+	"authorization": {},
+	"code":          {},
+}
+
+var urlAttributeKeys = map[string]struct{}{
+	"url.full":    {},
+	"http.url":    {},
+	"url.path":    {},
+	"http.target": {},
+	"http.route":  {},
+	"url.query":   {},
+}
+
+// RedactPath replaces the token segment immediately following a share route
+// segment ("shared" or "share") with "[redacted]".
+func RedactPath(p string) string {
+	if p == "" {
+		return p
+	}
+	parts := strings.Split(p, "/")
+	for i := 0; i < len(parts)-1; i++ {
+		seg := strings.ToLower(parts[i])
+		if (seg == "shared" || seg == "share") && parts[i+1] != "" {
+			parts[i+1] = redactedPlaceholder
+		}
+	}
+	return strings.Join(parts, "/")
+}
+
+// RedactQuery replaces values of sensitive query parameters with "[redacted]".
+func RedactQuery(rawQuery string) string {
+	if rawQuery == "" {
+		return rawQuery
+	}
+	pairs := strings.Split(rawQuery, "&")
+	changed := false
+	for i, pair := range pairs {
+		if pair == "" {
+			continue
+		}
+		k, _, _ := strings.Cut(pair, "=")
+		decodedKey, err := url.QueryUnescape(k)
+		if err != nil {
+			decodedKey = k
+		}
+		if _, sensitive := sensitiveQueryParams[strings.ToLower(decodedKey)]; sensitive {
+			pairs[i] = k + "=" + redactedPlaceholder
+			changed = true
+		}
+	}
+	if !changed {
+		return rawQuery
+	}
+	return strings.Join(pairs, "&")
+}
+
+// RedactURL redacts share-token path segments and sensitive query parameters
+// from a full URL or path+query target.
+func RedactURL(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	if strings.Contains(raw, "://") {
+		u, err := url.Parse(raw)
+		if err == nil {
+			u.User = nil
+			u.Path = RedactPath(u.Path)
+			u.RawPath = ""
+			u.RawQuery = RedactQuery(u.RawQuery)
+			return u.String()
+		}
+	}
+	pathPart, queryPart, hasQuery := strings.Cut(raw, "?")
+	redactedPath := RedactPath(pathPart)
+	if !hasQuery {
+		return redactedPath
+	}
+	return redactedPath + "?" + RedactQuery(queryPart)
+}
+
+func redactSpanName(name string) string {
+	if !strings.Contains(name, "/") && !strings.Contains(name, "?") {
+		return name
+	}
+	fields := strings.Fields(name)
+	for i, f := range fields {
+		if strings.Contains(f, "/") || strings.Contains(f, "?") {
+			fields[i] = RedactURL(f)
+		}
+	}
+	return strings.Join(fields, " ")
+}
+
+type redactingSpanExporter struct {
+	inner sdktrace.SpanExporter
+}
+
+// NewRedactingSpanExporter wraps a SpanExporter so share-link tokens and
+// sensitive query parameters are redacted from span names and URL/path/query/route
+// attributes before export.
+func NewRedactingSpanExporter(inner sdktrace.SpanExporter) sdktrace.SpanExporter {
+	return &redactingSpanExporter{inner: inner}
+}
+
+func (e *redactingSpanExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
+	redacted := make([]sdktrace.ReadOnlySpan, len(spans))
+	for i, s := range spans {
+		redacted[i] = &redactedSpan{ReadOnlySpan: s}
+	}
+	return e.inner.ExportSpans(ctx, redacted)
+}
+
+func (e *redactingSpanExporter) Shutdown(ctx context.Context) error {
+	return e.inner.Shutdown(ctx)
+}
+
+type redactedSpan struct {
+	sdktrace.ReadOnlySpan
+}
+
+func (s *redactedSpan) Name() string {
+	return redactSpanName(s.ReadOnlySpan.Name())
+}
+
+func (s *redactedSpan) Attributes() []attribute.KeyValue {
+	orig := s.ReadOnlySpan.Attributes()
+	out := make([]attribute.KeyValue, len(orig))
+	for i, kv := range orig {
+		if kv.Value.Type() == attribute.STRING {
+			key := string(kv.Key)
+			val := kv.Value.AsString()
+			if key == "url.query" {
+				out[i] = attribute.String(key, RedactQuery(val))
+				continue
+			}
+			if _, isURLAttr := urlAttributeKeys[key]; isURLAttr {
+				out[i] = attribute.String(key, RedactURL(val))
+				continue
+			}
+		}
+		out[i] = kv
+	}
+	return out
 }
