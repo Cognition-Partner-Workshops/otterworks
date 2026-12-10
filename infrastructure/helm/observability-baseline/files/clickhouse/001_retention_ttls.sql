@@ -1,0 +1,25 @@
+-- 001_retention_ttls.sql
+-- Retention policy for ClickStack 2.48 telemetry tables in `default`.
+--
+-- Human decision (2026-12-10): keep the tenant's existing 30-day ClickHouse
+-- retention and NEVER shorten any live TTL, so the parity schema does not
+-- expire data earlier.
+--
+-- Legacy retention baseline (verified read-only on cluster + git):
+--   - Tenant Loki (otterworks-clickhouse/loki):       240h (10 days), reject_old_samples_max_age 216h
+--   - Shared Prometheus (monitoring/prometheus):      72h  (3 days), no retentionSize cap
+--   - Shared Jaeger (monitoring/jaeger):              in-memory ring buffer (MEMORY_MAX_TRACES=20000, volatile)
+--
+-- Live audit of otterworks-clickhouse/clickstack confirmed all 10 `default.*`
+-- MergeTree/SummingMergeTree tables already carry 30-day TTLs (`toIntervalDay(30)`):
+--   default.hyperdx_sessions, default.otel_logs, default.otel_logs_kv_rollup_15m,
+--   default.otel_traces, default.otel_traces_kv_rollup_15m, default.otel_metrics_gauge,
+--   default.otel_metrics_sum, default.otel_metrics_histogram,
+--   default.otel_metrics_exponential_histogram, default.otel_metrics_summary.
+--
+-- Because every live `default.*` table is already >= 30 days, this migration leaves
+-- them untouched. `apply-ddl.sh` enforces the >= 30-day floor at runtime: it skips
+-- any table whose live TTL is >= 30 days, flags (without modifying) any table below
+-- 30 days, and only sets a 30-day TTL on tables that currently have no TTL at all.
+
+SELECT 1;
