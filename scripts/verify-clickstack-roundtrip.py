@@ -27,6 +27,8 @@ import time
 import urllib.request
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+MINUTE_NS = 60 * 10**9
+MINUTE_END_GUARD_SECONDS = 8
 
 
 def _load_provisioner():
@@ -39,12 +41,29 @@ def _load_provisioner():
     return mod
 
 
+def fixture_window_ns(now_ns: int, points: int) -> tuple[int, int]:
+    """Return [start_ns, stop_ns] strictly inside now_ns's open UTC minute.
+
+    HyperDX check-alerts evaluates the completed 1-minute bucket [M, M+1m) at
+    M+1m:00 and ignores points timestamped in already-closed minutes (M-1).
+    """
+    minute_start = (now_ns // MINUTE_NS) * MINUTE_NS
+    start_ns = max(minute_start, now_ns - 5 * 10**9)
+    stop_ns = max(now_ns, start_ns + max(points, 1) * 1_000_000)
+    minute_end = minute_start + MINUTE_NS - 1_000_000
+    return start_ns, min(stop_ns, minute_end)
+
+
 def send_recent_fixture(otlp_url: str, token: str | None, points: int = 5) -> list[dict]:
     """Generate and POST a recent synthetic fixture batch through baseline-log-collector."""
     seed_mod = runpy.run_path(str(SCRIPTS_DIR / "seed-observability-baseline.py"))
+    now_s = time.time()
+    sec_in_minute = now_s % 60
+    if sec_in_minute >= 60 - MINUTE_END_GUARD_SECONDS:
+        time.sleep(60 - sec_in_minute + 0.5)
     now_ns = time.time_ns()
-    start_ns = now_ns - 60 * 10**9
-    otlp, _ = seed_mod["fixture"](start_ns, now_ns, points, "document-service-fixture")
+    start_ns, stop_ns = fixture_window_ns(now_ns, points)
+    otlp, _ = seed_mod["fixture"](start_ns, stop_ns, points, "document-service-fixture")
     for signal, payload in otlp.items():
         seed_mod["post"](f"{otlp_url.rstrip('/')}/v1/{signal}", payload, token)
     logs = otlp["logs"]["resourceLogs"][0]["scopeLogs"][0]["logRecords"]

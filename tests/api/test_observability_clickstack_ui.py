@@ -10,14 +10,20 @@ CLICKSTACK_DIR = REPO_ROOT / "observability" / "clickstack"
 CHART_DIR = REPO_ROOT / "infrastructure" / "helm" / "observability-baseline"
 COMPOSE_FILE = REPO_ROOT / "docker-compose.observability-migration.yml"
 PROVISION_SCRIPT = REPO_ROOT / "scripts" / "provision-clickstack-ui.py"
+VERIFY_SCRIPT = REPO_ROOT / "scripts" / "verify-clickstack-roundtrip.py"
+SEED_SCRIPT = REPO_ROOT / "scripts" / "seed-observability-baseline.py"
 
 
-def _load_provisioner():
-    spec = importlib.util.spec_from_file_location("provision_clickstack_ui", PROVISION_SCRIPT)
+def _load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)
     return mod
+
+
+def _load_provisioner():
+    return _load_module("provision_clickstack_ui", PROVISION_SCRIPT)
 
 
 def test_webhook_sink_script_synced_between_repo_and_chart():
@@ -108,3 +114,21 @@ def test_compose_and_chart_wire_webhook_allowlist_and_non_paging_sink():
     assert "runAsNonRoot: true" in sink_tmpl
     assert "readOnlyRootFilesystem: true" in sink_tmpl
     assert "image: {{ .Values.clickstackImage }}" in sink_tmpl
+
+
+def test_roundtrip_fixture_window_stays_within_open_utc_minute():
+    verify = _load_module("verify_clickstack_roundtrip", VERIFY_SCRIPT)
+    seed = _load_module("seed_observability_baseline", SEED_SCRIPT)
+    base_minute = 1_796_938_080 * 10**9  # 2026-12-10T21:28:00Z
+    for offset_sec in (0, 1, 5, 11, 34, 51):
+        now_ns = base_minute + offset_sec * 10**9 + 409_756_897
+        start_ns, stop_ns = verify.fixture_window_ns(now_ns, points=5)
+        otlp, _ = seed.fixture(start_ns, stop_ns, 5, "document-service-fixture")
+        log_records = otlp["logs"]["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+        assert len(log_records) == 5
+        for record in log_records:
+            ts = int(record["timeUnixNano"])
+            assert base_minute <= ts < base_minute + 60 * 10**9, (
+                f"offset_sec={offset_sec}: timestamp {ts} fell outside open UTC minute"
+            )
+
