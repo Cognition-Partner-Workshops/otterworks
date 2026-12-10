@@ -1,0 +1,41 @@
+discovery.relabel "collector" {
+  targets = discovery.kubernetes.pods.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_container_name"]
+    regex         = "baseline-log-collector;collector"
+    action        = "keep"
+  }
+  rule {
+    target_label = "collector"
+    replacement  = "baseline-log-collector"
+  }
+}
+
+loki.source.kubernetes "collector" {
+  targets    = discovery.relabel.collector.output
+  forward_to = [loki.process.clickstack_retries.receiver]
+}
+
+loki.process "clickstack_retries" {
+  forward_to = []
+
+  stage.match {
+    selector = `{collector="baseline-log-collector"} |= "\tExporting failed. Will retry the request after interval.\t" |= "\"otelcol.component.id\": \"otlphttp/clickstack\""`
+
+    stage.drop {
+      older_than = "2m"
+    }
+
+    stage.metrics {
+      metric.counter {
+        name              = "clickstack_export_retries_total"
+        description       = "ClickStack export requests scheduled for retry by baseline-log-collector."
+        prefix            = "otterworks_"
+        match_all         = true
+        action            = "inc"
+        max_idle_duration = "10m"
+      }
+    }
+  }
+}

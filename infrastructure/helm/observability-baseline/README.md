@@ -191,3 +191,21 @@ Without quiescing, an EBS snapshot is crash-consistent (ClickHouse and WiredTige
 - **Collector self-metrics to ClickStack:** `service.telemetry.metrics` (`level: detailed`) exports `otelcol_receiver_accepted_*`, `otelcol_receiver_refused_*`, `otelcol_processor_dropped_*`, `otelcol_exporter_sent_*`, `otelcol_exporter_send_failed_*`, `otelcol_exporter_enqueue_failed_*`, and `otelcol_exporter_queue_*` (per exporter) to ClickStack via OTLP/HTTP every 30s (`Authorization: ${env:OTLP_INGEST_TOKEN}`), plus a local Prometheus pull endpoint on `:8888`.
 - **Non-root & namespace-scoped (within 30m CPU budget):** Because Kubernetes `fsGroup` does not apply to `hostPath`, a minimal `init-queue-dir` initContainer (reusing the pinned `clickstackImage`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities: { drop: [ALL], add: [CHOWN, FOWNER, DAC_OVERRIDE] }`) creates `clickstack/` and `legacy/` and runs `chown -R 10001:10001` only on `/var/lib/otelcol/queue`. Its resources (`10m`/`32Mi` req, `100m`/`128Mi` lim) stay below the collector container's own `30m`/`128Mi` req (`300m`/`256Mi` lim), so the Pod's effective quota footprint (`max(app, init)`) remains `30m`/`128Mi` with zero growth in the `500m` observability subtotal. The `collector` container itself runs strictly non-root (`10001:10001`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false`, with `health_check` readiness/liveness probes on `:13133`.
 - **Local offline mirror:** `observability/otel/baseline-collector-config.yaml` and `docker-compose.observability-migration.yml` mirror the chart config and pinned digests for offline validation and outage testing.
+
+### ClickStack export alerts
+
+The shared Prometheus Operator (`monitoring.coreos.com/v1`, release
+`prometheus`) scrapes the collector and Alloy every 15 seconds. Alloy counts the
+collector's ClickStack retry log messages without forwarding them to Loki or
+ClickStack. The collector's own metrics report per-signal queue utilization
+(at least 70% for 30 seconds), rejected enqueues and terminal send failures.
+The failure relabel keeps the signal and failure type distinct even when
+different counters have the same original labels. The rules evaluate in shared
+Prometheus and use the existing `page: devin` Alertmanager route. No ClickStack
+or Loki component is needed for evaluation or routing.
+
+Run the rule tests from this chart directory:
+
+```sh
+promtool test rules tests/collector-export-alerts.test.yaml
+```

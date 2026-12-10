@@ -1,0 +1,48 @@
+{{- if .Capabilities.APIVersions.Has "monitoring.coreos.com/v1" }}
+{{- range $name, $port := dict "baseline-log-collector" 8888 "baseline-log-agent" 12345 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-metrics
+  labels:
+    observability-baseline-metrics: "true"
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - name: metrics
+      port: {{ $port }}
+      targetPort: {{ $port }}
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: baseline-export-alerts
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      observability-baseline-metrics: "true"
+  endpoints:
+    - port: metrics
+      interval: 15s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: otelcol_exporter_(queue_(size|capacity)|(send|enqueue)_failed_.*)|otelcol_process_uptime_seconds_total|otterworks_clickstack_export_retries_total
+          action: keep
+        - sourceLabels: [__name__]
+          regex: otelcol_exporter_((send|enqueue)_failed_(log_records|metric_points|spans))(_total)?
+          targetLabel: collector_export_failure
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: baseline-export-alerts
+  labels:
+    release: prometheus
+spec:
+{{ .Files.Get "files/collector-export-alerts.yaml" | indent 2 }}
+{{- end }}
