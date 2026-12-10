@@ -17,6 +17,7 @@ from app.config import AppConfig
 from app.middleware.auth import require_auth
 from app.services.meilisearch_client import MeiliSearchService
 from app.services.sqs_consumer import SQSConsumer
+from app.telemetry import instrument_flask_app, record_http_metrics
 
 logger = structlog.get_logger()
 
@@ -56,6 +57,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     configure_logging(config.log_level)
 
     app = Flask(__name__)
+    instrument_flask_app(app)
     CORS(app, origins=["http://localhost:3000", "http://localhost:4200"])
 
     # Store config on the app
@@ -94,6 +96,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         method = flask_request.method
         REQUEST_COUNT.labels(method=method, endpoint=endpoint, status=response.status_code).inc()
         REQUEST_LATENCY.labels(method=method, endpoint=endpoint).observe(elapsed)
+        record_http_metrics(method, endpoint, response.status_code, elapsed)
         return response
 
     # Start SQS consumer if enabled

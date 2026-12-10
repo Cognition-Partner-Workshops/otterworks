@@ -1,0 +1,30 @@
+replicaCount: 1
+service:
+  type: ClusterIP
+  port: 8087
+  targetPort: 8087
+ingress:
+  enabled: false
+networkPolicy:
+  enabled: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+config:
+  HOST: "0.0.0.0"
+  PORT: "8087"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  MEILISEARCH_URL: http://meilisearch:7700
+  REQUIRE_AUTH: "false"
+  SQS_ENABLED: "false"
+  OTEL_ENABLED: "true"
+  OTEL_SERVICE_NAME: search-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://baseline-log-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=otterworks,deployment.environment=clickhouse
+  OTEL_PROPAGATORS: tracecontext,baggage
