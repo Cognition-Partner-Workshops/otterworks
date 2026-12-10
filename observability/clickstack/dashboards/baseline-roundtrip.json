@@ -1,0 +1,131 @@
+{
+  "name": "OtterWorks Baseline Round-Trip & Collector Health",
+  "tags": ["otterworks", "migration", "phase-2"],
+  "tiles": [
+    {
+      "name": "Synthetic Fixture Latency (ms)",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 4,
+      "config": {
+        "displayType": "line",
+        "sourceId": "$source:Metrics",
+        "select": [
+          {
+            "aggFn": "avg",
+            "metricName": "fixture.document.latency",
+            "metricType": "gauge",
+            "alias": "avg_latency_ms",
+            "where": "",
+            "whereLanguage": "lucene"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Synthetic Fixture Logs",
+      "x": 12,
+      "y": 0,
+      "w": 12,
+      "h": 4,
+      "config": {
+        "displayType": "line",
+        "sourceId": "$source:Logs",
+        "select": [
+          {
+            "aggFn": "count",
+            "alias": "synthetic_logs",
+            "where": "ServiceName:document-service-fixture",
+            "whereLanguage": "lucene"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Synthetic Fixture Spans",
+      "x": 0,
+      "y": 4,
+      "w": 12,
+      "h": 4,
+      "config": {
+        "displayType": "line",
+        "sourceId": "$source:Traces",
+        "select": [
+          {
+            "aggFn": "count",
+            "alias": "synthetic_spans",
+            "where": "ServiceName:document-service-fixture",
+            "whereLanguage": "lucene"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Collector Exported Items (Self-Metrics)",
+      "x": 12,
+      "y": 4,
+      "w": 12,
+      "h": 4,
+      "config": {
+        "displayType": "line",
+        "sourceId": "$source:Metrics",
+        "select": [
+          {
+            "aggFn": "sum",
+            "metricName": "otelcol_exporter_sent_log_records",
+            "metricType": "sum",
+            "alias": "sent_logs",
+            "where": "",
+            "whereLanguage": "lucene"
+          },
+          {
+            "aggFn": "sum",
+            "metricName": "otelcol_exporter_sent_spans",
+            "metricType": "sum",
+            "alias": "sent_spans",
+            "where": "",
+            "whereLanguage": "lucene"
+          },
+          {
+            "aggFn": "sum",
+            "metricName": "otelcol_exporter_sent_metric_points",
+            "metricType": "sum",
+            "alias": "sent_metrics",
+            "where": "",
+            "whereLanguage": "lucene"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Collector Persistent Queue Size",
+      "x": 0,
+      "y": 8,
+      "w": 24,
+      "h": 4,
+      "config": {
+        "displayType": "line",
+        "sourceId": "$source:Metrics",
+        "select": [
+          {
+            "aggFn": "max",
+            "metricName": "otelcol_exporter_queue_size",
+            "metricType": "gauge",
+            "alias": "queue_size",
+            "where": "",
+            "whereLanguage": "lucene"
+          },
+          {
+            "aggFn": "max",
+            "metricName": "otelcol_exporter_queue_capacity",
+            "metricType": "gauge",
+            "alias": "queue_capacity",
+            "where": "",
+            "whereLanguage": "lucene"
+          }
+        ]
+      }
+    }
+  ]
+}

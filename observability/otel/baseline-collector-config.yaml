@@ -1,0 +1,225 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage/clickstack:
+    directory: /var/lib/otelcol/queue/clickstack
+    timeout: 10s
+    create_directory: true
+    compaction:
+      on_start: true
+      on_rebound: true
+      directory: /var/lib/otelcol/queue/clickstack
+      rebound_needed_threshold_mib: 64
+      rebound_trigger_threshold_mib: 16
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 180
+    spike_limit_mib: 45
+  transform/redact_share_tokens:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+    log_statements:
+      - context: log
+        statements:
+          - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+  transform/metrics_labels:
+    error_mode: ignore
+    metric_statements:
+      - context: resource
+        statements:
+          - set(resource.attributes["service.name"], resource.attributes["service"]) where (resource.attributes["service.name"] == nil or resource.attributes["service.name"] == "") and resource.attributes["service"] != nil and resource.attributes["service"] != ""
+          - set(resource.attributes["service"], resource.attributes["service.name"]) where (resource.attributes["service"] == nil or resource.attributes["service"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+          - set(resource.attributes["k8s.namespace.name"], resource.attributes["namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["namespace"] != nil and resource.attributes["namespace"] != ""
+          - set(resource.attributes["k8s.namespace.name"], resource.attributes["service.namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["service.namespace"] != nil and resource.attributes["service.namespace"] != ""
+          - set(resource.attributes["k8s.namespace.name"], "otterworks-clickhouse") where resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == ""
+          - set(resource.attributes["namespace"], resource.attributes["k8s.namespace.name"]) where resource.attributes["namespace"] == nil or resource.attributes["namespace"] == ""
+          - set(resource.attributes["instance"], resource.attributes["k8s.pod.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["k8s.pod.name"] != nil and resource.attributes["k8s.pod.name"] != ""
+          - set(resource.attributes["instance"], resource.attributes["service.instance.id"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.instance.id"] != nil and resource.attributes["service.instance.id"] != ""
+          - set(resource.attributes["instance"], resource.attributes["host.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["host.name"] != nil and resource.attributes["host.name"] != ""
+          - set(resource.attributes["instance"], resource.attributes["service.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+          - set(resource.attributes["service.instance.id"], resource.attributes["instance"]) where (resource.attributes["service.instance.id"] == nil or resource.attributes["service.instance.id"] == "") and resource.attributes["instance"] != nil and resource.attributes["instance"] != ""
+          - set(resource.attributes["language"], "go") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "api-gateway" or resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector")
+          - set(resource.attributes["language"], "java") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "report-service")
+          - set(resource.attributes["language"], "rust") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "file-service"
+          - set(resource.attributes["language"], "python") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "search-service")
+          - set(resource.attributes["language"], "nodejs") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "collab-service"
+          - set(resource.attributes["language"], "kotlin") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "notification-service"
+          - set(resource.attributes["language"], "scala") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "analytics-service"
+          - set(resource.attributes["language"], "ruby") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "admin-service"
+          - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "audit-service"
+          - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+          - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] == "dotnet"
+          - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["telemetry.sdk.language"] == "js" or resource.attributes["telemetry.sdk.language"] == "webjs")
+          - set(resource.attributes["language"], resource.attributes["telemetry.sdk.language"]) where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] != nil and resource.attributes["telemetry.sdk.language"] != ""
+          - set(resource.attributes["language"], "unknown") where resource.attributes["language"] == nil or resource.attributes["language"] == ""
+          - set(resource.attributes["tier"], "gateway") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and resource.attributes["service"] == "api-gateway"
+          - set(resource.attributes["tier"], "frontend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+          - set(resource.attributes["tier"], "infrastructure") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector" or resource.attributes["service"] == "redis" or resource.attributes["service"] == "postgres")
+          - set(resource.attributes["tier"], "backend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "file-service" or resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "collab-service" or resource.attributes["service"] == "notification-service" or resource.attributes["service"] == "search-service" or resource.attributes["service"] == "analytics-service" or resource.attributes["service"] == "admin-service" or resource.attributes["service"] == "audit-service" or resource.attributes["service"] == "report-service")
+          - set(resource.attributes["tier"], "unknown") where resource.attributes["tier"] == nil or resource.attributes["tier"] == ""
+  transform/logs_loki_labels:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(log.attributes["k8s.namespace.name"], log.attributes["k8s_namespace_name"]) where log.attributes["k8s.namespace.name"] == nil and log.attributes["k8s_namespace_name"] != nil
+          - set(log.attributes["k8s.pod.name"], log.attributes["k8s_pod_name"]) where log.attributes["k8s.pod.name"] == nil and log.attributes["k8s_pod_name"] != nil
+          - set(log.attributes["k8s.container.name"], log.attributes["k8s_container_name"]) where log.attributes["k8s.container.name"] == nil and log.attributes["k8s_container_name"] != nil
+          - set(log.attributes["service.name"], log.attributes["service_name"]) where log.attributes["service.name"] == nil and log.attributes["service_name"] != nil
+          - set(log.attributes["service.name"], log.attributes["k8s_container_name"]) where log.attributes["service.name"] == nil and log.attributes["k8s_container_name"] != nil
+          - set(log.attributes["service.job"], log.attributes["job"]) where log.attributes["service.job"] == nil and log.attributes["job"] != nil
+          - delete_key(log.attributes, "loki.attribute.labels")
+          - delete_key(log.attributes, "k8s_namespace_name")
+          - delete_key(log.attributes, "k8s_pod_name")
+          - delete_key(log.attributes, "k8s_container_name")
+  groupbyattrs/logs:
+    keys:
+      - k8s.namespace.name
+      - k8s.pod.name
+      - k8s.container.name
+      - service.name
+      - service.job
+      - log.source
+  transform/logs:
+    error_mode: ignore
+    log_statements:
+      - context: resource
+        statements:
+          - set(resource.attributes["log.source"], "synthetic") where resource.attributes["log.source"] == nil and resource.attributes["dataset"] == "synthetic"
+          - set(resource.attributes["log.source"], "sdk-bridge") where resource.attributes["log.source"] == nil
+      - context: log
+        statements:
+          - set(log.cache["json"], ParseJSON(log.body)) where IsString(log.body) and IsMatch(log.body, "^\\s*\\{.*\\}\\s*$")
+          - set(log.attributes["message"], log.cache["json"]["message"]) where log.cache["json"] != nil and log.cache["json"]["message"] != nil and log.attributes["message"] == nil
+          - set(log.attributes["message"], log.cache["json"]["msg"]) where log.cache["json"] != nil and log.cache["json"]["msg"] != nil and log.attributes["message"] == nil
+          - set(log.attributes["service"], log.cache["json"]["service"]) where log.cache["json"] != nil and log.cache["json"]["service"] != nil and log.attributes["service"] == nil
+          - set(log.attributes["request_id"], log.cache["json"]["request_id"]) where log.cache["json"] != nil and log.cache["json"]["request_id"] != nil and log.attributes["request_id"] == nil
+          - set(log.attributes["user_id"], log.cache["json"]["user_id"]) where log.cache["json"] != nil and log.cache["json"]["user_id"] != nil and log.attributes["user_id"] == nil
+          - set(log.attributes["method"], log.cache["json"]["method"]) where log.cache["json"] != nil and log.cache["json"]["method"] != nil and log.attributes["method"] == nil
+          - set(log.attributes["path"], log.cache["json"]["path"]) where log.cache["json"] != nil and log.cache["json"]["path"] != nil and log.attributes["path"] == nil
+          - set(log.attributes["status"], log.cache["json"]["status"]) where log.cache["json"] != nil and log.cache["json"]["status"] != nil and log.attributes["status"] == nil
+          - set(log.attributes["duration_ms"], log.cache["json"]["duration_ms"]) where log.cache["json"] != nil and log.cache["json"]["duration_ms"] != nil and log.attributes["duration_ms"] == nil
+          - set(log.attributes["error.type"], log.cache["json"]["error"]["type"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["error"]) and log.cache["json"]["error"]["type"] != nil
+          - set(log.attributes["error.message"], log.cache["json"]["error"]["message"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["error"]) and log.cache["json"]["error"]["message"] != nil
+          - set(log.attributes["error.stack"], log.cache["json"]["error"]["stack"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["error"]) and log.cache["json"]["error"]["stack"] != nil
+          - set(log.attributes["error"], log.cache["json"]["error"]) where log.cache["json"] != nil and IsString(log.cache["json"]["error"]) and log.attributes["error"] == nil
+          - set(log.attributes["tenant_id"], log.cache["json"]["tenant_id"]) where log.cache["json"] != nil and log.cache["json"]["tenant_id"] != nil and log.attributes["tenant_id"] == nil
+          - set(log.attributes["document_id"], log.cache["json"]["document_id"]) where log.cache["json"] != nil and log.cache["json"]["document_id"] != nil and log.attributes["document_id"] == nil
+          - set(log.attributes["event"], log.cache["json"]["event"]) where log.cache["json"] != nil and log.cache["json"]["event"] != nil and log.attributes["event"] == nil
+          - set(log.attributes["latency_ms"], log.cache["json"]["latency_ms"]) where log.cache["json"] != nil and log.cache["json"]["latency_ms"] != nil and log.attributes["latency_ms"] == nil
+          - set(log.attributes["dataset"], log.cache["json"]["dataset"]) where log.cache["json"] != nil and log.cache["json"]["dataset"] != nil and log.attributes["dataset"] == nil
+          - set(log.attributes["signal"], log.cache["json"]["signal"]) where log.cache["json"] != nil and log.cache["json"]["signal"] != nil and log.attributes["signal"] == nil
+          - set(log.attributes["trace_id"], log.cache["json"]["trace_id"]) where log.cache["json"] != nil and IsString(log.cache["json"]["trace_id"]) and log.attributes["trace_id"] == nil
+          - set(log.attributes["span_id"], log.cache["json"]["span_id"]) where log.cache["json"] != nil and IsString(log.cache["json"]["span_id"]) and log.attributes["span_id"] == nil
+          - set(log.trace_id.string, log.cache["json"]["trace_id"]) where log.cache["json"] != nil and (log.trace_id.string == "" or log.trace_id.string == "00000000000000000000000000000000") and IsString(log.cache["json"]["trace_id"]) and IsMatch(log.cache["json"]["trace_id"], "^[0-9a-fA-F]{32}$")
+          - set(log.span_id.string, log.cache["json"]["span_id"]) where log.cache["json"] != nil and (log.span_id.string == "" or log.span_id.string == "0000000000000000") and IsString(log.cache["json"]["span_id"]) and IsMatch(log.cache["json"]["span_id"], "^[0-9a-fA-F]{16}$")
+          # Fallback for Rust tracing-subscriber JSON logs (e.g. file-service) that nest event fields under fields.*
+          - set(log.attributes["message"], log.cache["json"]["fields"]["message"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["message"] != nil and log.attributes["message"] == nil
+          - set(log.attributes["service"], log.cache["json"]["fields"]["service"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["service"] != nil and log.attributes["service"] == nil
+          - set(log.attributes["request_id"], log.cache["json"]["fields"]["request_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["request_id"] != nil and log.attributes["request_id"] == nil
+          - set(log.attributes["user_id"], log.cache["json"]["fields"]["user_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["user_id"] != nil and log.attributes["user_id"] == nil
+          - set(log.attributes["method"], log.cache["json"]["fields"]["method"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["method"] != nil and log.attributes["method"] == nil
+          - set(log.attributes["path"], log.cache["json"]["fields"]["path"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["path"] != nil and log.attributes["path"] == nil
+          - set(log.attributes["status"], log.cache["json"]["fields"]["status"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["status"] != nil and log.attributes["status"] == nil
+          - set(log.attributes["duration_ms"], log.cache["json"]["fields"]["duration_ms"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["duration_ms"] != nil and log.attributes["duration_ms"] == nil
+          - set(log.attributes["tenant_id"], log.cache["json"]["fields"]["tenant_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["tenant_id"] != nil and log.attributes["tenant_id"] == nil
+          - set(log.attributes["document_id"], log.cache["json"]["fields"]["document_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and log.cache["json"]["fields"]["document_id"] != nil and log.attributes["document_id"] == nil
+          - set(log.attributes["error"], log.cache["json"]["fields"]["error"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and IsString(log.cache["json"]["fields"]["error"]) and log.attributes["error"] == nil
+          - set(log.attributes["trace_id"], log.cache["json"]["fields"]["trace_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and IsString(log.cache["json"]["fields"]["trace_id"]) and log.attributes["trace_id"] == nil
+          - set(log.attributes["span_id"], log.cache["json"]["fields"]["span_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and IsString(log.cache["json"]["fields"]["span_id"]) and log.attributes["span_id"] == nil
+          - set(log.trace_id.string, log.cache["json"]["fields"]["trace_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and (log.trace_id.string == "" or log.trace_id.string == "00000000000000000000000000000000") and IsString(log.cache["json"]["fields"]["trace_id"]) and IsMatch(log.cache["json"]["fields"]["trace_id"], "^[0-9a-fA-F]{32}$")
+          - set(log.span_id.string, log.cache["json"]["fields"]["span_id"]) where log.cache["json"] != nil and IsMap(log.cache["json"]["fields"]) and (log.span_id.string == "" or log.span_id.string == "0000000000000000") and IsString(log.cache["json"]["fields"]["span_id"]) and IsMatch(log.cache["json"]["fields"]["span_id"], "^[0-9a-fA-F]{16}$")
+          - set(log.severity_text, "DEBUG") where log.severity_text == "" and log.cache["json"] != nil and ((IsString(log.cache["json"]["level"]) and IsMatch(log.cache["json"]["level"], "(?i)^debug$")) or log.cache["json"]["level"] == 10 or log.cache["json"]["level"] == 20)
+          - set(log.severity_number, SEVERITY_NUMBER_DEBUG) where log.severity_number == 0 and log.severity_text == "DEBUG"
+          - set(log.severity_text, "INFO") where log.severity_text == "" and log.cache["json"] != nil and ((IsString(log.cache["json"]["level"]) and IsMatch(log.cache["json"]["level"], "(?i)^info$")) or log.cache["json"]["level"] == 30)
+          - set(log.severity_number, SEVERITY_NUMBER_INFO) where log.severity_number == 0 and log.severity_text == "INFO"
+          - set(log.severity_text, "WARN") where log.severity_text == "" and log.cache["json"] != nil and ((IsString(log.cache["json"]["level"]) and IsMatch(log.cache["json"]["level"], "(?i)^warn(ing)?$")) or log.cache["json"]["level"] == 40)
+          - set(log.severity_number, SEVERITY_NUMBER_WARN) where log.severity_number == 0 and log.severity_text == "WARN"
+          - set(log.severity_text, "ERROR") where log.severity_text == "" and log.cache["json"] != nil and ((IsString(log.cache["json"]["level"]) and IsMatch(log.cache["json"]["level"], "(?i)^error$")) or log.cache["json"]["level"] == 50)
+          - set(log.severity_number, SEVERITY_NUMBER_ERROR) where log.severity_number == 0 and log.severity_text == "ERROR"
+          - set(log.severity_text, "FATAL") where log.severity_text == "" and log.cache["json"] != nil and ((IsString(log.cache["json"]["level"]) and IsMatch(log.cache["json"]["level"], "(?i)^fatal$")) or log.cache["json"]["level"] == 60)
+          - set(log.severity_number, SEVERITY_NUMBER_FATAL) where log.severity_number == 0 and log.severity_text == "FATAL"
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+    send_batch_max_size: 1024
+exporters:
+  otlphttp/clickstack:
+    endpoint: http://clickstack:4318
+    headers:
+      Authorization: "${env:OTLP_INGEST_TOKEN}"
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 2048
+      block_on_overflow: false
+      storage: file_storage/clickstack
+service:
+  extensions: [health_check, file_storage/clickstack]
+  telemetry:
+    resource:
+      service.name: baseline-log-collector
+      service: baseline-log-collector
+      language: go
+      tier: infrastructure
+      k8s.namespace.name: "otterworks-clickhouse"
+      namespace: "otterworks-clickhouse"
+      instance: baseline-log-collector
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+        - periodic:
+            interval: 30000
+            timeout: 10000
+            exporter:
+              otlp:
+                protocol: http/protobuf
+                endpoint: http://clickstack:4318
+                headers:
+                  - name: Authorization
+                    value: "${env:OTLP_INGEST_TOKEN}"
+  pipelines:
+    logs/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/logs_loki_labels, groupbyattrs/logs, transform/logs, transform/redact_share_tokens, batch]
+      exporters: [otlphttp/clickstack]
+    metrics/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/metrics_labels, batch]
+      exporters: [otlphttp/clickstack]
+    traces/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact_share_tokens, batch]
+      exporters: [otlphttp/clickstack]
