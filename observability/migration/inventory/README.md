@@ -50,3 +50,15 @@ pip install pyyaml promql-parser==0.12.0
 python3 observability/migration/inventory/build_alerts.py --live <dump-dir>
 python3 -m pytest tests/api/test_alerts_inventory.py   # OTTERWORKS_LIVE_DUMP=<dump-dir> adds the live check
 ```
+
+## parity-manifest.yaml
+
+`../parity-manifest.yaml` merges the four inventories into one row per alert, recording
+rule, dashboard panel, saved log query and trace view (owner, legacy query, empty phase-4
+target, parity method, status). Phase 5 proves it; rows with `parity.required: true` must
+all reach `proven`. Regenerate after any inventory change:
+
+```sh
+python3 observability/migration/build_parity_manifest.py          # --check fails if stale
+python3 -m pytest tests/api/test_parity_manifest.py
+```
