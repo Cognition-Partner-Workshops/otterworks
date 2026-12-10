@@ -67,9 +67,16 @@ if ! kubectl -n "$namespace" get secret baseline-otlp -o name --ignore-not-found
     kubectl -n "$namespace" create secret generic baseline-otlp --from-file=key=/dev/stdin
 fi
 
-helm upgrade --install observability-baseline "$repo/infrastructure/helm/observability-baseline" \
-  --namespace "$namespace" --wait --timeout 8m
+loki_helm_args=()
+if [ "${ENABLE_LEGACY_LOKI:-false}" = "true" ]; then
+  loki_helm_args+=(--set loki.enabled=true)
+fi
 
-aws secretsmanager get-secret-value --region "${AWS_REGION:-us-east-1}" \
-  --secret-id otterworks/dev/observability/logins --query SecretString --output text |
-  python3 "$repo/scripts/register-observability-loki.py"
+helm upgrade --install observability-baseline "$repo/infrastructure/helm/observability-baseline" \
+  --namespace "$namespace" "${loki_helm_args[@]}" --wait --timeout 8m
+
+if [ "${ENABLE_LEGACY_LOKI:-false}" = "true" ]; then
+  aws secretsmanager get-secret-value --region "${AWS_REGION:-us-east-1}" \
+    --secret-id otterworks/dev/observability/logins --query SecretString --output text |
+    python3 "$repo/scripts/register-observability-loki.py"
+fi

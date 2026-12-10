@@ -1,6 +1,7 @@
 {{- if ne .Release.Namespace "otterworks-clickhouse" }}
 {{- fail "This chart is only for the otterworks-clickhouse tenant" }}
 {{- end }}
+{{- $lokiEnabled := and .Values.loki .Values.loki.enabled }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -39,16 +40,20 @@ data:
     loki.source.kubernetes "pods" {
       targets = discovery.relabel.pods.output
       forward_to = [
+{{- if $lokiEnabled }}
         loki.write.tenant.receiver,
+{{- end }}
         otelcol.receiver.loki.clickhouse.receiver,
       ]
     }
+{{- if $lokiEnabled }}
 
     loki.write "tenant" {
       endpoint {
         url = "http://loki:3100/loki/api/v1/push"
       }
     }
+{{- end }}
 
     otelcol.receiver.loki "clickhouse" {
       output {
