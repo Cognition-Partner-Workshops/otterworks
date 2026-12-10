@@ -57,7 +57,7 @@ async def test_list_documents_with_filters(
 
 
 @pytest.mark.asyncio
-async def test_list_documents_constant_query_count_and_recent_versions(
+async def test_list_documents_constant_query_count(
     db_session: AsyncSession, owner_id: uuid.UUID
 ):
     service = DocumentService(db_session)
@@ -89,16 +89,8 @@ async def test_list_documents_constant_query_count_and_recent_versions(
 
     assert total == 15
     assert len(items) == 15
-    assert len(statements) <= 5, f"Expected constant <=5 queries, got {len(statements)}"
-
-    by_id = {d.id: d for d in items}
-    assert [v.version_number for v in by_id[first_doc.id].recent_versions] == [
-        7,
-        6,
-        5,
-        4,
-        3,
-    ]
+    assert len(statements) == 2, f"Expected constant 2 queries, got {len(statements)}"
+    assert all("document_versions" not in stmt for stmt in statements)
 
     empty_items, empty_total = await service.list_documents(owner_id=uuid.uuid4())
     assert empty_items == []

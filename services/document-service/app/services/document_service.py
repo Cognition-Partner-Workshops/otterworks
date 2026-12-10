@@ -7,6 +7,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import noload
 
 from app.models.document import Comment, Document, DocumentVersion, Template
 from app.schemas.document import (
@@ -89,52 +90,28 @@ class DocumentService:
         page: int = 1,
         size: int = 20,
     ) -> tuple[list[Document], int]:
-        base = select(Document).where(
-            Document.is_deleted.is_(False), Document.is_template.is_(False)
-        )
+        filters = [
+            Document.is_deleted.is_(False),
+            Document.is_template.is_(False),
+        ]
         if owner_id:
-            base = base.where(Document.owner_id == owner_id)
+            filters.append(Document.owner_id == owner_id)
         if folder_id:
-            base = base.where(Document.folder_id == folder_id)
+            filters.append(Document.folder_id == folder_id)
 
-        count_q = select(func.count()).select_from(base.subquery())
+        count_q = select(func.count(Document.id)).where(*filters)
         total = (await self.db.execute(count_q)).scalar_one()
 
-        query = base.order_by(Document.updated_at.desc())
-        query = query.offset((page - 1) * size).limit(size)
+        query = (
+            select(Document)
+            .where(*filters)
+            .options(noload(Document.versions), noload(Document.comments))
+            .order_by(Document.updated_at.desc())
+            .offset((page - 1) * size)
+            .limit(size)
+        )
         result = await self.db.execute(query)
         documents = list(result.scalars().all())
-
-        if documents:
-            doc_ids = [doc.id for doc in documents]
-            ranked = (
-                select(
-                    DocumentVersion.id.label("version_id"),
-                    func.row_number()
-                    .over(
-                        partition_by=DocumentVersion.document_id,
-                        order_by=DocumentVersion.version_number.desc(),
-                    )
-                    .label("rn"),
-                )
-                .where(DocumentVersion.document_id.in_(doc_ids))
-                .subquery()
-            )
-            ver_result = await self.db.execute(
-                select(DocumentVersion)
-                .join(ranked, DocumentVersion.id == ranked.c.version_id)
-                .where(ranked.c.rn <= 5)
-                .order_by(
-                    DocumentVersion.document_id,
-                    DocumentVersion.version_number.desc(),
-                )
-            )
-            versions_by_doc: dict[UUID, list[DocumentVersion]] = {}
-            for ver in ver_result.scalars().all():
-                versions_by_doc.setdefault(ver.document_id, []).append(ver)
-            for doc in documents:
-                doc.recent_versions = versions_by_doc.get(doc.id, [])
-
         return documents, total
 
     async def update(
