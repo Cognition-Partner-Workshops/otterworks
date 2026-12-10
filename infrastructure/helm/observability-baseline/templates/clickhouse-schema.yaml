@@ -13,18 +13,18 @@ data:
   otterworks-system-log-ttl.xml: |
     <clickhouse>
       <asynchronous_metric_log>
-        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
       </asynchronous_metric_log>
       <part_log>
-        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
       </part_log>
       <query_log>
-        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
       </query_log>
       <query_views_log>
-        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
       </query_views_log>
       <trace_log>
-        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
       </trace_log>
     </clickhouse>
