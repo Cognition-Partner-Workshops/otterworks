@@ -43,6 +43,10 @@ DATABASE_READY=false
 # Deploy only the services the lab needs. At 100 tenants the difference between
 # "core" and "full" is roughly 100 vCPU of requests. Defaults to "full" so no
 # existing lab loses a service; see the catalog in platform/delivery/.
+PROFILE_EXPLICIT=false
+if [ -n "${TENANT_PROFILE:-}" ]; then
+  PROFILE_EXPLICIT=true
+fi
 PROFILE="${TENANT_PROFILE:-full}"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -51,7 +55,7 @@ while [ $# -gt 0 ]; do
     --branch)      TENANT_BRANCH_ARG="$2"; shift 2 ;;
     --ttl)         TTL="$2"; shift 2 ;;
     --host-suffix) HOST_SUFFIX="$2"; shift 2 ;;
-    --profile)     PROFILE="$2"; shift 2 ;;
+    --profile)     PROFILE="$2"; PROFILE_EXPLICIT=true; shift 2 ;;
     --skip-db)     SKIP_DB=true; shift ;;
     --database-ready) DATABASE_READY=true; shift ;;
     -*)            err "Unknown flag: $1"; exit 1 ;;
@@ -119,6 +123,22 @@ log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> exp
 # RBAC; writing a kubeconfig would instead auth as the IRSA IAM role, which is
 # not mapped in aws-auth. Only build a kubeconfig when running outside the cluster.
 tenant_kubeconfig
+# Preserve an existing tenant's profile and CPU request cap across dashboard
+# redeploys when the caller did not pass --profile explicitly.
+if [ "${PROFILE_EXPLICIT}" = false ]; then
+  EXISTING_PROFILE="$(kubectl get ns "${NS}" -o jsonpath='{.metadata.labels.demo/profile}' 2>/dev/null || true)"
+  if [ "${EXISTING_PROFILE}" = "core" ] || [ "${EXISTING_PROFILE}" = "full" ]; then
+    PROFILE="${EXISTING_PROFILE}"
+    case "${PROFILE}" in
+      core) TENANT_SERVICES=("${PROFILE_CORE_SERVICES[@]}") ;;
+      full) TENANT_SERVICES=("${ALL_SERVICES[@]}") ;;
+    esac
+  fi
+fi
+CPU_REQUEST_QUOTA="$(kubectl get ns "${NS}" -o jsonpath='{.metadata.annotations.demo/cpu-request-quota}' 2>/dev/null || true)"
+if [ -z "${CPU_REQUEST_QUOTA}" ]; then
+  CPU_REQUEST_QUOTA="4"
+fi
 log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs
 
@@ -192,6 +212,7 @@ metadata:
     demo/expires-at: "${EXPIRES_AT}"
     demo/expires-at-epoch: "${EXPIRES_EPOCH}"
     demo/attendee-id: "${ATTENDEE_ID}"
+    demo/cpu-request-quota: "${CPU_REQUEST_QUOTA}"
 ---
 apiVersion: v1
 kind: ResourceQuota
@@ -202,7 +223,7 @@ spec:
   hard:
     # Requests are what actually reserve node capacity, so they stay tight --
     # this is the number that decides how many tenants fit on the cluster.
-    requests.cpu: "4"
+    requests.cpu: "${CPU_REQUEST_QUOTA}"
     requests.memory: 8Gi
     # Limits only cap bursting, but the quota counts them, and the full service
     # set declares ~9.25 CPU of limits. At 8 the last two Deployments to be
