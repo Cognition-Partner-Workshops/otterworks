@@ -35,10 +35,17 @@ RUN gradle dependencies --no-daemon || true
 COPY src ./src
 RUN gradle bootJar --no-daemon
 
+ARG OTEL_JAVAAGENT_VERSION=2.10.0
+ARG OTEL_JAVAAGENT_SHA256=d05f6e36fac8db629263a6aaec2841cc934d064d7b19bfe38425b604b8b54926
+RUN curl -fsSL "${MAVEN_MIRROR:-https://repo1.maven.org/maven2/}io/opentelemetry/javaagent/opentelemetry-javaagent/${OTEL_JAVAAGENT_VERSION}/opentelemetry-javaagent-${OTEL_JAVAAGENT_VERSION}.jar" \
+      -o /app/opentelemetry-javaagent.jar \
+    && echo "${OTEL_JAVAAGENT_SHA256}  /app/opentelemetry-javaagent.jar" | sha256sum -c -
+
 FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/build/libs/*.jar app.jar
+COPY --from=builder /app/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
 
 RUN useradd -r -u 1001 appuser
 USER appuser
