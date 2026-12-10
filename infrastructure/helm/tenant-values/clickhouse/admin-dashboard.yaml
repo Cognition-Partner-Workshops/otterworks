@@ -1,0 +1,12 @@
+# OpenTelemetry (wave 3): the SPA sends browser traces, metrics and logs as OTLP/HTTP
+# protobuf to same-origin /otlp/v1/*, which nginx proxies to the dedicated browser port
+# on the tenant collector. Held off by default until gate g-browser-abuse is approved.
+config:
+  OTEL_BROWSER_ENABLED: "false"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://baseline-log-collector:4320
+  OTEL_REAL_IP_FROM: "10.42.0.0/16"
+  OTEL_SERVICE_NAME: admin-dashboard
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=otterworks,deployment.environment=clickhouse
+resources:
+  requests:
+    cpu: 50m
