@@ -1,0 +1,36 @@
+host: clickstack.demo.otterworks.app
+ingressNamespace: ingress-nginx
+otlpSecretName: baseline-otlp
+clickstackImage: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+lokiImage: grafana/loki:3.6.4@sha256:be31579ac047e9f78b81e48f3b69d3af709e7299b431d5aa78bcda43382f9511
+logAgentImage: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+collectorImage: otel/opentelemetry-collector-contrib:0.146.1@sha256:f6e429c1052ab50f85a7afa5f7e32f25931697751622b0e1f453d10f79a1df3c
+basicAuthSecret: obs-basic-auth
+loki:
+  # Retired once past the post-cutover rollback window. Set to true only to
+  # re-enable the tenant Loki deployment, Alloy Loki sink, and legacy Grafana
+  # Loki dashboard during an emergency rollback.
+  enabled: false
+collector:
+  # Tenant-scoped node hostPath under the observability-baseline directory
+  # (the hosted k3s cluster has no StorageClass, so PVCs stay Pending).
+  # Target disk bound: <= 1Gi (well within ~31 GiB remaining headroom).
+  queueHostPath: /var/lib/otterworks/observability-baseline/collector-queue
+  # Phase 3 dual-write hook: set legacyExporter.enabled=true and endpoint when
+  # adding a legacy exporter alongside ClickStack. It gets an isolated
+  # file_storage/legacy queue and dedicated pipelines so a ClickStack outage
+  # never back-pressures legacy delivery.
+  legacyExporter:
+    enabled: false
+    endpoint: ""
+    signals: []
+clickstack:
+  # Allow ClickStack UI (HyperDX) alert webhooks to deliver to the in-namespace
+  # non-paging shadow sink without tripping HyperDX's private-IP SSRF guard.
+  webhookHostnameAllowlist: "alert-webhook-sink,alert-webhook-sink.otterworks-clickhouse.svc.cluster.local"
+alertSink:
+  # Opt-in non-paging HTTP webhook sink (reuses clickstackImage, 10m CPU req).
+  # Disabled by default to preserve the 500m observability CPU subtotal and
+  # 100m free headroom for non-core service batches in otterworks-clickhouse.
+  enabled: false
+  port: 8090

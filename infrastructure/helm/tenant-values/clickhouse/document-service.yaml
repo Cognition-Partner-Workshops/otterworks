@@ -1,0 +1,12 @@
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+monitoring:
+  # ClickHouse observability-oncall (#3736) is the sole On-Call paging path
+  # for otterworks-clickhouse. Keep legacy PrometheusRule alerting disabled so
+  # tenant alerts never hit shared Alertmanager's devin-oncall fallback route.
+  rules:
+    enabled: false
+  dashboard:
+    enabled: false

@@ -1,0 +1,42 @@
+{{- if and .Values.loki .Values.loki.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: observability-baseline-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  baseline-observability-migration.json: |
+    {
+      "uid": "ow-observability-baseline",
+      "title": "OtterWorks Observability Migration: Legacy",
+      "schemaVersion": 39,
+      "time": {"from": "now-7d", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "type": "logs",
+          "title": "Synthetic document logs",
+          "gridPos": {"x": 0, "y": 0, "w": 24, "h": 11},
+          "datasource": {"type": "loki", "uid": "ow-observability-loki"},
+          "targets": [{"refId": "A", "expr": "{dataset=\"synthetic\",signal=\"log\"} | json"}]
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "Synthetic events by signal",
+          "gridPos": {"x": 0, "y": 11, "w": 24, "h": 8},
+          "datasource": {"type": "loki", "uid": "ow-observability-loki"},
+          "targets": [{"refId": "A", "expr": "sum by (signal) (count_over_time({dataset=\"synthetic\"}[1h]))"}]
+        },
+        {
+          "id": 3,
+          "type": "logs",
+          "title": "Live tenant container logs",
+          "gridPos": {"x": 0, "y": 19, "w": 24, "h": 10},
+          "datasource": {"type": "loki", "uid": "ow-observability-loki"},
+          "targets": [{"refId": "A", "expr": "{k8s_namespace_name=\"otterworks-clickhouse\"}"}]
+        }
+      ]
+    }
+{{- end }}

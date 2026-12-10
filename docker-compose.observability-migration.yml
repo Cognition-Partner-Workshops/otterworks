@@ -1,0 +1,85 @@
+# Offline mirror of the otterworks-clickhouse ClickStack + hardened
+# baseline-log-collector stack (infrastructure/helm/observability-baseline/)
+# for local dual-write, persistent-queue, and self-metrics testing.
+#
+# Usage:
+#   docker compose -f docker-compose.observability-migration.yml up -d
+#   curl -sf http://127.0.0.1:13133/          # collector health_check
+#   curl -sf http://127.0.0.1:8888/metrics    # collector self-metrics
+
+services:
+  clickstack:
+    image: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+    environment:
+      HYPERDX_APP_URL: http://localhost:8080
+      FRONTEND_URL: http://localhost:8080
+      USAGE_STATS_ENABLED: "false"
+      ENABLE_INGESTION_API_KEY: "true"
+      INGESTION_API_KEY: "${OTLP_INGEST_TOKEN:-local-offline-otlp-token}"
+      WEBHOOK_HOSTNAME_ALLOWLIST: "alert-webhook-sink,localhost,127.0.0.1"
+    ports:
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:14318:4318"
+    volumes:
+      - clickstack_data:/var/lib/clickhouse
+      - clickstack_mongo:/data/db
+      - ./observability/clickhouse:/etc/clickstack-ddl:ro
+    restart: unless-stopped
+
+  collector-queue-init:
+    image: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "mkdir -p /var/lib/otelcol/queue/clickstack /var/lib/otelcol/queue/legacy && chown -R 10001:10001 /var/lib/otelcol/queue"
+    volumes:
+      - collector_queue:/var/lib/otelcol/queue
+    restart: "no"
+
+  baseline-log-collector:
+    image: otel/opentelemetry-collector-contrib:0.146.1@sha256:f6e429c1052ab50f85a7afa5f7e32f25931697751622b0e1f453d10f79a1df3c
+    command:
+      - --config=/etc/tenant-collector/collector.yaml
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      OTLP_INGEST_TOKEN: "${OTLP_INGEST_TOKEN:-local-offline-otlp-token}"
+    ports:
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:13133:13133"
+    volumes:
+      - ./observability/otel/baseline-collector-config.yaml:/etc/tenant-collector/collector.yaml:ro
+      - collector_queue:/var/lib/otelcol/queue
+    depends_on:
+      collector-queue-init:
+        condition: service_completed_successfully
+    # Distroless collector image; check health_check on host port 13133.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  alert-webhook-sink:
+    image: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+    entrypoint: ["node", "/etc/webhook-sink/server.js"]
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      WEBHOOK_SINK_PORT: "8090"
+    ports:
+      - "127.0.0.1:18090:8090"
+    volumes:
+      - ./observability/clickstack/webhook-sink/server.js:/etc/webhook-sink/server.js:ro
+    restart: unless-stopped
+
+volumes:
+  clickstack_data:
+  clickstack_mongo:
+  collector_queue:
