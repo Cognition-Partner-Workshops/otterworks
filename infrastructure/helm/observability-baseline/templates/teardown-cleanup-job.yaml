@@ -1,0 +1,52 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "This chart is only for the otterworks-clickhouse tenant" }}
+{{- end }}
+# Tenant-scoped pre-delete hook Job to clean node hostPath directories under
+# /var/lib/otterworks/observability-baseline/* (clickstack, clickstack-mongo,
+# loki, and collector-queue) when observability-baseline is uninstalled during
+# tenant teardown. No StorageClass exists on the cluster, so PVC Delete reclaim
+# is unavailable; this Job keeps cleanup strictly scoped to this tenant.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: observability-baseline-hostpath-cleanup
+  annotations:
+    "helm.sh/hook": pre-delete
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 120
+  template:
+    metadata:
+      labels:
+        app: observability-baseline-hostpath-cleanup
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: cleanup
+          image: {{ .Values.clickstackImage }}
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+            - find /cleanup -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [DAC_OVERRIDE, FOWNER]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 128Mi}
+          volumeMounts:
+            - name: baseline-hostpath
+              mountPath: /cleanup
+      volumes:
+        - name: baseline-hostpath
+          hostPath:
+            path: /var/lib/otterworks/observability-baseline
+            type: DirectoryOrCreate
