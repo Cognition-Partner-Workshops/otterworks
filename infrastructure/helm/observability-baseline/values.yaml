@@ -1,5 +1,6 @@
 host: clickstack.demo.otterworks.app
 clickstackImage: clickhouse/clickstack-all-in-one:2.48.0
 lokiImage: grafana/loki:3.6.4
+logAgentImage: grafana/alloy:v1.21.3
 collectorImage: otel/opentelemetry-collector-contrib:0.146.1
 basicAuthSecret: obs-basic-auth

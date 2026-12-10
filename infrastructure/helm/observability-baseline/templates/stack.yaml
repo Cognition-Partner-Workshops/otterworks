@@ -174,15 +174,6 @@ data:
         protocols:
           http:
             endpoint: 0.0.0.0:4318
-      filelog:
-        include: [/var/log/pods/otterworks-clickhouse_*/*/*.log]
-        exclude:
-          - /var/log/pods/otterworks-clickhouse_loki-*/*/*.log
-          - /var/log/pods/otterworks-clickhouse_clickstack-*/*/*.log
-          - /var/log/pods/otterworks-clickhouse_baseline-log-collector-*/*/*.log
-        include_file_path: true
-        operators:
-          - type: container
     processors:
       memory_limiter:
         check_interval: 1s
@@ -190,8 +181,6 @@ data:
         spike_limit_mib: 40
       batch:
     exporters:
-      otlphttp/loki:
-        endpoint: http://loki:3100/otlp
       otlphttp/clickstack:
         endpoint: http://clickstack:4318
         headers:
@@ -199,10 +188,6 @@ data:
     service:
       pipelines:
         logs:
-          receivers: [filelog]
-          processors: [memory_limiter, batch]
-          exporters: [otlphttp/loki]
-        logs/otlp:
           receivers: [otlp]
           processors: [memory_limiter, batch]
           exporters: [otlphttp/clickstack]
@@ -255,26 +240,152 @@ spec:
                   name: baseline-otlp
                   key: key
           securityContext:
-            runAsUser: 0
+            runAsNonRoot: true
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           resources:
-            requests: {cpu: 70m, memory: 128Mi}
+            requests: {cpu: 30m, memory: 128Mi}
             limits: {cpu: 300m, memory: 256Mi}
           volumeMounts:
             - name: config
               mountPath: /etc/tenant-collector
               readOnly: true
-            - name: pod-logs
-              mountPath: /var/log/pods
-              readOnly: true
       volumes:
         - name: config
           configMap:
             name: baseline-log-collector
-        - name: pod-logs
-          hostPath:
-            path: /var/log/pods
-            type: Directory
+---
+# Container logs are read through the Kubernetes API with a Role bound in this
+# namespace only, so the agent cannot see other tenants' pods or the node's
+# /var/log/pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: baseline-log-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: baseline-log-agent
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: baseline-log-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: baseline-log-agent
+subjects:
+  - kind: ServiceAccount
+    name: baseline-log-agent
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-log-agent
+data:
+  config.alloy: |
+    discovery.kubernetes "pods" {
+      role = "pod"
+      namespaces {
+        names = [{{ .Release.Namespace | quote }}]
+      }
+    }
+
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        regex         = "loki|clickstack|baseline-log-collector|baseline-log-agent"
+        action        = "drop"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "k8s_namespace_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "k8s_pod_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "k8s_container_name"
+      }
+    }
+
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.pods.output
+      forward_to = [loki.write.tenant.receiver]
+    }
+
+    loki.write "tenant" {
+      endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: baseline-log-agent
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: baseline-log-agent
+  template:
+    metadata:
+      labels:
+        app: baseline-log-agent
+    spec:
+      serviceAccountName: baseline-log-agent
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 473
+        runAsGroup: 473
+      containers:
+        - name: alloy
+          image: {{ .Values.logAgentImage }}
+          args:
+            - run
+            - /etc/tenant-log-agent/config.alloy
+            - --storage.path=/var/lib/alloy/data
+            - --server.http.listen-addr=0.0.0.0:12345
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 12345
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 40m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tenant-log-agent
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/alloy/data
+      volumes:
+        - name: config
+          configMap:
+            name: baseline-log-agent
+        - name: data
+          emptyDir: {}
