@@ -1,0 +1,361 @@
+{
+  "schemaVersion": "1.0",
+  "tenant": "otterworks-clickhouse",
+  "targetBranch": "demo-observability-migration",
+  "verifiedAtUtc": "2026-12-10T22:57:40Z",
+  "guardrails": {
+    "clickhouseTtlDays": 30,
+    "clickhouseTtlPreserved": true,
+    "sharedMonitoringUntouched": true,
+    "mergePolicy": "DO_NOT_MERGE_OPEN_PR_ONLY"
+  },
+  "parity": {
+    "overallVerdict": "PASS",
+    "is100PercentParity": true,
+    "parityPct": 100,
+    "blockers": [],
+    "dimensions": {
+      "alerts": {
+        "pass": true,
+        "coreAlertsCovered": 16,
+        "coreAlertsTotal": 16,
+        "shadowAlertsActive": 2,
+        "totalClickStackAlertsActive": 18,
+        "executionErrorsCount": 0,
+        "legacyPrometheusRulesLoaded": 177,
+        "liveReplayFiredCount": 7,
+        "firedAlerts": [
+          "Core: HighLatencyP95 (api-gateway)",
+          "Core: HighLatencyP95 (document-service, file-service)",
+          "Core: HighLatencyP99 (document-service, file-service)",
+          "Core: DocumentListLatencyHigh",
+          "Core: document-service-high-latency",
+          "Core: OtterworksTenantGatewayErrorRate",
+          "Core: SyntheticErrorBurst (observability-replay)"
+        ],
+        "webhooksDelivered": {
+          "count": 19,
+          "ids": "5..23",
+          "sink": "alert-webhook-sink",
+          "windowUtc": "2026-12-10T22:50:00Z..2026-12-10T22:54:00Z"
+        }
+      },
+      "p95Latency": {
+        "pass": true,
+        "tolerancePct": 5.0,
+        "steady": {
+          "windowStartUtc": "2026-12-10T22:47:23Z",
+          "windowEndUtc": "2026-12-10T22:48:45Z",
+          "prometheusApiGatewayP95Ms": 9.806,
+          "prometheusApiGateway5mP95Ms": 9.803371,
+          "clickhouseApiGatewayPromBucketEquivP95Ms": 9.815,
+          "clickhouseApiGatewayExactP95Ms": 7.353,
+          "clickhouseApiGatewayRootSpanCount": 106,
+          "clickhouseDocumentServiceExactP95Ms": 6.197,
+          "clickhouseDocumentServiceSpanCount": 90,
+          "diffPct": 0.09
+        },
+        "latency": {
+          "windowStartUtc": "2026-12-10T22:49:44Z",
+          "windowEndUtc": "2026-12-10T22:51:00Z",
+          "prometheusApiGatewayP95Ms": 4647.73,
+          "prometheusApiGateway90sP95Ms": 4712.5,
+          "prometheusApiGateway5mP95Ms": 3840.91,
+          "clickhouseApiGatewayPromBucketEquivP95Ms": 4670.46,
+          "clickhouseApiGatewayExactP95Ms": 4879.94,
+          "clickhouseApiGatewayRootSpanCount": 29,
+          "clickhouseDocumentServiceExactP95Ms": 4879.21,
+          "clickhouseDocumentServiceSpanCount": 12,
+          "diffPct": 0.49
+        }
+      },
+      "realAppErrors": {
+        "pass": true,
+        "deduplicationRule": "SpanKind='Server' AND ParentSpanId='' (nested proxy: child spans excluded)",
+        "steady": {
+          "legacyPrometheus5xx": 0,
+          "clickhouseRootServer5xx": 0,
+          "exactMatch": true
+        },
+        "latency": {
+          "legacyPrometheus5xx": 1,
+          "clickhouseRootServer5xx": 1,
+          "detail": "Single HTTP 502 on /api/v1/documents/ at 2026-12-10T22:50:28.268Z",
+          "exactMatch": true
+        }
+      },
+      "syntheticErrorBurst": {
+        "pass": true,
+        "errorBurst": {
+          "runId": "7873535c-f6ac-4d77-8634-e6a8bdca1b07",
+          "status": 503,
+          "lokiUncappedCount": 90,
+          "clickhouseOtelLogsCount": 90,
+          "exactMatch": true
+        },
+        "highCardinality": {
+          "runId": "9a4fee60-b729-420e-ac17-26d16695b839",
+          "status": 200,
+          "lokiUncappedCount": 180,
+          "clickhouseOtelLogsCount": 180,
+          "exactMatch": true
+        }
+      },
+      "completeTraces": {
+        "pass": true,
+        "coreServicesObserved": [
+          "api-gateway",
+          "document-service",
+          "auth-service",
+          "file-service"
+        ],
+        "steady": {
+          "clickhouseTraces": 174,
+          "clickhouseSpans": 1205,
+          "clickhouseApiGatewayRootSpans": 106,
+          "clickhouseMultiServiceTraces": 91,
+          "clickhouseOrphanSpans": 0,
+          "tenantJaegerApiGatewayTraces": 106,
+          "tenantJaegerMultiServiceTraces": 91
+        },
+        "latency": {
+          "clickhouseTraces": 96,
+          "clickhouseSpans": 265,
+          "clickhouseApiGatewayRootSpans": 29,
+          "clickhouseMultiServiceTraces": 13,
+          "clickhouseOrphanSpans": 0,
+          "tenantJaegerApiGatewayTraces": 29,
+          "tenantJaegerMultiServiceTraces": 13
+        },
+        "traceIdCrossCheck": {
+          "proxySampleMatched": "20/20",
+          "multiServiceSampleMatched": "10/10",
+          "identicalSpanCountsAndServices": true
+        }
+      }
+    }
+  },
+  "replayScenarios": [
+    {
+      "scenario": "steady",
+      "runId": "fd684bbc-7898-4024-9be8-78b946a7a52a",
+      "status": "completed",
+      "synthetic": false,
+      "durationSeconds": 45,
+      "windowStartUtc": "2026-12-10T22:47:23Z",
+      "windowEndUtc": "2026-12-10T22:48:45Z",
+      "clickhouseLogsInWindow": 274,
+      "clickhouseTracesInWindow": 1196,
+      "clickhouseSyntheticRunCount": 0,
+      "lokiSyntheticRunCount": 0,
+      "jaegerTraceCount": 10,
+      "prometheus5xxCount": 0,
+      "prometheusP95Ms": 9.803371
+    },
+    {
+      "scenario": "latency",
+      "runId": "5073afae-5476-402a-9ea0-6b30e4641c13",
+      "status": "completed",
+      "synthetic": false,
+      "durationSeconds": 45,
+      "windowStartUtc": "2026-12-10T22:49:44Z",
+      "windowEndUtc": "2026-12-10T22:51:00Z",
+      "clickhouseLogsInWindow": 124,
+      "clickhouseTracesInWindow": 252,
+      "clickhouseSyntheticRunCount": 0,
+      "lokiSyntheticRunCount": 0,
+      "jaegerTraceCount": 10,
+      "prometheus5xxCount": 1,
+      "prometheusP95Ms": 3840.91
+    },
+    {
+      "scenario": "error-burst",
+      "runId": "7873535c-f6ac-4d77-8634-e6a8bdca1b07",
+      "status": "completed",
+      "synthetic": true,
+      "durationSeconds": 45,
+      "windowStartUtc": "2026-12-10T22:51:56Z",
+      "windowEndUtc": "2026-12-10T22:53:21Z",
+      "clickhouseLogsInWindow": 188,
+      "clickhouseTracesInWindow": 113,
+      "clickhouseSyntheticRunCount": 90,
+      "lokiSyntheticRunCount": 90,
+      "jaegerTraceCount": 10,
+      "prometheus5xxCount": 1,
+      "prometheusP95Ms": 4863.64
+    },
+    {
+      "scenario": "high-cardinality",
+      "runId": "9a4fee60-b729-420e-ac17-26d16695b839",
+      "status": "completed",
+      "synthetic": true,
+      "durationSeconds": 45,
+      "windowStartUtc": "2026-12-10T22:54:27Z",
+      "windowEndUtc": "2026-12-10T22:55:50Z",
+      "clickhouseLogsInWindow": 272,
+      "clickhouseTracesInWindow": 103,
+      "clickhouseSyntheticRunCount": 180,
+      "lokiSyntheticRunCount": 100,
+      "lokiUncappedRunCount": 180,
+      "jaegerTraceCount": 10,
+      "prometheus5xxCount": 0,
+      "prometheusP95Ms": -1
+    }
+  ],
+  "highCardinalityBenchmark": {
+    "sampleDocumentId": "740d3eeb-4ff1-474c-9601-6581a785a32f",
+    "sourceRunId": "9a4fee60-b729-420e-ac17-26d16695b839",
+    "clickhouseTableRows": 40798,
+    "clickhouseUniqueDocumentIds": 17389,
+    "clickhousePointLookupServerMedianMs": 3.703,
+    "clickhousePointLookupHttpsMedianMs": 197.283,
+    "clickhouseGroupByTop20ServerMedianMs": 20.761,
+    "clickhouseUniqExactHttpsMedianMs": 206.101,
+    "lokiBroad7dMedianMs": 182.113,
+    "lokiBroad24hMedianMs": 27.339,
+    "lokiBroad1hMedianMs": 7.809,
+    "lokiScoped7dMedianMs": 179.219,
+    "lokiScoped24hMedianMs": 12.909,
+    "lokiScoped1hMedianMs": 4.337,
+    "speedupVsLokiBroad7d": 49.18,
+    "speedupVsLokiBroad24h": 7.38,
+    "speedupVsLokiBroad1h": 2.11
+  },
+  "compressionAndStorage": {
+    "totalActiveParts": 83,
+    "totalRows": 191820,
+    "totalUncompressedMib": 93.653,
+    "totalCompressedMib": 6.632,
+    "overallCompressionRatio": 14.12,
+    "tables": [
+      {
+        "table": "otel_logs",
+        "activeParts": 17,
+        "rows": 40856,
+        "uncompressedMib": 22.545,
+        "compressedMib": 2.651,
+        "compressionRatio": 8.5,
+        "minTimeUtc": "2026-12-03T19:00:00Z",
+        "maxTimeUtc": "2026-12-10T22:57:40Z"
+      },
+      {
+        "table": "otel_traces",
+        "activeParts": 16,
+        "rows": 68598,
+        "uncompressedMib": 35.266,
+        "compressedMib": 2.585,
+        "compressionRatio": 13.64,
+        "minTimeUtc": "2026-12-03T19:00:00Z",
+        "maxTimeUtc": "2026-12-10T22:57:40Z"
+      },
+      {
+        "table": "otel_metrics_gauge",
+        "activeParts": 14,
+        "rows": 29102,
+        "uncompressedMib": 9.531,
+        "compressedMib": 0.614,
+        "compressionRatio": 15.51,
+        "minTimeUtc": "2026-12-03T19:00:00Z",
+        "maxTimeUtc": "2026-12-10T22:57:38Z"
+      },
+      {
+        "table": "otel_metrics_sum",
+        "activeParts": 2,
+        "rows": 30574,
+        "uncompressedMib": 18.038,
+        "compressedMib": 0.502,
+        "compressionRatio": 35.94,
+        "minTimeUtc": "2026-12-10T19:29:47Z",
+        "maxTimeUtc": "2026-12-10T22:57:38Z"
+      },
+      {
+        "table": "otel_metrics_histogram",
+        "activeParts": 4,
+        "rows": 8281,
+        "uncompressedMib": 7.895,
+        "compressedMib": 0.254,
+        "compressionRatio": 31.13,
+        "minTimeUtc": "2026-12-10T19:30:17Z",
+        "maxTimeUtc": "2026-12-10T22:57:38Z"
+      },
+      {
+        "table": "otel_logs_kv_rollup_15m",
+        "activeParts": 14,
+        "rows": 9963,
+        "uncompressedMib": 0.239,
+        "compressedMib": 0.015,
+        "compressionRatio": 16.39,
+        "minTimeUtc": "2026-12-03T19:00:00Z",
+        "maxTimeUtc": "2026-12-10T22:45:00Z"
+      },
+      {
+        "table": "otel_traces_kv_rollup_15m",
+        "activeParts": 14,
+        "rows": 4442,
+        "uncompressedMib": 0.138,
+        "compressedMib": 0.012,
+        "compressionRatio": 11.64,
+        "minTimeUtc": "2026-12-03T19:00:00Z",
+        "maxTimeUtc": "2026-12-10T22:45:00Z"
+      },
+      {
+        "table": "otterworks_schema_migrations",
+        "activeParts": 2,
+        "rows": 4,
+        "uncompressedMib": 0.0004,
+        "compressedMib": 0.0005,
+        "compressionRatio": 0.78,
+        "minTimeUtc": "1970-01-01T00:00:00Z",
+        "maxTimeUtc": "1970-01-01T00:00:00Z"
+      }
+    ],
+    "retentionProjections30d": {
+      "fits30dRetention": true,
+      "primaryMethodActiveDayAverage": {
+        "basis": "6.632 MiB across 8 active calendar days (2026-12-03..2026-12-10)",
+        "storagePerDayMib": 0.829,
+        "projected30dGib": 0.024,
+        "pctOfFreeDisk": 0.04
+      },
+      "exactSpan": {
+        "basis": "6.632 MiB across 7.165-day span",
+        "storagePerDayMib": 0.926,
+        "projected30dGib": 0.027,
+        "pctOfFreeDisk": 0.04
+      },
+      "recent24hPartition": {
+        "basis": "2026-12-10 active partition (4,293,127 bytes)",
+        "storagePerDayMib": 4.094,
+        "projected30dGib": 0.12,
+        "pctOfFreeDisk": 0.18
+      },
+      "last1hLiveRate": {
+        "basis": "39,611 rows/h across all 5 otel_* tables x 24h",
+        "storagePerDayMib": 25.746,
+        "projected30dGib": 0.754,
+        "pctOfFreeDisk": 1.14
+      },
+      "last15mReplayBurst": {
+        "basis": "10,494 rows/15m across all 5 otel_* tables x 96",
+        "storagePerDayMib": 27.526,
+        "projected30dGib": 0.806,
+        "pctOfFreeDisk": 1.22
+      }
+    },
+    "nodeDisk": {
+      "mount": "/var/lib/otterworks",
+      "device": "/dev/nvme1n1",
+      "totalGib": 98,
+      "usedGib": 27,
+      "freeGib": 66,
+      "usedPct": 29,
+      "observabilityBaselineTotalMib": 813,
+      "breakdown": {
+        "clickstackMib": 505,
+        "clickstackMongoMib": 303,
+        "lokiMib": 4.8,
+        "collectorQueueKib": 412
+      }
+    }
+  }
+}

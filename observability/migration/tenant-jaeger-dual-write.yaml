@@ -1,0 +1,152 @@
+# Tenant-scoped Jaeger dual-write configuration for otterworks-clickhouse.
+#
+# Guardrails:
+# - Scoped strictly to namespace `otterworks-clickhouse`.
+# - Leaves shared `monitoring` namespace (Prometheus, Grafana, Jaeger, Alertmanager) untouched.
+# - Preserves 30-day ClickHouse TTL on all `default.otel_*` tables.
+# - No PVC (in-memory trace store, MEMORY_MAX_TRACES=20000) and no LoadBalancer Service
+#   (ClusterIP only, per AGENTS.md).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+  namespace: otterworks-clickhouse
+  labels:
+    app: jaeger
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/part-of: otterworks-observability-migration
+    otterworks.app/tenant: clickhouse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jaeger
+  template:
+    metadata:
+      labels:
+        app: jaeger
+        app.kubernetes.io/name: jaeger
+        otterworks.app/tenant: clickhouse
+    spec:
+      containers:
+        - name: jaeger
+          image: jaegertracing/all-in-one:1.62.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: COLLECTOR_OTLP_ENABLED
+              value: "true"
+            - name: MEMORY_MAX_TRACES
+              value: "20000"
+          ports:
+            - name: query-http
+              containerPort: 16686
+              protocol: TCP
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 30m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 14269
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 14269
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+  namespace: otterworks-clickhouse
+  labels:
+    app: jaeger
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/part-of: otterworks-observability-migration
+    otterworks.app/tenant: clickhouse
+spec:
+  type: ClusterIP
+  selector:
+    app: jaeger
+  ports:
+    - name: query-http
+      port: 16686
+      targetPort: 16686
+      protocol: TCP
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+      protocol: TCP
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+      protocol: TCP
+---
+# Reference patch for `baseline-log-collector` in `otterworks-clickhouse` to dual-write
+# OTLP traces to both ClickStack/ClickHouse (existing pipeline, 30-day TTL preserved)
+# and the tenant-scoped Jaeger instance above.
+#
+# Apply by merging the processor, exporter, and `traces/jaeger` pipeline into the
+# `baseline-log-collector` ConfigMap and rolling out `baseline-log-collector` only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-log-collector-jaeger-dual-write-patch
+  namespace: otterworks-clickhouse
+  labels:
+    app.kubernetes.io/part-of: otterworks-observability-migration
+    otterworks.app/tenant: clickhouse
+data:
+  collector-patch.yaml: |
+    processors:
+      transform/traces_namespace:
+        error_mode: ignore
+        trace_statements:
+          - context: resource
+            statements:
+              - set(attributes["k8s.namespace.name"], "otterworks-clickhouse") where attributes["k8s.namespace.name"] == nil
+              - set(attributes["otterworks.tenant"], "clickhouse") where attributes["otterworks.tenant"] == nil
+    exporters:
+      otlp/jaeger:
+        endpoint: jaeger.otterworks-clickhouse.svc.cluster.local:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces/jaeger:
+          receivers: [otlp]
+          processors: [memory_limiter, transform/traces_namespace, batch]
+          exporters: [otlp/jaeger]
+---
+# Reference patch for `observability-access` in `otterworks-clickhouse` so the tenant
+# proxy routes `/jaeger` queries to the tenant-scoped Jaeger Service instead of the
+# shared `monitoring` Jaeger instance.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: observability-access-jaeger-origin-patch
+  namespace: otterworks-clickhouse
+  labels:
+    app.kubernetes.io/part-of: otterworks-observability-migration
+    otterworks.app/tenant: clickhouse
+data:
+  origins-patch.json: |
+    {
+      "origins": {
+        "jaeger": "http://jaeger:16686"
+      }
+    }
