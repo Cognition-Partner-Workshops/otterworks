@@ -1,0 +1,14 @@
+# OpenTelemetry (wave 3): traces, metrics and logs over OTLP/HTTP protobuf to the
+# tenant collector from the observability baseline. /metrics stays scraped as before.
+config:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://baseline-log-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_SERVICE_NAME: report-service
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=otterworks,deployment.environment=clickhouse
+  OTEL_PROPAGATORS: tracecontext,baggage
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_LOGS_EXPORTER: otlp
+resources:
+  requests:
+    cpu: 100m
