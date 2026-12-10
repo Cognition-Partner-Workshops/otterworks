@@ -1,6 +1,18 @@
 # ClickHouse Schemas, Retention, and Versioned DDL (`otterworks-clickhouse`)
 
-Schema verification, live TTL audit, 30-day retention policy, storage headroom, and versioned DDL for the ClickStack 2.48 (`clickhouse/clickstack-all-in-one:2.48.0`, ClickHouse `26.10.3.7`) deployment in namespace `otterworks-clickhouse`.
+Schema verification, live TTL audit, compliance retention policy, storage headroom, and versioned DDL for the ClickStack 2.48 (`clickhouse/clickstack-all-in-one:2.48.0`, ClickHouse `26.10.3.7`) deployment in namespace `otterworks-clickhouse`.
+
+## Compliance retention policy
+
+| Tenant telemetry | Retention |
+|---|---:|
+| `audit-service` logs, including debug | 400 days |
+| Debug logs from all other services | 3 days |
+| All other telemetry, including traces, metrics, rollups and RUM sessions | 30 days |
+
+Apply this policy in the numbered migration that adds each new telemetry table. For tables that store raw logs, use one row-expiration rule with audit-service first, OTLP DEBUG severity numbers 5–8 (or case-insensitive `debug` severity text) second, and 30 days otherwise. Mixed-retention parts must permit row-level expiry (`ttl_only_drop_parts = 0`); do not add a separate unconditional 30-day TTL.
+
+The chart applies migration `004` on rollout. ClickHouse expires rows during TTL merges rather than at the instant they cross the threshold. The change cannot recover logs already removed under the former 30-day TTL. The audit and headroom figures below describe the prior, uniform 30-day baseline, not the storage impact of keeping audit-service logs for 400 days.
 
 ## 1. ClickStack 2.48 Tables and Signal Coverage
 
@@ -35,9 +47,9 @@ Verified read-only against the live `otterworks-clickhouse/clickstack` pod (snap
 | `span_id` | `SpanId` | `SpanId` | `Exemplars.SpanId` | `span_id` / `exemplar_span_ids` |
 | Fixture / tenant correlation (`tenant_id`, `document_id`) | `LogAttributes['tenant_id']`, `LogAttributes['document_id']` | `SpanAttributes['tenant_id']`, `SpanAttributes['document_id']` | `Attributes['tenant_id']`, `Attributes['document_id']` | `tenant_id`, `document_id` (logs/traces); `attributes` (metrics) |
 
-## 3. Live TTL Audit and Retention Policy (30-Day Non-Shortening Floor)
+## 3. Historical Live TTL Audit (Before Compliance Retention)
 
-**Human decision (`2026-12-10`):** keep the tenant's existing **30-day** ClickHouse retention and never shorten any live TTL, so the parity schema does not expire data earlier.
+The original parity migration kept the tenant's existing **30-day** ClickHouse retention without shortening any live TTL. Migration `004` supersedes that decision for raw logs only.
 
 ### Legacy Store Retention (Verified Read-Only)
 
@@ -95,6 +107,7 @@ Live node `/var/lib/otterworks` (`vol-06b95e4098bb192e3`, 100 GiB gp3) has **68 
 - `001_retention_ttls.sql`: documents the 30-day non-shortening policy; leaves all 10 live `default.*` tables untouched (all already have `toIntervalDay(30)`).
 - `002_parity_indexes.sql`: adds only the missing skipping indexes (`idx_span_id` on `otel_logs` and `otel_traces`, `idx_status_code` on `otel_traces`, `idx_metric_name` on `otel_metrics_{gauge,sum,histogram}`).
 - `003_parity_views.sql`: creates zero-storage compatibility views (`default.otterworks_logs_v`, `default.otterworks_traces_v`, `default.otterworks_metrics_v`).
-- `apply-ddl.sh`: idempotent runner invoked by the `clickstack` container's Kubernetes `lifecycle.postStart` hook in `infrastructure/helm/observability-baseline/templates/clickhouse-schema.yaml`. It waits for ClickStack's internal OTel collector to create the base tables, tracks applied `(version, sha256)` pairs in `default.otterworks_schema_migrations`, guards any `MODIFY TTL` against lowering a live TTL or going below 30 days, leaves `>= 30d` tables untouched, flags `< 30d` tables without modifying them, and sets `30 DAY` only on unbounded tables (complementing `/etc/clickhouse-server/config.d/otterworks-system-log-ttl.xml`).
+- `004_compliance_log_retention.sql`: replaces the raw log TTL with the tiered compliance policy above. Other telemetry tables already have 30-day TTLs.
+- `apply-ddl.sh`: idempotent runner invoked by the `clickstack` container's Kubernetes `lifecycle.postStart` hook in `infrastructure/helm/observability-baseline/templates/stack.yaml`. It waits for ClickStack's internal OTel collector to create the base tables and tracks applied `(version, sha256)` pairs in `default.otterworks_schema_migrations`. Only `004` may override the non-shortening guard for `default.otel_logs`; other tables keep the 30-day fallback (complementing `/etc/clickhouse-server/config.d/otterworks-system-log-ttl.xml`).
 
-The Helm chart embeds an identical copy under `infrastructure/helm/observability-baseline/files/clickhouse/`, enforced byte-for-byte (along with the `>= 30d` TTL floor) by `tests/api/test_observability_clickhouse_ddl.py`. A `checksum/clickhouse-ddl` annotation on the `clickstack` Deployment rolls the pod whenever DDL changes.
+The Helm chart embeds an identical copy under `infrastructure/helm/observability-baseline/files/clickhouse/`, enforced byte-for-byte (along with the compliance exception to the `>= 30d` TTL floor) by `tests/api/test_observability_clickhouse_ddl.py`. A `checksum/clickhouse-ddl` annotation on the `clickstack` Deployment rolls the pod whenever DDL changes.

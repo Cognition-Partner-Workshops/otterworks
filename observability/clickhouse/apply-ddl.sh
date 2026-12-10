@@ -2,8 +2,8 @@
 # Idempotently applies versioned ClickHouse DDL files in $DDL_DIR after
 # ClickStack's internal OTel collector has created the default.otel_* tables.
 #
-# Non-shortening TTL guard:
-#   - Never lowers any live TTL on any table.
+# Non-shortening TTL guard (except the explicit compliance migration):
+#   - Never lowers any other live TTL.
 #   - Leaves tables whose live TTL is >= MIN_TTL_DAYS (30) untouched.
 #   - Flags (and skips without modifying) any table whose live TTL is < 30 days.
 #   - Sets MIN_TTL_DAYS (30) only on tables that currently have no TTL at all.
@@ -33,7 +33,6 @@ REQUIRED_TABLES=(
 
 # Table-level TTL expressions used ONLY when a table currently has no TTL.
 declare -A DEFAULT_TTL_EXPR=(
-  [otel_logs]="toDateTime(Timestamp)"
   [otel_logs_kv_rollup_15m]="Timestamp"
   [otel_traces]="toDate(Timestamp)"
   [otel_traces_kv_rollup_15m]="Timestamp"
@@ -120,7 +119,8 @@ ensure_min_ttl() {
 }
 
 # Scans a SQL file for any MODIFY TTL statements and rejects any that would
-# set a TTL below MIN_TTL_DAYS or shorter than the target table's live TTL.
+# set a TTL below MIN_TTL_DAYS or shorter than the target table's live TTL,
+# except the reviewed audit/debug policy for default.otel_logs.
 guard_sql_file_ttls() {
   local file="$1"
   local sql
@@ -132,6 +132,11 @@ guard_sql_file_ttls() {
     local tbl="${BASH_REMATCH[2]}"
     local ttl_expr="${BASH_REMATCH[3]}"
     local new_days=0
+    rest="${rest#*"${BASH_REMATCH[0]}"}"
+
+    if [[ "${file##*/}" == 004_compliance_log_retention.sql && "${db}.${tbl}" == default.otel_logs ]]; then
+      continue
+    fi
 
     if [[ "$ttl_expr" =~ toIntervalDay\(([0-9]+)\) ]] || [[ "$ttl_expr" =~ INTERVAL[[:space:]]+([0-9]+)[[:space:]]+DAY ]]; then
       new_days="${BASH_REMATCH[1]}"
@@ -154,7 +159,6 @@ guard_sql_file_ttls() {
       return 1
     fi
 
-    rest="${rest#*"${BASH_REMATCH[0]}"}"
   done
 }
 
@@ -215,9 +219,11 @@ for file in "${sql_files[@]}"; do
   ch --query "INSERT INTO default.otterworks_schema_migrations (version, checksum) VALUES ('${version}', '${checksum}')"
 done
 
-# 5. Enforce non-shortening >= 30d TTL policy on default.* telemetry tables.
+# 5. Keep the 30d fallback for telemetry tables outside the log policy.
 for tbl in "${REQUIRED_TABLES[@]}"; do
-  ensure_min_ttl "default" "$tbl" "${DEFAULT_TTL_EXPR[$tbl]}"
+  if [[ "$tbl" != otel_logs ]]; then
+    ensure_min_ttl "default" "$tbl" "${DEFAULT_TTL_EXPR[$tbl]}"
+  fi
 done
 
 # 6. Bound existing unbounded system.*_log MergeTree tables at 30 days (complements config.d XML).
