@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import contextvars
+import logging
 import os
+import sys
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -195,37 +200,360 @@ def _default_metrics():  # noqa: ANN202
     )
 
 
+_otel_bridge_handler: logging.Handler | None = None
+_otel_bridge_error_logged: bool = False
+_tracer_provider: Any = None
+_meter_provider: Any = None
+_logger_provider: Any = None
+
+OTEL_LOG_BRIDGE_ERRORS = Counter(
+    "otterworks_otel_log_bridge_errors_total",
+    "Errors while mirroring structlog events to the OTLP log exporter",
+    ["service"],
+)
+
+_LEVEL_MAP = {
+    "debug": logging.DEBUG,
+    "info": logging.INFO,
+    "warning": logging.WARNING,
+    "warn": logging.WARNING,
+    "error": logging.ERROR,
+    "critical": logging.CRITICAL,
+}
+
+
+def otel_log_bridge(
+    _logger: Any, _method_name: str, event_dict: dict[str, Any]
+) -> dict[str, Any]:
+    """Non-mutating structlog processor that mirrors logs to OTLP with trace_id/span_id."""
+    global _otel_bridge_error_logged
+    handler = _otel_bridge_handler
+    if handler is None:
+        return event_dict
+    try:
+        level_name = str(event_dict.get("level", "info")).lower()
+        level = _LEVEL_MAP.get(level_name, logging.INFO)
+        message = str(event_dict.get("event", ""))
+        record = logging.LogRecord(
+            name="otterworks.document_service.otel_bridge",
+            level=level,
+            pathname="",
+            lineno=0,
+            msg=message,
+            args=(),
+            exc_info=None,
+        )
+        for k, v in event_dict.items():
+            if k not in ("event", "level", "timestamp"):
+                setattr(record, f"log.{k}", str(v))
+        handler.emit(record)
+    except Exception as exc:
+        OTEL_LOG_BRIDGE_ERRORS.labels(service=SERVICE).inc()
+        if not _otel_bridge_error_logged:
+            _otel_bridge_error_logged = True
+            sys.stderr.write(f"otel_log_bridge error (further errors counted only): {exc!r}\n")
+    return event_dict
+
+
+def _signal_endpoint(signal_env: str, base_endpoint: str, suffix: str) -> str:
+    explicit = os.environ.get(signal_env, "").strip()
+    if explicit:
+        return explicit
+    base = base_endpoint.rstrip("/")
+    if base.endswith(suffix):
+        return base
+    return f"{base}{suffix}"
+
+
+_REDACTED = "[redacted]"
+
+_SENSITIVE_QUERY_PARAMS = frozenset(
+    {
+        "token",
+        "share_token",
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "api_key",
+        "apikey",
+        "secret",
+        "signature",
+        "sig",
+        "key",
+        "password",
+        "passwd",
+        "auth",
+        "authorization",
+        "code",
+    }
+)
+
+_URL_ATTRIBUTE_KEYS = frozenset(
+    {
+        "url.full",
+        "http.url",
+        "url.path",
+        "http.target",
+        "http.route",
+        "url.query",
+    }
+)
+
+
+def redact_path(path: str) -> str:
+    """Replace the token segment immediately following a share route segment."""
+    if not path:
+        return path
+    parts = path.split("/")
+    for i in range(len(parts) - 1):
+        if parts[i].lower() in ("shared", "share") and parts[i + 1]:
+            parts[i + 1] = _REDACTED
+    return "/".join(parts)
+
+
+def redact_query(raw_query: str) -> str:
+    """Replace values of sensitive query parameters with [redacted]."""
+    if not raw_query:
+        return raw_query
+    pairs = raw_query.split("&")
+    changed = False
+    for i, pair in enumerate(pairs):
+        if not pair:
+            continue
+        key, _, _ = pair.partition("=")
+        if unquote(key).lower() in _SENSITIVE_QUERY_PARAMS:
+            pairs[i] = f"{key}={_REDACTED}"
+            changed = True
+    return "&".join(pairs) if changed else raw_query
+
+
+def redact_url(raw: str) -> str:
+    """Redact share-token path segments and sensitive query params from a URL or target."""
+    if not raw:
+        return raw
+    if "://" in raw:
+        parsed = urlsplit(raw)
+        netloc = parsed.netloc.rsplit("@", 1)[-1]
+        return urlunsplit(
+            (
+                parsed.scheme,
+                netloc,
+                redact_path(parsed.path),
+                redact_query(parsed.query),
+                parsed.fragment,
+            )
+        )
+    path_part, sep, query_part = raw.partition("?")
+    redacted_path = redact_path(path_part)
+    if not sep:
+        return redacted_path
+    return f"{redacted_path}?{redact_query(query_part)}"
+
+
+def _redact_span_name(name: str) -> str:
+    if "/" not in name and "?" not in name:
+        return name
+    tokens = name.split(" ")
+    return " ".join(
+        redact_url(tok) if ("/" in tok or "?" in tok) else tok for tok in tokens
+    )
+
+
+class UvicornAccessRedactingFilter(logging.Filter):
+    """Redact share tokens and sensitive query params from uvicorn.access log lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if (
+            isinstance(record.args, tuple)
+            and len(record.args) >= 3
+            and isinstance(record.args[2], str)
+        ):
+            args = list(record.args)
+            args[2] = redact_url(args[2])
+            record.args = tuple(args)
+        elif not record.args and isinstance(record.msg, str):
+            record.msg = _redact_span_name(record.msg)
+        return True
+
+
+def install_access_log_redaction() -> None:
+    """Attach share-token redaction to uvicorn.access (idempotent across fileConfig)."""
+    access_logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, UvicornAccessRedactingFilter) for f in access_logger.filters):
+        access_logger.addFilter(UvicornAccessRedactingFilter())
+
+
+def build_redacting_span_exporter(inner: Any) -> Any:
+    """Wrap a SpanExporter to redact share tokens and secret query params before export."""
+    from opentelemetry.sdk.trace import ReadableSpan
+    from opentelemetry.sdk.trace.export import SpanExporter
+
+    class _RedactingSpanExporter(SpanExporter):
+        def export(self, spans: Sequence[ReadableSpan]) -> Any:
+            sanitized: list[ReadableSpan] = []
+            for span in spans:
+                attrs = dict(span.attributes or {})
+                for key, val in list(attrs.items()):
+                    if not isinstance(val, str):
+                        continue
+                    if key == "url.query":
+                        attrs[key] = redact_query(val)
+                    elif key in _URL_ATTRIBUTE_KEYS:
+                        attrs[key] = redact_url(val)
+                sanitized.append(
+                    ReadableSpan(
+                        name=_redact_span_name(span.name),
+                        context=span.context,
+                        parent=span.parent,
+                        resource=span.resource,
+                        attributes=attrs,
+                        events=span.events,
+                        links=span.links,
+                        kind=span.kind,
+                        status=span.status,
+                        start_time=span.start_time,
+                        end_time=span.end_time,
+                        instrumentation_scope=span.instrumentation_scope,
+                    )
+                )
+            return inner.export(sanitized)
+
+        def shutdown(self) -> None:
+            inner.shutdown()
+
+        def force_flush(self, timeout_millis: int = 30000) -> bool:
+            return inner.force_flush(timeout_millis)
+
+    return _RedactingSpanExporter()
+
+
+def _otel_enabled() -> bool:
+    if os.environ.get("OTEL_SDK_DISABLED", "").lower() == "true":
+        return False
+    return settings.otel_enabled or bool(
+        os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "").strip()
+    )
+
+
+def _otel_logs_enabled() -> bool:
+    """Require explicit opt-in for OTLP log export so default Compose collectors without a logs
+    pipeline do not receive 404ing /v1/logs batches."""
+    if os.environ.get("OTEL_SDK_DISABLED", "").lower() == "true":
+        return False
+    exporter = os.environ.get("OTEL_LOGS_EXPORTER", "").strip().lower()
+    if exporter == "none":
+        return False
+    return exporter == "otlp" or bool(
+        os.environ.get("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "").strip()
+    )
+
+
 def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
-    """Ship request and SQL spans to the OTLP collector when tracing is enabled."""
-    if not settings.otel_enabled:
+    """Ship traces, metrics, and logs to the OTLP collector when telemetry is enabled."""
+    global _otel_bridge_handler, _otel_bridge_error_logged
+    global _tracer_provider, _meter_provider, _logger_provider
+
+    from opentelemetry import propagate
+    from opentelemetry.baggage.propagation import W3CBaggagePropagator
+    from opentelemetry.propagators.composite import CompositePropagator
+    from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+    propagate.set_global_textmap(
+        CompositePropagator([TraceContextTextMapPropagator(), W3CBaggagePropagator()])
+    )
+
+    if not _otel_enabled():
         return
     try:
-        from opentelemetry import trace
+        from opentelemetry import _logs, metrics, trace
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
         from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+        from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+        from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+        from opentelemetry.sdk.metrics import MeterProvider
+        from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
         from opentelemetry.sdk.resources import SERVICE_NAME, Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-        endpoint = os.environ.get(
+        base_endpoint = os.environ.get(
             "OTEL_EXPORTER_OTLP_ENDPOINT", settings.otel_exporter_otlp_endpoint
         ).rstrip("/")
-        if not endpoint.endswith("/v1/traces"):
-            endpoint = f"{endpoint}/v1/traces"
-        provider = TracerProvider(
-            resource=Resource.create(
-                {SERVICE_NAME: settings.app_name, "service.version": settings.app_version}
+        traces_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", base_endpoint, "/v1/traces"
+        )
+        metrics_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", base_endpoint, "/v1/metrics"
+        )
+        logs_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", base_endpoint, "/v1/logs"
+        )
+
+        resource = Resource.create(
+            {
+                SERVICE_NAME: os.environ.get("OTEL_SERVICE_NAME", settings.app_name),
+                "service.version": settings.app_version,
+                "service.namespace": "otterworks",
+                "deployment.environment": "clickhouse",
+            }
+        )
+
+        tracer_provider = TracerProvider(resource=resource)
+        tracer_provider.add_span_processor(
+            BatchSpanProcessor(
+                build_redacting_span_exporter(OTLPSpanExporter(endpoint=traces_endpoint))
             )
         )
-        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
-        trace.set_tracer_provider(provider)
+        trace.set_tracer_provider(tracer_provider)
+        _tracer_provider = tracer_provider
+
+        metric_reader = PeriodicExportingMetricReader(
+            OTLPMetricExporter(endpoint=metrics_endpoint)
+        )
+        meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
+        metrics.set_meter_provider(meter_provider)
+        _meter_provider = meter_provider
+
+        if _otel_logs_enabled():
+            logger_provider = LoggerProvider(resource=resource)
+            logger_provider.add_log_record_processor(
+                BatchLogRecordProcessor(OTLPLogExporter(endpoint=logs_endpoint))
+            )
+            _logs.set_logger_provider(logger_provider)
+            _logger_provider = logger_provider
+            _otel_bridge_error_logged = False
+            _otel_bridge_handler = LoggingHandler(
+                level=logging.NOTSET, logger_provider=logger_provider
+            )
+
         FastAPIInstrumentor.instrument_app(
-            app, excluded_urls="health,metrics,ready", tracer_provider=provider
+            app,
+            excluded_urls="health,metrics,ready",
+            tracer_provider=tracer_provider,
+            meter_provider=meter_provider,
         )
         SQLAlchemyInstrumentor().instrument(
-            engine=engine.sync_engine, tracer_provider=provider, enable_commenter=False
+            engine=engine.sync_engine, tracer_provider=tracer_provider, enable_commenter=False
         )
-        logger.info("opentelemetry_instrumented", endpoint=endpoint)
+        logger.info("opentelemetry_instrumented", endpoint=traces_endpoint)
     except Exception:
         logger.exception("opentelemetry_setup_failed")
+
+
+def shutdown_telemetry() -> None:
+    """Flush and shut down OpenTelemetry providers."""
+    global _otel_bridge_handler, _tracer_provider, _meter_provider, _logger_provider
+    _otel_bridge_handler = None
+    for provider in (_tracer_provider, _meter_provider, _logger_provider):
+        if provider is not None:
+            with contextlib.suppress(Exception):
+                provider.shutdown()
+    _tracer_provider = None
+    _meter_provider = None
+    _logger_provider = None

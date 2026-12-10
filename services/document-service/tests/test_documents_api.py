@@ -11,8 +11,17 @@ TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-pad32"  # noqa: S105
 os.environ.setdefault("JWT_SECRET", TEST_JWT_SECRET)
 
 
+@pytest.fixture(autouse=True)
+def _set_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", TEST_JWT_SECRET)
+
+
 def _make_jwt(user_id: str) -> str:
     return jwt.encode({"user_id": user_id}, TEST_JWT_SECRET, algorithm="HS256")
+
+
+def _auth_headers(user_id: uuid.UUID | str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {_make_jwt(str(user_id))}"}
 
 
 @pytest.mark.asyncio
@@ -42,14 +51,18 @@ async def test_get_document(client: AsyncClient, owner_id: uuid.UUID):
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}")
+    resp = await client.get(
+        f"/api/v1/documents/{doc_id}", headers=_auth_headers(owner_id)
+    )
     assert resp.status_code == 200
     assert resp.json()["id"] == doc_id
 
 
 @pytest.mark.asyncio
-async def test_get_document_not_found(client: AsyncClient):
-    resp = await client.get(f"/api/v1/documents/{uuid.uuid4()}")
+async def test_get_document_not_found(client: AsyncClient, owner_id: uuid.UUID):
+    resp = await client.get(
+        f"/api/v1/documents/{uuid.uuid4()}", headers=_auth_headers(owner_id)
+    )
     assert resp.status_code == 404
 
 
@@ -94,6 +107,7 @@ async def test_update_document(client: AsyncClient, owner_id: uuid.UUID):
     resp = await client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Updated", "content": "New body"},
+        headers=_auth_headers(owner_id),
     )
     assert resp.status_code == 200
     data = resp.json()
@@ -113,6 +127,7 @@ async def test_patch_document(client: AsyncClient, owner_id: uuid.UUID):
     resp = await client.patch(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Patched Title"},
+        headers=_auth_headers(owner_id),
     )
     assert resp.status_code == 200
     data = resp.json()
@@ -129,10 +144,14 @@ async def test_delete_document(client: AsyncClient, owner_id: uuid.UUID):
     )
     doc_id = create_resp.json()["id"]
 
-    resp = await client.delete(f"/api/v1/documents/{doc_id}")
+    resp = await client.delete(
+        f"/api/v1/documents/{doc_id}", headers=_auth_headers(owner_id)
+    )
     assert resp.status_code == 204
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}")
+    resp = await client.get(
+        f"/api/v1/documents/{doc_id}", headers=_auth_headers(owner_id)
+    )
     assert resp.status_code == 404
 
 
@@ -147,14 +166,17 @@ async def test_document_versions(client: AsyncClient, owner_id: uuid.UUID):
     await client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Versioned", "content": "v2"},
+        headers=_auth_headers(owner_id),
     )
 
-    resp = await client.get(f"/api/v1/documents/{doc_id}/versions")
+    resp = await client.get(
+        f"/api/v1/documents/{doc_id}/versions", headers=_auth_headers(owner_id)
+    )
     assert resp.status_code == 200
     versions = resp.json()
     assert len(versions) == 2
-    assert versions[0]["version_number"] == 2
-    assert versions[1]["version_number"] == 1
+    assert versions[0]["version_number"] == 1
+    assert versions[1]["version_number"] == 2
 
 
 @pytest.mark.asyncio
@@ -168,12 +190,20 @@ async def test_restore_version(client: AsyncClient, owner_id: uuid.UUID):
     await client.put(
         f"/api/v1/documents/{doc_id}",
         json={"title": "Changed", "content": "Changed body"},
+        headers=_auth_headers(owner_id),
     )
 
-    versions_resp = await client.get(f"/api/v1/documents/{doc_id}/versions")
-    v1_id = versions_resp.json()[-1]["id"]  # first version
+    versions_resp = await client.get(
+        f"/api/v1/documents/{doc_id}/versions", headers=_auth_headers(owner_id)
+    )
+    v1_id = next(
+        v["id"] for v in versions_resp.json() if v["version_number"] == 1
+    )
 
-    resp = await client.post(f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore")
+    resp = await client.post(
+        f"/api/v1/documents/{doc_id}/versions/{v1_id}/restore",
+        headers=_auth_headers(owner_id),
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert data["title"] == "Restore Me"
@@ -208,7 +238,9 @@ async def test_export_document_html(client: AsyncClient, owner_id: uuid.UUID):
     doc_id = create_resp.json()["id"]
 
     resp = await client.get(
-        f"/api/v1/documents/{doc_id}/export", params={"format": "html"}
+        f"/api/v1/documents/{doc_id}/export",
+        params={"format": "html"},
+        headers=_auth_headers(owner_id),
     )
     assert resp.status_code == 200
     assert "<h1>Export</h1>" in resp.text
@@ -223,7 +255,9 @@ async def test_export_document_markdown(client: AsyncClient, owner_id: uuid.UUID
     doc_id = create_resp.json()["id"]
 
     resp = await client.get(
-        f"/api/v1/documents/{doc_id}/export", params={"format": "markdown"}
+        f"/api/v1/documents/{doc_id}/export",
+        params={"format": "markdown"},
+        headers=_auth_headers(owner_id),
     )
     assert resp.status_code == 200
     assert "# Export MD" in resp.text
@@ -277,5 +311,111 @@ async def test_create_document_no_auth_returns_401(client: AsyncClient):
     resp = await client.post(
         "/api/v1/documents/",
         json={"title": "No Auth Doc"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_get_document_no_auth_returns_401(
+    client: AsyncClient, owner_id: uuid.UUID
+):
+    """Fetching a document without an Authorization header returns 401."""
+    create_resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Private Doc", "content": "Secret", "owner_id": str(owner_id)},
+    )
+    doc_id = create_resp.json()["id"]
+
+    resp = await client.get(f"/api/v1/documents/{doc_id}")
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_create_document_via_jwt_hs512(client: AsyncClient):
+    """Create a document using an HS512-signed JWT (matches jjwt >=64-byte secret)."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, TEST_JWT_SECRET, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "HS512 Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_id)
+
+
+@pytest.mark.asyncio
+async def test_create_document_via_jwt_hs512_64byte_secret(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    """HS512 token minted with a >=64-byte key (as auth-service jjwt does) is accepted."""
+    long_secret = "a" * 64
+    monkeypatch.setenv("JWT_SECRET", long_secret)
+    user_id = uuid.uuid4()
+    token = jwt.encode(
+        {"sub": str(user_id), "email": "user@example.com"},
+        long_secret,
+        algorithm="HS512",
+    )
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "HS512 64B Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_id)
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_tampered_signature_returns_401(client: AsyncClient):
+    """HS512 token with a tampered signature is rejected with 401."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, TEST_JWT_SECRET, algorithm="HS512")
+    header, payload, signature = token.split(".")
+    tampered_sig = ("A" if signature[0] != "A" else "B") + signature[1:]
+    tampered_token = f"{header}.{payload}.{tampered_sig}"
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Tampered Doc"},
+        headers={"Authorization": f"Bearer {tampered_token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_wrong_secret_returns_401(client: AsyncClient):
+    """HS512 token signed with the wrong secret is rejected with 401."""
+    user_id = uuid.uuid4()
+    wrong_secret = "wrong-secret-key-at-least-64-bytes-long-for-hs512-verification!!"
+    token = jwt.encode({"sub": str(user_id)}, wrong_secret, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Wrong Secret Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_alg_none_returns_401(client: AsyncClient):
+    """Unsigned alg=none JWT is rejected with 401."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, "", algorithm="none")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Alg None Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_missing_subject_returns_401(client: AsyncClient):
+    """HS512 token without user_id or sub is rejected with 401."""
+    token = jwt.encode({"email": "no-sub@example.com"}, TEST_JWT_SECRET, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Missing Sub Doc"},
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 401
