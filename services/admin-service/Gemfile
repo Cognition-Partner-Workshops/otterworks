@@ -16,7 +16,18 @@ gem 'sidekiq', '~> 7.2'
 
 # Observability
 gem 'lograge', '~> 0.14'
+gem 'opentelemetry-exporter-otlp', '~> 0.37'
+gem 'opentelemetry-exporter-otlp-logs', '~> 0.7'
+gem 'opentelemetry-exporter-otlp-metrics', '~> 0.15'
+gem 'opentelemetry-instrumentation-active_model_serializers', '~> 0.25'
+gem 'opentelemetry-instrumentation-logger', '~> 0.5'
+gem 'opentelemetry-instrumentation-net_http', '~> 0.30'
+gem 'opentelemetry-instrumentation-pg', '~> 0.37'
 gem 'opentelemetry-instrumentation-rails', '~> 0.30'
+gem 'opentelemetry-instrumentation-redis', '~> 0.29'
+gem 'opentelemetry-instrumentation-sidekiq', '~> 0.29'
+gem 'opentelemetry-logs-sdk', '~> 0.8'
+gem 'opentelemetry-metrics-sdk', '~> 0.22'
 gem 'opentelemetry-sdk', '~> 1.4'
 gem 'prometheus_exporter', '~> 2.1'
 
