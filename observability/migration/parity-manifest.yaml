@@ -92,6 +92,8 @@ parity_methods:
     pass: 'Same set of rows over the soak window: log lines keyed by (service_name, timestamp, line); metric queries
       by series and value; traces by trace_id and span count.'
     group_by: service_name / k8s_container_name, never pod (pod names change on rollout)
+    log_verifier: 'scripts/log-event-parity.sh (observability/migration/log_event_parity.py): per-event Loki vs
+      ClickHouse Alloy dual-write on count_over_time-aligned buckets'
   content-match:
     applies_to:
     - dashboard_panel
