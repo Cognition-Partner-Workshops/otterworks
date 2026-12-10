@@ -6,7 +6,7 @@ The chart fails to render in any namespace other than `otterworks-clickhouse`.
 
 ## Security and Pinning Verification
 
-- **Immutable image digests:** `values.yaml` pins `clickstackImage`, `lokiImage`, `logAgentImage`, and `collectorImage` by OCI index `@sha256:...` digest so deployments are reproducible across reconciles.
+- **Immutable image digests:** `values.yaml` pins `clickstackImage`, `lokiImage`, `logAgentImage`, and `collectorImage` by OCI index `@sha256:...` digest so deployments are reproducible across reconciles. `templates/stack.yaml` enforces `repo:tag@sha256:<64-hex>` at render time; run `./verify-image-pins.sh` (supports `crane`, `docker buildx`, `k3s crictl`, or `--format-only`) before deploying to confirm every pin resolves.
 - **No `LoadBalancer` Services (AGENTS.md):** Every `Service` (`clickstack`, `loki`, `baseline-log-collector`) explicitly sets `type: ClusterIP`. ClickStack UI (`8080`) is exposed only through `Ingress/clickstack` (`clickstack.demo.otterworks.app`, TLS via `cert-manager`, HTTP basic auth via `obs-basic-auth`). OTLP port `4318` is never exposed on the Ingress.
 - **NetworkPolicy (`templates/networkpolicy.yaml`):** `NetworkPolicy/clickstack` selects `app: clickstack` and admits ingress only from:
   - `podSelector: { app: baseline-log-collector }` on TCP `4318` (`otlp-http`)
