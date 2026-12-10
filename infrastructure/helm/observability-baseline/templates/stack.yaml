@@ -16,6 +16,10 @@ spec:
       app: {{ $name }}
   template:
     metadata:
+      {{- if eq $name "clickstack" }}
+      annotations:
+        checksum/clickhouse-ddl: {{ include (print $.Template.BasePath "/clickhouse-schema.yaml") $ | sha256sum }}
+      {{- end }}
       labels:
         app: {{ $name }}
     spec:
@@ -52,6 +56,17 @@ spec:
           {{- else }}
             - name: metadata
               mountPath: /data/db
+            - name: clickstack-ddl
+              mountPath: /etc/clickstack-ddl
+              readOnly: true
+            - name: clickstack-ddl
+              mountPath: /etc/clickhouse-server/config.d/otterworks-system-log-ttl.xml
+              subPath: otterworks-system-log-ttl.xml
+              readOnly: true
+          lifecycle:
+            postStart:
+              exec:
+                command: ["/bin/bash", "/etc/clickstack-ddl/apply-ddl.sh"]
           env:
             - name: HYPERDX_APP_URL
               value: {{ printf "https://%s" $.Values.host | quote }}
@@ -81,6 +96,10 @@ spec:
           hostPath:
             path: /var/lib/otterworks/observability-baseline/clickstack-mongo
             type: DirectoryOrCreate
+        - name: clickstack-ddl
+          configMap:
+            name: clickstack-ddl
+            defaultMode: 0755
         {{- end }}
 ---
 apiVersion: v1
