@@ -251,7 +251,7 @@
       ],
       "sourceTable": "default.otel_traces",
       "queryLanguage": "clickhouse_sql",
-      "query": "SELECT quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName = 'document-service' AND SpanKind = 'Server' AND SpanAttributes['http.method'] = 'GET' AND startsWith(SpanAttributes['http.target'], '/api/v1/documents') AND Timestamp >= now() - INTERVAL 2 MINUTE",
+      "query": "SELECT quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName = 'document-service' AND SpanKind = 'Server' AND SpanAttributes['http.method'] = 'GET' AND SpanAttributes['http.route'] IN ('/api/v1/documents', '/api/v1/documents/') AND Timestamp >= now() - INTERVAL 2 MINUTE HAVING count() / 120.0 > 1.0",
       "threshold": {
         "operator": "gt",
         "value": 1.0,
@@ -304,14 +304,15 @@
       ],
       "sourceTable": "default.otel_metrics_gauge",
       "queryLanguage": "clickhouse_sql",
-      "query": "SELECT ServiceName, min(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND TimeUnix >= now() - INTERVAL 2 MINUTE GROUP BY ServiceName",
+      "query": "SELECT ServiceName, ResourceAttributes['service.instance.id'] AS instance, if(argMax(Value, TimeUnix) = 0 AND max(Value) = 0 AND count() >= 2, 0, 1) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND TimeUnix >= now() - INTERVAL 1 MINUTE GROUP BY ServiceName, instance",
       "threshold": {
         "operator": "eq",
         "value": 0,
         "unit": "state"
       },
       "interval": "1m",
-      "window": "2m",
+      "window": "1m",
+      "pendingFor": "1m",
       "channel": "OtterWorks Non-Paging Shadow Sink",
       "executionErrors": [],
       "replayVerification": {
@@ -329,7 +330,7 @@
       ],
       "sourceTable": "default.otel_metrics_gauge",
       "queryLanguage": "clickhouse_sql",
-      "query": "SELECT min(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName = 'web-app' AND TimeUnix >= now() - INTERVAL 5 MINUTE",
+      "query": "SELECT ResourceAttributes['service.instance.id'] AS instance, if(argMax(Value, TimeUnix) = 0 AND max(Value) = 0 AND count() >= 2, 0, 1) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName = 'web-app' AND TimeUnix >= now() - INTERVAL 5 MINUTE GROUP BY instance",
       "threshold": {
         "operator": "eq",
         "value": 0,
@@ -337,6 +338,7 @@
       },
       "interval": "1m",
       "window": "5m",
+      "pendingFor": "5m",
       "channel": "OtterWorks Non-Paging Shadow Sink",
       "executionErrors": [],
       "replayVerification": {
@@ -385,7 +387,7 @@
       ],
       "sourceTable": "default.otel_metrics_gauge",
       "queryLanguage": "clickhouse_sql",
-      "query": "SELECT ServiceName, avg(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName IN ('process_resident_memory_bytes', 'container_memory_working_set_bytes') AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND TimeUnix >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "query": "SELECT ServiceName, ResourceAttributes['service.instance.id'] AS instance, avgIf(Value, MetricName = 'process_resident_memory_bytes') / nullIf(avgIf(Value, MetricName = 'machine_memory_bytes'), 0) AS value FROM default.otel_metrics_gauge WHERE MetricName IN ('process_resident_memory_bytes', 'machine_memory_bytes') AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND TimeUnix >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName, instance HAVING avgIf(Value, MetricName = 'machine_memory_bytes') > 0",
       "threshold": {
         "operator": "gt",
         "value": 0.8,
