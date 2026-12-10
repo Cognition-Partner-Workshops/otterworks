@@ -19,6 +19,14 @@ RUN mvn dependency:go-offline -B
 COPY src/ src/
 RUN mvn package -DskipTests -B
 
+# OpenTelemetry Java agent (supports Java 8): traces, metrics and logs over OTLP/HTTP.
+ARG OTEL_JAVAAGENT_VERSION=2.31.0
+ARG OTEL_JAVAAGENT_SHA256=d48673b2ff956b26d809bc34243649913d4eefd9191c4e175b686da633e0134b
+RUN mvn dependency:copy -B -q \
+      -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:${OTEL_JAVAAGENT_VERSION} \
+      -DoutputDirectory=/otel -Dmdep.stripVersion=true \
+    && echo "${OTEL_JAVAAGENT_SHA256}  /otel/opentelemetry-javaagent.jar" | sha256sum -c -
+
 # LEGACY: JRE 8 runtime (target: eclipse-temurin:17-jre or 21-jre)
 FROM eclipse-temurin:8-jre
 
@@ -29,6 +37,7 @@ WORKDIR /app
 RUN mkdir -p /tmp/reports
 
 COPY --from=builder /app/target/report-service.jar app.jar
+COPY --from=builder /otel/opentelemetry-javaagent.jar /opt/otel/opentelemetry-javaagent.jar
 
 RUN useradd -r -u 1001 appuser && chown appuser:appuser /tmp/reports
 USER appuser
@@ -38,4 +47,5 @@ EXPOSE 8091
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -f http://localhost:8091/health || exit 1
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# The agent is attached only when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+ENTRYPOINT ["/bin/sh", "-c", "exec java ${OTEL_EXPORTER_OTLP_ENDPOINT:+-javaagent:/opt/otel/opentelemetry-javaagent.jar} -jar app.jar \"$@\"", "--"]
