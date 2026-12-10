@@ -2,6 +2,9 @@ using Amazon.DynamoDBv2;
 using Amazon.S3;
 using Amazon.SimpleNotificationService;
 using Amazon.SQS;
+using OpenTelemetry;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OtterWorks.AuditService.Archive;
@@ -12,17 +15,31 @@ using OtterWorks.AuditService.Services;
 using Prometheus;
 using Serilog;
 using Serilog.Formatting.Compact;
+using Serilog.Sinks.OpenTelemetry;
 using IAuditService = OtterWorks.AuditService.Services.IAuditService;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// OpenTelemetry export target (OTLP/HTTP protobuf); logs are exported only when it is set.
+var otlpEndpointSetting = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
+var otlpEndpoint = new Uri(string.IsNullOrEmpty(otlpEndpointSetting) ? "http://localhost:4318" : otlpEndpointSetting);
+
 // Structured logging with Serilog
-Log.Logger = new LoggerConfiguration()
+var loggerConfiguration = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
     .Enrich.WithProperty("service", "audit-service")
     .Enrich.FromLogContext()
-    .WriteTo.Console(new CompactJsonFormatter())
-    .CreateLogger();
+    .WriteTo.Console(new CompactJsonFormatter());
+if (!string.IsNullOrEmpty(otlpEndpointSetting))
+{
+    loggerConfiguration.WriteTo.OpenTelemetry(options =>
+    {
+        options.Endpoint = $"{otlpEndpoint.ToString().TrimEnd('/')}/v1/logs";
+        options.Protocol = OtlpProtocol.HttpProtobuf;
+        options.ResourceAttributes = OtelResource.Attributes("audit-service");
+    });
+}
+Log.Logger = loggerConfiguration.CreateLogger();
 builder.Host.UseSerilog();
 
 // Configuration
@@ -78,15 +95,17 @@ builder.Services.AddSingleton<ArchiveStoreRegistry>();
 // SNS/SQS Consumer background service
 builder.Services.AddHostedService<SnsConsumer>();
 
-// OpenTelemetry tracing
+// OpenTelemetry traces and metrics over OTLP/HTTP (protobuf); OTEL_SERVICE_NAME and
+// OTEL_RESOURCE_ATTRIBUTES extend the resource, propagation is W3C tracecontext + baggage.
 builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing =>
-    {
-        tracing
-            .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("audit-service"))
-            .AddAspNetCoreInstrumentation()
-            .AddOtlpExporter();
-    });
+    .ConfigureResource(resource => resource.AddService("audit-service"))
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation())
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation())
+    .UseOtlpExporter(OtlpExportProtocol.HttpProtobuf, otlpEndpoint);
 
 // Health checks with DynamoDB connectivity check
 builder.Services.AddHealthChecks()
@@ -166,3 +185,23 @@ public class DynamoDbHealthCheck : Microsoft.Extensions.Diagnostics.HealthChecks
 
 // Make Program class accessible for test projects
 public partial class Program { }
+
+// Resource attributes for the Serilog OTLP sink, matching the SDK's OTEL_* resource detection.
+internal static class OtelResource
+{
+    public static Dictionary<string, object> Attributes(string defaultServiceName)
+    {
+        var attributes = new Dictionary<string, object>();
+        var raw = Environment.GetEnvironmentVariable("OTEL_RESOURCE_ATTRIBUTES") ?? string.Empty;
+        foreach (var pair in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separator = pair.IndexOf('=');
+            if (separator > 0)
+                attributes[pair[..separator].Trim()] = Uri.UnescapeDataString(pair[(separator + 1)..].Trim());
+        }
+
+        var serviceName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
+        attributes["service.name"] = string.IsNullOrEmpty(serviceName) ? defaultServiceName : serviceName;
+        return attributes;
+    }
+}
