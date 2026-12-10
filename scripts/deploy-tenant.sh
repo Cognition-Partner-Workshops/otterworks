@@ -17,7 +17,7 @@
 #
 # Usage:
 #   ./scripts/deploy-tenant.sh <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] \
-#       [--ttl 72h] [--host-suffix demo.example.com] [--skip-db] \
+#       [--ttl 72h] [--host-suffix demo.example.com] [--skip-db|--database-ready] \
 #       [--profile core|full]
 #
 # Required env: AWS creds (exported), DB_PASSWORD. JWT_SECRET / SECRET_KEY_BASE
@@ -39,6 +39,7 @@ TENANT_BRANCH_ARG=""
 TTL="72h"
 HOST_SUFFIX="${HOST_SUFFIX:-}"
 SKIP_DB=false
+DATABASE_READY=false
 # Deploy only the services the lab needs. At 100 tenants the difference between
 # "core" and "full" is roughly 100 vCPU of requests. Defaults to "full" so no
 # existing lab loses a service; see the catalog in platform/delivery/.
@@ -52,12 +53,17 @@ while [ $# -gt 0 ]; do
     --host-suffix) HOST_SUFFIX="$2"; shift 2 ;;
     --profile)     PROFILE="$2"; shift 2 ;;
     --skip-db)     SKIP_DB=true; shift ;;
+    --database-ready) DATABASE_READY=true; shift ;;
     -*)            err "Unknown flag: $1"; exit 1 ;;
     *)             if [ -z "${ATTENDEE_ID}" ]; then ATTENDEE_ID="$1"; else err "Unexpected arg: $1"; exit 1; fi; shift ;;
   esac
 done
 
 [ -n "${ATTENDEE_ID}" ] || { err "Usage: $0 <ATTENDEE_ID> [--tier A|B] [--image-tag TAG] [--branch BRANCH] [--ttl 72h|never] [--profile core|full]"; exit 1; }
+if [ "${DATABASE_READY}" = true ] && [ "${SKIP_DB}" = true ]; then
+  err "--database-ready and --skip-db are mutually exclusive"
+  exit 1
+fi
 case "${TIER}" in A|B) ;; *) err "--tier must be A or B"; exit 1 ;; esac
 require_bins aws kubectl helm terraform jq
 source "${REPO_ROOT}/platform/delivery/catalog.sh"
@@ -356,7 +362,9 @@ YAML
   fi
   kubectl -n "${NS}" delete secret tenant-db-admin --ignore-not-found >/dev/null 2>&1 || true
 }
-if [ "${SKIP_DB}" = true ]; then
+if [ "${DATABASE_READY}" = true ]; then
+  log "Using the pre-provisioned tenant database ${T_DB_NAME}"
+elif [ "${SKIP_DB}" = true ]; then
   warn "--skip-db set: using the shared default database (no Postgres data isolation)."
   T_DB_NAME="otterworks"
 else
@@ -508,13 +516,13 @@ deploy_service() {
   # Helm splits --set values on commas, which git allows in branch names.
   [ -n "${TENANT_BRANCH_ARG}" ] &&
     EXTRA_ARGS+=(--set-string "monitoring.rules.extraLabels.branch=${TENANT_BRANCH_ARG//,/\\,}")
-  local secret_file="" secret_args=()
+  local secret_fd="" secret_args=()
   if [ "${#SECRET_KV[@]}" -gt 0 ]; then
-    secret_file="$(mktemp)"; chmod 600 "${secret_file}"
-    jq -n --args '{secrets: (reduce range(0; ($ARGS.positional | length); 2) as $i
-      ({}; . + {($ARGS.positional[$i]): $ARGS.positional[$i + 1]}))}' \
-      "${SECRET_KV[@]}" > "${secret_file}"
-    secret_args=(-f "${secret_file}")
+    exec {secret_fd}< <({ printf '%s\0' "${SECRET_KV[@]}"; printf .; } |
+      jq -Rs '(split("\u0000") | .[:-1]) as $values |
+        {secrets: (reduce range(0; ($values | length); 2) as $i
+          ({}; . + {($values[$i]): $values[$i + 1]}))}')
+    secret_args=(-f "/dev/fd/${secret_fd}")
   fi
 
   log "Deploying ${service} (tag ${tag})..."
@@ -526,7 +534,7 @@ deploy_service() {
     "${secret_args[@]}" \
     --timeout 4m \
     && local rc=0 || local rc=1
-  [ -n "${secret_file}" ] && rm -f "${secret_file}"
+  if [ -n "${secret_fd}" ]; then exec {secret_fd}<&-; fi
   if [ "${rc}" -ne 0 ]; then
     warn "Helm deploy failed for ${service}"
     return 1

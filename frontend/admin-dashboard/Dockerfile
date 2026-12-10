@@ -10,10 +10,11 @@ FROM nginxinc/nginx-unprivileged:1.25-alpine
 COPY --from=builder /app/dist/admin-dashboard/browser /usr/share/nginx/html
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY docker-entrypoint.d/15-peer.envsh /docker-entrypoint.d/15-peer.envsh
+COPY docker-entrypoint.d/16-otel.envsh /docker-entrypoint.d/16-otel.envsh
 # The image's entrypoint sources /docker-entrypoint.d/*.envsh, then renders
-# /etc/nginx/templates/*.template with envsubst; restrict substitution to PEER_* so nginx
-# variables ($uri, $http_host, ...) survive.
-ENV NGINX_ENVSUBST_FILTER=^PEER_ \
+# /etc/nginx/templates/*.template with envsubst; restrict substitution to PEER_* and OTEL_*
+# so nginx variables ($uri, $http_host, ...) survive.
+ENV NGINX_ENVSUBST_FILTER=^(PEER_|OTEL_) \
     PEER_APP_URL=""
 
 EXPOSE 4200
