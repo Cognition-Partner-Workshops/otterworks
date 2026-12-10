@@ -136,3 +136,80 @@ def test_otel_logs_enabled_requires_explicit_opt_in(monkeypatch: pytest.MonkeyPa
     # Explicit logs endpoint enables when OTEL_LOGS_EXPORTER is unset.
     monkeypatch.delenv("OTEL_LOGS_EXPORTER", raising=False)
     assert _otel_logs_enabled() is True
+
+
+def test_structlog_info_reaches_in_memory_otel_exporter_with_trace_after_alembic_fileconfig(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import logging
+    from logging.config import fileConfig
+    from pathlib import Path
+
+    import structlog
+    from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+    from opentelemetry.sdk._logs.export import InMemoryLogExporter, SimpleLogRecordProcessor
+    from opentelemetry.sdk.trace import TracerProvider
+
+    from app import telemetry
+
+    log_exporter = InMemoryLogExporter()
+    logger_provider = LoggerProvider()
+    logger_provider.add_log_record_processor(SimpleLogRecordProcessor(log_exporter))
+    handler = LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
+    monkeypatch.setattr(telemetry, "_otel_bridge_handler", handler)
+
+    # Simulate Alembic startup migration calling fileConfig with default disable_existing_loggers.
+    alembic_ini = Path(__file__).resolve().parents[1] / "alembic.ini"
+    fileConfig(str(alembic_ini))
+
+    tp = TracerProvider()
+    tracer = tp.get_tracer("test")
+
+    bound_logger = structlog.wrap_logger(
+        structlog.PrintLogger(),
+        processors=[
+            structlog.processors.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+            telemetry.otel_log_bridge,
+            structlog.processors.JSONRenderer(),
+        ],
+    )
+
+    try:
+        with tracer.start_as_current_span("POST /api/v1/documents/") as span:
+            span_ctx = span.get_span_context()
+            bound_logger.info("document_created", document_id="doc-otel-42")
+    finally:
+        logger_provider.shutdown()
+        tp.shutdown()
+
+    finished = log_exporter.get_finished_logs()
+    assert len(finished) == 1
+    rec = finished[0].log_record
+    assert rec.body == "document_created"
+    assert rec.severity_text == "INFO"
+    assert rec.trace_id == span_ctx.trace_id and rec.trace_id != 0
+    assert rec.span_id == span_ctx.span_id and rec.span_id != 0
+    assert (rec.attributes or {}).get("log.document_id") == "doc-otel-42"
+
+
+def test_otel_log_bridge_counts_and_logs_error_once(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    from app import telemetry
+
+    class _FailingHandler:
+        def emit(self, _record):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(telemetry, "_otel_bridge_handler", _FailingHandler())
+    monkeypatch.setattr(telemetry, "_otel_bridge_error_logged", False)
+
+    before = telemetry.OTEL_LOG_BRIDGE_ERRORS.labels(service=telemetry.SERVICE)._value.get()
+    telemetry.otel_log_bridge(None, "info", {"event": "a", "level": "info"})
+    telemetry.otel_log_bridge(None, "info", {"event": "b", "level": "info"})
+    after = telemetry.OTEL_LOG_BRIDGE_ERRORS.labels(service=telemetry.SERVICE)._value.get()
+
+    assert after - before == 2
+    err_lines = [line for line in capsys.readouterr().err.splitlines() if "otel_log_bridge" in line]
+    assert len(err_lines) == 1

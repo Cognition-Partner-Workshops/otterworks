@@ -6,6 +6,7 @@ import contextlib
 import contextvars
 import logging
 import os
+import sys
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
@@ -199,10 +200,17 @@ def _default_metrics():  # noqa: ANN202
     )
 
 
-_otel_bridge_logger: logging.Logger | None = None
+_otel_bridge_handler: logging.Handler | None = None
+_otel_bridge_error_logged: bool = False
 _tracer_provider: Any = None
 _meter_provider: Any = None
 _logger_provider: Any = None
+
+OTEL_LOG_BRIDGE_ERRORS = Counter(
+    "otterworks_otel_log_bridge_errors_total",
+    "Errors while mirroring structlog events to the OTLP log exporter",
+    ["service"],
+)
 
 _LEVEL_MAP = {
     "debug": logging.DEBUG,
@@ -218,20 +226,32 @@ def otel_log_bridge(
     _logger: Any, _method_name: str, event_dict: dict[str, Any]
 ) -> dict[str, Any]:
     """Non-mutating structlog processor that mirrors logs to OTLP with trace_id/span_id."""
-    if _otel_bridge_logger is None:
+    global _otel_bridge_error_logged
+    handler = _otel_bridge_handler
+    if handler is None:
         return event_dict
     try:
         level_name = str(event_dict.get("level", "info")).lower()
         level = _LEVEL_MAP.get(level_name, logging.INFO)
         message = str(event_dict.get("event", ""))
-        extra = {
-            f"log.{k}": str(v)
-            for k, v in event_dict.items()
-            if k not in ("event", "level", "timestamp")
-        }
-        _otel_bridge_logger.log(level, message, extra=extra)
-    except Exception:
-        pass
+        record = logging.LogRecord(
+            name="otterworks.document_service.otel_bridge",
+            level=level,
+            pathname="",
+            lineno=0,
+            msg=message,
+            args=(),
+            exc_info=None,
+        )
+        for k, v in event_dict.items():
+            if k not in ("event", "level", "timestamp"):
+                setattr(record, f"log.{k}", str(v))
+        handler.emit(record)
+    except Exception as exc:
+        OTEL_LOG_BRIDGE_ERRORS.labels(service=SERVICE).inc()
+        if not _otel_bridge_error_logged:
+            _otel_bridge_error_logged = True
+            sys.stderr.write(f"otel_log_bridge error (further errors counted only): {exc!r}\n")
     return event_dict
 
 
@@ -409,7 +429,8 @@ def _otel_logs_enabled() -> bool:
 
 def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
     """Ship traces, metrics, and logs to the OTLP collector when telemetry is enabled."""
-    global _otel_bridge_logger, _tracer_provider, _meter_provider, _logger_provider
+    global _otel_bridge_handler, _otel_bridge_error_logged
+    global _tracer_provider, _meter_provider, _logger_provider
 
     from opentelemetry import propagate
     from opentelemetry.baggage.propagation import W3CBaggagePropagator
@@ -482,15 +503,10 @@ def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
             )
             _logs.set_logger_provider(logger_provider)
             _logger_provider = logger_provider
-
-            bridge = logging.getLogger("otterworks.document_service.otel_bridge")
-            bridge.handlers.clear()
-            bridge.setLevel(logging.DEBUG)
-            bridge.propagate = False
-            bridge.addHandler(
-                LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
+            _otel_bridge_error_logged = False
+            _otel_bridge_handler = LoggingHandler(
+                level=logging.NOTSET, logger_provider=logger_provider
             )
-            _otel_bridge_logger = bridge
 
         FastAPIInstrumentor.instrument_app(
             app,
@@ -508,8 +524,8 @@ def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
 
 def shutdown_telemetry() -> None:
     """Flush and shut down OpenTelemetry providers."""
-    global _otel_bridge_logger, _tracer_provider, _meter_provider, _logger_provider
-    _otel_bridge_logger = None
+    global _otel_bridge_handler, _tracer_provider, _meter_provider, _logger_provider
+    _otel_bridge_handler = None
     for provider in (_tracer_provider, _meter_provider, _logger_provider):
         if provider is not None:
             with contextlib.suppress(Exception):
