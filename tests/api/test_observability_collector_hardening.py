@@ -62,16 +62,34 @@ def test_chart_supports_isolated_phase3_legacy_exporter():
         assert required in tmpl, f"templates/collector-config.yaml missing phase 3 hook {required!r}"
 
 
+def test_chart_renders_no_pvc_pv_or_storageclass():
+    """Hosted cluster has no StorageClass; chart must not declare PVC, PV, or StorageClass."""
+    forbidden = re.compile(
+        r"^\s*kind:\s*(PersistentVolumeClaim|PersistentVolume|StorageClass)\b",
+        re.MULTILINE,
+    )
+    for tmpl in sorted((CHART_DIR / "templates").glob("*.yaml")):
+        text = tmpl.read_text()
+        assert not forbidden.search(text), f"{tmpl.name} declares forbidden storage kind"
+        assert "persistentVolumeClaim:" not in text, f"{tmpl.name} references persistentVolumeClaim"
+
+
 def test_chart_collector_budget_endpoint_and_security():
     stack = STACK_YAML.read_text()
-    assert "kind: PersistentVolumeClaim" in stack
-    assert "name: baseline-log-collector-queue" in stack
+    values = VALUES_YAML.read_text()
+    assert "queueHostPath: /var/lib/otterworks/observability-baseline/collector-queue" in values
+    assert "path: {{ (and .Values.collector .Values.collector.queueHostPath) | default \"/var/lib/otterworks/observability-baseline/collector-queue\" }}" in stack
+    assert "type: DirectoryOrCreate" in stack
+    assert "name: init-queue-dir" in stack
+    assert "chown -R 10001:10001 /var/lib/otelcol/queue" in stack
+    assert "requests: {cpu: 10m, memory: 32Mi}" in stack
+    assert "limits: {cpu: 100m, memory: 128Mi}" in stack
     assert "requests: {cpu: 30m, memory: 128Mi}" in stack
     assert "limits: {cpu: 300m, memory: 256Mi}" in stack
     assert "checksum/collector-config:" in stack
     assert "runAsNonRoot: true" in stack
     assert "runAsUser: 10001" in stack
-    assert "fsGroup: 10001" in stack
+    assert "runAsGroup: 10001" in stack
     assert "readOnlyRootFilesystem: true" in stack
     assert "allowPrivilegeEscalation: false" in stack
     assert "automountServiceAccountToken: false" in stack
