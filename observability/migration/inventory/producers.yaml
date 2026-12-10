@@ -1523,6 +1523,22 @@ gaps:
       serviceMonitorSelector: {}; would break if a Prometheus instance with a label
       selector were used.
 
+  - id: gap-11-baseline-image-digests
+    severity: high
+    status: resolved
+    category: baseline
+    affected: [baseline-log-agent, loki]
+    summary: Live baseline-log-agent (InvalidImageName) and loki (ImagePullBackOff) image digest pin failures (resolved).
+    detail: >-
+      During initial read-only inspection of otterworks-clickhouse, baseline-log-agent
+      was in InvalidImageName and loki was in ImagePullBackOff due to mistyped image
+      digests introduced in PR #3705.
+    resolution: >-
+      Fixed in PR #3705 (commit c69ffbe7e). Confirmed by the human at 2026-12-10T20:34Z
+      that all four baseline images (clickstack, baseline-log-collector,
+      baseline-log-agent, loki) now run at their pinned digests on the tenant and
+      ClickStack returns HTTP 200.
+
 verification:
   helm_template:
     command: >-
