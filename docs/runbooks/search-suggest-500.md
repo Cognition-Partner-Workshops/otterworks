@@ -23,12 +23,22 @@
    redis-cli EXISTS chaos:search-service:suggest_500
    ```
 
-<!-- TODO: Complete investigation steps -->
+3. If the flag is set, the handler takes the ranking-score path in
+   `services/search-service/app/api/search.py` `suggest()`. Before the fix this
+   path sorted plain strings (or an empty placeholder) by `_rankingScore`
+   outside the handler's `try`, so every `/suggest` call returned 500.
 
 ## Resolution Steps
 
-<!-- TODO -->
+1. Mitigate: clear the flag (`redis-cli DEL chaos:search-service:suggest_500`,
+   or `scripts/inject-bug.sh <ID> reset` on a tenant).
+2. Fix: deploy a build where `MeiliSearchService.suggest(ranked=True)` requests
+   `showRankingScore` and sorts with a default for missing scores, and the
+   handler keeps the ranked path inside its error handling.
+3. Confirm the 5xx ratio of `search_service_requests_total` drops below 5% and
+   `SearchSuggestHighErrorRate` resolves.
 
 ## Post-Incident
 
-<!-- TODO -->
+- Keep the regression tests in `services/search-service/tests/test_search_api.py`
+  (`test_suggest_ranked_*`) green.
