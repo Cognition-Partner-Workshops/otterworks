@@ -111,3 +111,28 @@ async def test_share_request_redacts_tokens_in_fastapi_spans():
             ):
                 saw_redacted_url = True
     assert saw_redacted_url, "expected redacted placeholder in exported span URL attributes"
+
+
+def test_otel_logs_enabled_requires_explicit_opt_in(monkeypatch: pytest.MonkeyPatch):
+    from app.telemetry import _otel_logs_enabled
+
+    monkeypatch.delenv("OTEL_SDK_DISABLED", raising=False)
+    monkeypatch.delenv("OTEL_LOGS_EXPORTER", raising=False)
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", raising=False)
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
+
+    # Default Compose only sets OTEL_EXPORTER_OTLP_ENDPOINT — logs stay off.
+    assert _otel_logs_enabled() is False
+
+    # Tenant overlay opts in via OTEL_LOGS_EXPORTER=otlp.
+    monkeypatch.setenv("OTEL_LOGS_EXPORTER", "otlp")
+    assert _otel_logs_enabled() is True
+
+    # Explicit none disables even if logs endpoint is set.
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "http://collector:4318/v1/logs")
+    monkeypatch.setenv("OTEL_LOGS_EXPORTER", "none")
+    assert _otel_logs_enabled() is False
+
+    # Explicit logs endpoint enables when OTEL_LOGS_EXPORTER is unset.
+    monkeypatch.delenv("OTEL_LOGS_EXPORTER", raising=False)
+    assert _otel_logs_enabled() is True

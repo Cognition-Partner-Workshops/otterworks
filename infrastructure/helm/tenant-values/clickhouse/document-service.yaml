@@ -14,3 +14,5 @@ tracing:
       value: "service.namespace=otterworks,deployment.environment=clickhouse"
     - name: OTEL_PROPAGATORS
       value: "tracecontext,baggage"
+    - name: OTEL_LOGS_EXPORTER
+      value: "otlp"

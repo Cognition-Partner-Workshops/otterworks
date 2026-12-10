@@ -394,6 +394,19 @@ def _otel_enabled() -> bool:
     )
 
 
+def _otel_logs_enabled() -> bool:
+    """Require explicit opt-in for OTLP log export so default Compose collectors without a logs
+    pipeline do not receive 404ing /v1/logs batches."""
+    if os.environ.get("OTEL_SDK_DISABLED", "").lower() == "true":
+        return False
+    exporter = os.environ.get("OTEL_LOGS_EXPORTER", "").strip().lower()
+    if exporter == "none":
+        return False
+    return exporter == "otlp" or bool(
+        os.environ.get("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "").strip()
+    )
+
+
 def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
     """Ship traces, metrics, and logs to the OTLP collector when telemetry is enabled."""
     global _otel_bridge_logger, _tracer_provider, _meter_provider, _logger_provider
@@ -462,19 +475,22 @@ def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
         metrics.set_meter_provider(meter_provider)
         _meter_provider = meter_provider
 
-        logger_provider = LoggerProvider(resource=resource)
-        logger_provider.add_log_record_processor(
-            BatchLogRecordProcessor(OTLPLogExporter(endpoint=logs_endpoint))
-        )
-        _logs.set_logger_provider(logger_provider)
-        _logger_provider = logger_provider
+        if _otel_logs_enabled():
+            logger_provider = LoggerProvider(resource=resource)
+            logger_provider.add_log_record_processor(
+                BatchLogRecordProcessor(OTLPLogExporter(endpoint=logs_endpoint))
+            )
+            _logs.set_logger_provider(logger_provider)
+            _logger_provider = logger_provider
 
-        bridge = logging.getLogger("otterworks.document_service.otel_bridge")
-        bridge.handlers.clear()
-        bridge.setLevel(logging.DEBUG)
-        bridge.propagate = False
-        bridge.addHandler(LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider))
-        _otel_bridge_logger = bridge
+            bridge = logging.getLogger("otterworks.document_service.otel_bridge")
+            bridge.handlers.clear()
+            bridge.setLevel(logging.DEBUG)
+            bridge.propagate = False
+            bridge.addHandler(
+                LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
+            )
+            _otel_bridge_logger = bridge
 
         FastAPIInstrumentor.instrument_app(
             app,
