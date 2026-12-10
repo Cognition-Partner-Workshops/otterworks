@@ -2,3 +2,9 @@ resources:
   requests:
     cpu: 50m
     memory: 128Mi
+env:
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://baseline-log-collector:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_SERVICE_NAME: "api-gateway"
+  OTEL_RESOURCE_ATTRIBUTES: "service.namespace=otterworks,deployment.environment=clickhouse"
+  OTEL_PROPAGATORS: "tracecontext,baggage"

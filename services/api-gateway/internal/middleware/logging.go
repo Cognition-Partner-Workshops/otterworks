@@ -37,6 +37,7 @@ func Logger(logger zerolog.Logger) func(http.Handler) http.Handler {
 
 			ua := r.UserAgent()
 			event.
+				Ctx(r.Context()).
 				Str("request_id", requestID).
 				Str("method", r.Method).
 				Str("route", RouteFor(r.URL.Path)).
