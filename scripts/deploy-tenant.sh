@@ -125,6 +125,7 @@ log "Tenant '${ATTENDEE_ID}' -> namespace ${NS} (tier ${TIER}, ttl ${TTL} -> exp
 tenant_kubeconfig
 # Preserve an existing tenant's profile and CPU request cap across dashboard
 # redeploys when the caller did not pass --profile explicitly.
+CPU_REQUEST_QUOTA="4"
 if [ "${PROFILE_EXPLICIT}" = false ]; then
   EXISTING_PROFILE="$(kubectl get ns "${NS}" -o jsonpath='{.metadata.labels.demo/profile}' 2>/dev/null || true)"
   if [ "${EXISTING_PROFILE}" = "core" ] || [ "${EXISTING_PROFILE}" = "full" ]; then
@@ -134,10 +135,10 @@ if [ "${PROFILE_EXPLICIT}" = false ]; then
       full) TENANT_SERVICES=("${ALL_SERVICES[@]}") ;;
     esac
   fi
-fi
-CPU_REQUEST_QUOTA="$(kubectl get ns "${NS}" -o jsonpath='{.metadata.annotations.demo/cpu-request-quota}' 2>/dev/null || true)"
-if [ -z "${CPU_REQUEST_QUOTA}" ]; then
-  CPU_REQUEST_QUOTA="4"
+  EXISTING_CPU_QUOTA="$(kubectl get ns "${NS}" -o jsonpath='{.metadata.annotations.demo/cpu-request-quota}' 2>/dev/null || true)"
+  if [ -n "${EXISTING_CPU_QUOTA}" ]; then
+    CPU_REQUEST_QUOTA="${EXISTING_CPU_QUOTA}"
+  fi
 fi
 log "Loading shared application-infra Terraform outputs..."
 load_infra_outputs

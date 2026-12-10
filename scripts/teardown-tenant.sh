@@ -58,8 +58,15 @@ else
   if [ "${NS}" = "otterworks-clickhouse" ] && command -v helm >/dev/null 2>&1; then
     if helm -n "${NS}" status observability-baseline >/dev/null 2>&1; then
       log "Stopping observability-baseline workloads and uninstalling release to clean hostPath data..."
-      kubectl -n "${NS}" scale deploy/clickstack deploy/loki deploy/baseline-log-collector --replicas=0 --ignore-not-found >/dev/null 2>&1 || true
-      kubectl -n "${NS}" wait --for=delete pod -l 'app in (clickstack,loki,baseline-log-collector)' --timeout=60s >/dev/null 2>&1 || true
+      for dep in clickstack loki baseline-log-collector baseline-log-agent; do
+        if kubectl -n "${NS}" get deploy "${dep}" >/dev/null 2>&1; then
+          kubectl -n "${NS}" scale "deploy/${dep}" --replicas=0 >/dev/null
+        fi
+      done
+      if ! kubectl -n "${NS}" wait --for=delete pod -l 'app in (clickstack,loki,baseline-log-collector,baseline-log-agent)' --timeout=60s; then
+        echo "ERROR: timed out waiting for observability-baseline pods to terminate; aborting before helm uninstall to avoid wiping live hostPath storage." >&2
+        exit 1
+      fi
       helm uninstall observability-baseline --namespace "${NS}" --wait --timeout 180s || \
         warn "helm uninstall observability-baseline reported issues; continuing namespace deletion."
     fi
