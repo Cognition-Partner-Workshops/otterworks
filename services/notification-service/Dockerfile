@@ -35,13 +35,22 @@ COPY src ./src
 RUN gradle shadowJar --no-daemon
 
 FROM eclipse-temurin:17-jre-jammy
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+ARG OTEL_JAVAAGENT_VERSION=2.10.0
+ARG OTEL_JAVAAGENT_SHA256=d05f6e36fac8db629263a6aaec2841cc934d064d7b19bfe38425b604b8b54926
+ARG MAVEN_MIRROR=https://maven-central.storage-download.googleapis.com/maven2/
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /opt/otel \
+    && curl -fsSL -o /opt/otel/opentelemetry-javaagent.jar \
+         "${MAVEN_MIRROR:-https://repo.maven.apache.org/maven2/}io/opentelemetry/javaagent/opentelemetry-javaagent/${OTEL_JAVAAGENT_VERSION}/opentelemetry-javaagent-${OTEL_JAVAAGENT_VERSION}.jar" \
+    && echo "${OTEL_JAVAAGENT_SHA256}  /opt/otel/opentelemetry-javaagent.jar" | sha256sum -c -
 WORKDIR /app
 COPY --from=builder /app/build/libs/*-all.jar app.jar
+COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh
 
 RUN useradd -r -u 1001 appuser
 USER appuser
 
 EXPOSE 8086
 HEALTHCHECK --interval=10s --timeout=3s CMD curl -f http://localhost:8086/health || exit 1
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
