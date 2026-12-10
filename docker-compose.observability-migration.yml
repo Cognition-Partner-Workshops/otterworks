@@ -74,7 +74,7 @@ services:
     environment:
       WEBHOOK_SINK_PORT: "8090"
     ports:
-      - "18090:8090"
+      - "127.0.0.1:18090:8090"
     volumes:
       - ./observability/clickstack/webhook-sink/server.js:/etc/webhook-sink/server.js:ro
     restart: unless-stopped
