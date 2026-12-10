@@ -11,3 +11,19 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+const startTelemetry = () => {
+  void import("./telemetry").then(({ initTelemetry }) => initTelemetry());
+};
+
+if (typeof window !== "undefined") {
+  if ("requestIdleCallback" in window) {
+    (
+      window as Window & {
+        requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
+      }
+    ).requestIdleCallback(startTelemetry, { timeout: 2000 });
+  } else {
+    setTimeout(startTelemetry, 0);
+  }
+}
