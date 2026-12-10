@@ -1,0 +1,4 @@
+apiVersion: v2
+name: observability-access
+description: Hosted workflow access for the ClickHouse demo tenant
+version: 0.1.0

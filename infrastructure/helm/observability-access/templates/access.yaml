@@ -1,0 +1,110 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "observability-access is restricted to otterworks-clickhouse" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: observability-access
+data:
+  access.cjs: |
+{{ .Files.Get "files/access.cjs" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability-access
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: observability-access
+  template:
+    metadata:
+      labels:
+        app: observability-access
+      annotations:
+        checksum/config: {{ .Files.Get "files/access.cjs" | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: access
+          image: {{ .Values.image | quote }}
+          command: ["/usr/local/bin/node", "/opt/access/access.cjs"]
+          ports:
+            - name: http
+              containerPort: 8091
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.credentialsSecret }}
+          env:
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=48
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /opt/access
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: observability-access
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-access
+spec:
+  type: ClusterIP
+  selector:
+    app: observability-access
+  ports:
+    - port: 8091
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-access-clickhouse
+spec:
+  type: ClusterIP
+  selector:
+    app: clickstack
+  ports:
+    - port: 8123
+      targetPort: 8123
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: observability-access
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [{{ .Values.host | quote }}]
+      secretName: observability-access-tls
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: observability-access
+                port:
+                  number: 8091
