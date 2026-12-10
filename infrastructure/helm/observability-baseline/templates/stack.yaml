@@ -206,6 +206,9 @@ spec:
     - name: otlp-http
       port: 4318
       targetPort: otlp-http
+    - name: otlp-browser
+      port: 4320
+      targetPort: otlp-browser
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -261,11 +264,15 @@ spec:
           ports:
             - name: otlp-http
               containerPort: 4318
+            - name: otlp-browser
+              containerPort: 4320
             - name: metrics
               containerPort: 8888
             - name: health
               containerPort: 13133
           env:
+            - name: GOMEMLIMIT
+              value: "200MiB"
             - name: OTLP_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:

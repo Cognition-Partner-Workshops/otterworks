@@ -31,3 +31,41 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+# Restrict the dedicated browser OTLP port (4320) on baseline-log-collector so
+# only the two frontend proxy pods (web-app, admin-dashboard) can reach it,
+# while preserving backend OTLP (4318) and self-metrics (8888) access.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baseline-log-collector
+spec:
+  podSelector:
+    matchLabels:
+      app: baseline-log-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web-app
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: admin-dashboard
+      ports:
+        - protocol: TCP
+          port: 4320
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4318
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8888

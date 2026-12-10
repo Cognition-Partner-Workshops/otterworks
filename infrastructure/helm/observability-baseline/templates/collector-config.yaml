@@ -41,6 +41,43 @@ data:
         protocols:
           http:
             endpoint: 0.0.0.0:4318
+      otlp/browser:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4320
+            max_request_body_size: 131072
+            include_metadata: true
+    connectors:
+      routing/browser_logs:
+        default_pipelines: [logs/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [logs/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [logs/browser_admin_dashboard]
+      routing/browser_metrics:
+        default_pipelines: [metrics/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [metrics/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [metrics/browser_admin_dashboard]
+      routing/browser_traces:
+        default_pipelines: [traces/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [traces/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [traces/browser_admin_dashboard]
     processors:
       memory_limiter:
         check_interval: 1s
@@ -107,6 +144,38 @@ data:
         timeout: 5s
         send_batch_size: 512
         send_batch_max_size: 1024
+      memory_limiter/browser:
+        check_interval: 100ms
+        limit_mib: 64
+        spike_limit_mib: 16
+      batch/browser:
+        timeout: 2s
+        send_batch_size: 128
+        send_batch_max_size: 256
+      resource/browser_web_app:
+        attributes:
+          - key: service.name
+            value: web-app
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
+      resource/browser_admin_dashboard:
+        attributes:
+          - key: service.name
+            value: admin-dashboard
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
+      resource/browser_unknown:
+        attributes:
+          - key: service.name
+            value: browser-unknown
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
     exporters:
       otlphttp/clickstack:
         endpoint: http://clickstack:4318
@@ -124,6 +193,21 @@ data:
           queue_size: 2048
           block_on_overflow: false
           storage: file_storage/clickstack
+      otlphttp/clickstack_browser:
+        endpoint: http://clickstack:4318
+        headers:
+          Authorization: "${env:OTLP_INGEST_TOKEN}"
+        timeout: 5s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 2s
+          max_interval: 10s
+          max_elapsed_time: 30s
+        sending_queue:
+          enabled: true
+          num_consumers: 2
+          queue_size: 128
+          block_on_overflow: false
       {{- if $legacyEnabled }}
       otlphttp/legacy:
         endpoint: {{ .Values.collector.legacyExporter.endpoint | quote }}
@@ -182,6 +266,54 @@ data:
           receivers: [otlp]
           processors: [memory_limiter, transform/redact_share_tokens, batch]
           exporters: [otlphttp/clickstack]
+        logs/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_logs]
+        metrics/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_metrics]
+        traces/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_traces]
+        logs/browser_web_app:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_web_app:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_web_app:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        logs/browser_admin_dashboard:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_admin_dashboard:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_admin_dashboard:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        logs/browser_unknown:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_unknown:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_unknown:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
         {{- if $legacyEnabled }}
         {{- $signals := .Values.collector.legacyExporter.signals | default (list "logs" "metrics" "traces") }}
         {{- range $sig := $signals }}
