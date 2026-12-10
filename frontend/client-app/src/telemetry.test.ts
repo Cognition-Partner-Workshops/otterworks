@@ -35,4 +35,15 @@ describe("web-app telemetry", () => {
 
     await handle.shutdown();
   });
+
+  it("initializes the exporters with the same-origin OTLP endpoint", async () => {
+    const handle = initTelemetryWithConfig({
+      enabled: true,
+      endpoint: "/otlp",
+      serviceName: "web-app",
+    });
+
+    expect(handle.enabled).toBe(true);
+    await handle.shutdown();
+  });
 });

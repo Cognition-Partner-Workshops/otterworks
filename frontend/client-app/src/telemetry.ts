@@ -75,7 +75,8 @@ export function initTelemetryWithConfig(
     return { enabled: false, shutdown: async () => {} };
   }
 
-  const baseEndpoint = cfg.endpoint.replace(/\/+$/, "");
+  const baseEndpoint = new URL(cfg.endpoint, globalThis.location?.href)
+    .href.replace(/\/+$/, "");
   const resource = new Resource({
     "service.name": cfg.serviceName || "web-app",
     ...parseResourceAttributes(cfg.resourceAttributes),
