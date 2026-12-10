@@ -7,7 +7,7 @@ import {
   W3CTraceContextPropagator,
 } from "@opentelemetry/core";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-proto";
-import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
+import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
 import { DocumentLoadInstrumentation } from "@opentelemetry/instrumentation-document-load";
@@ -75,7 +75,8 @@ export function initTelemetryWithConfig(
     return { enabled: false, shutdown: async () => {} };
   }
 
-  const baseEndpoint = cfg.endpoint.replace(/\/+$/, "");
+  const baseEndpoint = new URL(cfg.endpoint, globalThis.location?.href)
+    .href.replace(/\/+$/, "");
   const resource = new Resource({
     "service.name": cfg.serviceName || "web-app",
     ...parseResourceAttributes(cfg.resourceAttributes),
