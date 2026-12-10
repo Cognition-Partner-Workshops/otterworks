@@ -43,6 +43,41 @@ processors:
           - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
           - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
           - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+  transform/metrics_labels:
+    error_mode: ignore
+    metric_statements:
+      - context: resource
+        statements:
+          - set(resource.attributes["service.name"], resource.attributes["service"]) where (resource.attributes["service.name"] == nil or resource.attributes["service.name"] == "") and resource.attributes["service"] != nil and resource.attributes["service"] != ""
+          - set(resource.attributes["service"], resource.attributes["service.name"]) where (resource.attributes["service"] == nil or resource.attributes["service"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+          - set(resource.attributes["k8s.namespace.name"], resource.attributes["namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["namespace"] != nil and resource.attributes["namespace"] != ""
+          - set(resource.attributes["k8s.namespace.name"], resource.attributes["service.namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["service.namespace"] != nil and resource.attributes["service.namespace"] != ""
+          - set(resource.attributes["k8s.namespace.name"], "otterworks-clickhouse") where resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == ""
+          - set(resource.attributes["namespace"], resource.attributes["k8s.namespace.name"]) where resource.attributes["namespace"] == nil or resource.attributes["namespace"] == ""
+          - set(resource.attributes["instance"], resource.attributes["k8s.pod.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["k8s.pod.name"] != nil and resource.attributes["k8s.pod.name"] != ""
+          - set(resource.attributes["instance"], resource.attributes["service.instance.id"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.instance.id"] != nil and resource.attributes["service.instance.id"] != ""
+          - set(resource.attributes["instance"], resource.attributes["host.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["host.name"] != nil and resource.attributes["host.name"] != ""
+          - set(resource.attributes["instance"], resource.attributes["service.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+          - set(resource.attributes["service.instance.id"], resource.attributes["instance"]) where (resource.attributes["service.instance.id"] == nil or resource.attributes["service.instance.id"] == "") and resource.attributes["instance"] != nil and resource.attributes["instance"] != ""
+          - set(resource.attributes["language"], "go") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "api-gateway" or resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector")
+          - set(resource.attributes["language"], "java") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "report-service")
+          - set(resource.attributes["language"], "rust") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "file-service"
+          - set(resource.attributes["language"], "python") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "search-service")
+          - set(resource.attributes["language"], "nodejs") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "collab-service"
+          - set(resource.attributes["language"], "kotlin") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "notification-service"
+          - set(resource.attributes["language"], "scala") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "analytics-service"
+          - set(resource.attributes["language"], "ruby") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "admin-service"
+          - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "audit-service"
+          - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+          - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] == "dotnet"
+          - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["telemetry.sdk.language"] == "js" or resource.attributes["telemetry.sdk.language"] == "webjs")
+          - set(resource.attributes["language"], resource.attributes["telemetry.sdk.language"]) where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] != nil and resource.attributes["telemetry.sdk.language"] != ""
+          - set(resource.attributes["language"], "unknown") where resource.attributes["language"] == nil or resource.attributes["language"] == ""
+          - set(resource.attributes["tier"], "gateway") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and resource.attributes["service"] == "api-gateway"
+          - set(resource.attributes["tier"], "frontend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+          - set(resource.attributes["tier"], "infrastructure") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector" or resource.attributes["service"] == "redis" or resource.attributes["service"] == "postgres")
+          - set(resource.attributes["tier"], "backend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "file-service" or resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "collab-service" or resource.attributes["service"] == "notification-service" or resource.attributes["service"] == "search-service" or resource.attributes["service"] == "analytics-service" or resource.attributes["service"] == "admin-service" or resource.attributes["service"] == "audit-service" or resource.attributes["service"] == "report-service")
+          - set(resource.attributes["tier"], "unknown") where resource.attributes["tier"] == nil or resource.attributes["tier"] == ""
   batch:
     timeout: 5s
     send_batch_size: 512
@@ -69,7 +104,12 @@ service:
   telemetry:
     resource:
       service.name: baseline-log-collector
+      service: baseline-log-collector
+      language: go
+      tier: infrastructure
       k8s.namespace.name: "otterworks-clickhouse"
+      namespace: "otterworks-clickhouse"
+      instance: baseline-log-collector
     metrics:
       level: detailed
       readers:
@@ -95,7 +135,7 @@ service:
       exporters: [otlphttp/clickstack]
     metrics/clickstack:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/metrics_labels, batch]
       exporters: [otlphttp/clickstack]
     traces/clickstack:
       receivers: [otlp]
