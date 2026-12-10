@@ -180,3 +180,14 @@ aws ec2 create-snapshot \
 ```
 
 Without quiescing, an EBS snapshot is crash-consistent (ClickHouse and WiredTiger replay journals on boot); quiescing `deploy/clickstack` first guarantees clean state.
+
+## Dual-Write Collector Hardening (`baseline-log-collector`)
+
+`baseline-log-collector` (`templates/collector-config.yaml`, `templates/stack.yaml`) is hardened as the tenant dual-write hub while keeping the OTLP/HTTP endpoint at `baseline-log-collector:4318` and CPU request at `30m` (preserving the `500m` observability subtotal and `100m` batch headroom):
+
+- **Persistent sending queue & retry per exporter:** `otlphttp/clickstack` writes its persistent queue via `file_storage/clickstack` under `/var/lib/otelcol/queue/clickstack` backed by `PersistentVolumeClaim/baseline-log-collector-queue` (`1Gi` default, ~3% of the ~31 GiB remaining headroom after 30-day ClickHouse retention). Compaction (`on_start`, `on_rebound` at 64 MiB/16 MiB) bounds on-disk growth. `retry_on_failure` uses bounded exponential backoff (`5s` → `30s`, `max_elapsed_time: 300s`).
+- **Back-pressure isolation for phase 3 legacy exporters:** `otlphttp/clickstack` uses `block_on_overflow: false` and dedicated pipelines (`logs/clickstack`, `metrics/clickstack`, `traces/clickstack`). Enabling `collector.legacyExporter` in `values.yaml` adds a separate `file_storage/legacy` directory (`/var/lib/otelcol/queue/legacy`), separate `sending_queue` (`block_on_overflow: false`), and separate `*/legacy` pipelines so a ClickStack outage never back-pressures legacy delivery.
+- **Core-service memory & batch sizing:** `memory_limiter` (`limit_mib: 180`, `spike_limit_mib: 45`, `check_interval: 1s`) fits inside the `256Mi` container memory limit; `batch` (`timeout: 5s`, `send_batch_size: 512`, `send_batch_max_size: 1024`) bounds burst memory for the five core services.
+- **Collector self-metrics to ClickStack:** `service.telemetry.metrics` (`level: detailed`) exports `otelcol_receiver_accepted_*`, `otelcol_receiver_refused_*`, `otelcol_processor_dropped_*`, `otelcol_exporter_sent_*`, `otelcol_exporter_send_failed_*`, `otelcol_exporter_enqueue_failed_*`, and `otelcol_exporter_queue_*` (per exporter) to ClickStack via OTLP/HTTP every 30s (`Authorization: ${env:OTLP_INGEST_TOKEN}`), plus a local Prometheus pull endpoint on `:8888`.
+- **Non-root & namespace-scoped:** Runs as UID/GID `10001:10001` (`fsGroup: 10001`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false`, with `health_check` readiness/liveness probes on `:13133`.
+- **Local offline mirror:** `observability/otel/baseline-collector-config.yaml` and `docker-compose.observability-migration.yml` mirror the chart config and pinned digests for offline validation and outage testing.
