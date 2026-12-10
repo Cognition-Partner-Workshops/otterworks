@@ -1,0 +1,103 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage/clickstack:
+    directory: /var/lib/otelcol/queue/clickstack
+    timeout: 10s
+    create_directory: true
+    compaction:
+      on_start: true
+      on_rebound: true
+      directory: /var/lib/otelcol/queue/clickstack
+      rebound_needed_threshold_mib: 64
+      rebound_trigger_threshold_mib: 16
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 180
+    spike_limit_mib: 45
+  transform/redact_share_tokens:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+    log_statements:
+      - context: log
+        statements:
+          - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
+          - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+          - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+    send_batch_max_size: 1024
+exporters:
+  otlphttp/clickstack:
+    endpoint: http://clickstack:4318
+    headers:
+      Authorization: "${env:OTLP_INGEST_TOKEN}"
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 2048
+      block_on_overflow: false
+      storage: file_storage/clickstack
+service:
+  extensions: [health_check, file_storage/clickstack]
+  telemetry:
+    resource:
+      service.name: baseline-log-collector
+      k8s.namespace.name: "otterworks-clickhouse"
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+        - periodic:
+            interval: 30000
+            timeout: 10000
+            exporter:
+              otlp:
+                protocol: http/protobuf
+                endpoint: http://clickstack:4318
+                headers:
+                  - name: Authorization
+                    value: "${env:OTLP_INGEST_TOKEN}"
+  pipelines:
+    logs/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact_share_tokens, batch]
+      exporters: [otlphttp/clickstack]
+    metrics/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/clickstack]
+    traces/clickstack:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact_share_tokens, batch]
+      exporters: [otlphttp/clickstack]

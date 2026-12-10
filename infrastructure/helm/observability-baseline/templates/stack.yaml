@@ -193,6 +193,20 @@ data:
       delete_request_store: filesystem
 ---
 apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: baseline-log-collector-queue
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if and .Values.collector .Values.collector.queueStorageClassName }}
+  storageClassName: {{ .Values.collector.queueStorageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ (and .Values.collector .Values.collector.queueStorageSize) | default "1Gi" }}
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: baseline-log-collector
@@ -203,7 +217,7 @@ spec:
   ports:
     - name: otlp-http
       port: 4318
-      targetPort: 4318
+      targetPort: otlp-http
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -224,16 +238,42 @@ spec:
         app: baseline-log-collector
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: collector
           image: {{ .Values.collectorImage }}
           args: ["--config=/etc/tenant-collector/collector.yaml"]
+          ports:
+            - name: otlp-http
+              containerPort: 4318
+            - name: metrics
+              containerPort: 8888
+            - name: health
+              containerPort: 13133
           env:
             - name: OTLP_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.otlpSecretName }}
                   key: key
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false
@@ -247,10 +287,15 @@ spec:
             - name: config
               mountPath: /etc/tenant-collector
               readOnly: true
+            - name: queue
+              mountPath: /var/lib/otelcol/queue
       volumes:
         - name: config
           configMap:
             name: baseline-log-collector
+        - name: queue
+          persistentVolumeClaim:
+            claimName: baseline-log-collector-queue
 ---
 # Container logs are read through the Kubernetes API with a Role bound in this
 # namespace only, so the agent cannot see other tenants' pods or the node's
