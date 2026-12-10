@@ -1,0 +1,11 @@
+env:
+  JAVA_TOOL_OPTIONS: "-javaagent:/app/opentelemetry-javaagent.jar"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://baseline-log-collector:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_SERVICE_NAME: "auth-service"
+  OTEL_RESOURCE_ATTRIBUTES: "service.namespace=otterworks,deployment.environment=clickhouse"
+  OTEL_PROPAGATORS: "tracecontext,baggage"
+  OTEL_TRACES_EXPORTER: "otlp"
+  OTEL_METRICS_EXPORTER: "otlp"
+  OTEL_LOGS_EXPORTER: "otlp"
+  OTEL_INSTRUMENTATION_LOGBACK_MDC_ENABLED: "false"
