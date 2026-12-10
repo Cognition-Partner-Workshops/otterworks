@@ -79,6 +79,19 @@ SELECT
     'gauge' AS signal_type,
     TimeUnix AS timestamp,
     ServiceName AS service_name,
+    coalesce(nullIf(ResourceAttributes['service'], ''), ServiceName) AS service,
+    ResourceAttributes['language'] AS language,
+    ResourceAttributes['tier'] AS tier,
+    coalesce(
+        nullIf(ResourceAttributes['namespace'], ''),
+        ResourceAttributes['k8s.namespace.name']
+    ) AS namespace,
+    coalesce(
+        nullIf(ResourceAttributes['instance'], ''),
+        nullIf(ResourceAttributes['k8s.pod.name'], ''),
+        nullIf(ResourceAttributes['service.instance.id'], ''),
+        ServiceName
+    ) AS instance,
     ResourceAttributes['k8s.namespace.name'] AS k8s_namespace_name,
     ResourceAttributes['k8s.pod.name'] AS k8s_pod_name,
     ResourceAttributes['k8s.container.name'] AS k8s_container_name,
@@ -100,6 +113,19 @@ SELECT
     'sum' AS signal_type,
     TimeUnix AS timestamp,
     ServiceName AS service_name,
+    coalesce(nullIf(ResourceAttributes['service'], ''), ServiceName) AS service,
+    ResourceAttributes['language'] AS language,
+    ResourceAttributes['tier'] AS tier,
+    coalesce(
+        nullIf(ResourceAttributes['namespace'], ''),
+        ResourceAttributes['k8s.namespace.name']
+    ) AS namespace,
+    coalesce(
+        nullIf(ResourceAttributes['instance'], ''),
+        nullIf(ResourceAttributes['k8s.pod.name'], ''),
+        nullIf(ResourceAttributes['service.instance.id'], ''),
+        ServiceName
+    ) AS instance,
     ResourceAttributes['k8s.namespace.name'] AS k8s_namespace_name,
     ResourceAttributes['k8s.pod.name'] AS k8s_pod_name,
     ResourceAttributes['k8s.container.name'] AS k8s_container_name,
@@ -121,6 +147,19 @@ SELECT
     'histogram' AS signal_type,
     TimeUnix AS timestamp,
     ServiceName AS service_name,
+    coalesce(nullIf(ResourceAttributes['service'], ''), ServiceName) AS service,
+    ResourceAttributes['language'] AS language,
+    ResourceAttributes['tier'] AS tier,
+    coalesce(
+        nullIf(ResourceAttributes['namespace'], ''),
+        ResourceAttributes['k8s.namespace.name']
+    ) AS namespace,
+    coalesce(
+        nullIf(ResourceAttributes['instance'], ''),
+        nullIf(ResourceAttributes['k8s.pod.name'], ''),
+        nullIf(ResourceAttributes['service.instance.id'], ''),
+        ServiceName
+    ) AS instance,
     ResourceAttributes['k8s.namespace.name'] AS k8s_namespace_name,
     ResourceAttributes['k8s.pod.name'] AS k8s_pod_name,
     ResourceAttributes['k8s.container.name'] AS k8s_container_name,
