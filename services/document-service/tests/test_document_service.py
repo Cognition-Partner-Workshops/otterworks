@@ -3,6 +3,7 @@
 import uuid
 
 import pytest
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.document import (
@@ -53,6 +54,55 @@ async def test_list_documents_with_filters(
 
     items, total = await service.list_documents(folder_id=folder_id)
     assert total == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_constant_query_count_and_recent_versions(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    service = DocumentService(db_session)
+    first_doc = None
+    for i in range(15):
+        doc = await service.create(
+            DocumentCreate(title=f"Doc {i}", content=f"Body {i}", owner_id=owner_id)
+        )
+        if first_doc is None:
+            first_doc = doc
+
+    assert first_doc is not None
+    for v in range(2, 8):
+        await service.update(
+            first_doc.id, DocumentUpdate(title=f"Doc 0 v{v}", content=f"Body v{v}")
+        )
+
+    statements: list[str] = []
+    sync_engine = db_session.bind.sync_engine
+
+    def _record_sql(_conn, _cursor, statement, _params, _ctx, _executemany):
+        statements.append(statement)
+
+    event.listen(sync_engine, "before_cursor_execute", _record_sql)
+    try:
+        items, total = await service.list_documents(owner_id=owner_id, size=15)
+    finally:
+        event.remove(sync_engine, "before_cursor_execute", _record_sql)
+
+    assert total == 15
+    assert len(items) == 15
+    assert len(statements) <= 5, f"Expected constant <=5 queries, got {len(statements)}"
+
+    by_id = {d.id: d for d in items}
+    assert [v.version_number for v in by_id[first_doc.id].recent_versions] == [
+        7,
+        6,
+        5,
+        4,
+        3,
+    ]
+
+    empty_items, empty_total = await service.list_documents(owner_id=uuid.uuid4())
+    assert empty_items == []
+    assert empty_total == 0
 
 
 @pytest.mark.asyncio
