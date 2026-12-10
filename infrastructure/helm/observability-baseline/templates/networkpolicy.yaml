@@ -1,0 +1,71 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "This chart is only for the otterworks-clickhouse tenant" }}
+{{- end }}
+# Admit only the tenant OTLP collector on 4318 and the shared ingress namespace
+# on 8080. Note: scripts/deploy-tenant.sh also installs a namespace-wide
+# NetworkPolicy (tenant-isolation, podSelector: {}) whose rules are additive;
+# see README.md for narrowing tenant-isolation if strict pod-level isolation
+# from other tenant pods is required.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clickstack
+spec:
+  podSelector:
+    matchLabels:
+      app: clickstack
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: baseline-log-collector
+      ports:
+        - protocol: TCP
+          port: 4318
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ingressNamespace }}
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Restrict the dedicated browser OTLP port (4320) on baseline-log-collector so
+# only the two frontend proxy pods (web-app, admin-dashboard) can reach it,
+# while preserving backend OTLP (4318) and self-metrics (8888) access.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baseline-log-collector
+spec:
+  podSelector:
+    matchLabels:
+      app: baseline-log-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web-app
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: admin-dashboard
+      ports:
+        - protocol: TCP
+          port: 4320
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4318
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8888

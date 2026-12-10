@@ -1,0 +1,329 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "This chart is only for the otterworks-clickhouse tenant" }}
+{{- end }}
+{{- $legacyEnabled := and .Values.collector .Values.collector.legacyExporter .Values.collector.legacyExporter.enabled }}
+{{- if and $legacyEnabled (not .Values.collector.legacyExporter.endpoint) }}
+{{- fail "collector.legacyExporter.endpoint is required when collector.legacyExporter.enabled is true" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-log-collector
+data:
+  collector.yaml: |
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+      file_storage/clickstack:
+        directory: /var/lib/otelcol/queue/clickstack
+        timeout: 10s
+        create_directory: true
+        compaction:
+          on_start: true
+          on_rebound: true
+          directory: /var/lib/otelcol/queue/clickstack
+          rebound_needed_threshold_mib: 64
+          rebound_trigger_threshold_mib: 16
+      {{- if $legacyEnabled }}
+      file_storage/legacy:
+        directory: /var/lib/otelcol/queue/legacy
+        timeout: 10s
+        create_directory: true
+        compaction:
+          on_start: true
+          on_rebound: true
+          directory: /var/lib/otelcol/queue/legacy
+          rebound_needed_threshold_mib: 64
+          rebound_trigger_threshold_mib: 16
+      {{- end }}
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+      otlp/browser:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4320
+            max_request_body_size: 131072
+            include_metadata: true
+    connectors:
+      routing/browser_logs:
+        default_pipelines: [logs/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [logs/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [logs/browser_admin_dashboard]
+      routing/browser_metrics:
+        default_pipelines: [metrics/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [metrics/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [metrics/browser_admin_dashboard]
+      routing/browser_traces:
+        default_pipelines: [traces/browser_unknown]
+        error_mode: ignore
+        table:
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "web-app"
+            pipelines: [traces/browser_web_app]
+          - context: request
+            condition: request["x-otterworks-browser-app"] == "admin-dashboard"
+            pipelines: [traces/browser_admin_dashboard]
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 180
+        spike_limit_mib: 45
+      transform/redact_share_tokens:
+        error_mode: ignore
+        trace_statements:
+          - context: span
+            statements:
+              - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+        log_statements:
+          - context: log
+            statements:
+              - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+      transform/metrics_labels:
+        error_mode: ignore
+        metric_statements:
+          - context: resource
+            statements:
+              - set(resource.attributes["service.name"], resource.attributes["service"]) where (resource.attributes["service.name"] == nil or resource.attributes["service.name"] == "") and resource.attributes["service"] != nil and resource.attributes["service"] != ""
+              - set(resource.attributes["service"], resource.attributes["service.name"]) where (resource.attributes["service"] == nil or resource.attributes["service"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+              - set(resource.attributes["k8s.namespace.name"], resource.attributes["namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["namespace"] != nil and resource.attributes["namespace"] != ""
+              - set(resource.attributes["k8s.namespace.name"], resource.attributes["service.namespace"]) where (resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == "") and resource.attributes["service.namespace"] != nil and resource.attributes["service.namespace"] != ""
+              - set(resource.attributes["k8s.namespace.name"], {{ .Release.Namespace | quote }}) where resource.attributes["k8s.namespace.name"] == nil or resource.attributes["k8s.namespace.name"] == ""
+              - set(resource.attributes["namespace"], resource.attributes["k8s.namespace.name"]) where resource.attributes["namespace"] == nil or resource.attributes["namespace"] == ""
+              - set(resource.attributes["instance"], resource.attributes["k8s.pod.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["k8s.pod.name"] != nil and resource.attributes["k8s.pod.name"] != ""
+              - set(resource.attributes["instance"], resource.attributes["service.instance.id"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.instance.id"] != nil and resource.attributes["service.instance.id"] != ""
+              - set(resource.attributes["instance"], resource.attributes["host.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["host.name"] != nil and resource.attributes["host.name"] != ""
+              - set(resource.attributes["instance"], resource.attributes["service.name"]) where (resource.attributes["instance"] == nil or resource.attributes["instance"] == "") and resource.attributes["service.name"] != nil and resource.attributes["service.name"] != ""
+              - set(resource.attributes["service.instance.id"], resource.attributes["instance"]) where (resource.attributes["service.instance.id"] == nil or resource.attributes["service.instance.id"] == "") and resource.attributes["instance"] != nil and resource.attributes["instance"] != ""
+              - set(resource.attributes["language"], "go") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "api-gateway" or resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector")
+              - set(resource.attributes["language"], "java") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "report-service")
+              - set(resource.attributes["language"], "rust") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "file-service"
+              - set(resource.attributes["language"], "python") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "search-service")
+              - set(resource.attributes["language"], "nodejs") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "collab-service"
+              - set(resource.attributes["language"], "kotlin") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "notification-service"
+              - set(resource.attributes["language"], "scala") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "analytics-service"
+              - set(resource.attributes["language"], "ruby") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "admin-service"
+              - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["service"] == "audit-service"
+              - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+              - set(resource.attributes["language"], "csharp") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] == "dotnet"
+              - set(resource.attributes["language"], "typescript") where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and (resource.attributes["telemetry.sdk.language"] == "js" or resource.attributes["telemetry.sdk.language"] == "webjs")
+              - set(resource.attributes["language"], resource.attributes["telemetry.sdk.language"]) where (resource.attributes["language"] == nil or resource.attributes["language"] == "") and resource.attributes["telemetry.sdk.language"] != nil and resource.attributes["telemetry.sdk.language"] != ""
+              - set(resource.attributes["language"], "unknown") where resource.attributes["language"] == nil or resource.attributes["language"] == ""
+              - set(resource.attributes["tier"], "gateway") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and resource.attributes["service"] == "api-gateway"
+              - set(resource.attributes["tier"], "frontend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "web-app" or resource.attributes["service"] == "admin-dashboard")
+              - set(resource.attributes["tier"], "infrastructure") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "baseline-log-collector" or resource.attributes["service"] == "otel-collector" or resource.attributes["service"] == "redis" or resource.attributes["service"] == "postgres")
+              - set(resource.attributes["tier"], "backend") where (resource.attributes["tier"] == nil or resource.attributes["tier"] == "") and (resource.attributes["service"] == "auth-service" or resource.attributes["service"] == "file-service" or resource.attributes["service"] == "document-service" or resource.attributes["service"] == "document-service-fixture" or resource.attributes["service"] == "collab-service" or resource.attributes["service"] == "notification-service" or resource.attributes["service"] == "search-service" or resource.attributes["service"] == "analytics-service" or resource.attributes["service"] == "admin-service" or resource.attributes["service"] == "audit-service" or resource.attributes["service"] == "report-service")
+              - set(resource.attributes["tier"], "unknown") where resource.attributes["tier"] == nil or resource.attributes["tier"] == ""
+      batch:
+        timeout: 5s
+        send_batch_size: 512
+        send_batch_max_size: 1024
+      memory_limiter/browser:
+        check_interval: 100ms
+        limit_mib: 64
+        spike_limit_mib: 16
+      batch/browser:
+        timeout: 2s
+        send_batch_size: 128
+        send_batch_max_size: 256
+      resource/browser_web_app:
+        attributes:
+          - key: service.name
+            value: web-app
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
+      resource/browser_admin_dashboard:
+        attributes:
+          - key: service.name
+            value: admin-dashboard
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
+      resource/browser_unknown:
+        attributes:
+          - key: service.name
+            value: browser-unknown
+            action: upsert
+          - key: telemetry.source
+            value: browser
+            action: upsert
+    exporters:
+      otlphttp/clickstack:
+        endpoint: http://clickstack:4318
+        headers:
+          Authorization: "${env:OTLP_INGEST_TOKEN}"
+        timeout: 10s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 300s
+        sending_queue:
+          enabled: true
+          num_consumers: 4
+          queue_size: 2048
+          block_on_overflow: false
+          storage: file_storage/clickstack
+      otlphttp/clickstack_browser:
+        endpoint: http://clickstack:4318
+        headers:
+          Authorization: "${env:OTLP_INGEST_TOKEN}"
+        timeout: 5s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 2s
+          max_interval: 10s
+          max_elapsed_time: 30s
+        sending_queue:
+          enabled: true
+          num_consumers: 2
+          queue_size: 128
+          block_on_overflow: false
+      {{- if $legacyEnabled }}
+      otlphttp/legacy:
+        endpoint: {{ .Values.collector.legacyExporter.endpoint | quote }}
+        timeout: 10s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 300s
+        sending_queue:
+          enabled: true
+          num_consumers: 4
+          queue_size: 2048
+          block_on_overflow: false
+          storage: file_storage/legacy
+      {{- end }}
+    service:
+      extensions: [health_check, file_storage/clickstack{{- if $legacyEnabled }}, file_storage/legacy{{- end }}]
+      telemetry:
+        resource:
+          service.name: baseline-log-collector
+          service: baseline-log-collector
+          language: go
+          tier: infrastructure
+          k8s.namespace.name: {{ .Release.Namespace | quote }}
+          namespace: {{ .Release.Namespace | quote }}
+          instance: baseline-log-collector
+        metrics:
+          level: detailed
+          readers:
+            - pull:
+                exporter:
+                  prometheus:
+                    host: 0.0.0.0
+                    port: 8888
+            - periodic:
+                interval: 30000
+                timeout: 10000
+                exporter:
+                  otlp:
+                    protocol: http/protobuf
+                    endpoint: http://clickstack:4318
+                    headers:
+                      - name: Authorization
+                        value: "${env:OTLP_INGEST_TOKEN}"
+      pipelines:
+        logs/clickstack:
+          receivers: [otlp]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
+          exporters: [otlphttp/clickstack]
+        metrics/clickstack:
+          receivers: [otlp]
+          processors: [memory_limiter, transform/metrics_labels, batch]
+          exporters: [otlphttp/clickstack]
+        traces/clickstack:
+          receivers: [otlp]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
+          exporters: [otlphttp/clickstack]
+        logs/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_logs]
+        metrics/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_metrics]
+        traces/browser_ingress:
+          receivers: [otlp/browser]
+          processors: [memory_limiter/browser]
+          exporters: [routing/browser_traces]
+        logs/browser_web_app:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_web_app:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_web_app:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_web_app, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        logs/browser_admin_dashboard:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_admin_dashboard:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_admin_dashboard:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_admin_dashboard, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        logs/browser_unknown:
+          receivers: [routing/browser_logs]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        metrics/browser_unknown:
+          receivers: [routing/browser_metrics]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        traces/browser_unknown:
+          receivers: [routing/browser_traces]
+          processors: [resource/browser_unknown, batch/browser]
+          exporters: [otlphttp/clickstack_browser]
+        {{- if $legacyEnabled }}
+        {{- $signals := .Values.collector.legacyExporter.signals | default (list "logs" "metrics" "traces") }}
+        {{- range $sig := $signals }}
+        {{ $sig }}/legacy:
+          receivers: [otlp]
+          {{- if eq $sig "metrics" }}
+          processors: [memory_limiter, transform/metrics_labels, batch]
+          {{- else }}
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
+          {{- end }}
+          exporters: [otlphttp/legacy]
+        {{- end }}
+        {{- end }}
