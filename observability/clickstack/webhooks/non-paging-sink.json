@@ -1,0 +1,7 @@
+{
+  "name": "OtterWorks Non-Paging Shadow Sink",
+  "service": "generic",
+  "url": "${ALERT_WEBHOOK_URL}",
+  "description": "Non-paging shadow alert sink for ClickStack UI verification and Phase 4 shadow alerting in otterworks-clickhouse.",
+  "body": "{\"alert\":\"{{title}}\",\"body\":\"{{body}}\",\"link\":\"{{link}}\",\"paging\":false}"
+}
