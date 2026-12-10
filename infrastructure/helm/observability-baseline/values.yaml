@@ -1,6 +1,8 @@
 host: clickstack.demo.otterworks.app
-clickstackImage: clickhouse/clickstack-all-in-one:2.48.0
-lokiImage: grafana/loki:3.6.4
-logAgentImage: grafana/alloy:v1.21.3
-collectorImage: otel/opentelemetry-collector-contrib:0.146.1
+ingressNamespace: ingress-nginx
+otlpSecretName: baseline-otlp
+clickstackImage: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+lokiImage: grafana/loki:3.6.4@sha256:be31579ac047e9f78b31e48f3b69d3af709e7299b431d5aa78bcda43382f9511
+logAgentImage: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a
+collectorImage: otel/opentelemetry-collector-contrib:0.146.1@sha256:f6e429c1052ab50f85a7afa5f7e32f25931697751622b0e1f453d10f79a1df3c
 basicAuthSecret: obs-basic-auth
