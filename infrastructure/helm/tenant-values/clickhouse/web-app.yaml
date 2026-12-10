@@ -1,0 +1,14 @@
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+env:
+  API_GATEWAY_URL: "http://api-gateway:8080"
+  # Held off by default until browser ingestion abuse controls (g-browser-abuse) are reviewed.
+  OTEL_BROWSER_ENABLED: "false"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://baseline-log-collector:4320"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_REAL_IP_FROM: "10.42.0.0/16"
+  OTEL_SERVICE_NAME: "web-app"
+  OTEL_RESOURCE_ATTRIBUTES: "service.namespace=otterworks,deployment.environment=clickhouse"
+  OTEL_PROPAGATORS: "tracecontext,baggage"

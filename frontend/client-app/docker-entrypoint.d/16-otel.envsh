@@ -1,0 +1,16 @@
+#!/bin/sh
+# Sourced by the nginx image entrypoint before templates are rendered.
+# Browser telemetry is OFF by default and turns on ONLY when
+# OTEL_BROWSER_ENABLED is explicitly set to "true" and an endpoint is configured.
+OTEL_EXPORTER_OTLP_ENDPOINT="$(printf '%s' "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" | sed 's:/*$::')"
+if [ "${OTEL_BROWSER_ENABLED:-false}" = "true" ] && [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT}" ]; then
+  OTEL_BROWSER_ENABLED=true
+  OTEL_UPSTREAM="${OTEL_EXPORTER_OTLP_ENDPOINT}"
+else
+  OTEL_BROWSER_ENABLED=false
+  OTEL_UPSTREAM="http://127.0.0.1:3000"
+fi
+OTEL_REAL_IP_FROM="${OTEL_REAL_IP_FROM:-10.42.0.0/16}"
+OTEL_SERVICE_NAME="${OTEL_SERVICE_NAME:-web-app}"
+OTEL_RESOURCE_ATTRIBUTES="${OTEL_RESOURCE_ATTRIBUTES:-}"
+export OTEL_BROWSER_ENABLED OTEL_EXPORTER_OTLP_ENDPOINT OTEL_UPSTREAM OTEL_REAL_IP_FROM OTEL_SERVICE_NAME OTEL_RESOURCE_ATTRIBUTES
