@@ -13,6 +13,7 @@ EXPECTED_DDL_FILES = [
     "002_parity_indexes.sql",
     "003_parity_views.sql",
     "004_compliance_log_retention.sql",
+    "005_run_log_lookup_indexes.sql",
     "apply-ddl.sh",
 ]
 
@@ -90,3 +91,13 @@ def test_parity_views_expose_required_attributes():
         assert f"CREATE OR REPLACE VIEW {view}" in sql
     for col in ("service_name", "k8s_namespace_name", "k8s_pod_name", "k8s_container_name", "dataset", "trace_id", "span_id"):
         assert f"AS {col}" in sql
+
+
+def test_run_log_lookup_indexes_cover_both_predicates_and_existing_parts():
+    sql = (CANONICAL_DDL_DIR / "005_run_log_lookup_indexes.sql").read_text()
+    for index, expression in (
+        ("idx_run_id", "LogAttributes['run'] TYPE bloom_filter"),
+        ("idx_body_run_substring", "Body TYPE ngrambf_v1"),
+    ):
+        assert f"ADD INDEX IF NOT EXISTS {index} {expression}" in sql
+        assert f"MATERIALIZE INDEX {index}" in sql
