@@ -18,17 +18,26 @@
    ```
    kubectl logs -l app=notification-service --tail=100 -n otterworks | grep -i "deseriali\|timestamp\|schema"
    ```
-2. Check whether the chaos flag `chaos:notification-service:consumer_strict_schema` is set in Redis:
+2. Check the error and discard rates and the queue depth:
    ```
-   redis-cli EXISTS chaos:notification-service:consumer_strict_schema
+   sum(rate(notifications_processing_errors_total{job="notification-service"}[2m]))
+   sum(rate(notifications_processing_discarded_total{job="notification-service"}[2m]))
+   aws sqs get-queue-attributes --queue-url "$SQS_QUEUE_URL" \
+     --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible
    ```
-
-<!-- TODO: Complete investigation steps -->
+3. Inspect a failing message body. `timestamp` may be an RFC 3339 string or a Unix epoch
+   number (seconds or milliseconds); both are accepted. Any other parse failure is a
+   producer contract change.
 
 ## Resolution Steps
 
-<!-- TODO -->
+1. Deploy a notification-service build that includes `FlexibleTimestampSerializer`; backlog
+   messages with epoch timestamps are then processed and deleted on their next delivery.
+2. Messages that still cannot be parsed are left for the queue's redrive policy for
+   `SQS_MAX_RECEIVE_COUNT` receives (default 3) and deleted after that, so the queue cannot
+   grow without bound. Fix the producer and replay from the DLQ if one is configured.
 
 ## Post-Incident
 
-<!-- TODO -->
+- Confirm the error rate is back to zero and queue depth is draining.
+- Add the offending payload as a case in `SqsConsumerTest`.
