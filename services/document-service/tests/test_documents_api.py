@@ -328,3 +328,94 @@ async def test_get_document_no_auth_returns_401(
 
     resp = await client.get(f"/api/v1/documents/{doc_id}")
     assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_create_document_via_jwt_hs512(client: AsyncClient):
+    """Create a document using an HS512-signed JWT (matches jjwt >=64-byte secret)."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, TEST_JWT_SECRET, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "HS512 Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_id)
+
+
+@pytest.mark.asyncio
+async def test_create_document_via_jwt_hs512_64byte_secret(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    """HS512 token minted with a >=64-byte key (as auth-service jjwt does) is accepted."""
+    long_secret = "a" * 64
+    monkeypatch.setenv("JWT_SECRET", long_secret)
+    user_id = uuid.uuid4()
+    token = jwt.encode(
+        {"sub": str(user_id), "email": "user@example.com"},
+        long_secret,
+        algorithm="HS512",
+    )
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "HS512 64B Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_id)
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_tampered_signature_returns_401(client: AsyncClient):
+    """HS512 token with a tampered signature is rejected with 401."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, TEST_JWT_SECRET, algorithm="HS512")
+    header, payload, signature = token.split(".")
+    tampered_sig = ("A" if signature[0] != "A" else "B") + signature[1:]
+    tampered_token = f"{header}.{payload}.{tampered_sig}"
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Tampered Doc"},
+        headers={"Authorization": f"Bearer {tampered_token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_wrong_secret_returns_401(client: AsyncClient):
+    """HS512 token signed with the wrong secret is rejected with 401."""
+    user_id = uuid.uuid4()
+    wrong_secret = "wrong-secret-key-at-least-64-bytes-long-for-hs512-verification!!"
+    token = jwt.encode({"sub": str(user_id)}, wrong_secret, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Wrong Secret Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_alg_none_returns_401(client: AsyncClient):
+    """Unsigned alg=none JWT is rejected with 401."""
+    user_id = uuid.uuid4()
+    token = jwt.encode({"sub": str(user_id)}, "", algorithm="none")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Alg None Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_jwt_hs512_missing_subject_returns_401(client: AsyncClient):
+    """HS512 token without user_id or sub is rejected with 401."""
+    token = jwt.encode({"email": "no-sub@example.com"}, TEST_JWT_SECRET, algorithm="HS512")
+    resp = await client.post(
+        "/api/v1/documents/",
+        json={"title": "Missing Sub Doc"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 401
