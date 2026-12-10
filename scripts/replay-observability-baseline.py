@@ -3,7 +3,21 @@ import argparse
 import json
 import secrets
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+# Refresh proactively before the default 3600s access token expires.
+TOKEN_REFRESH_SECONDS = 2700
+
+
+def login(api, credentials):
+    req = Request(
+        api + "/api/v1/auth/login",
+        json.dumps({"email": credentials["email"], "password": credentials["password"]}).encode(),
+        {"Content-Type": "application/json"},
+    )
+    with urlopen(req, timeout=15) as response:
+        return json.load(response)["accessToken"]
 
 
 def main():
@@ -22,16 +36,31 @@ def main():
         api + "/api/v1/auth/register", json.dumps(credentials).encode(),
         {"Content-Type": "application/json"},
     )
+    token_issued = time.monotonic()
     with urlopen(register, timeout=15) as response:
         token = json.load(response)["accessToken"]
-    request = Request(
-        api + "/api/v1/documents/?size=20", headers={"Authorization": f"Bearer {token}"}
-    )
     start = time.monotonic()
     count = 0
     while time.monotonic() - start < args.seconds:
-        with urlopen(request, timeout=15) as response:
-            response.read()
+        if time.monotonic() - token_issued >= TOKEN_REFRESH_SECONDS:
+            token_issued = time.monotonic()
+            token = login(api, credentials)
+        request = Request(
+            api + "/api/v1/documents/?size=20", headers={"Authorization": f"Bearer {token}"}
+        )
+        try:
+            with urlopen(request, timeout=15) as response:
+                response.read()
+        except HTTPError as exc:
+            if exc.code != 401:
+                raise
+            token_issued = time.monotonic()
+            token = login(api, credentials)
+            retry = Request(
+                api + "/api/v1/documents/?size=20", headers={"Authorization": f"Bearer {token}"}
+            )
+            with urlopen(retry, timeout=15) as response:
+                response.read()
         count += 1
         time.sleep(max(0, start + count / 2 - time.monotonic()))
     print(f"Hosted replay: {count} successful document-list requests in {args.seconds} seconds")

@@ -29,3 +29,74 @@ def test_fixture_preserves_correlation_across_signals_and_backends():
             event = json.loads(line)
             assert timestamp == record["timeUnixNano"] == gauge["timeUnixNano"]
             assert {key: event[key] for key in ids} == ids
+
+
+def test_collector_redacts_share_tokens_in_traces_and_logs():
+    repo_root = Path(__file__).resolve().parents[2]
+    collector_cfg = repo_root / "infrastructure/helm/observability-baseline/templates/collector-config.yaml"
+    if not collector_cfg.exists():
+        collector_cfg = repo_root / "infrastructure/helm/observability-baseline/templates/stack.yaml"
+    text = collector_cfg.read_text()
+
+    assert "transform/redact_share_tokens:" in text
+    assert "trace_statements:" in text
+    assert "log_statements:" in text
+    for needle in (
+        'replace_pattern(span.name, "(/documents/(?:share|shared)/)',
+        'replace_pattern(span.name, "(/share/)',
+        'replace_all_patterns(span.attributes, "value"',
+        'replace_pattern(log.body, "(/documents/(?:share|shared)/)',
+        'replace_all_patterns(log.attributes, "value"',
+        "share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token",
+        "[REDACTED]",
+    ):
+        assert needle in text, f"Missing share-token redaction rule {needle!r} in {collector_cfg}"
+
+    assert "transform/redact_share_tokens" in text.split("pipelines:", 1)[1]
+
+
+def test_seed_script_uses_distinct_stream_label_and_pushes_loki_first():
+    script = Path(__file__).resolve().parents[2] / "scripts/seed-observability-baseline.py"
+    fixture = runpy.run_path(str(script))["fixture"]
+    _, loki_a = fixture(1_000_000_000, 2_000_000_000, 1, "document-service-fixture", seed_run="run-a")
+    _, loki_b = fixture(1_000_000_000, 2_000_000_000, 1, "document-service-fixture", seed_run="run-b")
+    assert all(s["stream"]["seed_run"] == "run-a" for s in loki_a["streams"])
+    assert all(s["stream"]["seed_run"] == "run-b" for s in loki_b["streams"])
+
+    src = script.read_text()
+    assert src.index("/loki/api/v1/push") < src.index("/v1/{signal}")
+
+
+def test_replay_script_refreshes_token_before_expiry():
+    script = Path(__file__).resolve().parents[2] / "scripts/replay-observability-baseline.py"
+    ns = runpy.run_path(str(script))
+    assert 0 < ns["TOKEN_REFRESH_SECONDS"] < 3600
+    assert callable(ns["login"])
+    src = script.read_text()
+    assert "/api/v1/auth/login" in src
+    assert "exc.code != 401" in src
+
+
+def test_deploy_preserves_profile_and_cpu_request_quota_on_redeploy():
+    repo_root = Path(__file__).resolve().parents[2]
+    deploy_tenant = (repo_root / "scripts/deploy-tenant.sh").read_text()
+    deploy_baseline = (repo_root / "scripts/deploy-observability-baseline.sh").read_text()
+    assert "demo/profile" in deploy_tenant
+    assert "demo/cpu-request-quota" in deploy_tenant
+    assert 'requests.cpu: "${CPU_REQUEST_QUOTA}"' in deploy_tenant
+    assert "demo/cpu-request-quota=1" in deploy_baseline
+
+
+def test_teardown_cleans_observability_baseline_hostpath():
+    repo_root = Path(__file__).resolve().parents[2]
+    hook = (
+        repo_root
+        / "infrastructure/helm/observability-baseline/templates/teardown-cleanup-job.yaml"
+    ).read_text()
+    teardown = (repo_root / "scripts/teardown-tenant.sh").read_text()
+
+    assert '"helm.sh/hook": pre-delete' in hook
+    assert "path: /var/lib/otterworks/observability-baseline" in hook
+    assert "find /cleanup -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +" in hook
+    assert 'if [ "${NS}" = "otterworks-clickhouse" ]' in teardown
+    assert "helm uninstall observability-baseline" in teardown

@@ -1,6 +1,11 @@
 {{- if ne .Release.Namespace "otterworks-clickhouse" }}
 {{- fail "This chart is only for the otterworks-clickhouse tenant" }}
 {{- end }}
+{{- range $k, $img := dict "clickstackImage" .Values.clickstackImage "lokiImage" .Values.lokiImage "logAgentImage" .Values.logAgentImage "collectorImage" .Values.collectorImage }}
+{{- if not (regexMatch "^[^:@[:space:]]+:[^:@[:space:]]+@sha256:[0-9a-f]{64}$" $img) }}
+{{- fail (printf "%s must be pinned as repo:tag@sha256:<64-hex>, got %q" $k $img) }}
+{{- end }}
+{{- end }}
 {{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "330m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "100m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
 ---
 apiVersion: apps/v1
@@ -30,6 +35,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ $component.port }}
+            {{- if eq $name "clickstack" }}
+            - name: otlp-http
+              containerPort: 4318
+            {{- end }}
           readinessProbe:
             httpGet:
               path: {{ $component.probe }}
@@ -79,7 +88,7 @@ spec:
             - name: INGESTION_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: baseline-otlp
+                  name: {{ $.Values.otlpSecretName }}
                   key: key
           {{- end }}
       volumes:
@@ -107,6 +116,7 @@ kind: Service
 metadata:
   name: {{ $name }}
 spec:
+  type: ClusterIP
   selector:
     app: {{ $name }}
   ports:
@@ -116,7 +126,7 @@ spec:
     {{- if eq $name "clickstack" }}
     - name: otlp-http
       port: 4318
-      targetPort: 4318
+      targetPort: otlp-http
     {{- end }}
 {{- end }}
 ---
@@ -198,6 +208,28 @@ data:
         check_interval: 1s
         limit_mib: 200
         spike_limit_mib: 40
+      transform/redact_share_tokens:
+        error_mode: ignore
+        trace_statements:
+          - context: span
+            statements:
+              - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+        log_statements:
+          - context: log
+            statements:
+              - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
       batch:
     exporters:
       otlphttp/clickstack:
@@ -208,7 +240,7 @@ data:
       pipelines:
         logs:
           receivers: [otlp]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
           exporters: [otlphttp/clickstack]
         metrics:
           receivers: [otlp]
@@ -216,7 +248,7 @@ data:
           exporters: [otlphttp/clickstack]
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
           exporters: [otlphttp/clickstack]
 ---
 apiVersion: v1
@@ -224,6 +256,7 @@ kind: Service
 metadata:
   name: baseline-log-collector
 spec:
+  type: ClusterIP
   selector:
     app: baseline-log-collector
   ports:
@@ -256,7 +289,7 @@ spec:
             - name: OTLP_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: baseline-otlp
+                  name: {{ .Values.otlpSecretName }}
                   key: key
           securityContext:
             runAsNonRoot: true

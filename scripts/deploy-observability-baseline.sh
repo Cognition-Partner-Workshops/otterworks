@@ -50,6 +50,7 @@ DB_VIA_PGBOUNCER=false "$repo/scripts/deploy-tenant.sh" clickhouse \
 unset DB_PASSWORD
 kubectl -n "$namespace" patch resourcequota tenant-quota --type=merge \
   -p '{"spec":{"hard":{"requests.cpu":"1"}}}'
+kubectl annotate namespace "$namespace" demo/cpu-request-quota=1 --overwrite
 kubectl -n "$namespace" wait --for=condition=available --timeout=4m \
   deploy/api-gateway deploy/auth-service deploy/file-service deploy/document-service deploy/web-app
 ctl_set_active clickhouse https://t-clickhouse.demo.otterworks.app \
