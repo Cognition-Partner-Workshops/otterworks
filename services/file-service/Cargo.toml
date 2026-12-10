@@ -16,10 +16,11 @@ chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
 tracing-actix-web = "0.7"
-tracing-opentelemetry = "0.22"
-opentelemetry = "0.21"
-opentelemetry_sdk = { version = "0.21", features = ["rt-tokio"] }
-opentelemetry-otlp = "0.14"
+tracing-opentelemetry = "0.28"
+opentelemetry = "0.27"
+opentelemetry_sdk = { version = "0.27", features = ["rt-tokio", "logs", "metrics", "trace"] }
+opentelemetry-otlp = { version = "0.27", default-features = false, features = ["trace", "metrics", "logs", "http-proto", "reqwest-client"] }
+opentelemetry-appender-tracing = "0.27"
 aws-config = "1.1"
 aws-sdk-s3 = "1.15"
 aws-sdk-dynamodb = "1.14"
