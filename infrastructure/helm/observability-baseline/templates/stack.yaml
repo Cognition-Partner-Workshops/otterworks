@@ -193,63 +193,18 @@ data:
       delete_request_store: filesystem
 ---
 apiVersion: v1
-kind: ConfigMap
+kind: PersistentVolumeClaim
 metadata:
-  name: baseline-log-collector
-data:
-  collector.yaml: |
-    receivers:
-      otlp:
-        protocols:
-          http:
-            endpoint: 0.0.0.0:4318
-    processors:
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 200
-        spike_limit_mib: 40
-      transform/redact_share_tokens:
-        error_mode: ignore
-        trace_statements:
-          - context: span
-            statements:
-              - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-        log_statements:
-          - context: log
-            statements:
-              - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-      batch:
-    exporters:
-      otlphttp/clickstack:
-        endpoint: http://clickstack:4318
-        headers:
-          Authorization: "${env:OTLP_INGEST_TOKEN}"
-    service:
-      pipelines:
-        logs:
-          receivers: [otlp]
-          processors: [memory_limiter, transform/redact_share_tokens, batch]
-          exporters: [otlphttp/clickstack]
-        metrics:
-          receivers: [otlp]
-          processors: [memory_limiter, batch]
-          exporters: [otlphttp/clickstack]
-        traces:
-          receivers: [otlp]
-          processors: [memory_limiter, transform/redact_share_tokens, batch]
-          exporters: [otlphttp/clickstack]
+  name: baseline-log-collector-queue
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if and .Values.collector .Values.collector.queueStorageClassName }}
+  storageClassName: {{ .Values.collector.queueStorageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ (and .Values.collector .Values.collector.queueStorageSize) | default "1Gi" }}
 ---
 apiVersion: v1
 kind: Service
@@ -262,7 +217,7 @@ spec:
   ports:
     - name: otlp-http
       port: 4318
-      targetPort: 4318
+      targetPort: otlp-http
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -277,20 +232,48 @@ spec:
       app: baseline-log-collector
   template:
     metadata:
+      annotations:
+        checksum/collector-config: {{ include (print $.Template.BasePath "/collector-config.yaml") $ | sha256sum }}
       labels:
         app: baseline-log-collector
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: collector
           image: {{ .Values.collectorImage }}
           args: ["--config=/etc/tenant-collector/collector.yaml"]
+          ports:
+            - name: otlp-http
+              containerPort: 4318
+            - name: metrics
+              containerPort: 8888
+            - name: health
+              containerPort: 13133
           env:
             - name: OTLP_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.otlpSecretName }}
                   key: key
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false
@@ -304,10 +287,15 @@ spec:
             - name: config
               mountPath: /etc/tenant-collector
               readOnly: true
+            - name: queue
+              mountPath: /var/lib/otelcol/queue
       volumes:
         - name: config
           configMap:
             name: baseline-log-collector
+        - name: queue
+          persistentVolumeClaim:
+            claimName: baseline-log-collector-queue
 ---
 # Container logs are read through the Kubernetes API with a Role bound in this
 # namespace only, so the agent cannot see other tenants' pods or the node's

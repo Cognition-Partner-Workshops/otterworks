@@ -6,3 +6,14 @@ lokiImage: grafana/loki:3.6.4@sha256:be31579ac047e9f78b81e48f3b69d3af709e7299b43
 logAgentImage: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
 collectorImage: otel/opentelemetry-collector-contrib:0.146.1@sha256:f6e429c1052ab50f85a7afa5f7e32f25931697751622b0e1f453d10f79a1df3c
 basicAuthSecret: obs-basic-auth
+collector:
+  queueStorageSize: 1Gi
+  queueStorageClassName: ""
+  # Phase 3 dual-write hook: set legacyExporter.enabled=true and endpoint when
+  # adding a legacy exporter alongside ClickStack. It gets an isolated
+  # file_storage/legacy queue and dedicated pipelines so a ClickStack outage
+  # never back-pressures legacy delivery.
+  legacyExporter:
+    enabled: false
+    endpoint: ""
+    signals: []
