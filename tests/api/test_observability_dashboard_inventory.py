@@ -1,22 +1,42 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
-import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 INVENTORY_PATH = REPO_ROOT / "observability/migration/inventory/dashboards.yaml"
 
 
+def _load_yaml(path: Path):
+    try:
+        import yaml
+
+        return yaml.safe_load(path.read_text())
+    except ModuleNotFoundError:
+        pass
+
+    for cmd in (
+        ["/usr/bin/python3", "-c", "import json, sys, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))", str(path)],
+        ["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))", str(path)],
+    ):
+        if shutil.which(cmd[0]):
+            res = subprocess.run(cmd, capture_output=True, text=True)
+            if res.returncode == 0:
+                return json.loads(res.stdout)
+    raise RuntimeError(f"No YAML parser available to load {path}")
+
+
 def _load_inventory():
     assert INVENTORY_PATH.is_file(), f"Missing inventory file: {INVENTORY_PATH}"
-    return yaml.safe_load(INVENTORY_PATH.read_text())
+    return _load_yaml(INVENTORY_PATH)
 
 
 def _load_git_dashboards():
     dashboards = {}
 
-    baseline_cm = yaml.safe_load(
-        (REPO_ROOT / "infrastructure/helm/observability-baseline/templates/grafana.yaml").read_text()
+    baseline_cm = _load_yaml(
+        REPO_ROOT / "infrastructure/helm/observability-baseline/templates/grafana.yaml"
     )
     for raw_json in baseline_cm["data"].values():
         parsed = json.loads(raw_json)
