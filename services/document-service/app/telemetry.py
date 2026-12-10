@@ -359,6 +359,30 @@ def _redact_span_name(name: str) -> str:
     )
 
 
+class UvicornAccessRedactingFilter(logging.Filter):
+    """Redact share tokens and sensitive query params from uvicorn.access log lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if (
+            isinstance(record.args, tuple)
+            and len(record.args) >= 3
+            and isinstance(record.args[2], str)
+        ):
+            args = list(record.args)
+            args[2] = redact_url(args[2])
+            record.args = tuple(args)
+        elif not record.args and isinstance(record.msg, str):
+            record.msg = _redact_span_name(record.msg)
+        return True
+
+
+def install_access_log_redaction() -> None:
+    """Attach share-token redaction to uvicorn.access (idempotent across fileConfig)."""
+    access_logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, UvicornAccessRedactingFilter) for f in access_logger.filters):
+        access_logger.addFilter(UvicornAccessRedactingFilter())
+
+
 def build_redacting_span_exporter(inner: Any) -> Any:
     """Wrap a SpanExporter to redact share tokens and secret query params before export."""
     from opentelemetry.sdk.trace import ReadableSpan

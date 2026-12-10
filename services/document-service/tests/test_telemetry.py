@@ -213,3 +213,77 @@ def test_otel_log_bridge_counts_and_logs_error_once(
     assert after - before == 2
     err_lines = [line for line in capsys.readouterr().err.splitlines() if "otel_log_bridge" in line]
     assert len(err_lines) == 1
+
+
+@pytest.mark.asyncio
+async def test_uvicorn_access_log_redacts_share_token_after_upgrade_to_head(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import io
+    import logging
+    from logging.config import fileConfig
+
+    import uvicorn.logging
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from app import telemetry
+    from app.db import migrate
+
+    # Simulate Alembic env.py calling fileConfig(..., disable_existing_loggers=False) during boot.
+    monkeypatch.setattr(
+        migrate.command,
+        "upgrade",
+        lambda cfg, _rev: fileConfig(cfg.config_file_name, disable_existing_loggers=False),
+    )
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    try:
+        await migrate.upgrade_to_head(engine)
+    finally:
+        await engine.dispose()
+
+    telemetry.install_access_log_redaction()
+
+    access_logger = logging.getLogger("uvicorn.access")
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(
+        uvicorn.logging.AccessFormatter(
+            fmt='%(levelprefix)s %(client_addr)s - "%(request_line)s" %(status_code)s',
+            use_colors=False,
+        )
+    )
+    access_logger.setLevel(logging.INFO)
+    access_logger.addHandler(handler)
+    try:
+        secret = "share-secret-token-987654"
+        access_logger.info(
+            '%s - "%s %s HTTP/%s" %d',
+            "127.0.0.1:54321",
+            "GET",
+            f"/api/v1/documents/doc-123/shared?token={secret}",
+            "1.1",
+            200,
+        )
+        access_logger.info(
+            '%s - "%s %s HTTP/%s" %d',
+            "127.0.0.1:54321",
+            "GET",
+            f"/api/v1/documents/shared?document_id=doc-123&token={secret}",
+            "1.1",
+            200,
+        )
+    finally:
+        access_logger.removeHandler(handler)
+
+    output = stream.getvalue()
+    assert secret not in output
+    expected_1 = (
+        '127.0.0.1:54321 - "GET /api/v1/documents/doc-123/shared?token=[redacted] HTTP/1.1" 200'
+    )
+    expected_2 = (
+        '127.0.0.1:54321 - '
+        '"GET /api/v1/documents/shared?document_id=doc-123&token=[redacted] HTTP/1.1" 200'
+    )
+    assert expected_1 in output
+    assert expected_2 in output

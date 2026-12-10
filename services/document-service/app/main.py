@@ -36,6 +36,7 @@ structlog.configure(
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("document_service_starting")
     await upgrade_to_head(engine)
+    telemetry.install_access_log_redaction()
     rollup_task = stats_rollup.start(async_session)
 
     logger.info("document_service_started")
