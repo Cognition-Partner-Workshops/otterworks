@@ -76,10 +76,21 @@ def test_dual_write_start_from_helm_history_and_agent_rollout():
     assert lep.dual_write_since(rels) is None
 
     deployed = lep.parse_time("2026-12-10T21:54:10Z")
-    rs = [{"metadata": {"creationTimestamp": "2026-12-10T20:33:45Z", "labels": {"pod-template-hash": "old"}}},
-          {"metadata": {"creationTimestamp": "2026-12-10T21:54:58Z", "labels": {"pod-template-hash": "new"}}}]
-    pods = [{"metadata": {"labels": {"pod-template-hash": "new"}},
-             "status": {"containerStatuses": [{"state": {"running": {"startedAt": "2026-12-10T21:54:59Z"}}}]}}]
-    assert lep.agent_started(rs, pods, deployed) == lep.parse_time("2026-12-10T21:54:59Z")
-    assert lep.agent_started(rs, [], deployed) == lep.parse_time("2026-12-10T21:54:58Z")
-    assert lep.agent_started(rs[:1], [], deployed) == deployed
+    rs = [{"metadata": {"creationTimestamp": "2026-12-10T20:33:45Z"}},
+          {"metadata": {"creationTimestamp": "2026-12-10T21:54:58Z"}},
+          {"metadata": {"creationTimestamp": "2026-12-10T22:30:00Z"}}]
+    assert lep.agent_started(rs, deployed) == lep.parse_time("2026-12-10T21:54:59Z")
+    assert lep.agent_started(rs[:1], deployed) == deployed
+
+
+def test_shifted_clickhouse_copies_count_as_duplicates():
+    b, _ = run([key(80)], [(key(81), "alloy"), (key(81), "alloy")])
+    assert b[0]["ts_shifted_loki"] == b[0]["ts_shifted_ch"] == 1
+    assert b[0]["ch_duplicate"] == 1
+
+
+def test_repeated_shifted_lines_use_a_maximum_pairing():
+    loki = [key(300, "tick"), key(500, "tick")]
+    b, _ = run(loki, [(key(1, "tick"), "alloy"), (key(301, "tick"), "alloy")])
+    assert b[0]["ts_shifted_loki"] == 2
+    assert b[0]["lost"] == b[0]["ch_only"] == 0

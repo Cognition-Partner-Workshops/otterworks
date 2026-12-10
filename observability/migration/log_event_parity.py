@@ -13,14 +13,16 @@ Each bucket reports:
   loki_stored_twice   loki_count minus distinct Loki events: identical entries Loki stored in two
                       chunks; count_over_time counts both, log queries return one
   matched             same key once on each side
-  ch_duplicate        extra ClickHouse copies of a key (ClickHouse appends, it never deduplicates)
+  ch_duplicate        extra ClickHouse copies of a key, exact or shifted (ClickHouse appends,
+                      it never deduplicates)
   loki_duplicate      extra distinct-query Loki copies (should not happen)
-  ts_shifted_*        same container/pod/line in the other store at another timestamp within --slack
+  ts_shifted_*        same container/pod/line in the other store at another timestamp within --slack,
+                      paired one-to-one
   other_path:<src>    Loki-only by the Alloy key, present in ClickHouse from another writer
                       (log.source synthetic or sdk-bridge), e.g. the replay pushing to both
-  before_dual_write   Loki-only, earlier than the first agent pod running the dual-write config
-                      (helm history + ReplicaSet); that pod's start-up re-read only restores
-                      lines kubelet still holds in container log files
+  before_dual_write   Loki-only, earlier than the first agent ReplicaSet running the dual-write
+                      config (helm history + ReplicaSet creation); its start-up re-read only
+                      restores lines kubelet still holds in container log files
   lost                Loki-only after the dual-write was deployed
   ch_only             ClickHouse-only
 
@@ -131,21 +133,17 @@ def dual_write_since(releases):
     return since
 
 
-def agent_started(replicasets, pods, deployed):
-    """When the first agent ReplicaSet created after `deployed` began tailing.
+def agent_started(replicasets, deployed):
+    """Upper bound on the creation of the first agent ReplicaSet created after `deployed`.
 
     The agent Deployment is Recreate with an emptyDir position store: the old pod keeps the
-    old config until it exits, and the new pod re-reads whatever kubelet still holds.
+    old config until it exits, and the new ReplicaSet's pods re-read whatever kubelet still
+    holds. The ReplicaSet's creationTimestamp is immutable (container or pod restarts inside it
+    do not move it) and truncated to the second, so the cutoff is the end of that second.
     """
-    rs = sorted((parse_time(r["metadata"]["creationTimestamp"]), r["metadata"]["labels"].get("pod-template-hash"))
-                for r in replicasets if parse_time(r["metadata"]["creationTimestamp"]) >= deployed - NS)
-    if not rs:
-        return deployed
-    created, hash_ = rs[0]
-    started = [parse_time(c["state"]["running"]["startedAt"])
-               for p in pods if p["metadata"]["labels"].get("pod-template-hash") == hash_
-               for c in p.get("status", {}).get("containerStatuses", []) if "running" in c.get("state", {})]
-    return max([created] + started)
+    created = sorted(parse_time(r["metadata"]["creationTimestamp"]) for r in replicasets
+                     if parse_time(r["metadata"]["creationTimestamp"]) >= deployed - NS)
+    return created[0] + NS if created else deployed
 
 
 def kube_items(kubectl, namespace, kind, selector):
@@ -185,17 +183,25 @@ def compare(loki, ch, lo, hi, interval, slack, since=None):
             loki_left[(key[0], key[1], key[3])].append(key[2])
         elif ck[key] and not lk[key]:
             ch_left[(key[0], key[1], key[3])].append(key[2])
+            if ck[key] > 1:
+                add(key, "ch_duplicate", ck[key] - 1)
 
     for line_key in set(loki_left) | set(ch_left):
         ls, cs = sorted(loki_left.get(line_key, [])), sorted(ch_left.get(line_key, []))
-        for t in list(ls):
-            best = min((c for c in cs if abs(c - t) <= slack), key=lambda c: abs(c - t), default=None)
-            if best is not None:
-                cs.remove(best)
-                ls.remove(t)
-                add(line_key[:2] + (t, line_key[2]), "ts_shifted_loki")
-                add(line_key[:2] + (best, line_key[2]), "ts_shifted_ch")
+        loki_only, ch_only, j = [], [], 0
+        # Greedy over sorted timestamps: a maximum one-to-one pairing for a symmetric window.
         for t in ls:
+            while j < len(cs) and cs[j] < t - slack:
+                ch_only.append(cs[j])
+                j += 1
+            if j < len(cs) and cs[j] <= t + slack:
+                add(line_key[:2] + (t, line_key[2]), "ts_shifted_loki")
+                add(line_key[:2] + (cs[j], line_key[2]), "ts_shifted_ch")
+                j += 1
+            else:
+                loki_only.append(t)
+        ch_only += cs[j:]
+        for t in loki_only:
             key = line_key[:2] + (t, line_key[2])
             if key in other_path:
                 cls = "other_path:" + other_path[key]
@@ -203,9 +209,9 @@ def compare(loki, ch, lo, hi, interval, slack, since=None):
                 cls = "before_dual_write"
             else:
                 cls = "lost"
-            add(key, cls, lk[key])
-        for t in cs:
-            add(line_key[:2] + (t, line_key[2]), "ch_only", ck[line_key[:2] + (t, line_key[2])])
+            add(key, cls)
+        for t in ch_only:
+            add(line_key[:2] + (t, line_key[2]), "ch_only")
     return buckets, events
 
 
@@ -213,7 +219,7 @@ def report(buckets, events, counts, since=None, dump=(), out=None):
     extra = sorted({c for b in buckets.values() for c in b} - set(CLASSES) - {"loki", "clickhouse"})
     cols = list(CLASSES) + extra
     w = lambda s="": print(s, file=out or sys.stdout)
-    w(f"dual-write agent started: {fmt(since) if since else 'unknown'}")
+    w(f"dual-write cutoff: {fmt(since) if since else 'unknown'}")
     w("| bucket (end-10m, end] UTC | loki_count | loki_stored_twice | loki_events | clickhouse_events | "
       + " | ".join(cols) + " | verdict |")
     w("|---" * (len(cols) + 6) + "|")
@@ -268,8 +274,7 @@ def main(argv=None):
         deployed = dual_write_since(helm_releases(a.kubectl, a.namespace, a.helm_release))
         if deployed is not None:
             selector = f"app={a.agent_label}"
-            since = agent_started(kube_items(a.kubectl, a.namespace, "replicaset", selector),
-                                  kube_items(a.kubectl, a.namespace, "pod", selector), deployed)
+            since = agent_started(kube_items(a.kubectl, a.namespace, "replicaset", selector), deployed)
     loki = loki_events(a.loki_url, a.namespace, lo - slack, hi + slack)
     ch = clickhouse_events(ch_cmd, a.namespace, lo - slack, hi + slack)
     buckets, events = compare(loki, ch, lo, hi, interval, slack, since)
