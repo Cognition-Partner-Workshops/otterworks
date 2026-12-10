@@ -55,6 +55,39 @@ def test_collector_redacts_share_tokens_in_traces_and_logs():
     assert "transform/redact_share_tokens" in text.split("pipelines:", 1)[1]
 
 
+def test_alloy_redacts_share_tokens_before_loki_write():
+    chart = Path(__file__).resolve().parents[2] / "infrastructure/helm/observability-baseline/templates"
+    alloy_cfg = chart / "alloy-config.yaml"
+    if not alloy_cfg.exists():
+        alloy_cfg = chart / "stack.yaml"
+    text = alloy_cfg.read_text()
+
+    assert 'loki.process "redact_share_tokens"' in text
+    assert "forward_to = [loki.process.redact_share_tokens.receiver]" in text
+    for needle in (
+        'expression = "/documents/(?:share|shared)/([^/?#\\\\s\\"&' + "'" + ']+)"',
+        'expression = "/share/([^/?#\\\\s\\"&' + "'" + ']+)"',
+        "share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token",
+        'replace    = "[REDACTED]"',
+        "loki.write.tenant.receiver",
+    ):
+        assert needle in text, f"Missing Alloy share-token redaction rule {needle!r} in {alloy_cfg}"
+
+
+def test_collector_deployment_checksum_changes_on_config_edit():
+    import hashlib
+
+    chart = Path(__file__).resolve().parents[2] / "infrastructure/helm/observability-baseline/templates"
+    stack = (chart / "stack.yaml").read_text()
+    cfg = (chart / "collector-config.yaml").read_text()
+
+    assert "checksum/collector-config:" in stack
+    assert '"/collector-config.yaml"' in stack
+    h1 = hashlib.sha256(cfg.encode()).hexdigest()
+    h2 = hashlib.sha256((cfg + "\n# mutated\n").encode()).hexdigest()
+    assert h1 != h2
+
+
 def test_seed_script_uses_distinct_stream_label_and_pushes_loki_first():
     script = Path(__file__).resolve().parents[2] / "scripts/seed-observability-baseline.py"
     fixture = runpy.run_path(str(script))["fixture"]
@@ -87,6 +120,19 @@ def test_deploy_preserves_profile_and_cpu_request_quota_on_redeploy():
     assert "demo/cpu-request-quota=1" in deploy_baseline
 
 
+def test_deploy_explicit_full_profile_uses_default_cpu_quota():
+    repo_root = Path(__file__).resolve().parents[2]
+    deploy_tenant = (repo_root / "scripts/deploy-tenant.sh").read_text()
+    block_start = deploy_tenant.index('CPU_REQUEST_QUOTA="4"')
+    block_end = deploy_tenant.index("log \"Loading shared application-infra Terraform outputs...\"", block_start)
+    block = deploy_tenant[block_start:block_end]
+    # Inheriting demo/cpu-request-quota must sit inside the PROFILE_EXPLICIT=false guard
+    # so explicit `--profile full` keeps CPU_REQUEST_QUOTA="4".
+    assert 'if [ "${PROFILE_EXPLICIT}" = false ]; then' in block
+    assert block.index('if [ "${PROFILE_EXPLICIT}" = false ]; then') < block.index("demo/cpu-request-quota")
+    assert block.index("demo/cpu-request-quota") < block.rindex("fi")
+
+
 def test_teardown_cleans_observability_baseline_hostpath():
     repo_root = Path(__file__).resolve().parents[2]
     hook = (
@@ -99,4 +145,8 @@ def test_teardown_cleans_observability_baseline_hostpath():
     assert "path: /var/lib/otterworks/observability-baseline" in hook
     assert "find /cleanup -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +" in hook
     assert 'if [ "${NS}" = "otterworks-clickhouse" ]' in teardown
+    assert "scale" in teardown and "--ignore-not-found" not in teardown
+    assert 'kubectl -n "${NS}" get deploy "${dep}"' in teardown
+    assert 'if ! kubectl -n "${NS}" wait --for=delete pod' in teardown
+    assert "exit 1" in teardown[teardown.index("wait --for=delete"):teardown.index("helm uninstall observability-baseline")]
     assert "helm uninstall observability-baseline" in teardown

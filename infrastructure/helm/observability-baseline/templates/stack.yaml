@@ -193,65 +193,6 @@ data:
       delete_request_store: filesystem
 ---
 apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: baseline-log-collector
-data:
-  collector.yaml: |
-    receivers:
-      otlp:
-        protocols:
-          http:
-            endpoint: 0.0.0.0:4318
-    processors:
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 200
-        spike_limit_mib: 40
-      transform/redact_share_tokens:
-        error_mode: ignore
-        trace_statements:
-          - context: span
-            statements:
-              - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-        log_statements:
-          - context: log
-            statements:
-              - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
-              - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-              - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
-      batch:
-    exporters:
-      otlphttp/clickstack:
-        endpoint: http://clickstack:4318
-        headers:
-          Authorization: "${env:OTLP_INGEST_TOKEN}"
-    service:
-      pipelines:
-        logs:
-          receivers: [otlp]
-          processors: [memory_limiter, transform/redact_share_tokens, batch]
-          exporters: [otlphttp/clickstack]
-        metrics:
-          receivers: [otlp]
-          processors: [memory_limiter, batch]
-          exporters: [otlphttp/clickstack]
-        traces:
-          receivers: [otlp]
-          processors: [memory_limiter, transform/redact_share_tokens, batch]
-          exporters: [otlphttp/clickstack]
----
-apiVersion: v1
 kind: Service
 metadata:
   name: baseline-log-collector
@@ -277,6 +218,8 @@ spec:
       app: baseline-log-collector
   template:
     metadata:
+      annotations:
+        checksum/collector-config: {{ include (print $.Template.BasePath "/collector-config.yaml") $ | sha256sum }}
       labels:
         app: baseline-log-collector
     spec:
@@ -379,6 +322,22 @@ data:
 
     loki.source.kubernetes "pods" {
       targets    = discovery.relabel.pods.output
+      forward_to = [loki.process.redact_share_tokens.receiver]
+    }
+
+    loki.process "redact_share_tokens" {
+      stage.replace {
+        expression = "/documents/(?:share|shared)/([^/?#\\s\"&']+)"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "/share/([^/?#\\s\"&']+)"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "(?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=([^&#\\s\"'\\\\]+)"
+        replace    = "[REDACTED]"
+      }
       forward_to = [loki.write.tenant.receiver]
     }
 
