@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import contextvars
+import logging
 import os
 import time
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -195,37 +198,165 @@ def _default_metrics():  # noqa: ANN202
     )
 
 
+_otel_bridge_logger: logging.Logger | None = None
+_tracer_provider: Any = None
+_meter_provider: Any = None
+_logger_provider: Any = None
+
+_LEVEL_MAP = {
+    "debug": logging.DEBUG,
+    "info": logging.INFO,
+    "warning": logging.WARNING,
+    "warn": logging.WARNING,
+    "error": logging.ERROR,
+    "critical": logging.CRITICAL,
+}
+
+
+def otel_log_bridge(
+    _logger: Any, _method_name: str, event_dict: dict[str, Any]
+) -> dict[str, Any]:
+    """Non-mutating structlog processor that mirrors logs to OTLP with trace_id/span_id."""
+    if _otel_bridge_logger is None:
+        return event_dict
+    try:
+        level_name = str(event_dict.get("level", "info")).lower()
+        level = _LEVEL_MAP.get(level_name, logging.INFO)
+        message = str(event_dict.get("event", ""))
+        extra = {
+            f"log.{k}": str(v)
+            for k, v in event_dict.items()
+            if k not in ("event", "level", "timestamp")
+        }
+        _otel_bridge_logger.log(level, message, extra=extra)
+    except Exception:
+        pass
+    return event_dict
+
+
+def _signal_endpoint(signal_env: str, base_endpoint: str, suffix: str) -> str:
+    explicit = os.environ.get(signal_env, "").strip()
+    if explicit:
+        return explicit
+    base = base_endpoint.rstrip("/")
+    if base.endswith(suffix):
+        return base
+    return f"{base}{suffix}"
+
+
+def _otel_enabled() -> bool:
+    if os.environ.get("OTEL_SDK_DISABLED", "").lower() == "true":
+        return False
+    return settings.otel_enabled or bool(
+        os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "").strip()
+        or os.environ.get("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "").strip()
+    )
+
+
 def setup_tracing(app: FastAPI, engine: AsyncEngine) -> None:
-    """Ship request and SQL spans to the OTLP collector when tracing is enabled."""
-    if not settings.otel_enabled:
+    """Ship traces, metrics, and logs to the OTLP collector when telemetry is enabled."""
+    global _otel_bridge_logger, _tracer_provider, _meter_provider, _logger_provider
+
+    from opentelemetry import propagate
+    from opentelemetry.baggage.propagation import W3CBaggagePropagator
+    from opentelemetry.propagators.composite import CompositePropagator
+    from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+    propagate.set_global_textmap(
+        CompositePropagator([TraceContextTextMapPropagator(), W3CBaggagePropagator()])
+    )
+
+    if not _otel_enabled():
         return
     try:
-        from opentelemetry import trace
+        from opentelemetry import _logs, metrics, trace
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
         from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+        from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+        from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+        from opentelemetry.sdk.metrics import MeterProvider
+        from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
         from opentelemetry.sdk.resources import SERVICE_NAME, Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-        endpoint = os.environ.get(
+        base_endpoint = os.environ.get(
             "OTEL_EXPORTER_OTLP_ENDPOINT", settings.otel_exporter_otlp_endpoint
         ).rstrip("/")
-        if not endpoint.endswith("/v1/traces"):
-            endpoint = f"{endpoint}/v1/traces"
-        provider = TracerProvider(
-            resource=Resource.create(
-                {SERVICE_NAME: settings.app_name, "service.version": settings.app_version}
-            )
+        traces_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", base_endpoint, "/v1/traces"
         )
-        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
-        trace.set_tracer_provider(provider)
+        metrics_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", base_endpoint, "/v1/metrics"
+        )
+        logs_endpoint = _signal_endpoint(
+            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", base_endpoint, "/v1/logs"
+        )
+
+        resource = Resource.create(
+            {
+                SERVICE_NAME: os.environ.get("OTEL_SERVICE_NAME", settings.app_name),
+                "service.version": settings.app_version,
+                "service.namespace": "otterworks",
+                "deployment.environment": "clickhouse",
+            }
+        )
+
+        tracer_provider = TracerProvider(resource=resource)
+        tracer_provider.add_span_processor(
+            BatchSpanProcessor(OTLPSpanExporter(endpoint=traces_endpoint))
+        )
+        trace.set_tracer_provider(tracer_provider)
+        _tracer_provider = tracer_provider
+
+        metric_reader = PeriodicExportingMetricReader(
+            OTLPMetricExporter(endpoint=metrics_endpoint)
+        )
+        meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
+        metrics.set_meter_provider(meter_provider)
+        _meter_provider = meter_provider
+
+        logger_provider = LoggerProvider(resource=resource)
+        logger_provider.add_log_record_processor(
+            BatchLogRecordProcessor(OTLPLogExporter(endpoint=logs_endpoint))
+        )
+        _logs.set_logger_provider(logger_provider)
+        _logger_provider = logger_provider
+
+        bridge = logging.getLogger("otterworks.document_service.otel_bridge")
+        bridge.handlers.clear()
+        bridge.setLevel(logging.DEBUG)
+        bridge.propagate = False
+        bridge.addHandler(LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider))
+        _otel_bridge_logger = bridge
+
         FastAPIInstrumentor.instrument_app(
-            app, excluded_urls="health,metrics,ready", tracer_provider=provider
+            app,
+            excluded_urls="health,metrics,ready",
+            tracer_provider=tracer_provider,
+            meter_provider=meter_provider,
         )
         SQLAlchemyInstrumentor().instrument(
-            engine=engine.sync_engine, tracer_provider=provider, enable_commenter=False
+            engine=engine.sync_engine, tracer_provider=tracer_provider, enable_commenter=False
         )
-        logger.info("opentelemetry_instrumented", endpoint=endpoint)
+        logger.info("opentelemetry_instrumented", endpoint=traces_endpoint)
     except Exception:
         logger.exception("opentelemetry_setup_failed")
+
+
+def shutdown_telemetry() -> None:
+    """Flush and shut down OpenTelemetry providers."""
+    global _otel_bridge_logger, _tracer_provider, _meter_provider, _logger_provider
+    _otel_bridge_logger = None
+    for provider in (_tracer_provider, _meter_provider, _logger_provider):
+        if provider is not None:
+            with contextlib.suppress(Exception):
+                provider.shutdown()
+    _tracer_provider = None
+    _meter_provider = None
+    _logger_provider = None

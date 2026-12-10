@@ -22,6 +22,7 @@ structlog.configure(
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso"),
+        telemetry.otel_log_bridge,
         structlog.processors.JSONRenderer(),
     ],
     wrapper_class=structlog.make_filtering_bound_logger(0),
@@ -43,6 +44,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if rollup_task is not None:
         rollup_task.cancel()
     await engine.dispose()
+    telemetry.shutdown_telemetry()
 
 
 app = FastAPI(
