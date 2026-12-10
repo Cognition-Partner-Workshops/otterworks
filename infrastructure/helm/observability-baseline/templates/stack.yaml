@@ -26,6 +26,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ $component.port }}
+            {{- if eq $name "clickstack" }}
+            - name: otlp-http
+              containerPort: 4318
+            {{- end }}
           readinessProbe:
             httpGet:
               path: {{ $component.probe }}
@@ -64,7 +68,7 @@ spec:
             - name: INGESTION_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: baseline-otlp
+                  name: {{ $.Values.otlpSecretName }}
                   key: key
           {{- end }}
       volumes:
@@ -88,6 +92,7 @@ kind: Service
 metadata:
   name: {{ $name }}
 spec:
+  type: ClusterIP
   selector:
     app: {{ $name }}
   ports:
@@ -97,7 +102,7 @@ spec:
     {{- if eq $name "clickstack" }}
     - name: otlp-http
       port: 4318
-      targetPort: 4318
+      targetPort: otlp-http
     {{- end }}
 {{- end }}
 ---
@@ -227,6 +232,7 @@ kind: Service
 metadata:
   name: baseline-log-collector
 spec:
+  type: ClusterIP
   selector:
     app: baseline-log-collector
   ports:
@@ -259,7 +265,7 @@ spec:
             - name: OTLP_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: baseline-otlp
+                  name: {{ .Values.otlpSecretName }}
                   key: key
           securityContext:
             runAsNonRoot: true
