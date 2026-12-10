@@ -395,12 +395,63 @@ data:
         expression = "(?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=([^&#\\s\"'\\\\]+)"
         replace    = "[REDACTED]"
       }
-      forward_to = [loki.write.tenant.receiver]
+      forward_to = [
+        loki.write.tenant.receiver,
+        otelcol.receiver.loki.clickhouse.receiver,
+      ]
     }
 
     loki.write "tenant" {
       endpoint {
         url = "http://loki:3100/loki/api/v1/push"
+      }
+    }
+
+    otelcol.receiver.loki "clickhouse" {
+      output {
+        logs = [otelcol.processor.attributes.alloy_source.input]
+      }
+    }
+
+    otelcol.processor.attributes "alloy_source" {
+      action {
+        key    = "log.source"
+        value  = "alloy"
+        action = "upsert"
+      }
+
+      output {
+        logs = [otelcol.processor.batch.clickhouse.input]
+      }
+    }
+
+    otelcol.processor.batch "clickhouse" {
+      timeout             = "5s"
+      send_batch_size     = 512
+      send_batch_max_size = 1024
+
+      output {
+        logs = [otelcol.exporter.otlphttp.collector.input]
+      }
+    }
+
+    otelcol.exporter.otlphttp "collector" {
+      client {
+        endpoint = "http://baseline-log-collector:4318"
+        timeout  = "10s"
+      }
+
+      retry_on_failure {
+        enabled          = true
+        initial_interval = "5s"
+        max_interval     = "30s"
+        max_elapsed_time = "300s"
+      }
+
+      sending_queue {
+        enabled       = true
+        num_consumers = 4
+        queue_size    = 2048
       }
     }
 ---
