@@ -20,7 +20,8 @@ HEALTHCHECK --interval=10s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.
 
 # API_GATEWAY_URL and OTEL_* defaults for runtime (can be overridden by Helm/docker-compose env);
 # substituted into the nginx config template at container start.
-ENV NGINX_ENVSUBST_FILTER="^(API_GATEWAY_URL|OTEL_)"
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+ENV NGINX_ENVSUBST_FILTER="^(API_GATEWAY_URL|NGINX_LOCAL_RESOLVERS$|OTEL_)"
 ENV API_GATEWAY_URL=http://api-gateway:8080
 ENV OTEL_BROWSER_ENABLED=false
 ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://baseline-log-collector:4320

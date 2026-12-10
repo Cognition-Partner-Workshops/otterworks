@@ -7,6 +7,9 @@ and an upstream echo/collector server):
 
 Also supports verifying the default-disabled mode:
   python3 frontend/client-app/nginx/test_otlp_proxy.py --url http://127.0.0.1:13001 --expect-disabled
+
+Before starting the collector, verify nginx is ready despite missing collector DNS:
+  python3 frontend/client-app/nginx/test_otlp_proxy.py --url http://127.0.0.1:13000 --expect-upstream-unavailable
 """
 
 import argparse
@@ -211,15 +214,36 @@ def check_enabled(base_url: str, expected_app: str) -> None:
     print(f"PASS: burst rate/conn limit triggered 429 ({statuses.count(429)}/30 rejected despite rotating XFF)")
 
 
+def check_upstream_unavailable(base_url: str) -> None:
+    status, _, _ = request(base_url, "GET", "/")
+    assert status == 200, f"expected web-app readiness at /, got {status}"
+    status, data, _ = request(base_url, "GET", "/otel-config.json")
+    assert status == 200, f"expected 200 for /otel-config.json, got {status}"
+    assert json.loads(data)["enabled"] is True, "expected browser OTLP to be enabled"
+    status, _, _ = request(
+        base_url,
+        "POST",
+        "/otlp/v1/traces",
+        body=b"{}",
+        headers={"Origin": base_url.rstrip("/"), "Content-Type": "application/json"},
+    )
+    assert status == 502, f"expected 502 for the unavailable collector, got {status}"
+    print("PASS: web-app is ready with OTLP enabled and the collector unavailable")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
     parser.add_argument("--expected-app", default="web-app")
-    parser.add_argument("--expect-disabled", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expect-disabled", action="store_true")
+    mode.add_argument("--expect-upstream-unavailable", action="store_true")
     args = parser.parse_args()
 
     if args.expect_disabled:
         check_disabled(args.url)
+    elif args.expect_upstream_unavailable:
+        check_upstream_unavailable(args.url)
     else:
         check_enabled(args.url, args.expected_app)
     return 0

@@ -57,19 +57,22 @@ server {
     }
 
     # Hardened same-origin browser OTLP/HTTP proxy -> dedicated collector browser port.
+    resolver ${NGINX_LOCAL_RESOLVERS};
+    set $otlp_upstream "${OTEL_UPSTREAM}";
+
     location = /otlp/v1/traces {
         include /etc/nginx/snippets/otlp-proxy.conf;
-        proxy_pass ${OTEL_UPSTREAM}/v1/traces;
+        proxy_pass $otlp_upstream/v1/traces;
     }
 
     location = /otlp/v1/metrics {
         include /etc/nginx/snippets/otlp-proxy.conf;
-        proxy_pass ${OTEL_UPSTREAM}/v1/metrics;
+        proxy_pass $otlp_upstream/v1/metrics;
     }
 
     location = /otlp/v1/logs {
         include /etc/nginx/snippets/otlp-proxy.conf;
-        proxy_pass ${OTEL_UPSTREAM}/v1/logs;
+        proxy_pass $otlp_upstream/v1/logs;
     }
 
     location ^~ /otlp/ {
