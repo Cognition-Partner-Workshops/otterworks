@@ -19,3 +19,13 @@ collector:
     enabled: false
     endpoint: ""
     signals: []
+clickstack:
+  # Allow ClickStack UI (HyperDX) alert webhooks to deliver to the in-namespace
+  # non-paging shadow sink without tripping HyperDX's private-IP SSRF guard.
+  webhookHostnameAllowlist: "alert-webhook-sink,alert-webhook-sink.otterworks-clickhouse.svc.cluster.local"
+alertSink:
+  # Opt-in non-paging HTTP webhook sink (reuses clickstackImage, 10m CPU req).
+  # Disabled by default to preserve the 500m observability CPU subtotal and
+  # 100m free headroom for non-core service batches in otterworks-clickhouse.
+  enabled: false
+  port: 8090

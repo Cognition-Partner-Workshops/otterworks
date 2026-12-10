@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Shadow: Synthetic Fixture Logs Present",
+    "source": "tile",
+    "dashboardId": "$dashboard:OtterWorks Baseline Round-Trip & Collector Health",
+    "tileId": "$tile:OtterWorks Baseline Round-Trip & Collector Health:Synthetic Fixture Logs",
+    "interval": "1m",
+    "threshold": 1,
+    "thresholdType": "above",
+    "channel": {
+      "type": "webhook",
+      "webhookId": "$webhook:OtterWorks Non-Paging Shadow Sink"
+    },
+    "message": "Synthetic fixture logs observed in ClickHouse via ClickStack UI (non-paging verification alert).",
+    "tags": ["shadow", "phase-2", "non-paging"]
+  },
+  {
+    "name": "Shadow: Collector Export Send Failures",
+    "source": "inline",
+    "interval": "5m",
+    "threshold": 1,
+    "thresholdType": "above",
+    "channel": {
+      "type": "webhook",
+      "webhookId": "$webhook:OtterWorks Non-Paging Shadow Sink"
+    },
+    "message": "baseline-log-collector reported export send failures (untested until fault-injection replay fires it).",
+    "tags": ["shadow", "phase-2", "non-paging"],
+    "chartConfig": {
+      "displayType": "line",
+      "sourceId": "$source:Metrics",
+      "select": [
+        {
+          "aggFn": "sum",
+          "metricName": "otelcol_exporter_send_failed_log_records",
+          "metricType": "sum",
+          "alias": "send_failed_logs",
+          "where": "",
+          "whereLanguage": "lucene"
+        }
+      ]
+    }
+  }
+]

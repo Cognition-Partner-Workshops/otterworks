@@ -16,6 +16,7 @@ services:
       USAGE_STATS_ENABLED: "false"
       ENABLE_INGESTION_API_KEY: "true"
       INGESTION_API_KEY: "${OTLP_INGEST_TOKEN:-local-offline-otlp-token}"
+      WEBHOOK_HOSTNAME_ALLOWLIST: "alert-webhook-sink,localhost,127.0.0.1"
     ports:
       - "127.0.0.1:18080:8080"
       - "127.0.0.1:14318:4318"
@@ -59,6 +60,23 @@ services:
     # Distroless collector image; check health_check on host port 13133.
     healthcheck:
       disable: true
+    restart: unless-stopped
+
+  alert-webhook-sink:
+    image: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+    entrypoint: ["node", "/etc/webhook-sink/server.js"]
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      WEBHOOK_SINK_PORT: "8090"
+    ports:
+      - "18090:8090"
+    volumes:
+      - ./observability/clickstack/webhook-sink/server.js:/etc/webhook-sink/server.js:ro
     restart: unless-stopped
 
 volumes:
