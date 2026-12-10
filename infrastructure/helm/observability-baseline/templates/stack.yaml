@@ -352,6 +352,7 @@ data:
         names = [{{ .Release.Namespace | quote }}]
       }
     }
+{{ .Files.Get "files/collector-export-alerts.alloy" | indent 4 }}
 
     discovery.relabel "pods" {
       targets = discovery.kubernetes.pods.targets
@@ -399,6 +400,8 @@ spec:
       app: baseline-log-agent
   template:
     metadata:
+      annotations:
+        checksum/collector-export-alerts: {{ .Files.Get "files/collector-export-alerts.alloy" | sha256sum }}
       labels:
         app: baseline-log-agent
     spec:

@@ -1,0 +1,86 @@
+rule_files:
+  - ../files/collector-export-alerts.yaml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'otterworks_clickstack_export_retries_total{namespace="otterworks-clickhouse",service="baseline-log-agent-metrics"}'
+        values: '_ _ 1 1+0x9 2'
+      - series: 'otterworks_clickstack_export_retries_total{namespace="other"}'
+        values: '0+1x14'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: ClickStackExportRetrying
+        exp_alerts: []
+      - eval_time: 30s
+        alertname: ClickStackExportRetrying
+        exp_alerts:
+          - &retry
+            exp_labels: {namespace: otterworks-clickhouse, service: baseline-log-agent-metrics, severity: warning, page: devin}
+            exp_annotations:
+              summary: The tenant collector is retrying ClickStack exports
+              description: Check ClickStack rollout readiness and the OTLP HTTP endpoint on port 4318.
+      - eval_time: 2m30s
+        alertname: ClickStackExportRetrying
+        exp_alerts: []
+      - eval_time: 3m15s
+        alertname: ClickStackExportRetrying
+        exp_alerts: [*retry]
+
+  - interval: 15s
+    input_series:
+      - series: 'otelcol_exporter_queue_size{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",data_type="logs"}'
+        values: '0 69 70 71 72 0'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",data_type="logs"}'
+        values: '100+0x5'
+      - series: 'otelcol_exporter_queue_size{namespace="otterworks-clickhouse",exporter="otlphttp/legacy",data_type="logs"}'
+        values: '100+0x5'
+      - series: 'otelcol_exporter_queue_capacity{namespace="otterworks-clickhouse",exporter="otlphttp/legacy",data_type="logs"}'
+        values: '100+0x5'
+    alert_rule_test:
+      - eval_time: 45s
+        alertname: ClickStackExportQueueBacklog
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ClickStackExportQueueBacklog
+        exp_alerts:
+          - exp_labels: {namespace: otterworks-clickhouse, exporter: otlphttp/clickstack, data_type: logs, severity: warning, page: devin}
+            exp_annotations:
+              summary: The ClickStack logs export queue is at least 70% full
+              description: Check ClickStack readiness and throughput before the collector starts rejecting data.
+      - eval_time: 1m15s
+        alertname: ClickStackExportQueueBacklog
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'otelcol_exporter_enqueue_failed_spans_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_spans"}'
+        values: '_ _ 1 1+0x10'
+      - series: 'otelcol_exporter_enqueue_failed_log_records_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_log_records"}'
+        values: '0+0x3 5+0x9'
+      - series: 'otelcol_exporter_send_failed_metric_points_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="send_failed_metric_points",error_type="_OTHER"}'
+        values: '0+0x10 3+0x2'
+      - series: 'otelcol_exporter_send_failed_spans_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="send_failed_spans",error_type="Shutdown"}'
+        values: '0+1x14'
+      - series: 'otelcol_exporter_enqueue_failed_spans_total{namespace="otterworks-clickhouse",exporter="otlphttp/legacy",collector_export_failure="enqueue_failed_spans"}'
+        values: '0+1x14'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: ClickStackExportDataLoss
+        exp_alerts: []
+      - eval_time: 30s
+        alertname: ClickStackExportDataLoss
+        exp_alerts:
+          - &loss
+            exp_labels: {namespace: otterworks-clickhouse, exporter: otlphttp/clickstack, severity: critical, page: devin}
+            exp_annotations:
+              summary: The tenant collector could not queue or deliver ClickStack telemetry
+              description: Check for queue overflow or storage errors, permanent OTLP errors, or exhausted retries.
+      - eval_time: 1m
+        alertname: ClickStackExportDataLoss
+        exp_alerts: [*loss]
+      - eval_time: 3m15s
+        alertname: ClickStackExportDataLoss
+        exp_alerts: [*loss]

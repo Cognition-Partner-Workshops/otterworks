@@ -1,0 +1,43 @@
+groups:
+  - name: clickstack-collector-export
+    interval: 15s
+    rules:
+      - alert: ClickStackExportRetrying
+        expr: |
+          (increase(otterworks_clickstack_export_retries_total{namespace="otterworks-clickhouse"}[2m]) > 0)
+          or
+          (otterworks_clickstack_export_retries_total{namespace="otterworks-clickhouse"} > 0
+            unless otterworks_clickstack_export_retries_total{namespace="otterworks-clickhouse"} offset 2m)
+        labels:
+          severity: warning
+          page: devin
+        annotations:
+          summary: The tenant collector is retrying ClickStack exports
+          description: Check ClickStack rollout readiness and the OTLP HTTP endpoint on port 4318.
+
+      - alert: ClickStackExportQueueBacklog
+        expr: |
+          otelcol_exporter_queue_size{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack"}
+          / otelcol_exporter_queue_capacity{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack"} >= 0.7
+        for: 30s
+        labels:
+          severity: warning
+          page: devin
+        annotations:
+          summary: The ClickStack {{ $labels.data_type }} export queue is at least 70% full
+          description: Check ClickStack readiness and throughput before the collector starts rejecting data.
+
+      - alert: ClickStackExportDataLoss
+        expr: |
+          sum by (namespace, exporter) (
+            (increase({collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"}[2m]) > 0)
+            or
+            ({collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"} > 0
+              unless {collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"} offset 2m)
+          ) > 0
+        labels:
+          severity: critical
+          page: devin
+        annotations:
+          summary: The tenant collector could not queue or deliver ClickStack telemetry
+          description: Check for queue overflow or storage errors, permanent OTLP errors, or exhausted retries.
