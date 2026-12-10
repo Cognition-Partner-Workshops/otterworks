@@ -1,0 +1,91 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "observability-oncall must run in otterworks-clickhouse" }}
+{{- end }}
+{{- if and .Values.enabled .Values.testWindowEnd }}
+{{- fail "choose either live alerting or a one-shot test" }}
+{{- end }}
+{{- if or .Values.enabled .Values.testWindowEnd }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-evaluator
+data:
+  alert.cjs: |
+{{ .Files.Get "files/alert.cjs" | indent 4 }}
+---
+{{- if .Values.testWindowEnd }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-test
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 60
+  template:
+    spec:
+      restartPolicy: Never
+{{- else }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability-oncall
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: observability-oncall
+  template:
+    metadata:
+      labels:
+        app: observability-oncall
+      annotations:
+        checksum/alert: {{ .Files.Get "files/alert.cjs" | sha256sum }}
+    spec:
+{{- end }}
+      automountServiceAccountToken: false
+      containers:
+        - name: alert
+          image: {{ .Values.image | quote }}
+          command: ["node", "/etc/observability-oncall/alert.cjs"]
+          env:
+{{- if .Values.testWindowEnd }}
+            - name: TEST_WINDOW_END
+              value: {{ .Values.testWindowEnd | quote }}
+{{- end }}
+{{- range $key := list "CLICKHOUSE_RO_USER" "CLICKHOUSE_RO_PASSWORD" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: observability-access
+                  key: {{ $key }}
+{{- end }}
+{{- range $key := list "DEVIN_WEBHOOK_URL" "DEVIN_WEBHOOK_SECRET" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: observability-oncall
+                  key: {{ $key }}
+{{- end }}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: alert
+              mountPath: /etc/observability-oncall
+              readOnly: true
+      volumes:
+        - name: alert
+          configMap:
+            name: {{ .Release.Name }}-evaluator
+{{- end }}

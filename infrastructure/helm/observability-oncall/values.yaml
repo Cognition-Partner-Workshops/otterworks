@@ -1,0 +1,3 @@
+image: clickhouse/clickstack-all-in-one:2.48.0@sha256:9487af29c5efc3f0aa4de735ff68b321b7e459b1650499305b52c1f6493e568f
+enabled: false
+testWindowEnd: ""
