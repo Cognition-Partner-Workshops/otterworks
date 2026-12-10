@@ -1,3 +1,4 @@
+import './telemetry';
 import express from 'express';
 import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
@@ -6,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import cors from 'cors';
 import helmet from 'helmet';
 import pino from 'pino';
+import { createOtelPinoHooks, shutdownTelemetry } from './telemetry';
 import { loadConfig } from './config';
 import { MetricsCollector } from './metrics';
 import { createAuthMiddleware } from './middleware/auth';
@@ -27,6 +29,7 @@ const logger = pino({
       ? { target: 'pino-pretty', options: { colorize: true } }
       : undefined,
   base: { service: 'collab-service' },
+  hooks: createOtelPinoHooks(),
 });
 
 const app = express();
@@ -204,7 +207,9 @@ async function shutdown(signal: string): Promise<void> {
   httpServer.close(() => {
     redisAdapter.disconnect();
     logger.info('collaboration_service_stopped');
-    process.exit(0);
+    shutdownTelemetry()
+      .catch(() => undefined)
+      .finally(() => process.exit(0));
   });
 
   // Force exit after 10 seconds
