@@ -179,6 +179,28 @@ data:
         check_interval: 1s
         limit_mib: 200
         spike_limit_mib: 40
+      transform/redact_share_tokens:
+        error_mode: ignore
+        trace_statements:
+          - context: span
+            statements:
+              - replace_pattern(span.name, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_pattern(span.name, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(span.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+        log_statements:
+          - context: log
+            statements:
+              - replace_pattern(log.body, "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_pattern(log.body, "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]") where IsString(log.body)
+              - replace_all_patterns(log.attributes, "value", "(/documents/(?:share|shared)/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "(/share/)[^/?#\\s\"&']+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
+              - replace_all_patterns(log.attributes, "value", "((?i)(?:^|&)(?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=)[^&#\\s\"'\\\\]+", "$$1[REDACTED]")
       batch:
     exporters:
       otlphttp/clickstack:
@@ -189,7 +211,7 @@ data:
       pipelines:
         logs:
           receivers: [otlp]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
           exporters: [otlphttp/clickstack]
         metrics:
           receivers: [otlp]
@@ -197,7 +219,7 @@ data:
           exporters: [otlphttp/clickstack]
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter, transform/redact_share_tokens, batch]
           exporters: [otlphttp/clickstack]
 ---
 apiVersion: v1

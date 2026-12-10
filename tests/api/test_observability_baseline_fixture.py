@@ -29,3 +29,27 @@ def test_fixture_preserves_correlation_across_signals_and_backends():
             event = json.loads(line)
             assert timestamp == record["timeUnixNano"] == gauge["timeUnixNano"]
             assert {key: event[key] for key in ids} == ids
+
+
+def test_collector_redacts_share_tokens_in_traces_and_logs():
+    repo_root = Path(__file__).resolve().parents[2]
+    collector_cfg = repo_root / "infrastructure/helm/observability-baseline/templates/collector-config.yaml"
+    if not collector_cfg.exists():
+        collector_cfg = repo_root / "infrastructure/helm/observability-baseline/templates/stack.yaml"
+    text = collector_cfg.read_text()
+
+    assert "transform/redact_share_tokens:" in text
+    assert "trace_statements:" in text
+    assert "log_statements:" in text
+    for needle in (
+        'replace_pattern(span.name, "(/documents/(?:share|shared)/)',
+        'replace_pattern(span.name, "(/share/)',
+        'replace_all_patterns(span.attributes, "value"',
+        'replace_pattern(log.body, "(/documents/(?:share|shared)/)',
+        'replace_all_patterns(log.attributes, "value"',
+        "share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token",
+        "[REDACTED]",
+    ):
+        assert needle in text, f"Missing share-token redaction rule {needle!r} in {collector_cfg}"
+
+    assert "transform/redact_share_tokens" in text.split("pipelines:", 1)[1]
