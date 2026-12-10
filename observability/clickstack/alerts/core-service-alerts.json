@@ -1,0 +1,457 @@
+{
+  "schemaVersion": "1.0",
+  "tenant": "otterworks-clickhouse",
+  "targetDatabase": "default",
+  "retentionPolicy": {
+    "clickhouseTtlDays": 30,
+    "preserved": true,
+    "sharedMonitoringTouched": false
+  },
+  "notificationChannel": {
+    "name": "OtterWorks Non-Paging Shadow Sink",
+    "type": "webhook",
+    "targetService": "alert-webhook-sink",
+    "namespace": "otterworks-clickhouse",
+    "nonPaging": true
+  },
+  "verificationSummary": {
+    "coreAlertsTotal": 16,
+    "coreAlertsActive": 16,
+    "shadowAlertsActive": 2,
+    "totalAlertsActive": 18,
+    "executionErrorsCount": 0,
+    "replayWindowUtc": {
+      "start": "2026-12-10T22:50:00Z",
+      "end": "2026-12-10T22:54:00Z"
+    },
+    "firedDuringReplayCount": 7,
+    "webhooksDelivered": {
+      "count": 19,
+      "ids": "5..23",
+      "sink": "alert-webhook-sink"
+    }
+  },
+  "alerts": [
+    {
+      "name": "Core: OtterworksTenantGatewayErrorRate",
+      "legacyRule": "OtterworksTenantGatewayErrorRate",
+      "legacySource": "prometheus",
+      "severity": "critical",
+      "serviceScope": [
+        "api-gateway"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT countIf(toUInt16OrZero(SpanAttributes['http.status_code']) >= 500) / nullIf(count(), 0) AS value FROM default.otel_traces WHERE ServiceName = 'api-gateway' AND SpanKind = 'Server' AND ParentSpanId = '' AND Timestamp >= now() - INTERVAL 5 MINUTE",
+      "deduplicationNote": "Filters to root server spans (SpanKind='Server' AND ParentSpanId='') so nested proxy: spans are never double-counted.",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.01,
+        "unit": "ratio"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: HighErrorRate",
+      "legacyRule": "HighErrorRate",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "critical",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, countIf(toUInt16OrZero(SpanAttributes['http.status_code']) >= 500) / nullIf(count(), 0) AS value FROM default.otel_traces WHERE ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND SpanKind = 'Server' AND (ServiceName != 'api-gateway' OR ParentSpanId = '') AND Timestamp >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.05,
+        "unit": "ratio"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: HighClientErrorRate",
+      "legacyRule": "HighClientErrorRate",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, countIf(toUInt16OrZero(SpanAttributes['http.status_code']) >= 400 AND toUInt16OrZero(SpanAttributes['http.status_code']) < 500) / nullIf(count(), 0) AS value FROM default.otel_traces WHERE ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND SpanKind = 'Server' AND (ServiceName != 'api-gateway' OR ParentSpanId = '') AND Timestamp >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.25,
+        "unit": "ratio"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: DocumentServiceErrorRateHigh",
+      "legacyRule": "DocumentServiceErrorRateHigh",
+      "legacySource": "observability/prometheus/incident_alerts.yml",
+      "severity": "critical",
+      "serviceScope": [
+        "document-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT countIf(toUInt16OrZero(SpanAttributes['http.status_code']) >= 500) / nullIf(count(), 0) AS value FROM default.otel_traces WHERE ServiceName = 'document-service' AND SpanKind = 'Server' AND Timestamp >= now() - INTERVAL 2 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.05,
+        "unit": "ratio"
+      },
+      "interval": "1m",
+      "window": "2m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: file-upload-errors",
+      "legacyRule": "file-upload-errors",
+      "legacySource": "observability/grafana/provisioning/alerting/alert-rules.yml",
+      "severity": "high",
+      "serviceScope": [
+        "file-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT countIf(toUInt16OrZero(SpanAttributes['http.status_code']) >= 500) / nullIf(count(), 0) AS value FROM default.otel_traces WHERE ServiceName = 'file-service' AND SpanKind = 'Server' AND Timestamp >= now() - INTERVAL 1 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.1,
+        "unit": "ratio"
+      },
+      "interval": "1m",
+      "window": "1m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: HighLatencyP95 (api-gateway)",
+      "legacyRule": "HighLatencyP95",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "api-gateway"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName = 'api-gateway' AND SpanKind = 'Server' AND ParentSpanId = '' AND Timestamp >= now() - INTERVAL 5 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 1.0,
+        "unit": "seconds"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: HighLatencyP95 (document-service, file-service)",
+      "legacyRule": "HighLatencyP95",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "document-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName IN ('document-service', 'file-service') AND SpanKind = 'Server' AND Timestamp >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 1.0,
+        "unit": "seconds"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: HighLatencyP99 (document-service, file-service)",
+      "legacyRule": "HighLatencyP99",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "critical",
+      "serviceScope": [
+        "document-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, quantile(0.99)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName IN ('document-service', 'file-service') AND SpanKind = 'Server' AND Timestamp >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 2.0,
+        "unit": "seconds"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: DocumentListLatencyHigh",
+      "legacyRule": "DocumentListLatencyHigh",
+      "legacySource": "observability/prometheus/incident_alerts.yml",
+      "severity": "critical",
+      "serviceScope": [
+        "document-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName = 'document-service' AND SpanKind = 'Server' AND SpanAttributes['http.method'] = 'GET' AND startsWith(SpanAttributes['http.target'], '/api/v1/documents') AND Timestamp >= now() - INTERVAL 2 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 1.0,
+        "unit": "seconds"
+      },
+      "interval": "1m",
+      "window": "2m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: document-service-high-latency",
+      "legacyRule": "document-service-high-latency",
+      "legacySource": "observability/grafana/provisioning/alerting/alert-rules.yml",
+      "severity": "high",
+      "serviceScope": [
+        "document-service"
+      ],
+      "sourceTable": "default.otel_traces",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT quantile(0.95)(Duration / 1e9) AS value FROM default.otel_traces WHERE ServiceName = 'document-service' AND SpanKind = 'Server' AND Timestamp >= now() - INTERVAL 1 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 3.0,
+        "unit": "seconds"
+      },
+      "interval": "1m",
+      "window": "1m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "latency"
+      }
+    },
+    {
+      "name": "Core: ServiceDown",
+      "legacyRule": "ServiceDown",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "critical",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_metrics_gauge",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, min(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName IN ('api-gateway', 'document-service', 'auth-service', 'file-service') AND TimeUnix >= now() - INTERVAL 2 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "eq",
+        "value": 0,
+        "unit": "state"
+      },
+      "interval": "1m",
+      "window": "2m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: TargetDown (web-app)",
+      "legacyRule": "TargetDown",
+      "legacySource": "prometheus",
+      "severity": "warning",
+      "serviceScope": [
+        "web-app"
+      ],
+      "sourceTable": "default.otel_metrics_gauge",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT min(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName = 'up' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND ServiceName = 'web-app' AND TimeUnix >= now() - INTERVAL 5 MINUTE",
+      "threshold": {
+        "operator": "eq",
+        "value": 0,
+        "unit": "state"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: ServiceHighRestartRate",
+      "legacyRule": "ServiceHighRestartRate",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_metrics_gauge",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, uniqExact(Value) - 1 AS value FROM default.otel_metrics_gauge WHERE MetricName = 'process_start_time_seconds' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND TimeUnix >= now() - INTERVAL 15 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 2,
+        "unit": "restarts"
+      },
+      "interval": "5m",
+      "window": "15m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: HighMemoryUsage",
+      "legacyRule": "HighMemoryUsage",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_metrics_gauge",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, avg(Value) AS value FROM default.otel_metrics_gauge WHERE MetricName IN ('process_resident_memory_bytes', 'container_memory_working_set_bytes') AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND TimeUnix >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.8,
+        "unit": "ratio_of_limit"
+      },
+      "interval": "5m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: HighCPUUsage",
+      "legacyRule": "HighCPUUsage",
+      "legacySource": "observability/prometheus/alerts.yml",
+      "severity": "warning",
+      "serviceScope": [
+        "api-gateway",
+        "document-service",
+        "auth-service",
+        "file-service"
+      ],
+      "sourceTable": "default.otel_metrics_sum",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT ServiceName, (max(Value) - min(Value)) / nullIf(dateDiff('second', min(TimeUnix), max(TimeUnix)), 0) AS value FROM default.otel_metrics_sum WHERE MetricName = 'process_cpu_seconds_total' AND ResourceAttributes['k8s.namespace.name'] = 'otterworks-clickhouse' AND TimeUnix >= now() - INTERVAL 5 MINUTE GROUP BY ServiceName",
+      "threshold": {
+        "operator": "gt",
+        "value": 0.8,
+        "unit": "cores"
+      },
+      "interval": "5m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": false,
+        "scenario": null
+      }
+    },
+    {
+      "name": "Core: SyntheticErrorBurst (observability-replay)",
+      "legacyRule": "SyntheticErrorBurst",
+      "legacySource": "loki/observability-replay",
+      "severity": "warning",
+      "serviceScope": [
+        "observability-replay"
+      ],
+      "sourceTable": "default.otel_logs",
+      "queryLanguage": "clickhouse_sql",
+      "query": "SELECT count() AS value FROM default.otel_logs WHERE ServiceName = 'observability-replay' AND LogAttributes['status'] = '503' AND Timestamp >= now() - INTERVAL 5 MINUTE",
+      "threshold": {
+        "operator": "gt",
+        "value": 10,
+        "unit": "log_entries"
+      },
+      "interval": "1m",
+      "window": "5m",
+      "channel": "OtterWorks Non-Paging Shadow Sink",
+      "executionErrors": [],
+      "replayVerification": {
+        "firedDuringReplay": true,
+        "scenario": "error-burst"
+      }
+    }
+  ]
+}

@@ -94,15 +94,17 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 		})
 	}
 
-	var handler http.Handler = proxy
 	if cfg.EnableTracing {
-		handler = otelhttp.NewHandler(proxy, "proxy:"+route.Prefix)
+		// Propagate W3C traceparent to upstream services without wrapping the
+		// reverse proxy in a second otelhttp server handler (which would
+		// double-count http.server.duration and emit a duplicate proxy: span).
+		proxy.Transport = otelhttp.NewTransport(http.DefaultTransport)
 	}
 
 	cb := cfg.CBManager.Get(route.Prefix)
 
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := cb.Execute(handler, w, r); err != nil {
+		if err := cb.Execute(proxy, w, r); err != nil {
 			cfg.Logger.Warn().
 				Str("circuit_breaker", route.Prefix).
 				Str("state", cb.State().String()).
