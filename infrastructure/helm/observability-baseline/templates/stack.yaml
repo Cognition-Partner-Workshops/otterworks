@@ -1,6 +1,11 @@
 {{- if ne .Release.Namespace "otterworks-clickhouse" }}
 {{- fail "This chart is only for the otterworks-clickhouse tenant" }}
 {{- end }}
+{{- range $k, $img := dict "clickstackImage" .Values.clickstackImage "lokiImage" .Values.lokiImage "logAgentImage" .Values.logAgentImage "collectorImage" .Values.collectorImage }}
+{{- if not (regexMatch "^[^:@[:space:]]+:[^:@[:space:]]+@sha256:[0-9a-f]{64}$" $img) }}
+{{- fail (printf "%s must be pinned as repo:tag@sha256:<64-hex>, got %q" $k $img) }}
+{{- end }}
+{{- end }}
 {{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "330m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "100m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
 ---
 apiVersion: apps/v1
