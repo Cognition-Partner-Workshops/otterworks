@@ -1,12 +1,47 @@
 # Rendered by the nginx image's envsubst at container start (see Dockerfile); only
 # ${PEER_*} and ${OTEL_*} variables are substituted, nginx's own $variables are left alone.
 # PEER_PROXY_URL / PEER_UPSTREAM are derived from PEER_APP_URL by 15-peer.envsh,
-# OTEL_RUM_* from OTEL_EXPORTER_OTLP_ENDPOINT by 16-otel.envsh.
+# OTEL_RUM_* from OTEL_BROWSER_ENABLED and OTEL_EXPORTER_OTLP_ENDPOINT by 16-otel.envsh.
+map "${OTEL_RUM_ENABLED}" $otel_rum_enabled {
+    default 0;
+    "true"  1;
+}
+
+map $content_type $otlp_ct_ok {
+    default 0;
+    "~*^application/(x-protobuf|json)(\s*;.*)?$" 1;
+}
+
+map $http_origin $otlp_origin_host {
+    default "";
+    "~^https?://([^/]+)$" $1;
+}
+
+map $http_referer $otlp_referer_host {
+    default "";
+    "~^https?://([^/]+)(?:/.*)?$" $1;
+}
+
+map $http_origin $otlp_check_host {
+    default $otlp_origin_host;
+    ""      $otlp_referer_host;
+}
+
+# Rate and connection limits keyed on the real client IP (set_real_ip_from below).
+limit_req_zone $binary_remote_addr zone=otlp_req:10m rate=5r/s;
+limit_conn_zone $binary_remote_addr zone=otlp_conn:10m;
+
 server {
     listen 4200;
     server_name localhost;
     root /usr/share/nginx/html;
     index index.html;
+
+    # Trust X-Forwarded-For only from the in-cluster ingress CIDR; never trust
+    # client-supplied X-Forwarded-For headers.
+    set_real_ip_from ${OTEL_REAL_IP_FROM};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
 
     location / {
         try_files $uri $uri/ /index.html;
@@ -45,14 +80,25 @@ server {
         return 200 '{"enabled":${OTEL_RUM_ENABLED},"service_name":"${OTEL_SERVICE_NAME}","resource_attributes":"${OTEL_RESOURCE_ATTRIBUTES}"}';
     }
 
-    # Same-origin OTLP/HTTP for the browser SDK: /otlp/v1/{traces,metrics,logs} -> the
-    # tenant collector. Without a collector this points at ourselves and otel.json says
-    # disabled, so nothing calls it.
-    location /otlp/v1/ {
+    # Hardened same-origin browser OTLP/HTTP proxy -> dedicated collector browser port.
+    location = /otlp/v1/traces {
+        include /etc/nginx/snippets/otlp-proxy.conf;
+        proxy_pass ${OTEL_RUM_UPSTREAM}/v1/traces;
+    }
+
+    location = /otlp/v1/metrics {
+        include /etc/nginx/snippets/otlp-proxy.conf;
+        proxy_pass ${OTEL_RUM_UPSTREAM}/v1/metrics;
+    }
+
+    location = /otlp/v1/logs {
+        include /etc/nginx/snippets/otlp-proxy.conf;
+        proxy_pass ${OTEL_RUM_UPSTREAM}/v1/logs;
+    }
+
+    location ^~ /otlp/ {
         access_log off;
-        client_max_body_size 1m;
-        limit_except POST { deny all; }
-        proxy_pass ${OTEL_RUM_UPSTREAM}/v1/;
+        return 404;
     }
 
     location /health {
