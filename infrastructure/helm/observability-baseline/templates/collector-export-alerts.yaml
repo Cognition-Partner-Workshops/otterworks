@@ -31,7 +31,7 @@ spec:
       interval: 15s
       metricRelabelings:
         - sourceLabels: [__name__]
-          regex: otelcol_exporter_(queue_(size|capacity)|(send|enqueue)_failed_.*)|otterworks_clickstack_export_retries_total
+          regex: otelcol_exporter_(queue_(size|capacity)|(send|enqueue)_failed_.*)|otelcol_process_uptime_seconds_total|otterworks_clickstack_export_retries_total
           action: keep
         - sourceLabels: [__name__]
           regex: otelcol_exporter_((send|enqueue)_failed_(log_records|metric_points|spans))(_total)?

@@ -32,8 +32,9 @@ groups:
           sum by (namespace, exporter) (
             (increase({collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"}[2m]) > 0)
             or
-            ({collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"} > 0
+            (({collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"} > 0
               unless {collector_export_failure!="",namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",error_type!="Shutdown"} offset 2m)
+              and on (namespace, job, instance) (otelcol_process_uptime_seconds_total{namespace="otterworks-clickhouse"} < 120))
           ) > 0
         labels:
           severity: critical

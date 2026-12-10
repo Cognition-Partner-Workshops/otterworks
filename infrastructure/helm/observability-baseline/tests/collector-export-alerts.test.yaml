@@ -56,7 +56,9 @@ tests:
 
   - interval: 15s
     input_series:
-      - series: 'otelcol_exporter_enqueue_failed_spans_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_spans"}'
+      - series: 'otelcol_process_uptime_seconds_total{namespace="otterworks-clickhouse",job="baseline-log-collector-metrics",instance="collector:8888"}'
+        values: '0+15x14'
+      - series: 'otelcol_exporter_enqueue_failed_spans_total{namespace="otterworks-clickhouse",job="baseline-log-collector-metrics",instance="collector:8888",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_spans"}'
         values: '_ _ 1 1+0x10'
       - series: 'otelcol_exporter_enqueue_failed_log_records_total{namespace="otterworks-clickhouse",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_log_records"}'
         values: '0+0x3 5+0x9'
@@ -82,5 +84,24 @@ tests:
         alertname: ClickStackExportDataLoss
         exp_alerts: [*loss]
       - eval_time: 3m15s
+        alertname: ClickStackExportDataLoss
+        exp_alerts: [*loss]
+
+  - interval: 15s
+    input_series:
+      - series: 'otelcol_process_uptime_seconds_total{namespace="otterworks-clickhouse",job="baseline-log-collector-metrics",instance="established:8888"}'
+        values: '3600+15x3'
+      - series: 'otelcol_process_uptime_seconds_total{namespace="otterworks-clickhouse",job="baseline-log-collector-metrics",instance="new:8888"}'
+        values: '0+15x3'
+      - series: 'otelcol_exporter_enqueue_failed_spans_total{namespace="otterworks-clickhouse",job="baseline-log-collector-metrics",instance="established:8888",exporter="otlphttp/clickstack",collector_export_failure="enqueue_failed_spans"}'
+        values: '17 17 17 18'
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: ClickStackExportDataLoss
+        exp_alerts: []
+      - eval_time: 30s
+        alertname: ClickStackExportDataLoss
+        exp_alerts: []
+      - eval_time: 45s
         alertname: ClickStackExportDataLoss
         exp_alerts: [*loss]
