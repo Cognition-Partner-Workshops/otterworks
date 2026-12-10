@@ -1,0 +1,4015 @@
+schema_version: 1
+metadata:
+  tenant: clickhouse
+  namespace: otterworks-clickhouse
+  plan_step: s1.2
+  baseline_pr: 3695
+  target_ui:
+    name: ClickStack UI
+    url: https://clickstack.demo.otterworks.app
+    notes: ClickStack UI (not Grafana) hosts new dashboards and shadow alerts; legacy Loki history stays readable in place;
+      shared monitoring (Prometheus, Grafana, Jaeger, Alertmanager) is never modified.
+  live_grafana_audit:
+    endpoint: https://grafana.otterworks.app
+    health_check_status: 200
+    api_search_status: 401
+    status: auth_unavailable_in_vm
+    notes: Live Grafana (/api/health) is reachable (HTTP 200), but /api/search requires credentials stored in AWS Secrets
+      Manager (otterworks/dev/observability/logins) which are not provisioned in this VM. Every dashboard provisioned from
+      git (1 tenant legacy ConfigMap + 7 shared Grafana JSONs + 1 Helm-templated copy) is cataloged completely below; reconcile
+      against live Grafana if ad-hoc UI-only dashboards exist.
+  summary:
+    total_dashboards: 8
+    tenant_legacy_dashboards: 1
+    shared_readonly_dashboards: 7
+    total_panels: 100
+    total_trace_views: 5
+    total_catalog_services: 13
+    services_deployed_in_tenant_today: 5
+    services_not_yet_deployed_in_tenant: 8
+service_catalog:
+- name: api-gateway
+  context: services/api-gateway
+  port: 8080
+  language: go
+  tier: backend
+  profile_core: true
+  deployed_in_tenant_today: true
+  tenant_values_file: infrastructure/helm/tenant-values/clickhouse/api-gateway.yaml
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 9
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: auth-service
+  context: services/auth-service
+  port: 8081
+  language: java
+  tier: backend
+  profile_core: true
+  deployed_in_tenant_today: true
+  tenant_values_file: infrastructure/helm/tenant-values/clickhouse/auth-service.yaml
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-business-metrics
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 7
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: file-service
+  context: services/file-service
+  port: 8082
+  language: rust
+  tier: backend
+  profile_core: true
+  deployed_in_tenant_today: true
+  tenant_values_file: infrastructure/helm/tenant-values/clickhouse/file-service.yaml
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-business-metrics
+    panel_count: 6
+  - dashboard_uid: otterworks-chaos-scenarios
+    panel_count: 8
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 9
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: document-service
+  context: services/document-service
+  port: 8083
+  language: python
+  tier: backend
+  profile_core: true
+  deployed_in_tenant_today: true
+  tenant_values_file: infrastructure/helm/tenant-values/clickhouse/document-service.yaml
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 3
+  - dashboard_uid: otterworks-business-metrics
+    panel_count: 4
+  - dashboard_uid: otterworks-chaos-scenarios
+    panel_count: 6
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 10
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 8
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: collab-service
+  context: services/collab-service
+  port: 8084
+  language: nodejs
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-business-metrics
+    panel_count: 2
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 8
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: notification-service
+  context: services/notification-service
+  port: 8086
+  language: kotlin
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-chaos-scenarios
+    panel_count: 8
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 5
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 8
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: search-service
+  context: services/search-service
+  port: 8087
+  language: python
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-chaos-scenarios
+    panel_count: 8
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 5
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 8
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: analytics-service
+  context: services/analytics-service
+  port: 8088
+  language: scala
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-business-metrics
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 7
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: admin-service
+  context: services/admin-service
+  port: 8089
+  language: ruby
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 7
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: audit-service
+  context: services/audit-service
+  port: 8090
+  language: csharp
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 4
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 8
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: report-service
+  context: services/report-service
+  port: 8091
+  language: java
+  tier: backend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 3
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 6
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: web-app
+  context: frontend/client-app
+  port: null
+  language: nextjs
+  tier: frontend
+  profile_core: true
+  deployed_in_tenant_today: true
+  tenant_values_file: infrastructure/helm/tenant-values/clickhouse/web-app.yaml
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 3
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 9
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+- name: admin-dashboard
+  context: frontend/admin-dashboard
+  port: null
+  language: angular
+  tier: frontend
+  profile_core: false
+  deployed_in_tenant_today: false
+  tenant_values_file: null
+  migration_scope: wave_rollout_otlp_dual_export
+  dashboards_referencing_service:
+  - dashboard_uid: ow-observability-baseline
+    panel_count: 1
+  - dashboard_uid: otterworks-incident-overview
+    panel_count: 3
+  - dashboard_uid: otterworks-incident-responder
+    panel_count: 1
+  - dashboard_uid: otterworks-infrastructure
+    panel_count: 7
+  - dashboard_uid: otterworks-overview
+    panel_count: 9
+  - dashboard_uid: otterworks-service-detail
+    panel_count: 13
+dashboards:
+- uid: ow-observability-baseline
+  title: 'OtterWorks Observability Migration: Legacy'
+  source_file: infrastructure/helm/observability-baseline/templates/grafana.yaml
+  scope: tenant_legacy
+  read_only: false
+  target_destination: clickstack_ui
+  schema_version: 39
+  tags: []
+  refresh: null
+  time_range:
+    from: now-7d
+    to: now
+  variables: []
+  links: []
+  annotations: []
+  row_groups: []
+  panel_count: 3
+  panels:
+  - id: 1
+    title: Synthetic document logs
+    type: logs
+    row_group: null
+    datasource:
+      type: loki
+      uid: ow-observability-loki
+    query:
+    - ref_id: A
+      expr: '{dataset="synthetic",signal="log"} | json'
+    unit: null
+    thresholds: null
+    variables: []
+    links: []
+    grid_pos:
+      x: 0
+      y: 0
+      w: 24
+      h: 11
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 2
+    title: Synthetic events by signal
+    type: timeseries
+    row_group: null
+    datasource:
+      type: loki
+      uid: ow-observability-loki
+    query:
+    - ref_id: A
+      expr: sum by (signal) (count_over_time({dataset="synthetic"}[1h]))
+    unit: null
+    thresholds: null
+    variables: []
+    links: []
+    grid_pos:
+      x: 0
+      y: 11
+      w: 24
+      h: 8
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: Live tenant container logs
+    type: logs
+    row_group: null
+    datasource:
+      type: loki
+      uid: ow-observability-loki
+    query:
+    - ref_id: A
+      expr: '{k8s_namespace_name="otterworks-clickhouse"}'
+    unit: null
+    thresholds: null
+    variables: []
+    links: []
+    grid_pos:
+      x: 0
+      y: 19
+      w: 24
+      h: 10
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks-clickhouse
+    tenant_namespace_scoped: true
+  namespace: otterworks-clickhouse
+  configmap_name: observability-baseline-dashboard
+  grafana_sidecar_label:
+    grafana_dashboard: '1'
+  loki_datasource:
+    uid: ow-observability-loki
+    name: 'Loki: Observability Migration'
+    type: loki
+    url: http://loki.otterworks-clickhouse.svc.cluster.local:3100
+  migration_action: rebuild_in_clickstack_ui_keep_legacy_loki_readable
+- uid: otterworks-business-metrics
+  title: OtterWorks Business Metrics
+  source_file: observability/grafana/dashboards/business-metrics.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - business
+  - kpi
+  refresh: 5m
+  time_range:
+    from: now-7d
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  links: []
+  annotations: []
+  row_groups:
+  - Active Users
+  - Content Creation
+  - Collaboration
+  - Storage
+  panel_count: 16
+  panels:
+  - id: 2
+    title: Daily Active Users (DAU)
+    type: stat
+    row_group: Active Users
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(auth_unique_logins_total[24h])
+      legend_format: DAU
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: red
+          value: null
+        - color: yellow
+          value: 100
+        - color: green
+          value: 500
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 0
+      y: 1
+    services_covered:
+    - auth-service
+    - analytics-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: Weekly Active Users (WAU)
+    type: stat
+    row_group: Active Users
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(auth_unique_logins_total[7d])
+      legend_format: WAU
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 8
+      y: 1
+    services_covered:
+    - auth-service
+    - analytics-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: Monthly Active Users (MAU)
+    type: stat
+    row_group: Active Users
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(auth_unique_logins_total[30d])
+      legend_format: MAU
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 16
+      y: 1
+    services_covered:
+    - auth-service
+    - analytics-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 5
+    title: Active Users Trend
+    type: timeseries
+    row_group: Active Users
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(auth_unique_logins_total[24h])
+      legend_format: DAU
+    - expr: increase(auth_unique_logins_total[7d]) / 7
+      legend_format: WAU (daily avg)
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 24
+      x: 0
+      y: 6
+    services_covered:
+    - auth-service
+    - analytics-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 7
+    title: Documents Created (24h)
+    type: stat
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(documents_created_total[24h])
+      legend_format: created
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 0
+      y: 15
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 8
+    title: Documents Edited (24h)
+    type: stat
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(documents_edited_total[24h])
+      legend_format: edited
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 6
+      y: 15
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: Files Uploaded (24h)
+    type: stat
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(files_uploaded_total[24h])
+      legend_format: uploaded
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 12
+      y: 15
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: Files Downloaded (24h)
+    type: stat
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(files_downloaded_total[24h])
+      legend_format: downloaded
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 18
+      y: 15
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 11
+    title: Documents Created Per Day
+    type: timeseries
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(documents_created_total[24h])
+      legend_format: documents created
+    - expr: increase(documents_edited_total[24h])
+      legend_format: documents edited
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 20
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 12
+    title: Files Uploaded Per Day
+    type: timeseries
+    row_group: Content Creation
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(files_uploaded_total[24h])
+      legend_format: files uploaded
+    - expr: increase(files_downloaded_total[24h])
+      legend_format: files downloaded
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 20
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 14
+    title: Active Collaboration Sessions
+    type: gauge
+    row_group: Collaboration
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: collab_active_sessions
+      legend_format: sessions
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 500
+        - color: red
+          value: 2000
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 29
+    services_covered:
+    - collab-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 15
+    title: Active WebSocket Connections
+    type: timeseries
+    row_group: Collaboration
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: collab_active_connections
+      legend_format: connections
+    - expr: collab_active_sessions
+      legend_format: sessions
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 16
+      x: 8
+      y: 29
+    services_covered:
+    - collab-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 17
+    title: Total Storage Used
+    type: stat
+    row_group: Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(file_storage_bytes_total)
+      legend_format: total
+    unit: bytes
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 0
+      y: 36
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 18
+    title: Total Files Stored
+    type: stat
+    row_group: Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: file_objects_count
+      legend_format: files
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 8
+      y: 36
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 19
+    title: Total Documents
+    type: stat
+    row_group: Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: documents_count
+      legend_format: documents
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 16
+      y: 36
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 20
+    title: Storage Growth Trend
+    type: timeseries
+    row_group: Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(file_storage_bytes_total)
+      legend_format: total storage
+    - expr: sum(increase(file_storage_bytes_total[24h]))
+      legend_format: daily growth
+    unit: bytes
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 24
+      x: 0
+      y: 41
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+- uid: otterworks-chaos-scenarios
+  title: OtterWorks Chaos Scenarios
+  source_file: observability/grafana/dashboards/chaos-scenarios.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - chaos
+  - demo
+  refresh: 5s
+  time_range:
+    from: now-15m
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  links: []
+  annotations: []
+  row_groups:
+  - Chaos Status
+  - Search Service - Autocomplete Suggest Errors
+  - File Service - Upload S3 Errors
+  - Notification Service - Consumer Processing Errors
+  - Document Service - Latency Injection
+  - Alert States
+  - Chaos Probe Activity
+  panel_count: 22
+  panels:
+  - id: 2
+    title: Search Service Chaos Active
+    type: stat
+    row_group: Chaos Status
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(search_service_requests_total{status=~"5.."}[1m])) / sum(rate(search_service_requests_total[1m])) > 0.05
+      legend_format: Chaos Active
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 0
+      y: 1
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: File Service Chaos Active
+    type: stat
+    row_group: Chaos Status
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(http_requests_total{path=~"/api/v1/files.*",status=~"5.."}[1m])) / sum(rate(http_requests_total{path=~"/api/v1/files.*"}[1m]))
+        > 0.10
+      legend_format: Chaos Active
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 6
+      y: 1
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: Notification Service Chaos Active
+    type: stat
+    row_group: Chaos Status
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(notifications_processing_errors_total[2m])) > 0
+      legend_format: Chaos Active
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 12
+      y: 1
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 5
+    title: Document Service Chaos Active
+    type: stat
+    row_group: Chaos Status
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service"}[1m])))
+        > 3
+      legend_format: Chaos Active
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 18
+      y: 1
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 6
+    title: Chaos Auto-Expiry
+    type: stat
+    row_group: Chaos Status
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: '600'
+      legend_format: TTL (seconds)
+    unit: s
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: red
+          value: null
+        - color: yellow
+          value: 60
+        - color: green
+          value: 300
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 2
+      w: 24
+      x: 0
+      y: 5
+    services_covered:
+    - file-service
+    - document-service
+    - notification-service
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 8
+    title: Search Service 5xx Error Rate
+    type: gauge
+    row_group: Search Service - Autocomplete Suggest Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(search_service_requests_total{status=~"5.."}[1m])) / sum(rate(search_service_requests_total[1m]))
+      legend_format: 5xx rate
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.01
+        - color: red
+          value: 0.05
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 8
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: Search Service Request Rate
+    type: timeseries
+    row_group: Search Service - Autocomplete Suggest Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(search_service_requests_total[1m])
+      legend_format: '{{status}} {{method}}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 8
+      y: 8
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: Search Service Errors by Status
+    type: timeseries
+    row_group: Search Service - Autocomplete Suggest Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(search_service_requests_total{status=~"5.."}[1m])
+      legend_format: '{{status}}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 16
+      y: 8
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 12
+    title: File Service 5xx Error Rate
+    type: gauge
+    row_group: File Service - Upload S3 Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(http_requests_total{path=~"/api/v1/files.*",status=~"5.."}[1m])) / sum(rate(http_requests_total{path=~"/api/v1/files.*"}[1m]))
+      legend_format: 5xx rate
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.05
+        - color: red
+          value: 0.1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 15
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 13
+    title: File Service Request Rate
+    type: timeseries
+    row_group: File Service - Upload S3 Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(http_requests_total{path=~"/api/v1/files.*"}[1m])
+      legend_format: '{{status}} {{method}}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 8
+      y: 15
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 14
+    title: File Service S3 Error Pattern
+    type: timeseries
+    row_group: File Service - Upload S3 Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(http_requests_total{path=~"/api/v1/files.*",status=~"5.."}[1m])
+      legend_format: S3 Errors (5xx)
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 16
+      y: 15
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 16
+    title: Notification Processing Error Rate
+    type: gauge
+    row_group: Notification Service - Consumer Processing Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(notifications_processing_errors_total[2m]))
+      legend_format: Error rate
+    unit: reqps
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.1
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 22
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 17
+    title: Notification Consumer Health
+    type: timeseries
+    row_group: Notification Service - Consumer Processing Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(notifications_processing_errors_total[2m])
+      legend_format: Processing Errors
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 8
+      y: 22
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 18
+    title: SQS Queue Depth (Approximate)
+    type: stat
+    row_group: Notification Service - Consumer Processing Errors
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(notifications_processing_errors_total[2m]) * 120
+      legend_format: Est. Queue Depth
+    unit: short
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 10
+        - color: red
+          value: 50
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 16
+      y: 22
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 20
+    title: Document Service P95 Latency
+    type: gauge
+    row_group: Document Service - Latency Injection
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service"}[1m])))
+      legend_format: P95 Latency
+    unit: s
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 3
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 29
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 21
+    title: Document Service Request Duration
+    type: timeseries
+    row_group: Document Service - Latency Injection
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service"}[1m])))
+      legend_format: P95
+    - expr: histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service"}[1m])))
+      legend_format: P50
+    unit: s
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 8
+      y: 29
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 22
+    title: Document Service Request Rate
+    type: timeseries
+    row_group: Document Service - Latency Injection
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(http_request_duration_seconds_count{job="document-service"}[1m])
+      legend_format: Requests/s
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 16
+      y: 29
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 24
+    title: Search Service Alert State
+    type: stat
+    row_group: Alert States
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(search_service_requests_total{status=~"5.."}[1m])) / sum(rate(search_service_requests_total[1m])) > 0.05
+      legend_format: Alert State
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 8
+      x: 0
+      y: 36
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 25
+    title: File Service Alert State
+    type: stat
+    row_group: Alert States
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(http_requests_total{path=~"/api/v1/files.*",status=~"5.."}[1m])) / sum(rate(http_requests_total{path=~"/api/v1/files.*"}[1m]))
+        > 0.10
+      legend_format: Alert State
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 8
+      x: 8
+      y: 36
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 26
+    title: Notification Service Alert State
+    type: stat
+    row_group: Alert States
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(notifications_processing_errors_total[2m])) > 0
+      legend_format: Alert State
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 8
+      x: 16
+      y: 36
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 28
+    title: Chaos Probe Request Rate
+    type: timeseries
+    row_group: Chaos Probe Activity
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(search_service_requests_total[1m])
+      legend_format: Search Probe
+    - expr: rate(http_requests_total{path=~"/api/v1/files.*"}[1m])
+      legend_format: File Probe
+    - expr: rate(notifications_processing_errors_total[1m])
+      legend_format: Notification Probe
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 12
+      x: 0
+      y: 41
+    services_covered:
+    - file-service
+    - notification-service
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 29
+    title: Total Chaos Scenarios Active
+    type: stat
+    row_group: Chaos Probe Activity
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: vector(0)
+      legend_format: Active Scenarios
+    unit: short
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 2
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 12
+      x: 12
+      y: 41
+    services_covered:
+    - file-service
+    - document-service
+    - notification-service
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+- uid: otterworks-incident-overview
+  title: OtterWorks Incident Overview
+  source_file: observability/grafana/dashboards/incident-overview.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - incident
+  - overview
+  refresh: 10s
+  time_range:
+    from: now-30m
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  links:
+  - title: Chaos Scenarios
+    url: /d/otterworks-chaos-scenarios
+    type: link
+    tooltip: View chaos engineering scenario dashboards
+  - title: OtterWorks Overview
+    url: /d/otterworks-overview
+    type: link
+    tooltip: View high-level service overview
+  annotations: []
+  row_groups:
+  - Error Rates
+  - Latencies
+  - Alerts and Diagnostics
+  - Trace Search Links
+  panel_count: 5
+  panels:
+  - id: 2
+    title: All Services - 5xx Error Rate
+    type: timeseries
+    row_group: Error Rates
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (job) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (job) (rate(http_requests_total[5m]))
+      legend_format: '{{job}}'
+    - expr: sum(rate(search_service_requests_total{status=~"5.."}[5m])) / sum(rate(search_service_requests_total[5m]))
+      legend_format: search-service
+    - expr: sum(rate(notifications_processing_errors_total[5m])) / clamp_min(sum(rate(notifications_processing_errors_total[5m]))
+        + 1, 1)
+      legend_format: notification-service (consumer)
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.01
+        - color: red
+          value: 0.05
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 24
+      x: 0
+      y: 1
+    services_covered:
+    - notification-service
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: All Services - P95 Latency
+    type: timeseries
+    row_group: Latencies
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))
+      legend_format: '{{job}}'
+    unit: s
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 3
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 24
+      x: 0
+      y: 10
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 6
+    title: Active Alert Count
+    type: stat
+    row_group: Alerts and Diagnostics
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: count(ALERTS{alertstate="firing"}) or vector(0)
+      legend_format: Firing Alerts
+    unit: short
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 3
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 8
+      x: 0
+      y: 19
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 7
+    title: Active Alerts Detail
+    type: table
+    row_group: Alerts and Diagnostics
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: ALERTS{alertstate="firing"}
+      legend_format: '{{alertname}} - {{job}}'
+      format: table
+      instant: true
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 16
+      x: 8
+      y: 19
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: Jaeger Trace Search
+    type: text
+    row_group: Trace Search Links
+    datasource: null
+    query: []
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links:
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=api-gateway
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=auth-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=file-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=document-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=collab-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=notification-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=search-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=analytics-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=admin-service
+      source: markdown_content
+    - title: Search Traces
+      url: http://jaeger:16686/search?service=audit-service
+      source: markdown_content
+    grid_pos:
+      h: 6
+      w: 24
+      x: 0
+      y: 26
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+    content: '### Trace Search by Service
+
+
+      Click a service name to open Jaeger trace search filtered to that service:
+
+
+      | Service | Language | Jaeger Link |
+
+      |---------|----------|-------------|
+
+      | api-gateway | Go | [Search Traces](http://jaeger:16686/search?service=api-gateway) |
+
+      | auth-service | Java | [Search Traces](http://jaeger:16686/search?service=auth-service) |
+
+      | file-service | Rust | [Search Traces](http://jaeger:16686/search?service=file-service) |
+
+      | document-service | Python | [Search Traces](http://jaeger:16686/search?service=document-service) |
+
+      | collab-service | Node.js | [Search Traces](http://jaeger:16686/search?service=collab-service) |
+
+      | notification-service | Kotlin | [Search Traces](http://jaeger:16686/search?service=notification-service) |
+
+      | search-service | Python | [Search Traces](http://jaeger:16686/search?service=search-service) |
+
+      | analytics-service | Scala | [Search Traces](http://jaeger:16686/search?service=analytics-service) |
+
+      | admin-service | Ruby | [Search Traces](http://jaeger:16686/search?service=admin-service) |
+
+      | audit-service | C# | [Search Traces](http://jaeger:16686/search?service=audit-service) |'
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+- uid: otterworks-incident-responder
+  title: OtterWorks - Incident Responder
+  source_file: observability/grafana/dashboards/incident-responder.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: 39
+  tags:
+  - otterworks
+  - incident
+  - devin
+  refresh: 5s
+  time_range:
+    from: now-15m
+    to: now
+  variables: []
+  links: []
+  annotations:
+  - name: Alerts
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    expr: ALERTS{alertstate="firing", page="devin"}
+    enable: true
+  row_groups:
+  - 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+  - Scenarios 2-4 - disk, memory, duplicate job
+  panel_count: 10
+  panels:
+  - id: 2
+    title: GET /api/v1/documents/ - request rate (flat while latency climbs)
+    type: timeseries
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: sum(rate(http_requests_total{job="document-service",handler="/api/v1/documents/",method="GET"}[1m]))
+      legend_format: served req/s
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: reqps
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 1
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: GET /api/v1/documents/ - latency p50 / p95 / p99
+    type: timeseries
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service",handler="/api/v1/documents/",method="GET"}[1m])))
+      legend_format: p95
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: B
+      expr: histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service",handler="/api/v1/documents/",method="GET"}[1m])))
+      legend_format: p50
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: C
+      expr: histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job="document-service",handler="/api/v1/documents/",method="GET"}[1m])))
+      legend_format: p99
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: s
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1.0
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 1
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: SQL statements per list request (N+1 fan-out)
+    type: timeseries
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: sum(rate(otterworks_db_queries_per_request_sum{handler="/api/v1/documents/"}[1m])) / sum(rate(otterworks_db_queries_per_request_count{handler="/api/v1/documents/"}[1m]))
+      legend_format: avg statements / request
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: short
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 10
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 9
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 5
+    title: SQL statements / s and per-statement latency
+    type: timeseries
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: sum(rate(otterworks_db_queries_total{job="document-service"}[1m]))
+      legend_format: statements / s
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: B
+      expr: histogram_quantile(0.95, sum by (le) (rate(otterworks_db_query_duration_seconds_bucket{job="document-service"}[1m])))
+        * 1000
+      legend_format: p95 statement ms
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: short
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 9
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 6
+    title: 5xx error ratio - document-service
+    type: timeseries
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: sum(rate(http_requests_total{job="document-service",status=~"5.."}[1m])) / sum(rate(http_requests_total{job="document-service"}[1m]))
+      legend_format: 5xx ratio
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: percentunit
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 0.05
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 17
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 7
+    title: Firing alerts (what paged Devin)
+    type: table
+    row_group: 'Scenario 1 - n-plus-one: the list endpoint (what the user feels)'
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: ALERTS{alertstate="firing", page="devin"}
+      format: table
+      instant: true
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: null
+    thresholds: null
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 17
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: 'log-flood: request-log directory fill'
+    type: timeseries
+    row_group: Scenarios 2-4 - disk, memory, duplicate job
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: max(otterworks_request_log_bytes / otterworks_request_log_capacity_bytes)
+      legend_format: used / capacity
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: percentunit
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 0.9
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 0
+      y: 26
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: 'cache-leak: resident memory vs. container limit'
+    type: timeseries
+    row_group: Scenarios 2-4 - disk, memory, duplicate job
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: max(otterworks_process_resident_memory_bytes{job="document-service"})
+      legend_format: RSS
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: B
+      expr: max(otterworks_process_memory_limit_bytes{job="document-service"})
+      legend_format: limit
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: C
+      expr: max(otterworks_render_cache_entries{job="document-service"})
+      legend_format: render-cache entries (right)
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit:
+      default: bytes
+      overrides:
+      - matcher:
+          id: byFrameRefID
+          options: C
+        unit: short
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 8
+      y: 26
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 11
+    title: 'double-run: duplicate stats-rollup windows'
+    type: timeseries
+    row_group: Scenarios 2-4 - disk, memory, duplicate job
+    datasource:
+      type: prometheus
+      uid: Prometheus
+    query:
+    - ref_id: A
+      expr: max(otterworks_rollup_duplicate_windows)
+      legend_format: duplicate windows
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    - ref_id: B
+      expr: sum by (outcome) (increase(otterworks_rollup_runs_total[5m]))
+      legend_format: runs / 5m ({{outcome}})
+      datasource:
+        type: prometheus
+        uid: Prometheus
+    unit: short
+    thresholds:
+      default:
+        mode: absolute
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables: []
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 16
+      y: 26
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 12
+    title: Trace waterfall
+    type: text
+    row_group: Scenarios 2-4 - disk, memory, duplicate job
+    datasource: null
+    query: []
+    unit: null
+    thresholds: null
+    variables: []
+    links:
+    - title: External link
+      url: http://localhost:16686/search?service=document-service&operation=GET%20%2Fapi%2Fv1%2Fdocuments%2F&limit=20
+      source: markdown_content
+    grid_pos:
+      h: 4
+      w: 24
+      x: 0
+      y: 34
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+    content: 'Open **Jaeger** at http://localhost:16686/search?service=document-service&operation=GET%20%2Fapi%2Fv1%2Fdocuments%2F&limit=20
+      and pick any request slower than 1 s: one HTTP span fans into ~100 identical `SELECT ... FROM document_versions WHERE
+      document_id = $1` children. That waterfall is the picture worth showing beside this dashboard.'
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+  helm_template_copy:
+    template_file: infrastructure/helm/document-service/templates/grafana-dashboard.yaml
+    synced_json: infrastructure/helm/document-service/files/incident-responder.json
+    rendered_uid_pattern: ir-<namespace>
+    enabled_in_otterworks_clickhouse_today: false
+    notes: When monitoring.dashboard.enabled=true on document-service, Helm renders a per-namespace ConfigMap (UID ir-<ns>)
+      injecting namespace="<ns>" into PromQL selectors and rewriting Jaeger links from http://localhost:16686 to monitoring.links.jaeger
+      (e.g. https://jaeger.otterworks.app).
+- uid: otterworks-infrastructure
+  title: OtterWorks Infrastructure
+  source_file: observability/grafana/dashboards/infrastructure.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - infrastructure
+  refresh: 30s
+  time_range:
+    from: now-6h
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  links: []
+  annotations: []
+  row_groups:
+  - Kubernetes Pods
+  - Node Resources
+  - Database & Cache
+  - AWS Queues & Storage
+  - Network Traffic
+  panel_count: 15
+  panels:
+  - id: 2
+    title: Pod Status by Service
+    type: state-timeline
+    row_group: Kubernetes Pods
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: kube_pod_status_ready{namespace="otterworks", condition="true"}
+      legend_format: '{{ pod }}'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 6
+      w: 24
+      x: 0
+      y: 1
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks
+    tenant_namespace_scoped: false
+  - id: 3
+    title: Pods Running
+    type: stat
+    row_group: Kubernetes Pods
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: count(kube_pod_status_phase{namespace="otterworks", phase="Running"} == 1)
+      legend_format: running
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: red
+          value: null
+        - color: green
+          value: 10
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 0
+      y: 7
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks
+    tenant_namespace_scoped: false
+  - id: 4
+    title: Pods Pending
+    type: stat
+    row_group: Kubernetes Pods
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: count(kube_pod_status_phase{namespace="otterworks", phase="Pending"} == 1) OR on() vector(0)
+      legend_format: pending
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 3
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 6
+      y: 7
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks
+    tenant_namespace_scoped: false
+  - id: 5
+    title: Pod Restarts (1h)
+    type: stat
+    row_group: Kubernetes Pods
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(increase(kube_pod_container_status_restarts_total{namespace="otterworks"}[1h]))
+      legend_format: restarts
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 5
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 12
+      y: 7
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks
+    tenant_namespace_scoped: false
+  - id: 6
+    title: OOMKilled Events (24h)
+    type: stat
+    row_group: Kubernetes Pods
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(increase(kube_pod_container_status_last_terminated_reason{namespace="otterworks", reason="OOMKilled"}[24h]))
+        OR on() vector(0)
+      legend_format: OOMKilled
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 18
+      y: 7
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: otterworks
+    tenant_namespace_scoped: false
+  - id: 8
+    title: Node CPU Utilization
+    type: timeseries
+    row_group: Node Resources
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))
+      legend_format: '{{ instance }}'
+    unit: percentunit
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 12
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: Node Memory Utilization
+    type: timeseries
+    row_group: Node Resources
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: 1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+      legend_format: '{{ instance }}'
+    unit: percentunit
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 12
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: Node Disk Usage
+    type: timeseries
+    row_group: Node Resources
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: 1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+      legend_format: '{{ instance }}'
+    unit: percentunit
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 20
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 11
+    title: Node Network I/O
+    type: timeseries
+    row_group: Node Resources
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (instance) (rate(node_network_receive_bytes_total{device!="lo"}[5m]))
+      legend_format: '{{ instance }} rx'
+    - expr: sum by (instance) (rate(node_network_transmit_bytes_total{device!="lo"}[5m]))
+      legend_format: '{{ instance }} tx'
+    unit: Bps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 20
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 13
+    title: PostgreSQL Active Connections
+    type: timeseries
+    row_group: Database & Cache
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: pg_stat_activity_count{datname="otterworks"}
+      legend_format: '{{ state }}'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 29
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 14
+    title: Redis Memory Usage
+    type: timeseries
+    row_group: Database & Cache
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: redis_memory_used_bytes
+      legend_format: used
+    - expr: redis_memory_max_bytes
+      legend_format: max
+    unit: bytes
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 29
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 16
+    title: SQS Queue Depth
+    type: timeseries
+    row_group: AWS Queues & Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: aws_sqs_approximate_number_of_messages_visible
+      legend_format: '{{ queue_name }}'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 38
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 17
+    title: DynamoDB Consumed Capacity
+    type: timeseries
+    row_group: AWS Queues & Storage
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (table_name, operation) (rate(aws_dynamodb_consumed_read_capacity_total[5m]))
+      legend_format: '{{ table_name }} {{ operation }} read'
+    - expr: sum by (table_name, operation) (rate(aws_dynamodb_consumed_write_capacity_total[5m]))
+      legend_format: '{{ table_name }} {{ operation }} write'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 38
+    services_covered: []
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 19
+    title: Ingress Request Rate
+    type: timeseries
+    row_group: Network Traffic
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (ingress) (rate(nginx_ingress_controller_requests[5m]))
+      legend_format: '{{ ingress }}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 47
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 20
+    title: Ingress Bandwidth
+    type: timeseries
+    row_group: Network Traffic
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (ingress) (rate(nginx_ingress_controller_request_size_sum[5m]))
+      legend_format: '{{ ingress }} request'
+    - expr: sum by (ingress) (rate(nginx_ingress_controller_response_size_sum[5m]))
+      legend_format: '{{ ingress }} response'
+    unit: Bps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 47
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+- uid: otterworks-overview
+  title: OtterWorks Overview
+  source_file: observability/grafana/dashboards/otterworks-overview.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - overview
+  refresh: 30s
+  time_range:
+    from: now-6h
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  links: []
+  annotations: []
+  row_groups: []
+  panel_count: 16
+  panels:
+  - id: 1
+    title: Service Health Grid
+    type: state-timeline
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: up{job=~"api-gateway|auth-service|file-service|document-service|collab-service|notification-service|search-service|analytics-service|admin-service|audit-service|web-app|admin-dashboard"}
+      legend_format: '{{ job }}'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 24
+      x: 0
+      y: 0
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 2
+    title: Services Up
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: count(up{job=~".*-service|api-gateway|web-app|admin-dashboard"} == 1)
+      legend_format: services up
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: red
+          value: null
+        - color: orange
+          value: 8
+        - color: green
+          value: 12
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 0
+      y: 5
+    services_covered:
+    - api-gateway
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: Services Down
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: count(up{job=~".*-service|api-gateway|web-app|admin-dashboard"} == 0) OR on() vector(0)
+      legend_format: services down
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 1
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 6
+      y: 5
+    services_covered:
+    - api-gateway
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: Total Request Rate
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(job:http_requests:rate5m)
+      legend_format: req/s
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 12
+      y: 5
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 5
+    title: Overall Error Rate
+    type: gauge
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+      legend_format: 5xx rate
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.01
+        - color: red
+          value: 0.05
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 18
+      y: 5
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 6
+    title: Request Rate by Service
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_requests:rate5m
+      legend_format: '{{ job }}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 9
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 7
+    title: Error Rate by Service
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_error_ratio:rate5m
+      legend_format: '{{ job }}'
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 0.05
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 9
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 8
+    title: Latency P99 by Service
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_request_duration_seconds:p99
+      legend_format: '{{ job }}'
+    unit: s
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: red
+          value: 2
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 17
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: Latency P50 by Service
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_request_duration_seconds:p50
+      legend_format: '{{ job }}'
+    unit: s
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 17
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: Active WebSocket Connections
+    type: gauge
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: collab_active_connections
+      legend_format: connections
+    unit: null
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 3000
+        - color: red
+          value: 5000
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 0
+      y: 25
+    services_covered:
+    - collab-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 11
+    title: Documents Created (24h)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(documents_created_total[24h])
+      legend_format: documents
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 6
+      y: 25
+    services_covered:
+    - document-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 12
+    title: Files Uploaded (24h)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(files_uploaded_total[24h])
+      legend_format: files
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 12
+      y: 25
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 13
+    title: Storage Used (S3)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum(file_storage_bytes_total)
+      legend_format: total storage
+    unit: bytes
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 6
+      x: 18
+      y: 25
+    services_covered:
+    - file-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 14
+    title: Notifications Sent (24h)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(notifications_sent_total[24h])
+      legend_format: notifications
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 0
+      y: 30
+    services_covered:
+    - notification-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 15
+    title: Search Queries (24h)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(search_queries_total[24h])
+      legend_format: queries
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 8
+      y: 30
+    services_covered:
+    - search-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 16
+    title: Audit Events (24h)
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: increase(audit_events_total[24h])
+      legend_format: events
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    links: []
+    grid_pos:
+      h: 5
+      w: 8
+      x: 16
+      y: 30
+    services_covered:
+    - audit-service
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+- uid: otterworks-service-detail
+  title: OtterWorks Service Detail
+  source_file: observability/grafana/dashboards/service-detail.json
+  scope: shared_readonly
+  read_only: true
+  target_destination: clickstack_ui
+  schema_version: null
+  tags:
+  - otterworks
+  - service
+  - detail
+  refresh: 30s
+  time_range:
+    from: now-3h
+    to: now
+  variables:
+  - name: datasource
+    label: null
+    type: datasource
+    query: prometheus
+    multi: false
+    include_all: false
+    current: Prometheus
+  - name: service
+    label: null
+    type: query
+    query: label_values(up, job)
+    multi: false
+    include_all: false
+    current: api-gateway
+  links: []
+  annotations: []
+  row_groups: []
+  panel_count: 13
+  panels:
+  - id: 1
+    title: 'Service Status: $service'
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: up{job="$service"}
+      legend_format: status
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 0
+      y: 0
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 2
+    title: Request Rate
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_requests:rate5m{job="$service"}
+      legend_format: req/s
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 6
+      y: 0
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 3
+    title: Error Rate (5xx)
+    type: gauge
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_error_ratio:rate5m{job="$service"}
+      legend_format: 5xx rate
+    unit: percentunit
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 0.01
+        - color: red
+          value: 0.05
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 12
+      y: 0
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 4
+    title: P99 Latency
+    type: stat
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: job:http_request_duration_seconds:p99{job="$service"}
+      legend_format: p99
+    unit: s
+    thresholds:
+      default:
+        mode: null
+        steps:
+        - color: green
+          value: null
+        - color: yellow
+          value: 1
+        - color: red
+          value: 2
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 4
+      w: 6
+      x: 18
+      y: 0
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 5
+    title: Request Rate by Endpoint
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (method, path) (rate(http_requests_total{job="$service"}[5m]))
+      legend_format: '{{ method }} {{ path }}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 4
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 6
+    title: Latency Percentiles
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job="$service"}[5m])))
+      legend_format: p50
+    - expr: histogram_quantile(0.90, sum by (le) (rate(http_request_duration_seconds_bucket{job="$service"}[5m])))
+      legend_format: p90
+    - expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="$service"}[5m])))
+      legend_format: p95
+    - expr: histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job="$service"}[5m])))
+      legend_format: p99
+    unit: s
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 4
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 7
+    title: Latency by Endpoint (P95)
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: histogram_quantile(0.95, sum by (path, le) (rate(http_request_duration_seconds_bucket{job="$service"}[5m])))
+      legend_format: '{{ path }}'
+    unit: s
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 0
+      y: 12
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 8
+    title: Error Breakdown by Status Code
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (status) (rate(http_requests_total{job="$service", status=~"[45].."}[5m]))
+      legend_format: '{{ status }}'
+    unit: reqps
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 12
+      x: 12
+      y: 12
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 9
+    title: HTTP Status Distribution
+    type: piechart
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: sum by (status) (increase(http_requests_total{job="$service"}[1h]))
+      legend_format: '{{ status }}'
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 0
+      y: 20
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 10
+    title: CPU Usage
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: rate(process_cpu_seconds_total{job="$service"}[5m])
+      legend_format: CPU usage
+    unit: percentunit
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 8
+      y: 20
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 11
+    title: Memory Usage
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: process_resident_memory_bytes{job="$service"}
+      legend_format: RSS
+    - expr: process_virtual_memory_bytes{job="$service"}
+      legend_format: Virtual
+    unit: bytes
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 8
+      w: 8
+      x: 16
+      y: 20
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 12
+    title: Open File Descriptors
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: process_open_fds{job="$service"}
+      legend_format: open FDs
+    - expr: process_max_fds{job="$service"}
+      legend_format: max FDs
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 6
+      w: 12
+      x: 0
+      y: 28
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  - id: 13
+    title: Goroutines / Threads
+    type: timeseries
+    row_group: null
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    query:
+    - expr: go_goroutines{job="$service"} or process_threads_total{job="$service"}
+      legend_format: goroutines/threads
+    unit: null
+    thresholds: null
+    variables:
+    - datasource
+    - service
+    links: []
+    grid_pos:
+      h: 6
+      w: 12
+      x: 12
+      y: 28
+    services_covered:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - web-app
+    - admin-dashboard
+    namespace_filter: null
+    tenant_namespace_scoped: false
+  provisioning_source: observability/grafana/provisioning/dashboards/dashboards.yml
+  migration_action: read_only_inventory_rebuild_tenant_equivalent_in_clickstack_ui
+trace_views:
+- id: grafana-jaeger-datasource
+  title: Grafana Jaeger Datasource (Explore / Traces-to-Metrics)
+  tool: grafana_jaeger_datasource
+  scope: shared_readonly
+  read_only: true
+  source_file: observability/grafana/provisioning/datasources/datasources.yml
+  url_compose: http://jaeger:16686
+  url_shared_cluster: https://jaeger.otterworks.app
+  traces_to_metrics:
+    datasource_uid: Prometheus
+    tags:
+    - key: service.name
+      value: service
+  services_covered:
+  - api-gateway
+  - auth-service
+  - file-service
+  - document-service
+  - collab-service
+  - notification-service
+  - search-service
+  - analytics-service
+  - admin-service
+  - audit-service
+  - report-service
+  - web-app
+  - admin-dashboard
+  target_destination: clickstack_ui
+- id: jaeger-service-trace-search
+  title: Jaeger Trace Search by Service (linked from Incident Overview)
+  tool: jaeger_ui
+  scope: shared_readonly
+  read_only: true
+  source_file: observability/grafana/dashboards/incident-overview.json
+  source_panel: Jaeger Trace Search
+  url_pattern_compose: http://jaeger:16686/search?service=<service>
+  url_pattern_shared_cluster: https://jaeger.otterworks.app/search?service=<service>
+  services_linked_in_legacy_panel:
+  - api-gateway
+  - auth-service
+  - file-service
+  - document-service
+  - collab-service
+  - notification-service
+  - search-service
+  - analytics-service
+  - admin-service
+  - audit-service
+  catalog_services_missing_from_legacy_panel:
+  - report-service
+  - web-app
+  - admin-dashboard
+  target_destination: clickstack_ui
+- id: jaeger-document-service-n-plus-1-waterfall
+  title: Document Service GET /api/v1/documents/ N+1 Trace Waterfall
+  tool: jaeger_ui
+  scope: shared_readonly
+  read_only: true
+  source_file: observability/grafana/dashboards/incident-responder.json
+  source_panel: Trace waterfall
+  url_compose: http://localhost:16686/search?service=document-service&operation=GET%20%2Fapi%2Fv1%2Fdocuments%2F&limit=20
+  url_shared_cluster: https://jaeger.otterworks.app/search?service=document-service&operation=GET%20%2Fapi%2Fv1%2Fdocuments%2F&limit=20
+  filters:
+    service: document-service
+    operation: GET /api/v1/documents/
+    limit: 20
+  services_covered:
+  - document-service
+  target_destination: clickstack_ui
+- id: jaeger-document-service-slow-traces
+  title: Document Service Slow Traces (>1s) Alert Link
+  tool: jaeger_ui
+  scope: shared_readonly
+  read_only: true
+  source_file: observability/prometheus/incident_alerts.yml
+  source_alert: DocumentListLatencyHigh
+  url_compose: http://localhost:16686/search?service=document-service&minDuration=1s
+  url_shared_cluster: https://jaeger.otterworks.app/search?service=document-service&minDuration=1s
+  filters:
+    service: document-service
+    minDuration: 1s
+  services_covered:
+  - document-service
+  target_destination: clickstack_ui
+- id: jaeger-dependencies-and-spm
+  title: Jaeger System Architecture (Dependencies) & Monitor (SPM)
+  tool: jaeger_ui
+  scope: shared_readonly
+  read_only: true
+  source_file: observability/jaeger/jaeger-config.yml
+  url_compose: http://localhost:16686/dependencies
+  url_shared_cluster: https://jaeger.otterworks.app/dependencies
+  features_enabled:
+    dependencies_menu: true
+    monitor_spm_menu: true
+    metrics_backend: prometheus
+  services_covered:
+  - api-gateway
+  - auth-service
+  - file-service
+  - document-service
+  - collab-service
+  - notification-service
+  - search-service
+  - analytics-service
+  - admin-service
+  - audit-service
+  - report-service
+  - web-app
+  - admin-dashboard
+  target_destination: clickstack_ui

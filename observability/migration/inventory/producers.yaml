@@ -1,0 +1,1559 @@
+apiVersion: observability.otterworks.io/v1alpha1
+kind: SignalProducerInventory
+metadata:
+  tenant: clickhouse
+  namespace: otterworks-clickhouse
+  deploy_profile: core
+  catalog_source: platform/delivery/services.json
+  baseline_chart: infrastructure/helm/observability-baseline
+  tenant_values_dir: infrastructure/helm/tenant-values/clickhouse
+  cross_references:
+    alerts_inventory: observability/migration/inventory/alerts.yaml
+    dashboards_inventory: observability/migration/inventory/dashboards.yaml
+    logs_inventory: observability/migration/inventory/logs.yaml
+
+summary:
+  catalog_services_total: 13
+  catalog_services_deployed_today: 5
+  catalog_services_not_deployed_today: 8
+  baseline_components_total: 4
+  deployed_core_services:
+    - api-gateway
+    - auth-service
+    - file-service
+    - document-service
+    - web-app
+  not_deployed_services:
+    - collab-service
+    - notification-service
+    - search-service
+    - analytics-service
+    - admin-service
+    - audit-service
+    - report-service
+    - admin-dashboard
+  shared_prometheus:
+    namespace: monitoring
+    service: prometheus-prometheus:9090
+    service_monitor_selector: {}
+    service_monitor_namespace_selector: {}
+    pod_monitor_selector: {}
+    notes: >-
+      Shared Prometheus discovers ServiceMonitors cluster-wide with empty selectors,
+      so all 5 deployed tenant ServiceMonitors are scraped even though only
+      document-service sets label release=prometheus.
+  shared_otel_collector_present: false
+  shared_jaeger_service: monitoring/jaeger:16686 (UI only; no OTLP receiver port exposed)
+  tenant_collector_service: otterworks-clickhouse/baseline-log-collector:4318 (OTLP/HTTP only)
+
+services:
+  - name: api-gateway
+    context: services/api-gateway
+    port: 8080
+    profile: core
+    deployed_in_tenant: true
+    language: Go
+    runtime: Go 1.22 (alpine:3.19)
+    framework: chi v5 (net/http reverse proxy)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8080
+      library: github.com/prometheus/client_golang v1.19.0
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: api-gateway
+          app.kubernetes.io/instance: api-gateway
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus
+      live_scrape_status: up
+      live_series_count: 49
+      emitted_app_metrics:
+        - api_gateway_http_requests_total
+        - api_gateway_http_request_duration_seconds_bucket
+        - api_gateway_http_request_duration_seconds_count
+        - api_gateway_http_request_duration_seconds_sum
+        - api_gateway_http_active_connections
+      emitted_runtime_metrics:
+        - go_goroutines
+        - go_threads
+        - go_gc_duration_seconds
+        - go_memstats_*
+        - process_cpu_seconds_total
+        - process_resident_memory_bytes
+        - process_virtual_memory_bytes
+        - process_open_fds
+        - process_max_fds
+        - process_start_time_seconds
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: >-
+        Unwired: initTracer() unconditionally calls otlptracehttp.New(ctx), which
+        defaults to localhost:4318 when OTEL_EXPORTER_OTLP_ENDPOINT is unset and
+        silently drops spans.
+    logs:
+      format: structured JSON (zerolog to stdout)
+      destination_today: baseline-log-agent (Alloy) -> loki:3100
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: api-gateway
+    opentelemetry:
+      already_has:
+        wired_in_code: true
+        signals_wired: [traces]
+        packages:
+          - go.opentelemetry.io/otel v1.24.0
+          - go.opentelemetry.io/otel/sdk v1.24.0
+          - go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.24.0
+          - go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.49.0
+        notes: >-
+          TracerProvider + W3C TraceContext/Baggage propagation + otelhttp proxy handler
+          are wired in cmd/server/main.go and internal/proxy/router.go, but
+          OTEL_EXPORTER_OTLP_ENDPOINT is not injected by Helm and no OTel metrics/logs
+          exporters exist yet.
+      recommended_sdk:
+        approach: Go OpenTelemetry SDK (manual + otelhttp)
+        packages:
+          - go.opentelemetry.io/otel (upgrade to v1.32+)
+          - go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp
+          - go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp
+          - go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp
+          - go.opentelemetry.io/contrib/bridges/otelzerolog
+          - go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
+          - go.opentelemetry.io/contrib/instrumentation/runtime
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: api_gateway_http_requests_total
+            rules: [OtterworksTenantGatewayErrorRate, namespace:api_gateway_requests:rate5m, namespace:api_gateway_errors:rate5m, namespace:api_gateway_error_ratio:rate5m]
+          - metric: api_gateway_http_request_duration_seconds_bucket
+            rules: [namespace:api_gateway_latency_p95:rate5m]
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: process_resident_memory_bytes
+            rules: [HighMemoryUsage (compose-only)]
+          - metric: process_cpu_seconds_total
+            rules: [HighCPUUsage (compose-only)]
+          - metric: process_open_fds
+            rules: [HighFileDescriptorUsage (compose-only)]
+          - metric: process_max_fds
+            rules: [HighFileDescriptorUsage (compose-only)]
+          - metric: process_start_time_seconds
+            rules: [FrequentRestarts (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up, job:http_requests:rate5m, job:http_error_ratio:rate5m, job:http_request_duration_seconds:p99, job:http_request_duration_seconds:p50, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, job:http_requests:rate5m, job:http_error_ratio:rate5m, job:http_request_duration_seconds:p99, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes, process_virtual_memory_bytes, process_open_fds, process_max_fds, go_goroutines]
+        - dashboard: otterworks-incident-overview
+          metrics: [http_requests_total, http_request_duration_seconds_bucket]
+      missing_or_mismatched_metrics:
+        - http_requests_total (emits api_gateway_http_requests_total instead)
+        - http_request_duration_seconds_bucket (emits api_gateway_http_request_duration_seconds_bucket instead)
+        - job:http_requests:rate5m / job:http_error_ratio:rate5m / job:http_request_duration_seconds:p99 / p50 (compose-only recording rules not loaded in cluster)
+
+  - name: auth-service
+    context: services/auth-service
+    port: 8081
+    profile: core
+    deployed_in_tenant: true
+    language: Java
+    runtime: Java 17 (eclipse-temurin:17-jre-jammy)
+    framework: Spring Boot 3.2.4 (Gradle 8.6)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8081
+      library: spring-boot-starter-actuator + io.micrometer:micrometer-registry-prometheus (mapped via management.endpoints.web.base-path=/ and path-mapping.prometheus=metrics)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: auth-service
+          app.kubernetes.io/instance: auth-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus
+      live_scrape_status: up
+      live_series_count: 129
+      emitted_app_metrics:
+        - http_server_requests_seconds_count
+        - http_server_requests_seconds_sum
+        - http_server_requests_seconds_max
+        - spring_security_filterchains_*
+        - spring_data_repository_invocations_seconds_*
+        - hikaricp_connections_*
+        - jdbc_connections_*
+        - logback_events_total
+      emitted_runtime_metrics:
+        - jvm_memory_*
+        - jvm_gc_*
+        - jvm_threads_*
+        - process_cpu_usage
+        - process_files_open_files
+        - process_files_max_files
+        - process_start_time_seconds
+        - process_uptime_seconds
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: none
+    logs:
+      format: structured JSON / Logback to stdout
+      destination_today: baseline-log-agent (Alloy) -> loki:3100
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: auth-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - io.opentelemetry:opentelemetry-api:1.36.0
+        notes: >-
+          opentelemetry-api is declared in build.gradle but unused in Java source code;
+          no SDK, OTLP exporter, or Micrometer OTel bridge is installed.
+      recommended_sdk:
+        approach: OpenTelemetry Java Agent (zero-code auto-instrumentation) OR Spring Boot 3 OpenTelemetry starter
+        packages:
+          - io.opentelemetry.javaagent:opentelemetry-javaagent:2.x (via -javaagent:/app/opentelemetry-javaagent.jar, covers Spring MVC, JDBC/HikariCP, Logback, JVM metrics, OTLP HTTP export)
+          - alternative: io.opentelemetry.instrumentation:opentelemetry-spring-boot-starter + micrometer-registry-otlp
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: process_start_time_seconds
+            rules: [FrequentRestarts (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-business-metrics
+          metrics: [auth_unique_logins_total]
+        - dashboard: otterworks-overview
+          metrics: [up, job:http_requests:rate5m, job:http_error_ratio:rate5m, job:http_request_duration_seconds:p99, job:http_request_duration_seconds:p50, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes, process_open_fds]
+      missing_or_mismatched_metrics:
+        - auth_unique_logins_total (not emitted by auth-service)
+        - http_requests_total / http_request_duration_seconds_bucket (emits Micrometer http_server_requests_seconds_* instead)
+        - process_cpu_seconds_total / process_resident_memory_bytes / process_open_fds (emits Micrometer process_cpu_usage, jvm_memory_used_bytes, process_files_open_files instead)
+
+  - name: file-service
+    context: services/file-service
+    port: 8082
+    profile: core
+    deployed_in_tenant: true
+    language: Rust
+    runtime: Rust (debian:trixie-slim)
+    framework: actix-web 4
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8082
+      library: prometheus 0.13 (custom middleware in src/middleware.rs)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: file-service
+          app.kubernetes.io/instance: file-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus
+      live_scrape_status: up
+      live_series_count: 10
+      emitted_app_metrics:
+        - http_requests_total
+        - http_request_duration_seconds_bucket
+        - http_request_duration_seconds_count
+        - http_request_duration_seconds_sum
+      emitted_runtime_metrics: []
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: none
+    logs:
+      format: structured JSON (tracing-subscriber fmt::layer().json() to stdout)
+      destination_today: baseline-log-agent (Alloy) -> loki:3100
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: file-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - opentelemetry 0.21
+          - opentelemetry_sdk 0.21 (rt-tokio)
+          - opentelemetry-otlp 0.14
+          - tracing-opentelemetry 0.22
+          - tracing-actix-web 0.7
+        notes: >-
+          Cargo.toml includes opentelemetry/opentelemetry-otlp/tracing-opentelemetry,
+          and main.rs uses tracing-actix-web TracingLogger, but no OTel TracerProvider,
+          MeterProvider, or LoggerProvider is initialized or attached to tracing_subscriber.
+      recommended_sdk:
+        approach: Rust OpenTelemetry SDK + tracing-opentelemetry + opentelemetry-appender-tracing
+        packages:
+          - opentelemetry + opentelemetry_sdk (upgrade to 0.27+)
+          - opentelemetry-otlp (with http-proto + reqwest-client features for :4318)
+          - tracing-opentelemetry (traces layer)
+          - opentelemetry-appender-tracing (logs bridge)
+          - tracing-actix-web (with opentelemetry feature)
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: http_requests_total
+            rules: [HighErrorRate, FileServiceHighErrors, FileServiceChaosActive (compose-only)]
+          - metric: http_request_duration_seconds_bucket
+            rules: [HighLatencyP99, HighLatencyP95 (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-chaos-scenarios
+          metrics: [http_requests_total]
+        - dashboard: otterworks-business-metrics
+          metrics: [files_uploaded_total, files_downloaded_total, file_storage_bytes_total, file_objects_count]
+        - dashboard: otterworks-overview
+          metrics: [up, http_requests_total, files_uploaded_total, file_storage_bytes_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes, process_open_fds]
+        - dashboard: otterworks-incident-overview
+          metrics: [http_requests_total, http_request_duration_seconds_bucket]
+      missing_or_mismatched_metrics:
+        - files_uploaded_total (not emitted)
+        - files_downloaded_total (not emitted)
+        - file_storage_bytes_total (not emitted)
+        - file_objects_count (not emitted)
+        - process_cpu_seconds_total / process_resident_memory_bytes / process_open_fds (prometheus crate process feature not enabled)
+
+  - name: document-service
+    context: services/document-service
+    port: 8083
+    profile: core
+    deployed_in_tenant: true
+    language: Python
+    runtime: Python 3.12 (python:3.12-slim)
+    framework: FastAPI 0.110 + SQLAlchemy (asyncpg)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8083
+      library: prometheus-fastapi-instrumentator ^7.0.0 + prometheus-client >=0.20.0
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: document-service
+          app.kubernetes.io/instance: document-service
+          release: prometheus
+        has_release_prometheus_label: true
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus
+      live_scrape_status: up
+      live_series_count: 51
+      emitted_app_metrics:
+        - document_service_up
+        - http_requests_total
+        - http_requests_inprogress
+        - http_request_duration_seconds_bucket
+        - http_request_duration_seconds_count
+        - http_request_duration_seconds_sum
+        - http_request_duration_highr_seconds_*
+        - http_request_size_bytes_*
+        - http_response_size_bytes_*
+        - otterworks_db_queries_total
+        - otterworks_db_queries_per_request_bucket
+        - otterworks_db_queries_per_request_count
+        - otterworks_db_queries_per_request_sum
+        - otterworks_db_query_duration_seconds_*
+        - otterworks_process_memory_limit_bytes
+        - otterworks_process_resident_memory_bytes
+        - otterworks_request_log_bytes
+        - otterworks_request_log_capacity_bytes
+        - otterworks_rollup_duplicate_windows
+        - otterworks_rollup_runs_total
+      emitted_runtime_metrics:
+        - process_cpu_seconds_total
+        - process_resident_memory_bytes
+        - process_virtual_memory_bytes
+        - process_open_fds
+        - process_max_fds
+        - process_start_time_seconds
+        - python_gc_*
+        - python_info
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: true
+      chart_default_tracing_enabled: false
+      chart_default_endpoint: http://otel-collector.monitoring.svc.cluster.local:4318
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: >-
+        Disabled: values.tracing.enabled is false in chart defaults and
+        infrastructure/helm/tenant-values/clickhouse/document-service.yaml, so
+        DOC_SVC_OTEL_ENABLED and OTEL_EXPORTER_OTLP_ENDPOINT are not rendered.
+        Note also the chart default endpoint (otel-collector.monitoring:4318) does not
+        exist in the cluster; tenant migration must point to baseline-log-collector:4318.
+    logs:
+      format: structured JSON (structlog to stdout)
+      destination_today: baseline-log-agent (Alloy) -> loki:3100
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: document-service
+    opentelemetry:
+      already_has:
+        wired_in_code: true
+        signals_wired: [traces (gated by DOC_SVC_OTEL_ENABLED=true)]
+        packages:
+          - opentelemetry-api ^1.23.0
+          - opentelemetry-sdk ^1.23.0
+          - opentelemetry-exporter-otlp ^1.23.0
+          - opentelemetry-instrumentation-fastapi ^0.44b0
+          - opentelemetry-instrumentation-sqlalchemy ^0.44b0
+        notes: >-
+          app/telemetry.py implements setup_tracing() with OTLPSpanExporter (HTTP),
+          FastAPIInstrumentor, and SQLAlchemyInstrumentor, gated on settings.otel_enabled.
+          No OTel metrics or OTLP log exporter is wired yet.
+      recommended_sdk:
+        approach: Python OpenTelemetry SDK + FastAPI/SQLAlchemy/logging instrumentation
+        packages:
+          - opentelemetry-sdk + opentelemetry-exporter-otlp-proto-http
+          - opentelemetry-instrumentation-fastapi
+          - opentelemetry-instrumentation-sqlalchemy
+          - opentelemetry-instrumentation-httpx (if outbound HTTP)
+          - opentelemetry-instrumentation-logging (or OTLP LoggingHandler attached to root/structlog)
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: http_requests_total
+            rules: [HighErrorRate, DocumentServiceHigh5xx (compose-only / other-tenants-only)]
+          - metric: http_request_duration_seconds_bucket
+            rules: [HighLatencyP99, HighLatencyP95, DocumentServiceSlowLatency, DocumentListLatencyHigh (compose-only / other-tenants-only)]
+          - metric: otterworks_db_queries_per_request_sum
+            rules: [DocumentListQueryFanOut (compose-only / other-tenants-only)]
+          - metric: otterworks_db_queries_per_request_count
+            rules: [DocumentListQueryFanOut (compose-only / other-tenants-only)]
+          - metric: otterworks_request_log_bytes
+            rules: [DocumentServiceLogVolumeHigh (compose-only / other-tenants-only)]
+          - metric: otterworks_request_log_capacity_bytes
+            rules: [DocumentServiceLogVolumeHigh (compose-only / other-tenants-only)]
+          - metric: otterworks_process_resident_memory_bytes
+            rules: [DocumentServiceMemoryHigh (compose-only / other-tenants-only)]
+          - metric: otterworks_process_memory_limit_bytes
+            rules: [DocumentServiceMemoryHigh (compose-only / other-tenants-only)]
+          - metric: otterworks_rollup_duplicate_windows
+            rules: [DocumentStatsRollupDuplicateRun (compose-only / other-tenants-only)]
+      cataloged_panels:
+        - dashboard: otterworks-incident-responder
+          metrics: [http_requests_total, http_request_duration_seconds_bucket, otterworks_db_queries_per_request_sum, otterworks_db_queries_per_request_count, otterworks_db_queries_total, otterworks_db_query_duration_seconds_bucket, otterworks_request_log_bytes, otterworks_request_log_capacity_bytes, otterworks_process_resident_memory_bytes, otterworks_process_memory_limit_bytes, otterworks_rollup_duplicate_windows, otterworks_rollup_runs_total]
+        - dashboard: otterworks-chaos-scenarios
+          metrics: [http_request_duration_seconds_bucket]
+        - dashboard: otterworks-business-metrics
+          metrics: [documents_created_total, documents_edited_total, documents_count]
+        - dashboard: otterworks-overview
+          metrics: [up, http_requests_total, documents_created_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes, process_virtual_memory_bytes, process_open_fds, process_max_fds]
+      missing_or_mismatched_metrics:
+        - documents_created_total (not emitted)
+        - documents_edited_total (not emitted)
+        - documents_count (not emitted)
+
+  - name: collab-service
+    context: services/collab-service
+    port: 8084
+    profile: full-only
+    deployed_in_tenant: false
+    language: TypeScript (Node.js)
+    runtime: Node.js 20 (node:20-alpine)
+    framework: Express 4 + Socket.IO 4 + y-websocket
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8084
+      library: prom-client ^15.1.0 (src/metrics.ts)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: collab-service
+          app.kubernetes.io/instance: collab-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - collab_active_connections
+        - collab_active_rooms
+        - collab_messages_total
+        - collab_document_updates_total
+        - collab_document_sync_duration_seconds_bucket
+        - collab_presence_updates_total
+        - collab_comment_annotations_total
+        - collab_connection_errors_total
+        - collab_persistence_operations_total
+        - collab_persistence_duration_seconds_*
+      emitted_runtime_metrics:
+        - process_cpu_seconds_total
+        - process_resident_memory_bytes
+        - process_open_fds
+        - process_max_fds
+        - process_start_time_seconds
+        - nodejs_*
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (src/config.ts reads OTEL_ENABLED/OTEL_EXPORTER_OTLP_ENDPOINT, but SDK is never initialized in src/index.ts)
+    logs:
+      format: structured JSON (pino to stdout)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: collab-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - "@opentelemetry/api ^1.8.0"
+          - "@opentelemetry/sdk-node ^0.49.1"
+          - "@opentelemetry/exporter-trace-otlp-http ^0.49.1"
+          - "@opentelemetry/instrumentation-http ^0.49.1"
+          - "@opentelemetry/resources ^1.22.0"
+          - "@opentelemetry/sdk-trace-base ^1.22.0"
+          - "@opentelemetry/semantic-conventions ^1.22.0"
+        notes: >-
+          OTel packages are in package.json and config.ts parses OTEL_ENABLED /
+          OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_SERVICE_NAME, but no NodeSDK startup file
+          exists or is imported in src/index.ts.
+      recommended_sdk:
+        approach: Node.js OpenTelemetry SDK (@opentelemetry/sdk-node + auto-instrumentations-node)
+        packages:
+          - "@opentelemetry/sdk-node"
+          - "@opentelemetry/auto-instrumentations-node (covers http, express, ioredis/redis, pino)"
+          - "@opentelemetry/exporter-trace-otlp-http"
+          - "@opentelemetry/exporter-metrics-otlp-http"
+          - "@opentelemetry/exporter-logs-otlp-http"
+          - "@opentelemetry/instrumentation-socket.io"
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: collab_active_connections
+            rules: [CollabHighWebSocketConnections (compose-only)]
+          - metric: collab_crdt_sync_duration_seconds_bucket
+            rules: [CollabCRDTSyncSlow (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-business-metrics
+          metrics: [collab_active_sessions, collab_active_connections]
+        - dashboard: otterworks-overview
+          metrics: [up, collab_active_connections, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes]
+      missing_or_mismatched_metrics:
+        - collab_active_sessions (emits collab_active_rooms instead)
+        - collab_crdt_sync_duration_seconds_bucket (emits collab_document_sync_duration_seconds_bucket instead)
+        - http_requests_total / http_request_duration_seconds_bucket (not emitted)
+
+  - name: notification-service
+    context: services/notification-service
+    port: 8086
+    profile: full-only
+    deployed_in_tenant: false
+    language: Kotlin
+    runtime: Java 17 (eclipse-temurin:17-jre-jammy)
+    framework: Ktor 2.3.9 (Netty, Gradle 8.6)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8086
+      library: io.ktor:ktor-server-metrics-micrometer-jvm + io.micrometer:micrometer-registry-prometheus 1.12.4
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: notification-service
+          app.kubernetes.io/instance: notification-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - notifications_processed_total
+        - notifications_email_sent_total
+        - notifications_push_sent_total
+        - notifications_processing_errors_total
+        - ktor_http_server_requests_seconds_*
+      emitted_runtime_metrics:
+        - jvm_memory_*
+        - jvm_gc_*
+        - jvm_threads_*
+        - jvm_classes_*
+        - process_cpu_usage
+        - process_uptime_seconds
+        - process_start_time_seconds
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (OTel SDK/exporter dependencies in build.gradle.kts are unused in code)
+    logs:
+      format: Logback (stdout)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: notification-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - io.opentelemetry:opentelemetry-api:1.36.0
+          - io.opentelemetry:opentelemetry-sdk:1.36.0
+          - io.opentelemetry:opentelemetry-exporter-otlp:1.36.0
+        notes: >-
+          OTel API/SDK/OTLP dependencies are declared in build.gradle.kts but never
+          referenced in Kotlin source code.
+      recommended_sdk:
+        approach: OpenTelemetry Java Agent (zero-code auto-instrumentation)
+        packages:
+          - io.opentelemetry.javaagent:opentelemetry-javaagent:2.x (auto-instruments Ktor 2.x server/client, Netty, AWS SDK, Logback, Micrometer bridge, OTLP HTTP export)
+          - optional: io.opentelemetry.instrumentation:opentelemetry-ktor-2.0 for manual span enrichment
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: notifications_processing_errors_total
+            rules: [NotificationServiceChaosActive, NotificationProcessingErrors (compose-only)]
+          - metric: AWS/SQS ApproximateNumberOfMessagesVisible
+            rules: [CloudWatch DLQ alarm (other-tenants-only)]
+      cataloged_panels:
+        - dashboard: otterworks-chaos-scenarios
+          metrics: [notifications_processing_errors_total]
+        - dashboard: otterworks-overview
+          metrics: [up, notifications_sent_total, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket]
+      missing_or_mismatched_metrics:
+        - notifications_sent_total (emits notifications_processed_total, notifications_email_sent_total, notifications_push_sent_total instead)
+        - http_requests_total / http_request_duration_seconds_bucket (emits ktor_http_server_requests_seconds_* instead)
+
+  - name: search-service
+    context: services/search-service
+    port: 8087
+    profile: full-only
+    deployed_in_tenant: false
+    language: Python
+    runtime: Python 3.12 (python:3.12-slim, gunicorn 2 workers x 4 threads)
+    framework: Flask
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8087
+      library: prometheus-client==0.20.0 (app/api/health.py + before/after_request hooks in app/main.py)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: search-service
+          app.kubernetes.io/instance: search-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - search_service_requests_total
+        - search_service_request_duration_seconds_bucket
+        - search_service_searches_total
+        - search_service_index_operations_total
+      emitted_runtime_metrics:
+        - process_cpu_seconds_total
+        - process_resident_memory_bytes
+        - process_virtual_memory_bytes
+        - process_open_fds
+        - process_max_fds
+        - process_start_time_seconds
+        - python_gc_*
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (OTel packages in requirements.txt are unused in code)
+    logs:
+      format: structured JSON (structlog to stdout)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: search-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - opentelemetry-api==1.23.0
+          - opentelemetry-sdk==1.23.0
+          - opentelemetry-instrumentation-flask==0.44b0
+        notes: >-
+          Installed in requirements.txt but never imported or initialized in app/.
+          Missing opentelemetry-exporter-otlp-proto-http. Note gunicorn multi-worker
+          requires post_fork SDK initialization (or opentelemetry-instrument).
+      recommended_sdk:
+        approach: Python OpenTelemetry SDK + opentelemetry-distro / Flask + requests/urllib3 instrumentation
+        packages:
+          - opentelemetry-sdk + opentelemetry-exporter-otlp-proto-http
+          - opentelemetry-instrumentation-flask
+          - opentelemetry-instrumentation-requests
+          - opentelemetry-instrumentation-logging
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: search_service_requests_total
+            rules: [SearchServiceChaosActive, SearchServiceHighErrors (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-chaos-scenarios
+          metrics: [search_service_requests_total]
+        - dashboard: otterworks-incident-overview
+          metrics: [search_service_requests_total]
+        - dashboard: otterworks-overview
+          metrics: [up, search_queries_total, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total, process_resident_memory_bytes]
+      missing_or_mismatched_metrics:
+        - search_queries_total (emits search_service_searches_total instead)
+        - http_requests_total / http_request_duration_seconds_bucket (emits search_service_requests_total / search_service_request_duration_seconds_* instead)
+
+  - name: analytics-service
+    context: services/analytics-service
+    port: 8088
+    profile: full-only
+    deployed_in_tenant: false
+    language: Scala 3
+    runtime: Java 17 (eclipse-temurin:17-jre-jammy)
+    framework: Akka HTTP 10.5.3 (sbt, Scala 3.4.0)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8088
+      library: io.prometheus:simpleclient + simpleclient_common + simpleclient_hotspot 0.16.0
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: analytics-service
+          app.kubernetes.io/instance: analytics-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - analytics_events_received_total
+        - analytics_request_duration_seconds_bucket
+        - analytics_active_connections
+      emitted_runtime_metrics:
+        - jvm_* (via simpleclient_hotspot if DefaultExports initialized)
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (no OTel dependencies installed)
+    logs:
+      format: Logback (stdout)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: analytics-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages: []
+        notes: No OpenTelemetry libraries in build.sbt or source code.
+      recommended_sdk:
+        approach: OpenTelemetry Java Agent (zero-code auto-instrumentation)
+        packages:
+          - io.opentelemetry.javaagent:opentelemetry-javaagent:2.x (auto-instruments Akka HTTP 10.x, JDBC/Slick, AWS SDK v2, Logback, JVM metrics, OTLP HTTP export)
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket]
+      missing_or_mismatched_metrics:
+        - http_requests_total / http_request_duration_seconds_bucket (emits analytics_request_duration_seconds_* instead)
+
+  - name: admin-service
+    context: services/admin-service
+    port: 8089
+    profile: full-only
+    deployed_in_tenant: false
+    language: Ruby
+    runtime: Ruby 3.3 (ruby:3.3-slim, Puma 6.4)
+    framework: Ruby on Rails 7.1.3 (API mode)
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8089
+      library: hand-rendered Prometheus text in HealthController#metrics (prometheus_exporter ~> 2.1 in Gemfile unused)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: admin-service
+          app.kubernetes.io/instance: admin-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - admin_service_up
+        - admin_users_total
+        - admin_users_active
+        - admin_feature_flags_total
+        - admin_feature_flags_enabled
+      emitted_runtime_metrics: []
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (OTel gems in Gemfile are unused; no config/initializers/opentelemetry.rb)
+    logs:
+      format: Rails logger to stdout (RAILS_LOG_TO_STDOUT=true; note known golden-app planted bug in production.rb crashes on boot)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: admin-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages:
+          - opentelemetry-sdk ~> 1.4
+          - opentelemetry-instrumentation-rails ~> 0.30
+        notes: >-
+          Gems are in Gemfile/Gemfile.lock, but no initializer configures OpenTelemetry::SDK
+          and opentelemetry-exporter-otlp is missing. Note: do not fix the planted golden-app
+          bug in config/environments/production.rb without explicit approval (AGENTS.md).
+      recommended_sdk:
+        approach: Ruby OpenTelemetry SDK + opentelemetry-instrumentation-all
+        packages:
+          - opentelemetry-sdk
+          - opentelemetry-exporter-otlp (HTTP/protobuf to :4318)
+          - opentelemetry-instrumentation-rails
+          - opentelemetry-instrumentation-pg
+          - opentelemetry-metrics-sdk + opentelemetry-exporter-otlp-metrics (or OTel collector scrape of /metrics)
+          - opentelemetry-logs-sdk + opentelemetry-exporter-otlp-logs
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+          - metric: ALERTS
+            rules: [InfoInhibitor]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket]
+      missing_or_mismatched_metrics:
+        - http_requests_total / http_request_duration_seconds_bucket (not emitted)
+        - process_cpu_seconds_total / process_resident_memory_bytes (not emitted)
+
+  - name: audit-service
+    context: services/audit-service
+    port: 8090
+    profile: full-only
+    deployed_in_tenant: false
+    language: C#
+    runtime: .NET 8.0 (mcr.microsoft.com/dotnet/aspnet:8.0)
+    framework: ASP.NET Core 8.0
+    metrics:
+      exposed_today: true
+      endpoint: /metrics
+      port: 8090
+      library: prometheus-net.AspNetCore 8.2.1 (UseHttpMetrics + /metrics handler in Program.cs)
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: audit-service
+          app.kubernetes.io/instance: audit-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - http_requests_in_progress
+        - http_requests_received_total
+        - http_request_duration_seconds_bucket
+        - http_request_duration_seconds_count
+        - http_request_duration_seconds_sum
+      emitted_runtime_metrics:
+        - process_cpu_seconds_total
+        - process_start_time_seconds
+        - dotnet_*
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: >-
+        not_deployed (Program.cs calls AddOpenTelemetry().WithTracing(...).AddOtlpExporter(),
+        which defaults to gRPC http://localhost:4317 when OTEL_EXPORTER_OTLP_ENDPOINT is unset)
+    logs:
+      format: structured JSON (Serilog.AspNetCore to stdout)
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: audit-service
+    opentelemetry:
+      already_has:
+        wired_in_code: true
+        signals_wired: [traces]
+        packages:
+          - OpenTelemetry.Extensions.Hosting 1.7.0
+          - OpenTelemetry.Instrumentation.AspNetCore 1.7.1
+          - OpenTelemetry.Exporter.OpenTelemetryProtocol 1.7.0
+        notes: >-
+          Traces are wired in Program.cs with AspNetCoreInstrumentation and AddOtlpExporter(),
+          but OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf are not
+          configured in Helm, and WithMetrics() / Serilog.Sinks.OpenTelemetry are not wired.
+      recommended_sdk:
+        approach: .NET OpenTelemetry SDK (in-process)
+        packages:
+          - OpenTelemetry.Extensions.Hosting (1.9+)
+          - OpenTelemetry.Exporter.OpenTelemetryProtocol (set OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf for :4318)
+          - OpenTelemetry.Instrumentation.AspNetCore
+          - OpenTelemetry.Instrumentation.Http
+          - OpenTelemetry.Instrumentation.Runtime
+          - OpenTelemetry.Instrumentation.AWS
+          - Serilog.Sinks.OpenTelemetry (or ILoggingBuilder.AddOpenTelemetry)
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown, count:up1, count:up0]
+        compose_only_or_other_tenants:
+          - metric: process_cpu_seconds_total
+            rules: [HighCPUUsage (compose-only)]
+          - metric: process_start_time_seconds
+            rules: [FrequentRestarts (compose-only)]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up, audit_events_total, http_requests_total]
+        - dashboard: otterworks-service-detail
+          metrics: [up, http_requests_total, http_request_duration_seconds_bucket, process_cpu_seconds_total]
+      missing_or_mismatched_metrics:
+        - audit_events_total (not emitted)
+        - http_requests_total (prometheus-net emits http_requests_received_total instead)
+
+  - name: report-service
+    context: services/report-service
+    port: 8091
+    profile: full-only
+    deployed_in_tenant: false
+    language: Java (legacy)
+    runtime: Java 8 (eclipse-temurin:8-jre)
+    framework: Spring Boot 2.5.14 (Maven 3.8.7)
+    metrics:
+      exposed_today: true
+      endpoint: /actuator/prometheus
+      port: 8091
+      library: spring-boot-starter-actuator + io.micrometer:micrometer-registry-prometheus
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: report-service
+          app.kubernetes.io/instance: report-service
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed — WILL FAIL 404 due to /metrics vs /actuator/prometheus mismatch)
+      live_scrape_status: not_deployed
+      emitted_app_metrics:
+        - http_server_requests_seconds_*
+        - hikaricp_connections_*
+        - logback_events_total
+      emitted_runtime_metrics:
+        - jvm_memory_*
+        - jvm_gc_*
+        - jvm_threads_*
+        - process_cpu_usage
+        - process_uptime_seconds
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed (no OTel dependencies installed)
+    logs:
+      format: plain text Logback pattern to stdout
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: report-service
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages: []
+        notes: No OpenTelemetry libraries in pom.xml or source code. Runs on Java 8 + Spring Boot 2.5.14.
+      recommended_sdk:
+        approach: OpenTelemetry Java Agent (zero-code auto-instrumentation; Java 8 compatible)
+        packages:
+          - io.opentelemetry.javaagent:opentelemetry-javaagent:2.x (supports Java 8+, Spring Boot 2.5, JDBC, Logback, Micrometer bridge, OTLP HTTP export)
+        target_endpoint: http://baseline-log-collector:4318
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant: []
+        compose_only_or_other_tenants: []
+      cataloged_panels: []
+      missing_or_mismatched_metrics:
+        - ServiceMonitor path mismatch: scrapes /metrics while Spring Boot exposes /actuator/prometheus (will fire TargetDown once deployed)
+        - Omitted from otterworks-overview Service Health Grid regex
+
+  - name: web-app
+    context: frontend/client-app
+    port: 3000
+    profile: core
+    deployed_in_tenant: true
+    language: TypeScript (React SPA) + nginx
+    runtime: nginxinc/nginx-unprivileged:1.27-alpine (static Vite/React 18 build)
+    framework: React 18 + Vite 6 (served by nginx on port 3000, Service port 80)
+    metrics:
+      exposed_today: false
+      endpoint: none (GET /metrics returns SPA index.html with Content-Type text/html)
+      port: 3000
+      library: none
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: web-app
+          app.kubernetes.io/instance: web-app
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (FAILING)
+      live_scrape_status: down
+      live_scrape_error: >-
+        received unsupported Content-Type "text/html" and no fallback_scrape_protocol
+        specified for target
+      live_series_count: 5
+      emitted_app_metrics: []
+      emitted_runtime_metrics: []
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: none
+    logs:
+      format: nginx access and error logs to stdout/stderr
+      destination_today: baseline-log-agent (Alloy) -> loki:3100
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: web-app
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages: []
+        notes: No OpenTelemetry browser or nginx packages installed.
+      recommended_sdk:
+        approach: Browser RUM (@opentelemetry/sdk-trace-web) + nginx OTel/metrics sidecar or disable invalid ServiceMonitor
+        packages:
+          - "@opentelemetry/sdk-trace-web"
+          - "@opentelemetry/exporter-trace-otlp-http (proxied via /api/v1/otel or ingress -> baseline-log-collector:4318)"
+          - "@opentelemetry/instrumentation-fetch + @opentelemetry/instrumentation-xml-http-request + @opentelemetry/instrumentation-document-load"
+          - optional nginx-prometheus-exporter sidecar (or remove broken /metrics ServiceMonitor)
+        target_endpoint: http://baseline-log-collector:4318 (via same-origin proxy for browser RUM)
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown (FIRING TODAY), count:up1, count:up0]
+          - metric: ALERTS
+            rules: [InfoInhibitor]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up]
+        - dashboard: otterworks-service-detail
+          metrics: [up]
+      missing_or_mismatched_metrics:
+        - /metrics endpoint does not exist (returns HTML, causing TargetDown to fire continuously)
+
+  - name: admin-dashboard
+    context: frontend/admin-dashboard
+    port: 4200
+    profile: full-only
+    deployed_in_tenant: false
+    language: TypeScript (Angular SPA) + nginx
+    runtime: nginxinc/nginx-unprivileged:1.25-alpine (static Angular 17 build)
+    framework: Angular 17.3 (served by nginx on port 4200, Service port 80)
+    metrics:
+      exposed_today: false
+      endpoint: none (GET /metrics returns SPA index.html with Content-Type text/html)
+      port: 4200
+      library: none
+      service_monitor:
+        rendered_with_crd: true
+        rendered_without_crd: false
+        labels:
+          app.kubernetes.io/name: admin-dashboard
+          app.kubernetes.io/instance: admin-dashboard
+        has_release_prometheus_label: false
+        scrape_path: /metrics
+        scrape_port: http
+        interval: 30s
+        scraped_by: monitoring/prometheus-prometheus (when deployed — WILL FAIL with text/html)
+      live_scrape_status: not_deployed
+      emitted_app_metrics: []
+      emitted_runtime_metrics: []
+    otlp:
+      rendered_otel_exporter_otlp_endpoint: null
+      chart_supports_tracing_values: false
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+      destination_today: not_deployed
+    logs:
+      format: nginx access and error logs to stdout/stderr
+      destination_today: not_deployed (would route via baseline-log-agent Alloy -> loki:3100 when deployed)
+      loki_labels:
+        k8s_namespace_name: otterworks-clickhouse
+        k8s_container_name: admin-dashboard
+    opentelemetry:
+      already_has:
+        wired_in_code: false
+        signals_wired: []
+        packages: []
+        notes: No OpenTelemetry browser or nginx packages installed.
+      recommended_sdk:
+        approach: Browser RUM (@opentelemetry/sdk-trace-web) + remove broken /metrics ServiceMonitor (or add nginx-prometheus-exporter)
+        packages:
+          - "@opentelemetry/sdk-trace-web"
+          - "@opentelemetry/exporter-trace-otlp-http (proxied via same-origin path -> baseline-log-collector:4318)"
+          - "@opentelemetry/instrumentation-fetch + @opentelemetry/instrumentation-xml-http-request"
+        target_endpoint: http://baseline-log-collector:4318 (via same-origin proxy for browser RUM)
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - metric: up
+            rules: [TargetDown (will fire when deployed), count:up1, count:up0]
+          - metric: ALERTS
+            rules: [InfoInhibitor]
+      cataloged_panels:
+        - dashboard: otterworks-overview
+          metrics: [up]
+        - dashboard: otterworks-service-detail
+          metrics: [up]
+      missing_or_mismatched_metrics:
+        - /metrics endpoint does not exist (returns HTML; will fire TargetDown once deployed)
+
+baseline_components:
+  - name: clickstack
+    chart: infrastructure/helm/observability-baseline
+    image: clickhouse/clickstack-all-in-one:2.48.0
+    deployed_in_tenant: true
+    ports:
+      - name: http
+        port: 8080
+      - name: otlp-http
+        port: 4318
+    metrics:
+      exposed_today: false
+      endpoint: internal ClickHouse/HyperDX (not exposed on Service; no ServiceMonitor)
+      service_monitor:
+        rendered_with_crd: false
+        scraped_by: none
+      live_scrape_status: not_scraped
+    otlp:
+      role: OTLP/HTTP sink (receives logs, metrics, traces on :4318 with Authorization header from Secret baseline-otlp)
+      rendered_otel_exporter_otlp_endpoint: null
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+    logs:
+      format: container stdout/stderr
+      destination_today: dropped by baseline-log-agent relabel rule (app=~"loki|clickstack|baseline-log-collector|baseline-log-agent"); kubectl logs only
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - kube/workload health rules via kube-state-metrics and kubelet (KubePodNotReady, KubeDeploymentReplicasMismatch, OtterworksContainerOOMKilled, CPUThrottlingHigh)
+      cataloged_panels: []
+
+  - name: baseline-log-collector
+    chart: infrastructure/helm/observability-baseline
+    image: otel/opentelemetry-collector-contrib:0.146.1
+    deployed_in_tenant: true
+    ports:
+      - name: otlp-http
+        port: 4318
+    metrics:
+      exposed_today: true (internal self-telemetry on :8888/metrics, but port 8888 is not exposed on Service)
+      endpoint: http://localhost:8888/metrics (unexposed)
+      service_monitor:
+        rendered_with_crd: false
+        scraped_by: none
+      live_scrape_status: not_scraped
+    otlp:
+      role: tenant OTLP gateway (receives OTLP/HTTP on 0.0.0.0:4318; exports logs, metrics, traces via otlphttp/clickstack to http://clickstack:4318)
+      rendered_otel_exporter_otlp_endpoint: null
+      receives_protocols: [otlp/http:4318]
+      missing_protocols: [otlp/grpc:4317]
+      exporters_today:
+        - otlphttp/clickstack -> http://clickstack:4318 (Authorization: ${env:OTLP_INGEST_TOKEN})
+      sends_traces_today: true (forwards received OTLP traces to clickstack:4318; currently only receives synthetic seed/replay traffic)
+      sends_metrics_today: true (forwards received OTLP metrics to clickstack:4318; currently only receives synthetic seed/replay traffic)
+      sends_logs_today: true (forwards received OTLP logs to clickstack:4318; currently only receives synthetic seed/replay traffic)
+    logs:
+      format: collector stderr/stdout
+      destination_today: dropped by baseline-log-agent relabel rule; kubectl logs only
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - kube/workload health rules via kube-state-metrics and kubelet
+      cataloged_panels: []
+
+  - name: baseline-log-agent
+    chart: infrastructure/helm/observability-baseline
+    image: grafana/alloy:v1.21.3
+    deployed_in_tenant: true
+    ports:
+      - name: http
+        port: 12345 (container listen addr; no Kubernetes Service)
+    metrics:
+      exposed_today: true (Alloy exposes /metrics on container port 12345, but has no Service and no ServiceMonitor)
+      endpoint: http://<pod-ip>:12345/metrics (no Service)
+      service_monitor:
+        rendered_with_crd: false
+        scraped_by: none
+      live_scrape_status: not_scraped
+    otlp:
+      role: Kubernetes API pod log tailer (discovery.kubernetes pods in otterworks-clickhouse -> loki.source.kubernetes -> loki.write http://loki:3100/loki/api/v1/push)
+      rendered_otel_exporter_otlp_endpoint: null
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false (pushes to Loki HTTP API, not OTLP)
+    logs:
+      format: Alloy logfmt to stderr/stdout
+      destination_today: dropped by its own discovery.relabel rule; kubectl logs only
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - kube/workload health rules via kube-state-metrics and kubelet
+      cataloged_panels:
+        - dashboard: ow-observability-baseline
+          panel: Live tenant container logs ({k8s_namespace_name="otterworks-clickhouse"})
+
+  - name: loki
+    chart: infrastructure/helm/observability-baseline
+    image: grafana/loki:3.6.4
+    deployed_in_tenant: true
+    ports:
+      - name: http
+        port: 3100
+    metrics:
+      exposed_today: true (Loki exposes Prometheus metrics at :3100/metrics)
+      endpoint: http://loki:3100/metrics
+      service_monitor:
+        rendered_with_crd: false
+        scraped_by: none
+      live_scrape_status: not_scraped
+    otlp:
+      role: legacy tenant log store (receives Loki push API from baseline-log-agent and synthetic seed/replay; queried by shared Grafana datasource ow-observability-loki)
+      rendered_otel_exporter_otlp_endpoint: null
+      sends_traces_today: false
+      sends_metrics_today: false
+      sends_logs_today: false
+    logs:
+      format: Loki logfmt to stderr/stdout
+      destination_today: dropped by baseline-log-agent relabel rule; kubectl logs only
+    alert_and_panel_metric_dependencies:
+      cataloged_alerts:
+        live_selects_tenant:
+          - kube/workload health rules via kube-state-metrics and kubelet
+      cataloged_panels:
+        - dashboard: ow-observability-baseline
+          panels:
+            - Synthetic document logs ({dataset="synthetic",signal="log"} | json)
+            - Synthetic events by signal (sum by (signal) (count_over_time({dataset="synthetic"}[1h])))
+            - Live tenant container logs ({k8s_namespace_name="otterworks-clickhouse"})
+
+cluster_and_infrastructure_producers:
+  - name: kube-state-metrics
+    namespace: monitoring
+    scraped_by: monitoring/prometheus-prometheus
+    live_series_count_for_tenant: 87
+    feeds_alerts:
+      - OtterworksContainerOOMKilled
+      - KubePodCrashLooping
+      - KubePodNotReady
+      - KubeDeploymentGenerationMismatch
+      - KubeDeploymentReplicasMismatch
+      - KubeDeploymentRolloutStuck
+      - KubeCPUOvercommit / KubeMemoryOvercommit / KubeQuota*
+      - namespace_cpu / namespace_memory recording rules
+    feeds_panels:
+      - otterworks-infrastructure (Pod Status, Pods Running/Pending, Pod Restarts, OOMKilled — currently hardcoded to namespace="otterworks")
+  - name: kubelet (cAdvisor)
+    namespace: kube-system / node
+    scraped_by: monitoring/prometheus-prometheus
+    live_series_count_for_tenant: 48
+    feeds_alerts:
+      - CPUThrottlingHigh
+      - node_namespace_pod_container:container_cpu_usage_seconds_total:*
+      - node_namespace_pod_container:container_memory_*
+  - name: tenant-redis-and-meilisearch
+    namespace: otterworks-clickhouse
+    deployments: [redis, meilisearch]
+    service_monitor_rendered: false
+    scraped_by: none
+    notes: >-
+      Deployed by deploy-tenant.sh alongside core services; neither has a Prometheus
+      exporter or ServiceMonitor, so otterworks-infrastructure Redis panels have no data.
+
+gaps:
+  - id: gap-01-no-otlp-wiring
+    severity: high
+    category: otlp
+    affected: [all 13 catalog services]
+    summary: No service renders OTEL_EXPORTER_OTLP_ENDPOINT or exports OTLP telemetry in otterworks-clickhouse.
+    detail: >-
+      Helm template with deploy-tenant.sh inputs and live Deployment/ConfigMap inspection
+      confirm zero OTEL_* environment variables across all 11 deployments in
+      otterworks-clickhouse. Only document-service has a tracing Helm values block,
+      and it defaults to tracing.enabled=false and endpoint
+      http://otel-collector.monitoring.svc.cluster.local:4318 (a Service that does not
+      exist in monitoring).
+    remediation: >-
+      Add OTLP env wiring (OTEL_EXPORTER_OTLP_ENDPOINT=http://baseline-log-collector:4318,
+      OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf, OTEL_SERVICE_NAME, OTEL_RESOURCE_ATTRIBUTES)
+      to service charts/tenant overlays and roll out OTel SDKs in waves (s3.5-s3.7).
+
+  - id: gap-02-unused-or-missing-otel-sdks
+    severity: high
+    category: instrumentation
+    affected:
+      - api-gateway (traces only, defaults to localhost:4318; no OTLP metrics/logs)
+      - audit-service (traces only, defaults to localhost:4317 gRPC; no OTLP metrics/logs)
+      - document-service (traces only, disabled by default; no OTLP metrics/logs)
+      - auth-service (unused opentelemetry-api dependency)
+      - file-service (unused opentelemetry/opentelemetry-otlp crates)
+      - collab-service (unused @opentelemetry/* packages; config parsed but never initialized)
+      - notification-service (unused opentelemetry-sdk/exporter dependencies)
+      - search-service (unused opentelemetry-sdk/flask packages; missing OTLP exporter)
+      - admin-service (unused opentelemetry-sdk/rails gems; missing OTLP exporter)
+      - analytics-service (no OTel packages)
+      - report-service (no OTel packages; legacy Java 8 / Spring Boot 2.5)
+      - web-app (no OTel browser RUM)
+      - admin-dashboard (no OTel browser RUM)
+    summary: None of the 13 services export OTLP metrics or logs; only 3 wire OTel traces in code and none reach a collector.
+
+  - id: gap-03-web-app-target-down
+    severity: high
+    category: metrics
+    affected: [web-app, admin-dashboard]
+    summary: Frontend ServiceMonitors scrape /metrics on nginx SPAs, returning text/html and firing TargetDown.
+    detail: >-
+      Live Prometheus target serviceMonitor/otterworks-clickhouse/web-app/0 is DOWN with
+      'received unsupported Content-Type "text/html"', actively firing TargetDown.
+      admin-dashboard has the identical chart bug and will also fire TargetDown if deployed.
+    remediation: >-
+      Disable monitoring.enabled on static SPA charts (or add an nginx-prometheus-exporter
+      sidecar exposing real Prometheus metrics).
+
+  - id: gap-04-report-service-metrics-path-mismatch
+    severity: medium
+    category: metrics
+    affected: [report-service]
+    summary: report-service exposes Prometheus metrics at /actuator/prometheus while its ServiceMonitor scrapes /metrics.
+    detail: >-
+      Unlike auth-service (which remaps actuator to /metrics via base-path=/ and
+      path-mapping.prometheus=metrics), report-service uses Spring Boot 2.5 defaults
+      (/actuator/prometheus). Scraping /metrics will 404 when deployed.
+
+  - id: gap-05-unemitted-and-mismatched-dashboard-metrics
+    severity: high
+    category: parity
+    affected: [api-gateway, auth-service, file-service, document-service, collab-service, notification-service, search-service, analytics-service, admin-service, audit-service]
+    summary: Cataloged Grafana dashboards and compose alerts depend on metrics that services do not emit or emit under different names.
+    detail: >-
+      Business Metrics & Overview panels query auth_unique_logins_total,
+      documents_created_total, documents_edited_total, documents_count,
+      files_uploaded_total, files_downloaded_total, file_storage_bytes_total,
+      file_objects_count, and audit_events_total — none exist in service code.
+      Other panels/alerts expect mismatched names: collab_active_sessions vs
+      collab_active_rooms; collab_crdt_sync_duration_seconds_bucket vs
+      collab_document_sync_duration_seconds_bucket; notifications_sent_total vs
+      notifications_processed_total; search_queries_total vs search_service_searches_total.
+      Standardized HTTP RED panels query http_requests_total / http_request_duration_seconds_bucket,
+      which only file-service and document-service emit (api-gateway, auth-service,
+      notification-service, search-service, analytics-service, audit-service, admin-service
+      each use different names or none).
+
+  - id: gap-06-compose-only-recording-rules-and-hardcoded-namespace
+    severity: medium
+    category: parity
+    affected: [otterworks-overview, otterworks-service-detail, otterworks-infrastructure]
+    summary: Shared dashboards depend on compose-only recording rules and hardcoded namespace="otterworks".
+    detail: >-
+      job:http_requests:rate5m, job:http_error_ratio:rate5m,
+      job:http_request_duration_seconds:p99, and p50 are only in compose recording_rules.yml.
+      otterworks-infrastructure hardcodes namespace="otterworks" and datname="otterworks",
+      and queries pg_stat_activity_count, redis_memory_*, aws_sqs_*, aws_dynamodb_* with
+      no exporters deployed in otterworks-clickhouse.
+
+  - id: gap-07-collector-grpc-and-dual-export-missing
+    severity: medium
+    category: collector
+    affected: [baseline-log-collector]
+    summary: Tenant collector only listens on OTLP/HTTP :4318 and exports only to ClickStack.
+    detail: >-
+      No OTLP/gRPC :4317 listener (needed if any SDK defaults to gRPC, e.g. .NET or Rust
+      without http/protobuf override), and no dual-export pipelines to legacy Prometheus /
+      Jaeger / Loki yet (scheduled in s2.3, s3.1-s3.3).
+
+  - id: gap-08-baseline-components-unmonitored
+    severity: low
+    category: baseline
+    affected: [clickstack, baseline-log-collector, baseline-log-agent, loki]
+    summary: None of the four baseline observability components have ServiceMonitors or log shipping.
+    detail: >-
+      None render ServiceMonitors (collector :8888 and Alloy :12345 are not even exposed
+      on Services), and baseline-log-agent intentionally drops their container logs to
+      prevent recursion. Only kube-state-metrics/kubelet pod health rules cover them.
+
+  - id: gap-09-eight-services-not-deployed-and-admin-planted-bug
+    severity: medium
+    category: coverage
+    affected: [collab-service, notification-service, search-service, analytics-service, admin-service, audit-service, report-service, admin-dashboard]
+    summary: Eight of 13 catalog services are not deployed in otterworks-clickhouse (--profile core).
+    detail: >-
+      Their Helm templates and source code were audited statically, but live scrape and
+      log emission in otterworks-clickhouse cannot be verified until they are deployed in
+      migration waves. admin-service also carries the intentional golden-app planted bug
+      in config/environments/production.rb (ActiveSupport::TaggedLogging.logger($stdout)).
+
+  - id: gap-10-servicemonitor-label-inconsistency
+    severity: low
+    category: helm
+    affected: [all services except document-service]
+    summary: 12 of 13 service charts omit release=prometheus on ServiceMonitor metadata.labels.
+    detail: >-
+      Works on the current cluster only because prometheus-prometheus has
+      serviceMonitorSelector: {}; would break if a Prometheus instance with a label
+      selector were used.
+
+  - id: gap-11-baseline-image-digests
+    severity: high
+    status: resolved
+    category: baseline
+    affected: [baseline-log-agent, loki]
+    summary: Live baseline-log-agent (InvalidImageName) and loki (ImagePullBackOff) image digest pin failures (resolved).
+    detail: >-
+      During initial read-only inspection of otterworks-clickhouse, baseline-log-agent
+      was in InvalidImageName and loki was in ImagePullBackOff due to mistyped image
+      digests introduced in PR #3705.
+    resolution: >-
+      Fixed in PR #3705 (commit c69ffbe7e). Confirmed by the human at 2026-12-10T20:34Z
+      that all four baseline images (clickstack, baseline-log-collector,
+      baseline-log-agent, loki) now run at their pinned digests on the tenant and
+      ClickStack returns HTTP 200.
+
+verification:
+  helm_template:
+    command: >-
+      helm template <svc> infrastructure/helm/<svc> --namespace otterworks-clickhouse
+      --api-versions monitoring.coreos.com/v1 --set image.tag=main --set replicaCount=1
+      --set networkPolicy.enabled=false --set service.type=ClusterIP --set ingress.enabled=false
+      [-f infrastructure/helm/tenant-values/clickhouse/<svc>.yaml]
+    scope: all 13 catalog services + infrastructure/helm/observability-baseline
+    result: passed
+  live_cluster_readonly:
+    cluster: otterworks-dev-k3s (read-only via SSM + k3s kubectl)
+    namespace: otterworks-clickhouse
+    checks:
+      - kubectl -n otterworks-clickhouse get deploy,pods,servicemonitors,prometheusrules,cm
+      - kubectl -n monitoring get prometheus,svc
+      - Prometheus /api/v1/targets filtered to namespace=otterworks-clickhouse
+      - Prometheus /api/v1/query count by (__name__, job) ({namespace="otterworks-clickhouse"})
+    result: passed
