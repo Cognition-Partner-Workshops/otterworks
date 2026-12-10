@@ -15,6 +15,22 @@ server {
         return 200 '{"status":"healthy","service":"web-app"}';
     }
 
+    location = /otel-config.json {
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        return 200 '{"enabled":${OTEL_BROWSER_ENABLED},"endpoint":"/otlp","serviceName":"${OTEL_SERVICE_NAME}","resourceAttributes":"${OTEL_RESOURCE_ATTRIBUTES}"}';
+    }
+
+    # Proxy same-origin browser OTLP/HTTP protobuf exports to the tenant collector.
+    location /otlp/v1/ {
+        proxy_pass ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # Proxy /api/v1/* to the API gateway (same-origin, no CORS), replacing the
     # old Next.js middleware rewrite. The full request path is passed through.
     location /api/v1/ {
