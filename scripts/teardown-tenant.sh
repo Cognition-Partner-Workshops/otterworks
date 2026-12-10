@@ -51,6 +51,19 @@ tenant_kubeconfig
 if ! kubectl get ns "${NS}" >/dev/null 2>&1; then
   warn "Namespace ${NS} not found (already deleted / reaped); still dropping DB + cleaning IRSA trust."
 else
+  # For the clickhouse observability tenant, uninstall observability-baseline
+  # before deleting the namespace so its Helm pre-delete hook Job removes
+  # /var/lib/otterworks/observability-baseline/* on the node (the cluster has
+  # no StorageClass for PVC reclaim). Scoped strictly to otterworks-clickhouse.
+  if [ "${NS}" = "otterworks-clickhouse" ] && command -v helm >/dev/null 2>&1; then
+    if helm -n "${NS}" status observability-baseline >/dev/null 2>&1; then
+      log "Stopping observability-baseline workloads and uninstalling release to clean hostPath data..."
+      kubectl -n "${NS}" scale deploy/clickstack deploy/loki deploy/baseline-log-collector --replicas=0 --ignore-not-found >/dev/null 2>&1 || true
+      kubectl -n "${NS}" wait --for=delete pod -l 'app in (clickstack,loki,baseline-log-collector)' --timeout=60s >/dev/null 2>&1 || true
+      helm uninstall observability-baseline --namespace "${NS}" --wait --timeout 180s || \
+        warn "helm uninstall observability-baseline reported issues; continuing namespace deletion."
+    fi
+  fi
   log "Deleting namespace ${NS}..."
   kubectl delete namespace "${NS}" --wait=true --timeout=180s || \
     warn "Namespace deletion timed out; it may still be terminating."
