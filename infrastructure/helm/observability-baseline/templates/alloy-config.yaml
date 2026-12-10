@@ -1,0 +1,115 @@
+{{- if ne .Release.Namespace "otterworks-clickhouse" }}
+{{- fail "This chart is only for the otterworks-clickhouse tenant" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: baseline-log-agent
+data:
+  config.alloy: |
+    discovery.kubernetes "pods" {
+      role = "pod"
+      namespaces {
+        names = [{{ .Release.Namespace | quote }}]
+      }
+    }
+
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        regex         = "loki|clickstack|baseline-log-collector|baseline-log-agent"
+        action        = "drop"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "k8s_namespace_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "k8s_pod_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "k8s_container_name"
+      }
+    }
+
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.pods.output
+      forward_to = [loki.process.redact_share_tokens.receiver]
+    }
+
+    loki.process "redact_share_tokens" {
+      stage.replace {
+        expression = "/documents/(?:share|shared)/([^/?#\\s\"&']+)"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "/share/([^/?#\\s\"&']+)"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "(?i)[?&](?:share_?token|access_?token|refresh_?token|id_?token|api_?key|signature|token)=([^&#\\s\"'\\\\]+)"
+        replace    = "[REDACTED]"
+      }
+      forward_to = [
+        loki.write.tenant.receiver,
+        otelcol.receiver.loki.clickhouse.receiver,
+      ]
+    }
+
+    loki.write "tenant" {
+      endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+      }
+    }
+
+    otelcol.receiver.loki "clickhouse" {
+      output {
+        logs = [otelcol.processor.attributes.alloy_source.input]
+      }
+    }
+
+    otelcol.processor.attributes "alloy_source" {
+      action {
+        key    = "log.source"
+        value  = "alloy"
+        action = "upsert"
+      }
+
+      output {
+        logs = [otelcol.processor.batch.clickhouse.input]
+      }
+    }
+
+    otelcol.processor.batch "clickhouse" {
+      timeout             = "5s"
+      send_batch_size     = 512
+      send_batch_max_size = 1024
+
+      output {
+        logs = [otelcol.exporter.otlphttp.collector.input]
+      }
+    }
+
+    otelcol.exporter.otlphttp "collector" {
+      client {
+        endpoint = "http://baseline-log-collector:4318"
+        timeout  = "10s"
+      }
+
+      retry_on_failure {
+        enabled          = true
+        initial_interval = "5s"
+        max_interval     = "30s"
+        max_elapsed_time = "300s"
+      }
+
+      sending_queue {
+        enabled       = true
+        num_consumers = 4
+        queue_size    = 2048
+      }
+    }
