@@ -7,8 +7,10 @@ logAgentImage: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a2
 collectorImage: otel/opentelemetry-collector-contrib:0.146.1@sha256:f6e429c1052ab50f85a7afa5f7e32f25931697751622b0e1f453d10f79a1df3c
 basicAuthSecret: obs-basic-auth
 collector:
-  queueStorageSize: 1Gi
-  queueStorageClassName: ""
+  # Tenant-scoped node hostPath under the observability-baseline directory
+  # (the hosted k3s cluster has no StorageClass, so PVCs stay Pending).
+  # Target disk bound: <= 1Gi (well within ~31 GiB remaining headroom).
+  queueHostPath: /var/lib/otterworks/observability-baseline/collector-queue
   # Phase 3 dual-write hook: set legacyExporter.enabled=true and endpoint when
   # adding a legacy exporter alongside ClickStack. It gets an isolated
   # file_storage/legacy queue and dedicated pipelines so a ClickStack outage
