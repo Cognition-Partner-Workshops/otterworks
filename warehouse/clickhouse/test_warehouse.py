@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 import seed
 from benchmark import KINDS, ROOT, run
+from build_snapshot import SNAPSHOTS, build
 from parity import fingerprint
 
 
@@ -31,6 +32,37 @@ def test_fingerprint_preserves_order_nulls_and_exact_money():
     )
     with pytest.raises(ValueError, match="exact cent"):
         fingerprint([("2026-02", "10.003")], "sm")
+
+
+def test_translations_cover_all_legacy_queries_and_reference_results():
+    legacy = {path.stem for path in (ROOT / "legacy").glob("*.sql")}
+    translated = {path.stem for path in (ROOT / "translated").glob("*.sql")}
+    expected = json.loads((ROOT / "expected.json").read_text())
+    assert translated == legacy == set(expected) == set(KINDS)
+
+
+def test_optimized_queries_overlay_the_direct_translations():
+    optimized = {path.stem for path in (ROOT / "optimized").glob("*.sql")}
+    assert optimized == {
+        "collections",
+        "gl_journal",
+        "invoice_line_reconciliation",
+        "overdue",
+        "overdue_accounts",
+        "partner_invoice_extract",
+    }
+    assert optimized < set(KINDS)
+
+
+def test_snapshot_builder_refuses_to_overwrite_existing_tables():
+    class ExistingHost:
+        def sql(self, sql):
+            assert "database = 'dw_copy'" in sql
+            assert all(name in sql for name in SNAPSHOTS)
+            return '["billing_opt_metrics"]\n'
+
+    with pytest.raises(RuntimeError, match="refusing to overwrite: billing_opt_metrics"):
+        build(ExistingHost())
 
 
 def test_report_interleaves_inputs_and_suppresses_metrics_on_parity_failure(tmp_path):
