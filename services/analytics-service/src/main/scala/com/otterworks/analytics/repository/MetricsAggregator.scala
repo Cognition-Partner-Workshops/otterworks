@@ -77,7 +77,11 @@ object MetricsAggregator:
     )
 
   def topContent(events: Seq[AnalyticsEvent], contentType: String, period: String, limit: Int): TopContentResponse =
-    val cutoff = periodToCutoff(period)
+    topContent(events, contentType, period, limit, periodToCutoff(period))
+
+  private[repository] def topContent(
+      events: Seq[AnalyticsEvent], contentType: String, period: String, limit: Int, cutoff: Instant
+  ): TopContentResponse =
     val resourceTypeFilter = contentType match
       case "documents" => Set("document")
       case "files"     => Set("file")

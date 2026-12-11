@@ -9,9 +9,10 @@ import com.otterworks.analytics.api.{AnalyticsRoutes, EventRoutes, HealthRoutes,
 import com.otterworks.analytics.batch.MarketSeeder
 import com.otterworks.analytics.config.AppConfig
 import com.otterworks.analytics.db.AnalyticsDb
-import com.otterworks.analytics.repository.{InMemoryMetricsRepository, MarketRepository, MetricsRepository, PostgresMetricsRepository}
+import com.otterworks.analytics.repository.{ClickHouseMetricsRepository, InMemoryMetricsRepository, MarketRepository, MetricsRepository, PostgresMetricsRepository}
 import com.otterworks.analytics.service.{AnalyticsService, EventProcessor, MarginService}
 
+import java.net.URI
 import scala.concurrent.{Await, ExecutionContextExecutor}
 import scala.concurrent.duration.Duration
 import scala.util.{Failure, Success}
@@ -36,7 +37,19 @@ object Main:
           db.migrate()
           sys.addShutdownHook(db.close())
           system.log.info("Analytics using durable PostgreSQL metrics store")
-          (new PostgresMetricsRepository(db), Some(db))
+          val postgres = new PostgresMetricsRepository(db)
+          val metrics = sys.env.get("ANALYTICS_CLICKHOUSE_URL").filter(_.nonEmpty).fold[MetricsRepository](postgres) { url =>
+            val endpoint =
+              try URI.create(url)
+              catch case _: IllegalArgumentException => throw new IllegalArgumentException("Invalid analytics ClickHouse endpoint")
+            ClickHouseMetricsRepository.overHttp(
+              postgres,
+              endpoint,
+              sys.env.getOrElse("ANALYTICS_CLICKHOUSE_USER", "default"),
+              sys.env.getOrElse("ANALYTICS_CLICKHOUSE_PASSWORD", "")
+            )
+          }
+          (metrics, Some(db))
         catch
           case ex: Throwable =>
             db.close()
