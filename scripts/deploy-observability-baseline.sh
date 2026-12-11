@@ -73,3 +73,5 @@ helm upgrade --install observability-baseline "$repo/infrastructure/helm/observa
 aws secretsmanager get-secret-value --region "${AWS_REGION:-us-east-1}" \
   --secret-id otterworks/dev/observability/logins --query SecretString --output text |
   python3 "$repo/scripts/register-observability-loki.py"
+
+python3 "$repo/scripts/route-observability-quota-alerts.py"
