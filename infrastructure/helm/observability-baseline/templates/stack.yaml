@@ -107,9 +107,6 @@ metadata:
   name: clickstack
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: {{ .Values.basicAuthSecret }}
-    nginx.ingress.kubernetes.io/auth-realm: OtterWorks observability
 spec:
   ingressClassName: nginx
   tls:

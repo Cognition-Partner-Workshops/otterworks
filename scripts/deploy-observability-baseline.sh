@@ -58,10 +58,6 @@ ctl_set_active clickhouse https://t-clickhouse.demo.otterworks.app \
   "$(kubectl get namespace "$namespace" -o jsonpath='{.metadata.annotations.demo/expires-at-epoch}')"
 "$tenant_cli" pin clickhouse true
 
-kubectl -n monitoring get secret obs-basic-auth -o json |
-  jq --arg ns "$namespace" '{apiVersion, kind, type, data, metadata:{name:.metadata.name, namespace:$ns}}' |
-  kubectl apply --server-side -f -
-
 if ! kubectl -n "$namespace" get secret baseline-otlp -o name --ignore-not-found | grep -q .; then
   openssl rand -hex 32 | tr -d '\n' |
     kubectl -n "$namespace" create secret generic baseline-otlp --from-file=key=/dev/stdin
