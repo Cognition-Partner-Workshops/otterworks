@@ -14,6 +14,7 @@ EXPECTED_DDL_FILES = [
     "003_parity_views.sql",
     "004_compliance_log_retention.sql",
     "005_run_log_lookup_indexes.sql",
+    "006_metric_name_time_projection.sql",
     "apply-ddl.sh",
 ]
 
@@ -101,3 +102,15 @@ def test_run_log_lookup_indexes_cover_both_predicates_and_existing_parts():
     ):
         assert f"ADD INDEX IF NOT EXISTS {index} {expression}" in sql
         assert f"MATERIALIZE INDEX {index}" in sql
+
+
+def test_metric_window_projection_covers_the_alert_and_existing_parts():
+    sql = (CANONICAL_DDL_DIR / "006_metric_name_time_projection.sql").read_text()
+    statements = re.sub(r"(?m)^--.*$", "", sql).split(";")
+    assert [" ".join(statement.split()) for statement in statements if statement.strip()] == [
+        "ALTER TABLE default.otel_metrics_sum ADD PROJECTION IF NOT EXISTS metric_name_time_window ("
+        " SELECT MetricName, TimeUnix, ScopeAttributes, ResourceAttributes, Attributes, Flags,"
+        " AggregationTemporality, Value ORDER BY (MetricName, TimeUnix) )"
+        " WITH SETTINGS (index_granularity = 256)",
+        "ALTER TABLE default.otel_metrics_sum MATERIALIZE PROJECTION metric_name_time_window",
+    ]
