@@ -94,7 +94,7 @@ def test_collector_logs_pipeline_maps_loki_labels_log_spec_and_source():
             "log.span_id.string",
             "log.severity_text",
             "SEVERITY_NUMBER_ERROR",
-            "processors: [memory_limiter, transform/logs_loki_labels, groupbyattrs/logs, transform/logs, transform/redact_share_tokens, batch]",
+            "processors: [memory_limiter, transform/logs_loki_labels, groupbyattrs/logs, transform/logs, transform/redact_share_tokens, batch/clickhouse]",
         ):
             assert required in text, f"{path.relative_to(REPO_ROOT)} missing {required!r}"
 
@@ -136,8 +136,17 @@ def test_collector_metrics_and_traces_pipelines_preserved():
         )
         traces_pattern = (
             r"traces/clickstack:\n\s+receivers: \[otlp\]\n\s+"
-            r"processors: \[memory_limiter, transform/redact_share_tokens, batch\]\n\s+"
+            r"processors: \[memory_limiter, transform/redact_share_tokens, batch/clickhouse\]\n\s+"
             r"exporters: \[otlphttp/clickstack\]"
         )
         assert re.search(metrics_pattern, text), f"{path.relative_to(REPO_ROOT)} modified metrics/clickstack pipeline"
         assert re.search(traces_pattern, text), f"{path.relative_to(REPO_ROOT)} modified traces/clickstack pipeline"
+
+
+def test_clickstack_logs_and_traces_have_a_larger_bounded_batch():
+    batch_pattern = (
+        r"batch/clickhouse:\n\s+timeout: 20s\n\s+"
+        r"send_batch_size: 1024\n\s+send_batch_max_size: 1024\b"
+    )
+    for path in (COLLECTOR_CONFIG_TMPL, COMPOSE_COLLECTOR_CFG):
+        assert re.search(batch_pattern, path.read_text()), f"{path.relative_to(REPO_ROOT)} missing ClickHouse batch settings"
