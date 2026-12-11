@@ -1,0 +1,12 @@
+SEL invoice_revenue.INVOICE_PERIOD AS LABEL,
+  SUM(ZEROIFNULL(invoice_revenue.TOTAL_AMOUNT)) AS AMOUNT
+FROM (
+  SEL h.CURRENCY_CD,
+    CAST(CAST(h.INVOICE_DT AS FORMAT 'YYYY-MM') AS CHAR(7)) AS INVOICE_PERIOD,
+    SUM(h.TOTAL_AMOUNT) AS TOTAL_AMOUNT
+  FROM dw_copy.invoice_header h
+  JOIN dw_copy.customer_account a ON a.CUSTOMER_ID = h.CUSTOMER_ID
+  GROUP BY 1, 2
+) AS invoice_revenue
+GROUP BY 1
+ORDER BY 1

@@ -1,0 +1,13 @@
+query_id,query,run_date,elapsed_ms,amp_cpu_time_s,total_io_count,reference_cpu_ms,reference_rows_scanned,reference_bytes_read,run_count
+TD-BILL-001,collections,2026-12-11,26.077,,,49.659,3500000,0,1
+TD-BILL-002,customer_date_drilldown,2026-12-11,119.146,,,235.619,3533616,0,1
+TD-BILL-003,dso,2026-12-11,3736.448,,,7396.979,5500000,0,1
+TD-BILL-004,gl_journal,2026-12-11,47.837,,,93.038,4000005,0,1
+TD-BILL-005,invoice_line_reconciliation,2026-12-11,301.181,,,579.915,12050000,0,1
+TD-BILL-006,invoice_revenue,2026-12-11,116.553,,,225.987,2050000,0,1
+TD-BILL-007,invoices,2026-12-11,143.36,,,278.419,2100000,0,1
+TD-BILL-008,overdue,2026-12-11,301.048,,,597.162,3550000,0,1
+TD-BILL-009,overdue_accounts,2026-12-11,297.805,,,576.704,3550000,0,1
+TD-BILL-010,partner_invoice_extract,2026-12-11,137.966,,,270.103,3550000,0,1
+TD-BILL-011,payments,2026-12-11,48.413,,,94.426,1500000,0,1
+TD-BILL-012,revenue,2026-12-11,47.41,,,92.324,2000000,0,1
