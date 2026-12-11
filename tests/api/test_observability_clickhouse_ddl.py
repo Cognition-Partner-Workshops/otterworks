@@ -14,6 +14,7 @@ EXPECTED_DDL_FILES = [
     "003_parity_views.sql",
     "004_compliance_log_retention.sql",
     "005_run_log_lookup_indexes.sql",
+    "006_counter_metric_projection.sql",
     "apply-ddl.sh",
 ]
 
@@ -30,6 +31,19 @@ def test_chart_ddl_files_match_canonical_copy():
         assert (CHART_DDL_DIR / name).read_bytes() == (CANONICAL_DDL_DIR / name).read_bytes(), (
             f"Chart copy of {name} drifted from observability/clickhouse/{name}"
         )
+
+
+def test_counter_projection_covers_existing_sum_parts():
+    sql = (CANONICAL_DDL_DIR / "006_counter_metric_projection.sql").read_text()
+    statements = [" ".join(s.split()) for s in re.sub(r"--[^\n]*", "", sql).split(";") if s.strip()]
+
+    assert len(statements) == 2
+    assert statements[0].startswith(
+        "ALTER TABLE default.otel_metrics_sum ADD PROJECTION IF NOT EXISTS counter_metric_time "
+    )
+    assert "ORDER BY (MetricName, ServiceName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix)" in statements[0]
+    assert statements[0].endswith("WITH SETTINGS (index_granularity = 512)")
+    assert statements[1] == "ALTER TABLE default.otel_metrics_sum MATERIALIZE PROJECTION counter_metric_time"
 
 
 def test_no_other_ddl_or_chart_file_sets_ttl_under_30_days():
