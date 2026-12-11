@@ -33,6 +33,13 @@ def test_fingerprint_preserves_order_nulls_and_exact_money():
         fingerprint([("2026-02", "10.003")], "sm")
 
 
+def test_translations_cover_all_legacy_queries_and_reference_results():
+    legacy = {path.stem for path in (ROOT / "legacy").glob("*.sql")}
+    translated = {path.stem for path in (ROOT / "translated").glob("*.sql")}
+    expected = json.loads((ROOT / "expected.json").read_text())
+    assert translated == legacy == set(expected) == set(KINDS)
+
+
 def test_report_interleaves_inputs_and_suppresses_metrics_on_parity_failure(tmp_path):
     translations = tmp_path / "translations"
     translations.mkdir()
