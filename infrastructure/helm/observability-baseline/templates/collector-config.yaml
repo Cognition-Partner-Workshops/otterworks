@@ -189,6 +189,10 @@ data:
         timeout: 5s
         send_batch_size: 512
         send_batch_max_size: 1024
+      batch/clickhouse:
+        timeout: 20s
+        send_batch_size: 1024
+        send_batch_max_size: 1024
     exporters:
       otlphttp/clickstack:
         endpoint: http://clickstack:4318
@@ -254,7 +258,7 @@ data:
       pipelines:
         logs/clickstack:
           receivers: [otlp]
-          processors: [memory_limiter, transform/logs_loki_labels, groupbyattrs/logs, transform/logs, transform/redact_share_tokens, batch]
+          processors: [memory_limiter, transform/logs_loki_labels, groupbyattrs/logs, transform/logs, transform/redact_share_tokens, batch/clickhouse]
           exporters: [otlphttp/clickstack]
         metrics/clickstack:
           receivers: [otlp]
@@ -262,7 +266,7 @@ data:
           exporters: [otlphttp/clickstack]
         traces/clickstack:
           receivers: [otlp]
-          processors: [memory_limiter, transform/redact_share_tokens, batch]
+          processors: [memory_limiter, transform/redact_share_tokens, batch/clickhouse]
           exporters: [otlphttp/clickstack]
         {{- if $legacyEnabled }}
         {{- $signals := .Values.collector.legacyExporter.signals | default (list "logs" "metrics" "traces") }}
