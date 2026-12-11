@@ -36,6 +36,14 @@ replica over HTTP(S). Optionally set `ANALYTICS_CLICKHOUSE_USER` and
 reads stay in PostgreSQL. In both cases writes and their daily rollups stay in PostgreSQL.
 
 The repository executes the SQL under `src/main/resources/clickhouse` directly.
+When upgrading an existing replica, run the updated copy job successfully before
+enabling the new queries. The job stages the typed events table, then exchanges
+it with the live table only after the copy succeeds. The epoch-nanosecond string
+is retained for existing readers and the HTTP response contract.
+
+See [the local benchmark](../docs/clickhouse-benchmark.md) for the before/after
+measurements and result-parity checks.
+
 For controlled comparisons, use the same snapshot and cutoff for both runs, and use
 known user/document IDs for the point queries. For example:
 

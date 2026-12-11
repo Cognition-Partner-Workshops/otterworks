@@ -19,22 +19,28 @@ ch() {
         clickhouse-client --database app_analytics --max_threads 2 "$@"
 }
 
+stage() {
+    local target=$1 select=$2
+    pg "COPY ($select) TO STDOUT WITH (FORMAT CSV, NULL '\\N')" |
+        ch --query "INSERT INTO app_analytics.${target} FORMAT CSV"
+}
+
+k3s kubectl -n otterworks-clickhouse exec -i deployment/clickstack -- \
+    clickhouse-client --query "DROP TABLE IF EXISTS app_analytics.analytics_events_incoming_native"
 k3s kubectl -n otterworks-clickhouse exec -i deployment/clickstack -- \
     clickhouse-client --multiquery < "$root/src/main/resources/clickhouse/schema.sql"
 
-stage() {
-    local table=$1 select=$2
+for table in users documents; do
     ch --query "CREATE TABLE IF NOT EXISTS app_analytics.${table}_incoming AS app_analytics.${table}"
     ch --query "TRUNCATE TABLE app_analytics.${table}_incoming"
-    pg "COPY ($select) TO STDOUT WITH (FORMAT CSV, NULL '\\N')" |
-        ch --query "INSERT INTO app_analytics.${table}_incoming FORMAT CSV"
-}
+done
+stage users_incoming "SELECT id, created_at FROM public.users"
+stage documents_incoming "SELECT id, content_type, created_at FROM public.documents"
+stage analytics_events_incoming_native "SELECT id, event_id, event_type, user_id, resource_id, resource_type, metadata, occurred_at FROM analytics.analytics_events"
 
-stage users "SELECT id, created_at FROM public.users"
-stage documents "SELECT id, content_type, created_at FROM public.documents"
-stage analytics_events "SELECT id, event_id, event_type, user_id, resource_id, resource_type, metadata, occurred_at FROM analytics.analytics_events"
-
-for table in users documents analytics_events; do
+for table in users documents; do
     ch --query "EXCHANGE TABLES app_analytics.${table} AND app_analytics.${table}_incoming"
     ch --query "TRUNCATE TABLE app_analytics.${table}_incoming"
 done
+ch --query "EXCHANGE TABLES app_analytics.analytics_events AND app_analytics.analytics_events_incoming_native"
+ch --query "DROP TABLE app_analytics.analytics_events_incoming_native"
