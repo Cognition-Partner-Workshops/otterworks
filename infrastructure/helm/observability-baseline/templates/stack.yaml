@@ -1,7 +1,7 @@
 {{- if ne .Release.Namespace "otterworks-clickhouse" }}
 {{- fail "This chart is only for the otterworks-clickhouse tenant" }}
 {{- end }}
-{{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "330m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "100m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
+{{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "250m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "50m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
 ---
 apiVersion: apps/v1
 kind: Deployment
