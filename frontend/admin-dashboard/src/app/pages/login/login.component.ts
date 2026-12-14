@@ -67,7 +67,12 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       min-height: 100vh;
       padding: 32px 16px;
-      background: linear-gradient(135deg, #150404 0%, #504343 100%);
+      background-color: #061a3a;
+      background-image:
+        radial-gradient(circle at 78% 45%, rgba(56, 152, 255, 0.45) 0%, rgba(56, 152, 255, 0) 32%),
+        radial-gradient(rgba(120, 180, 255, 0.28) 1px, transparent 1.5px),
+        linear-gradient(110deg, #04122b 0%, #0a2550 55%, #0b3a7a 100%);
+      background-size: auto, 24px 24px, auto;
     }
 
     .login-card {

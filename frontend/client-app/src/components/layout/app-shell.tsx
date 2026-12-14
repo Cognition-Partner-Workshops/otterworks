@@ -30,7 +30,7 @@ export function AppShell({ children }: AppShellProps) {
       >
         <ConceptBanner />
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 h-12 border-b border-[#ddd] bg-white">
+        <header className="sticky top-0 z-30 h-14 border-b border-[#ddd] bg-white">
           <div className="flex items-center justify-between h-full px-3 lg:px-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
@@ -43,7 +43,7 @@ export function AppShell({ children }: AppShellProps) {
               <div className="hidden shrink-0 lg:flex">
                 <BrandLockup />
               </div>
-              <div className="w-full min-w-0 max-w-xl">
+              <div className="w-full min-w-0 max-w-2xl">
                 <SearchBar />
               </div>
             </div>
@@ -58,7 +58,7 @@ export function AppShell({ children }: AppShellProps) {
               </a>
               <NotificationBell />
               {user && (
-                <span className="hidden lg:block px-2 text-xs text-gray-600 truncate max-w-[160px]">
+                <span className="hidden lg:block px-2 text-sm text-gray-700 truncate max-w-[160px]">
                   {user.displayName}
                 </span>
               )}

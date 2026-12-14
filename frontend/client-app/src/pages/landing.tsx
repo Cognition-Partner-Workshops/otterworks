@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { ConceptBanner } from "@/components/layout/concept-banner";
 import { BrandLockup } from "@/components/ui/brand-lockup";
@@ -14,61 +16,96 @@ import {
 } from "@/lib/corporate";
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    const target = q ? `/search?q=${encodeURIComponent(q)}` : "/search";
+    navigate(localStorage.getItem("otter_access_token") ? target : "/login");
+  };
+
   return (
     <main className="min-h-screen bg-[#f5f5f5] text-gray-800">
       <ConceptBanner />
       <header className="border-b border-[#ddd] bg-white">
-        <nav aria-label="Product navigation" className="border-b border-[#ddd]">
-          <div className="mx-auto flex h-11 max-w-6xl items-stretch gap-6 overflow-x-auto px-4 text-base">
-            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#150404] font-medium text-[#150404]">
-              Document Center
-            </span>
-            <a href="/admin/" className="flex shrink-0 items-center text-gray-600 hover:text-[#150404]">
-              Operations Console
-            </a>
-            <span className="flex shrink-0 items-center text-gray-600">Solutions</span>
-            <span className="flex shrink-0 items-center text-gray-600">Services</span>
-            <span className="flex shrink-0 items-center text-gray-600">Insights</span>
-          </div>
-        </nav>
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="CDW Document Center home">
+        <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+          <Link to="/" aria-label="CDW Document Center home" className="shrink-0">
             <BrandLockup />
           </Link>
-          <nav className="flex w-full items-center justify-end gap-2 sm:w-auto">
+          <form
+            role="search"
+            onSubmit={handleSearch}
+            className="relative order-last w-full min-w-0 md:order-none md:w-auto md:flex-1"
+          >
+            <input
+              type="search"
+              name="q"
+              aria-label="Search documents"
+              placeholder="What can we help you find today?"
+              className="h-12 w-full rounded-full border border-transparent bg-[#f3f2f2] pl-5 pr-12 text-base text-[#150404] placeholder:text-gray-600 focus:border-[#150404] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Search"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600 hover:text-[#150404]"
+            >
+              <Search size={18} />
+            </button>
+          </form>
+          <nav className="ml-auto flex items-center gap-2">
             <a
               href="/login"
-              className="border border-otter-600 text-sm transition hover:bg-otter-50"
+              className="border border-otter-600 text-base transition hover:bg-otter-50"
             >
               Sign In
             </a>
             <a
               href="/register"
-              className="bg-otter-600 text-sm text-white transition hover:bg-otter-700"
+              className="bg-otter-600 text-base text-white transition hover:bg-otter-700"
             >
               Create Account
             </a>
           </nav>
         </div>
+        <nav aria-label="Product navigation" className="border-t border-[#ddd]">
+          <div className="mx-auto flex h-12 max-w-7xl items-stretch gap-6 overflow-x-auto px-4 text-base">
+            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#cc0000] font-semibold text-[#150404]">
+              Document Center
+            </span>
+            <a href="/admin/" className="flex shrink-0 items-center text-[#150404] hover:text-[#cc0000]">
+              Operations Console
+            </a>
+            <span className="flex shrink-0 items-center text-[#150404]">Solutions</span>
+            <span className="flex shrink-0 items-center text-[#150404]">Services</span>
+            <span className="flex shrink-0 items-center text-[#150404]">Insights</span>
+          </div>
+        </nav>
       </header>
 
       {/* Hero */}
       <section className="brand-gradient text-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-[minmax(280px,360px)_1fr] md:gap-16 md:py-16">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-[1fr_minmax(280px,380px)] md:gap-16 md:py-14">
+          <div className="py-2">
+            <h1 className="mb-5 font-display text-[32px] leading-tight text-white sm:text-[40px]">
+              Document Center
+            </h1>
+            <p className="max-w-2xl text-lg leading-relaxed text-white">
+              {COMPANY.tagline}. Secure file storage, collaborative documents and
+              enterprise search under a single audit trail.
+            </p>
+            <a
+              href="/register"
+              className="mt-7 inline-block bg-accent-500 text-base text-white transition hover:bg-accent-600"
+            >
+              Create Account
+            </a>
+          </div>
           <div className="rounded-[8px] bg-white p-6 text-gray-800 shadow-lg">
             <h2 className="mb-5 text-xl font-semibold text-[#150404]">
               Sign in to your account
             </h2>
             <SignInForm idPrefix="landing-" />
-          </div>
-          <div className="py-2">
-            <h1 className="mb-5 text-4xl font-light leading-tight text-white sm:text-5xl">
-              Document Center
-            </h1>
-            <p className="max-w-2xl text-lg leading-relaxed text-white/90">
-              {COMPANY.tagline}. Secure file storage, collaborative documents and
-              enterprise search under a single audit trail.
-            </p>
           </div>
         </div>
       </section>
@@ -200,8 +237,8 @@ function Section({
 }>) {
   return (
     <section id={id} className={alt ? "bg-white" : "bg-otter-50"}>
-      <div className="max-w-6xl mx-auto px-4 py-14">
-        <h2 className="mb-2 text-center text-xl font-bold text-[#150404]">{title}</h2>
+      <div className="max-w-7xl mx-auto px-4 py-14">
+        <h2 className="mb-2 text-center text-2xl font-semibold text-[#150404]">{title}</h2>
         <div className="w-10 h-0.5 bg-accent-500 mx-auto mb-8" />
         {children}
       </div>
