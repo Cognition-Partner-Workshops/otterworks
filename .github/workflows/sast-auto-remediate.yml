@@ -43,7 +43,7 @@ jobs:
       attempt_count: ${{ steps.counter.outputs.attempt_count }}
       exceeded_max: ${{ steps.counter.outputs.exceeded_max }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
       - name: Count prior fix attempts
         id: counter
@@ -118,7 +118,7 @@ jobs:
 
       - name: Upload scan artifact
         if: steps.parse.outputs.has_findings == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: trivy-results
           path: trivy-results.json
@@ -273,12 +273,12 @@ jobs:
     outputs:
       gate_failed: ${{ steps.gate.outputs.gate_failed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           fetch-depth: 0
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

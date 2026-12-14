@@ -11,6 +11,10 @@ base_images:
     runtime: java-war
     stage: runtime
     image: docker.io/library/tomcat:9.0-jre8-temurin-jammy@sha256:9b9b6ad5364db67f511d0e1501b4e4a50d4cc5a90dd03765feb0c4d04b38cd00
+  - name: temurin-21-jre
+    runtime: java-jar
+    stage: runtime
+    image: docker.io/library/eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
   - name: temurin-17-jre
     runtime: java-jar
     stage: runtime
@@ -40,3 +44,23 @@ base_images:
     runtime: java
     stage: build
     image: docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584
+  - name: maven-3.9-jdk21
+    runtime: java
+    stage: build
+    image: docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+  - name: maven-3.9.9-jdk21
+    runtime: java
+    stage: build
+    image: docker.io/library/maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e
+  - name: gradle-8.14.8-jdk21
+    runtime: java
+    stage: build
+    image: docker.io/library/gradle:8.14.8-jdk21@sha256:0e135e8bed414358490af1b62ebc251d9608e8824798e40118cbc47f0f3dc016
+  - name: sbt-jdk21
+    runtime: java
+    stage: build
+    image: docker.io/sbtscala/scala-sbt:eclipse-temurin-21_1.x@sha256:c887253741ca92b122d4949ea26cb153a7d26396388907fa65bf41a3836e6167
+  - name: sbt-1.10.2-jdk21-jammy
+    runtime: java
+    stage: build
+    image: docker.io/sbtscala/scala-sbt:eclipse-temurin-jammy-21.0.2_13_1.10.2_3.4.3@sha256:811db93daf975c767163abfd74599c4b9b1ad875b5e5045910db02005fe59565
