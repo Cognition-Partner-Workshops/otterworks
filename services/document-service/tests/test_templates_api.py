@@ -5,6 +5,20 @@ import uuid
 import pytest
 from httpx import AsyncClient
 
+from tests.conftest import auth_headers
+
+
+async def _create_template(client: AsyncClient) -> str:
+    resp = await client.post(
+        "/api/v1/templates/",
+        json={
+            "name": "Blank Doc",
+            "content": "Start typing here...",
+            "created_by": str(uuid.uuid4()),
+        },
+    )
+    return resp.json()["id"]
+
 
 @pytest.mark.asyncio
 async def test_create_template(client: AsyncClient):
@@ -70,3 +84,45 @@ async def test_create_from_template_not_found(client: AsyncClient, owner_id: uui
         json={"title": "Orphan", "owner_id": str(owner_id)},
     )
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_create_from_template_rejects_other_users_owner_id(anon_client: AsyncClient):
+    """User B cannot create a template document owned by user A."""
+    user_a, user_b = uuid.uuid4(), uuid.uuid4()
+    template_id = await _create_template(anon_client)
+
+    resp = await anon_client.post(
+        f"/api/v1/documents/from-template/{template_id}",
+        json={"title": "Planted", "owner_id": str(user_a)},
+        headers=auth_headers(user_b),
+    )
+    assert resp.status_code == 403
+
+    listed = await anon_client.get("/api/v1/documents/", headers=auth_headers(user_a))
+    assert listed.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_create_from_template_owner_is_caller(anon_client: AsyncClient):
+    user_b = uuid.uuid4()
+    template_id = await _create_template(anon_client)
+
+    resp = await anon_client.post(
+        f"/api/v1/documents/from-template/{template_id}",
+        json={"title": "Mine"},
+        headers=auth_headers(user_b),
+    )
+    assert resp.status_code == 201
+    assert resp.json()["owner_id"] == str(user_b)
+
+
+@pytest.mark.asyncio
+async def test_create_from_template_requires_auth(anon_client: AsyncClient, owner_id: uuid.UUID):
+    template_id = await _create_template(anon_client)
+
+    resp = await anon_client.post(
+        f"/api/v1/documents/from-template/{template_id}",
+        json={"title": "Anon", "owner_id": str(owner_id)},
+    )
+    assert resp.status_code == 401
