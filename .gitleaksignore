@@ -6,3 +6,6 @@
 3e3bb913f964e56dc9a9e16d4130abbc690c008d:infrastructure/terraform/azure/containerapps.tf:hashicorp-tf-password:171
 # Cypress auth fixture value is mock test data.
 b2af9224bda84f9a66c3c4fdf33cc4008520ad8f:tests/legacy-suites/cypress/cypress/fixtures/auth-tokens.json:generic-api-key:2
+# ACM key_algorithm enum (ECDSA P-384), not a secret.
+58250812a3bfc2f88cde185b4ad7d30b90d4e7bd:infrastructure/terraform/legacy-portal-ec2/alb.tf:generic-api-key:14
+58250812a3bfc2f88cde185b4ad7d30b90d4e7bd:infrastructure/terraform/legacy-portal-ec2/tests/alb_tls.tftest.hcl:generic-api-key:34
