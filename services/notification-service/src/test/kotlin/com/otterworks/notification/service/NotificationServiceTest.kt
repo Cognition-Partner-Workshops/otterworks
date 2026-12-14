@@ -14,6 +14,8 @@ import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NotificationServiceTest {
@@ -27,6 +29,15 @@ class NotificationServiceTest {
         emailSender = emailSender,
         webSocketManager = webSocketManager,
         meterRegistry = null,
+    )
+
+    private val ownedNotification = Notification(
+        id = "n-1",
+        userId = "user-1",
+        type = "file_shared",
+        title = "File Shared",
+        message = "A file was shared",
+        createdAt = "2024-01-01T00:00:00Z",
     )
 
     @Test
@@ -212,9 +223,21 @@ class NotificationServiceTest {
     }
 
     @Test
-    fun `markAsRead delegates to repository`() = runTest {
+    fun `markAsRead delegates to repository for the owner`() = runTest {
+        coEvery { repository.getNotificationById("n-1") } returns ownedNotification
         coEvery { repository.markAsRead("n-1") } returns true
-        assertTrue(service.markAsRead("n-1"))
+        assertTrue(service.markAsRead("n-1", "user-1"))
+    }
+
+    @Test
+    fun `by-id operations refuse a notification owned by another user`() = runTest {
+        coEvery { repository.getNotificationById("n-1") } returns ownedNotification
+
+        assertNull(service.getNotificationById("n-1", "user-2"))
+        assertFalse(service.markAsRead("n-1", "user-2"))
+        assertFalse(service.deleteNotification("n-1", "user-2"))
+        coVerify(exactly = 0) { repository.markAsRead(any()) }
+        coVerify(exactly = 0) { repository.deleteNotification(any()) }
     }
 
     @Test

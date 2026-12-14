@@ -7,6 +7,7 @@ import com.otterworks.notification.service.NotificationService
 import com.otterworks.notification.websocket.WebSocketManager
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -34,6 +35,16 @@ data class ErrorResponse(val error: String)
 @Serializable
 data class MarkAllReadResponse(val markedCount: Int)
 
+/** The gateway-set X-User-ID header is the only source of caller identity. */
+private suspend fun ApplicationCall.callerId(): String? {
+    val userId = request.headers["X-User-ID"]
+    if (userId.isNullOrBlank()) {
+        respond(HttpStatusCode.Unauthorized, ErrorResponse("X-User-ID header is required"))
+        return null
+    }
+    return userId
+}
+
 fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
     val notificationService by inject<NotificationService>()
     val webSocketManager by inject<WebSocketManager>()
@@ -52,11 +63,7 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
 
         route("/api/v1/notifications") {
             get {
-                val userId = call.request.headers["X-User-ID"] ?: call.request.queryParameters["user_id"]
-                if (userId.isNullOrBlank()) {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("user_id is required (via X-User-ID header or query parameter)"))
-                    return@get
-                }
+                val userId = call.callerId() ?: return@get
 
                 val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
                 val pageSize = call.request.queryParameters["page_size"]?.toIntOrNull() ?: 20
@@ -75,11 +82,7 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
             }
 
             get("/unread-count") {
-                val userId = call.request.headers["X-User-ID"] ?: call.request.queryParameters["user_id"]
-                if (userId.isNullOrBlank()) {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("user_id is required (via X-User-ID header or query parameter)"))
-                    return@get
-                }
+                val userId = call.callerId() ?: return@get
 
                 val count = notificationService.getUnreadCount(userId)
                 call.respond(UnreadCountResponse(userId = userId, unreadCount = count))
@@ -90,8 +93,9 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
                     HttpStatusCode.BadRequest,
                     ErrorResponse("Notification ID is required"),
                 )
+                val userId = call.callerId() ?: return@get
 
-                val notification = notificationService.getNotificationById(id)
+                val notification = notificationService.getNotificationById(id, userId)
                 if (notification != null) {
                     call.respond(notification)
                 } else {
@@ -104,8 +108,9 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
                     HttpStatusCode.BadRequest,
                     ErrorResponse("Notification ID is required"),
                 )
+                val userId = call.callerId() ?: return@put
 
-                val success = notificationService.markAsRead(id)
+                val success = notificationService.markAsRead(id, userId)
                 if (success) {
                     call.respond(HttpStatusCode.NoContent)
                 } else {
@@ -114,11 +119,7 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
             }
 
             put("/read-all") {
-                val userId = call.request.headers["X-User-ID"] ?: call.request.queryParameters["user_id"]
-                if (userId.isNullOrBlank()) {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("user_id is required (via X-User-ID header or query parameter)"))
-                    return@put
-                }
+                val userId = call.callerId() ?: return@put
 
                 val count = notificationService.markAllAsRead(userId)
                 call.respond(MarkAllReadResponse(markedCount = count))
@@ -129,8 +130,9 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
                     HttpStatusCode.BadRequest,
                     ErrorResponse("Notification ID is required"),
                 )
+                val userId = call.callerId() ?: return@delete
 
-                val success = notificationService.deleteNotification(id)
+                val success = notificationService.deleteNotification(id, userId)
                 if (success) {
                     call.respond(HttpStatusCode.NoContent)
                 } else {
@@ -141,20 +143,21 @@ fun Application.configureRouting(prometheusRegistry: PrometheusMeterRegistry) {
 
         route("/api/v1/preferences") {
             get {
-                val userId = call.request.headers["X-User-ID"] ?: call.request.queryParameters["user_id"]
-                if (userId.isNullOrBlank()) {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("user_id is required (via X-User-ID header or query parameter)"))
-                    return@get
-                }
+                val userId = call.callerId() ?: return@get
 
                 val preferences = notificationService.getPreferences(userId)
                 call.respond(preferences)
             }
 
             put {
+                val userId = call.callerId() ?: return@put
                 val request = call.receive<NotificationPreferenceRequest>()
+                if (request.userId != null && request.userId != userId) {
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("userId does not match the authenticated user"))
+                    return@put
+                }
                 notificationService.updatePreferences(
-                    userId = request.userId,
+                    userId = userId,
                     eventType = request.eventType,
                     channels = request.channels,
                 )
