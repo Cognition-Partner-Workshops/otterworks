@@ -35,6 +35,6 @@ variable "oidc_provider_url" {
 }
 
 variable "service_accounts" {
-  description = "Map of service account name to IAM policy JSON document"
+  description = "Map of service account name to IAM policy JSON document; null creates the role with no inline policy"
   type        = map(string)
 }

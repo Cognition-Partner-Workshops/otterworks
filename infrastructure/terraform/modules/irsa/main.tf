@@ -58,7 +58,7 @@ resource "aws_iam_role" "service_account" {
 }
 
 resource "aws_iam_role_policy" "service_account" {
-  for_each = var.service_accounts
+  for_each = { for name, policy in var.service_accounts : name => policy if policy != null }
 
   name   = "${var.project}-${each.key}-policy"
   role   = aws_iam_role.service_account[each.key].id
