@@ -84,8 +84,10 @@ resource "aws_lb_listener" "https" {
   load_balancer_arn = aws_lb.this.arn
   port              = 443
   protocol          = "HTTPS"
-  ssl_policy        = "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09"
-  certificate_arn   = aws_acm_certificate_validation.this.certificate_arn
+  # TLS 1.3 only, hybrid ML-KEM key exchange. The Semgrep rule's allowlist of
+  # policy names predates the PQ policies, so it reports this one as insecure.
+  ssl_policy      = "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09" # nosemgrep: terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version
+  certificate_arn = aws_acm_certificate_validation.this.certificate_arn
 
   routing_http_response_strict_transport_security_header_value = "max-age=31536000"
 
