@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billing migration parity | OtterWorks</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #f1f5f9; color: #17283b; font: 16px/1.5 system-ui, sans-serif; margin: 0; }
+    main { max-width: 1060px; margin: auto; padding: 24px; }
+    h1, h2 { margin: 0; line-height: 1.2; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); letter-spacing: -.035em; }
+    h2 { font-size: 1.22rem; }
+    p { margin: 7px 0; color: #47576c; }
+    a { color: #164f93; }
+    .eyebrow { color: #215894; font-size: .78rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .row, .stats { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .stats { justify-content: flex-start; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { background: #fff; border: 1px solid #d8e1ed; border-radius: 14px; padding: 16px; }
+    .toolbar { margin: 13px 0; }
+    .refresh { background: #194e86; color: white; padding: 6px 13px; border-radius: 8px; text-decoration: none; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 30px; font-size: .84rem; font-weight: 700; }
+    .good { background: #d9f4e7; color: #115339; }
+    .bad { background: #fce6e7; color: #8b2730; }
+    .neutral { background: #e8eef5; color: #43566e; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .9rem; text-align: left; }
+    th, td { padding: 6px 4px; border-bottom: 1px solid #e3eaf3; }
+    th { color: #44556b; }
+    #checked { font-size: .81rem; }
+    .report { margin-top: 14px; }
+    .report p { font-size: .88rem; }
+    @media (max-width: 690px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">OtterWorks · Modernization demo</p>
+      <h1>Billing migration parity</h1>
+      <p>Two running services, one plan catalog. Compare live responses and review the saved replay results.</p>
+    </header>
+    <div class="toolbar row">
+      $catalog_status
+      <a class="refresh" href="/">Refresh live data</a>
+    </div>
+    <section class="grid" aria-label="Live plan catalogs">
+      $legacy
+      $modern
+    </section>
+    <p id="checked">Live endpoints checked $checked</p>
+    <section class="card report" aria-labelledby="report-title">
+      <h2 id="report-title">Stored-procedure replay</h2>
+      <p>Extracted service results compared with recorded legacy behavior.</p>
+      $report
+    </section>
+  </main>
+</body>
+</html>

@@ -20,6 +20,26 @@ The Makefile derives the Postgres and HTTP host ports from `NS`, so separate
 namespaces can run concurrently. Use `OUTPUT_DIR` when recording isolated
 fixtures for a namespace-specific verification run.
 
+## Live comparison demo
+
+From the repository root:
+
+```bash
+make procs-up NS=dev
+make procs-rules-gate ALL=1
+make procs-parity NS=dev
+python3 procs/harness/demo.py
+```
+
+Open `http://127.0.0.1:8098/` for the live plan catalogs and health from both
+running services and the separate, saved replay results. **Refresh live data**
+fetches both catalogs again; it does not run replay or reset either database.
+Run replay against the namespace you are demonstrating to update the shared
+report under `procs/reports/`. For a different namespace, pass
+`--namespace <NS>` to the demo server.
+
+## Client app fixture
+
 The client Vite server proxies `/billing-api/*` to the extracted service. With
 the default `NS=dev` stack, run the client command above and open
 `http://localhost:3000/billing/plans`; no billing URL environment variable is
