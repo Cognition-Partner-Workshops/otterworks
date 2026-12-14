@@ -1,4 +1,4 @@
-FROM gradle:8.14.8-jdk17 AS builder
+FROM gradle:8.14.9-jdk17 AS builder
 
 WORKDIR /app
 COPY build.gradle settings.gradle ./
@@ -9,7 +9,10 @@ COPY src ./src
 RUN gradle bootJar --no-daemon
 
 FROM eclipse-temurin:17.0.21.1_2-jre-jammy
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --only-upgrade libc-bin libc6 locales \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/build/libs/*.jar app.jar
 

@@ -11,7 +11,7 @@ RUN dotnet publish -c Release -o /out
 # libraries that do not load on musl/Alpine.
 FROM mcr.microsoft.com/dotnet/aspnet:8.0.34-noble
 RUN apt-get update \
-    && apt-get install -y --only-upgrade libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
+    && apt-get install -y --only-upgrade libc-bin libc6 libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
     && apt-get install -y --no-install-recommends curl libxml2 libicu74 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

@@ -1,4 +1,4 @@
-FROM node:22.23.5-alpine AS builder
+FROM node:22.24.0-alpine AS builder
 
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
@@ -6,7 +6,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine
 USER 0
 RUN apk upgrade --no-cache
 USER 101
