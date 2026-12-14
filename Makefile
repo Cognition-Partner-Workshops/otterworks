@@ -653,3 +653,17 @@ lp-ec2-down: ## Destroy the run's legacy-portal EC2 stack (RUN=)
 
 lp-ec2-verify-clean: ## Prove nothing tagged or named with the run token remains (RUN=)
 	@$(LP_EC2) verify-clean
+
+.PHONY: dw-copy-load dw-copy-reference dw-copy-benchmark
+DW_PYTHON ?= python3
+DW_REPEATS ?= 3
+DW_REPORT ?= warehouse/clickhouse/reports
+
+dw-copy-load: ## Load the copied warehouse fixture into the hosted ClickHouse tenant
+	$(DW_PYTHON) warehouse/clickhouse/hosted.py load
+
+dw-copy-reference: ## Regenerate source-side result fingerprints and reference replay metrics
+	$(DW_PYTHON) warehouse/clickhouse/reference.py
+
+dw-copy-benchmark: ## Check hosted translations (DW_TRANSLATIONS=<dir>, DW_REPEATS=3)
+	$(DW_PYTHON) warehouse/clickhouse/benchmark.py --translations "$(DW_TRANSLATIONS)" --repeats "$(DW_REPEATS)" --output "$(DW_REPORT)"
