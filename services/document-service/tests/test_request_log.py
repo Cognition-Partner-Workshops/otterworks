@@ -1,5 +1,6 @@
 """The per-request debug log never retains request credentials."""
 
+import errno
 import json
 import uuid
 
@@ -107,3 +108,44 @@ async def test_large_stream_is_delivered_whole_but_only_a_prefix_is_logged(
     record = json.loads(log_file.read_text())
     assert len(record["response"]) == RESPONSE_CAPTURE_BYTES
     assert record["response_truncated"] is True
+
+
+def test_request_log_rotates_and_stays_bounded(tmp_path) -> None:
+    max_bytes = 1024
+    backup_count = 2
+    log = RequestLog(str(tmp_path), max_bytes=max_bytes, backup_count=backup_count)
+
+    for i in range(30):
+        log.append({"seq": i, "payload": "x" * 256})
+
+    files = [p for p in tmp_path.iterdir() if p.is_file()]
+    total_bytes = sum(p.stat().st_size for p in files)
+    assert len(files) <= backup_count + 1
+    assert total_bytes <= max_bytes * (backup_count + 1)
+    assert log._bytes == total_bytes
+
+
+@pytest.mark.asyncio
+async def test_request_log_write_failure_does_not_fail_request(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = RequestLog(str(tmp_path))
+
+    def _fail_enospc(_record: dict) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(log, "append", _fail_enospc)
+    monkeypatch.setattr(request_log_module, "flag_active", lambda key: key == FLAG_REQUEST_LOG)
+    monkeypatch.setattr(request_log_module, "request_log", log)
+
+    app = FastAPI()
+    request_log_module.install(app)
+
+    @app.get("/items")
+    async def items() -> dict[str, int]:
+        return {"total": 42}
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        resp = await ac.get("/items")
+    assert resp.status_code == 200
+    assert resp.json() == {"total": 42}
