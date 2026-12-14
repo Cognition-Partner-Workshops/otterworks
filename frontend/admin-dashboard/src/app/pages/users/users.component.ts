@@ -136,7 +136,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
   `,
   styles: [`
     .page-container { padding: 0; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 24px; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin-bottom: 24px; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .toolbar { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -157,7 +157,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
     .user-cell { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
     .user-avatar { color: #bdbdbd; font-size: 36px; width: 36px; height: 36px; }
     .user-name { font-weight: 500; }
-    .user-email { font-size: 0.8rem; color: #999; }
+    .user-email { font-size: 0.8rem; color: #6b6b94; }
 
     .role-chip, .status-chip {
       padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;

@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Customer concept skin: atmosphere blue, sky-blue and green accents, brand font stack.
+// Customer concept skin: atmosphere blue, sky-blue accent, open grotesque font.
 const config: Config = {
   content: [
     "./index.html",
@@ -33,14 +33,19 @@ const config: Config = {
           900: "#00003d",
         },
         accent: {
-          400: "#0ad64f",
+          400: "#7aa7ff",
           500: "#4181ff",
           600: "#3467cc",
         },
         link: "#3467cc",
+        gray: { 500: "#4a4a78", 600: "#333364", 700: "#262657", 800: "#14144a", 900: "#00003d" },
+      },
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.125rem" }],
+        sm: ["0.9375rem", { lineHeight: "1.375rem" }],
       },
       fontFamily: {
-        sans: ['"GE Sons"', "gesons-regular", '"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
+        sans: ['"Hanken Grotesk Variable"', '"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
       },
     },
   },

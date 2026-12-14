@@ -17,56 +17,54 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f5f5f5] text-gray-800">
       <ConceptBanner />
-      <header className="border-b border-[#00003d] bg-[#00003d]">
-        <nav aria-label="Product navigation" className="border-b border-white/15">
-          <div className="mx-auto flex h-11 max-w-6xl items-stretch gap-6 overflow-x-auto px-4 text-base">
-            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#0ad64f] font-medium text-white">
-              Document Center
-            </span>
-            <a href="/admin/" className="flex shrink-0 items-center text-white/75 hover:text-white">
-              Operations Console
-            </a>
-            <span className="flex shrink-0 items-center text-white/75">Help</span>
-          </div>
+      <header className="flex flex-wrap items-center gap-x-10 gap-y-3 bg-[#00003d] px-5 py-4 text-white sm:px-10">
+        <Link to="/" aria-label="GE Aerospace Document Center home">
+          <BrandLockup />
+        </Link>
+        <nav aria-label="Product navigation" className="brand-nav hidden items-center gap-8 text-[17px] md:flex">
+          <span aria-current="page" className="shrink-0 border-b border-white pb-0.5 text-white">
+            Document Center
+          </span>
+          <a href="/admin/" className="shrink-0 text-white/85 hover:text-white">
+            Operations Console
+          </a>
+          <span className="shrink-0 text-white/85">Help</span>
         </nav>
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="GE Aerospace Document Center home">
-            <BrandLockup />
-          </Link>
-          <nav className="flex w-full items-center justify-end gap-2 sm:w-auto">
-            <a
-              href="/login"
-              className="rounded-[22px] border border-white bg-transparent px-6 py-2 text-sm font-medium text-white transition hover:bg-white/10"
-            >
-              Sign In
-            </a>
-            <a
-              href="/register"
-              className="bg-accent-500 text-sm text-white transition hover:bg-accent-600"
-            >
-              Create Account
-            </a>
-          </nav>
-        </div>
+        <nav className="ml-auto flex items-center gap-2">
+          <a
+            href="/login"
+            className="rounded-[22px] border border-white bg-transparent px-6 py-2 text-sm font-medium text-white transition hover:bg-white/10"
+          >
+            Sign In
+          </a>
+          <a
+            href="/register"
+            className="rounded-[22px] border border-white bg-white px-6 py-2 text-sm font-medium text-[#00003d] transition hover:bg-white/90"
+          >
+            Create Account
+          </a>
+        </nav>
       </header>
-
-      {/* Hero */}
-      <section className="hero-gradient text-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-[minmax(280px,360px)_1fr] md:gap-16 md:py-16">
-          <div className="rounded-[8px] bg-white p-6 text-gray-800 shadow-lg">
-            <h2 className="mb-5 text-xl font-semibold text-[#00003d]">
-              Sign in to your account
-            </h2>
-            <SignInForm idPrefix="landing-" />
-          </div>
-          <div className="py-2">
-            <h1 className="mb-5 text-4xl font-light leading-tight text-white sm:text-5xl">
+      {/* Hero: generated sky texture, not a photograph */}
+      <section className="hero-sky flex min-h-[560px] flex-col text-white lg:min-h-[calc(100vh-7rem)]">
+        <div className="grid flex-1 grid-cols-1 items-end gap-10 px-5 pb-12 pt-8 sm:px-10 lg:grid-cols-[1fr_minmax(320px,380px)] lg:gap-16 lg:pb-16">
+          <div>
+            <h1 className="brand-nav mb-5 text-base font-normal uppercase text-white/90">
               Document Center
             </h1>
-            <p className="max-w-2xl text-lg leading-relaxed text-white/90">
+            <p className="hero-display max-w-4xl text-white">
+              Every engine record, ready for flight
+            </p>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/90">
               {COMPANY.tagline}. Secure file storage, collaborative documents and
               enterprise search under a single audit trail.
             </p>
+          </div>
+          <div className="rounded-[8px] bg-white p-6 text-gray-800 shadow-xl">
+            <h2 className="mb-5 text-xl font-medium text-[#00003d]">
+              Sign in to your account
+            </h2>
+            <SignInForm idPrefix="landing-" />
           </div>
         </div>
       </section>
@@ -75,7 +73,7 @@ export default function Home() {
       <Section id="story" title="Our Story">
         <div className="max-w-3xl mx-auto space-y-4">
           {FOUNDING_STORY.map((paragraph) => (
-            <p key={paragraph.slice(0, 32)} className="text-sm text-gray-600 leading-relaxed">
+            <p key={paragraph.slice(0, 32)} className="text-base text-gray-600 leading-relaxed">
               {paragraph}
             </p>
           ))}
@@ -199,7 +197,7 @@ function Section({
   return (
     <section id={id} className={alt ? "bg-white" : "bg-otter-50"}>
       <div className="max-w-6xl mx-auto px-4 py-14">
-        <h2 className="mb-2 text-center text-xl font-bold text-[#00003d]">{title}</h2>
+        <h2 className="mb-3 text-center text-4xl font-light tracking-tight text-[#00003d]">{title}</h2>
         <div className="w-10 h-0.5 bg-accent-500 mx-auto mb-8" />
         {children}
       </div>
@@ -210,8 +208,8 @@ function Section({
 function Card({ title, body }: Readonly<{ title: string; body: string }>) {
   return (
     <div className="p-5 bg-white rounded border border-gray-300">
-      <h3 className="mb-1.5 text-sm font-semibold text-[#00003d]">{title}</h3>
-      <p className="text-xs text-gray-500 leading-relaxed">{body}</p>
+      <h3 className="mb-1.5 text-lg font-medium text-[#00003d]">{title}</h3>
+      <p className="text-sm text-gray-600 leading-relaxed">{body}</p>
     </div>
   );
 }

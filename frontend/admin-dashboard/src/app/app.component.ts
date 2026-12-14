@@ -56,10 +56,10 @@ import { AuthService } from './core/services/auth.service';
       align-items: center;
       justify-content: center;
       padding: 8px 16px;
-      background: #0ad64f;
+      background: #4181ff;
       color: #00003d;
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.35;
       text-align: center;
     }

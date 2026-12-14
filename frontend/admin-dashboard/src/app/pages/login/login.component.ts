@@ -113,7 +113,7 @@ import { AuthService } from '../../core/services/auth.service';
 
     .login-header p {
       margin: 8px 0 0;
-      color: #666;
+      color: #333364;
       font-size: 0.9rem;
     }
 

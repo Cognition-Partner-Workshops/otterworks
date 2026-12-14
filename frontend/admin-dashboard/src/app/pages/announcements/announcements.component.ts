@@ -125,7 +125,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
   styles: [`
     .page-container { padding: 0; }
     .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin: 0; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin: 0; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .create-form { margin-bottom: 24px; }
@@ -155,9 +155,9 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
     .priority-high { background: #fff3e0; color: #e65100; }
     .priority-critical { background: #ffebee; color: #c62828; }
 
-    .ann-status-draft { background: #eceff1; color: #546e7a; }
+    .ann-status-draft { background: #eceff1; color: #333364; }
     .ann-status-published { background: #e8f5e9; color: #2e7d32; }
-    .ann-status-archived { background: #f5f5f5; color: #999; }
+    .ann-status-archived { background: #f5f5f5; color: #6b6b94; }
 
     .audience-chip {
       display: flex; align-items: center; gap: 4px;
@@ -166,12 +166,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
 
     .audience-chip .mat-icon { font-size: 14px; width: 14px; height: 14px; }
 
-    .ann-content { color: #555; line-height: 1.6; margin: 16px 0; }
+    .ann-content { color: #333364; line-height: 1.6; margin: 16px 0; }
 
-    .ann-meta { display: flex; gap: 16px; font-size: 0.8rem; color: #999; flex-wrap: wrap; }
+    .ann-meta { display: flex; gap: 16px; font-size: 0.8rem; color: #6b6b94; flex-wrap: wrap; }
 
     .empty-state {
-      display: flex; flex-direction: column; align-items: center; padding: 60px; color: #999;
+      display: flex; flex-direction: column; align-items: center; padding: 60px; color: #6b6b94;
     }
 
     .empty-state .mat-icon { font-size: 48px; width: 48px; height: 48px; margin-bottom: 12px; }

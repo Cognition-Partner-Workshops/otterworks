@@ -234,12 +234,12 @@ export const LATEST_RUN = 'latest';
     .run-form button { margin-top: 6px; }
     .loading { display: flex; justify-content: center; padding: 32px; }
     .notice { display: flex; gap: 12px; align-items: center; padding: 16px; margin-bottom: 16px; }
-    .notice .hint { color: #52606d; font-size: 0.85rem; margin-top: 4px; }
+    .notice .hint { color: #333364; font-size: 0.85rem; margin-top: 4px; }
     .status-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 8px 0 16px; }
     .badge { padding: 6px 12px; border-radius: 4px; font-weight: 700; letter-spacing: 0.04em; }
     .badge.ok { background: #e3f9e5; color: #0f5132; }
     .badge.fail { background: #fde2e1; color: #7a1d1d; }
-    .meta { color: #52606d; font-size: 0.85rem; }
+    .meta { color: #333364; font-size: 0.85rem; }
     mat-card { margin-bottom: 16px; }
     table.grid { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
     table.grid th, table.grid td { border: 1px solid #d9e2ec; padding: 6px 8px; text-align: left; vertical-align: top; }
@@ -254,8 +254,8 @@ export const LATEST_RUN = 'latest';
     .err { max-width: 420px; word-break: break-word; }
     .sessions { list-style: none; padding: 0; margin: 0; }
     .sessions li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
-    .sessions .url { color: #52606d; font-size: 0.8rem; }
-    .empty { color: #52606d; font-style: italic; }
+    .sessions .url { color: #333364; font-size: 0.8rem; }
+    .empty { color: #333364; font-style: italic; }
   `],
 })
 export class MigrationComponent implements OnInit, OnDestroy {

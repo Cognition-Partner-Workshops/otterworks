@@ -141,7 +141,7 @@ interface NavItem {
     :host ::ng-deep .active-link {
       background: #f5f5f5 !important;
       color: #00003d !important;
-      border-left: 3px solid #0ad64f !important;
+      border-left: 3px solid #4181ff !important;
       font-weight: 600 !important;
     }
 
