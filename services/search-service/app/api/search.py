@@ -9,6 +9,7 @@ import structlog
 from flask import Blueprint, current_app, jsonify, request
 
 from app.api.health import SEARCH_COUNT
+from app.middleware.auth import caller_is_admin
 from app.services.meilisearch_client import MeiliSearchService, get_search_analytics
 
 logger = structlog.get_logger()
@@ -159,7 +160,10 @@ def advanced_search() -> tuple:
 
 @search_bp.route("/analytics", methods=["GET"])
 def search_analytics() -> tuple:
-    """Search analytics: popular queries, zero-result queries."""
+    """Search analytics: popular queries, zero-result queries (admin only)."""
+    if not caller_is_admin():
+        logger.warning("analytics_forbidden", user_id=request.headers.get("X-User-ID", ""))
+        return jsonify({"error": "forbidden"}), 403
     try:
         analytics = get_search_analytics()
         return jsonify(analytics.to_dict()), 200

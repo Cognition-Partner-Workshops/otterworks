@@ -278,7 +278,7 @@ class TestAnalyticsEndpoint:
         """Analytics endpoint returns valid schema."""
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/analytics",
-            headers={"X-User-ID": "test-user-001"},
+            headers={"X-User-ID": "test-admin-001", "X-User-Roles": "ADMIN"},
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -289,6 +289,15 @@ class TestAnalyticsEndpoint:
         assert "avg_results_per_query" in body
         assert isinstance(body["popular_queries"], list)
         assert isinstance(body["total_searches"], int)
+
+    def test_analytics_forbidden_for_regular_user(self, openapi_spec: dict[str, Any]) -> None:
+        """Analytics endpoint rejects callers without the admin role."""
+        resp = requests.get(
+            f"{BASE_URL}/api/v1/search/analytics",
+            headers={"X-User-ID": "test-user-001", "X-User-Roles": "USER"},
+        )
+        assert resp.status_code == 403
+        _validate_response(openapi_spec, resp.json(), "/api/v1/search/analytics", "get", "403")
 
 
 class TestIndexEndpoints:

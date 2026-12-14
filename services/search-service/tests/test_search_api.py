@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
+import pytest
+
+from app.config import AppConfig, AuthConfig, MeiliSearchConfig, SQSConfig
+from app.main import create_app
+
 
 class TestSearchEndpoint:
     """Tests for GET /api/v1/search/."""
@@ -159,3 +166,57 @@ class TestAnalyticsEndpoint:
         assert "zero_result_queries" in data
         assert "total_searches" in data
         assert "avg_results_per_query" in data
+
+
+class TestAnalyticsAuthorization:
+    """GET /api/v1/search/analytics is admin-only when auth is enforced."""
+
+    @pytest.fixture()
+    def auth_client(self, mock_meilisearch_client):
+        config = AppConfig(
+            service_name="search-service-test",
+            debug=True,
+            meilisearch=MeiliSearchConfig(url="http://localhost:7700", api_key=""),
+            sqs=SQSConfig(enabled=False),
+            auth=AuthConfig(service_token="svc-token", require_auth=True),
+        )
+        with patch("app.services.meilisearch_client.meilisearch.Client") as mock_cls:
+            mock_cls.return_value = mock_meilisearch_client
+            flask_app = create_app(config)
+            flask_app.config["TESTING"] = True
+            yield flask_app.test_client()
+
+    def test_regular_user_gets_403(self, auth_client):
+        response = auth_client.get(
+            "/api/v1/search/analytics",
+            headers={"X-User-ID": "user-1", "X-User-Roles": "USER"},
+        )
+        assert response.status_code == 403
+        assert "popular_queries" not in response.get_json()
+
+    def test_user_without_roles_header_gets_403(self, auth_client):
+        response = auth_client.get("/api/v1/search/analytics", headers={"X-User-ID": "user-1"})
+        assert response.status_code == 403
+
+    def test_admin_gets_200(self, auth_client):
+        response = auth_client.get(
+            "/api/v1/search/analytics",
+            headers={"X-User-ID": "admin-1", "X-User-Roles": "ADMIN,USER"},
+        )
+        assert response.status_code == 200
+        assert "popular_queries" in response.get_json()
+
+    def test_service_token_gets_200(self, auth_client):
+        response = auth_client.get(
+            "/api/v1/search/analytics", headers={"Authorization": "Bearer svc-token"}
+        )
+        assert response.status_code == 200
+
+    def test_unauthenticated_gets_401(self, auth_client):
+        assert auth_client.get("/api/v1/search/analytics").status_code == 401
+
+    def test_regular_user_can_still_search(self, auth_client):
+        response = auth_client.get(
+            "/api/v1/search/?q=test", headers={"X-User-ID": "user-1", "X-User-Roles": "USER"}
+        )
+        assert response.status_code == 200
