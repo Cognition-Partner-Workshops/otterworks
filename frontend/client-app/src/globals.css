@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --primary: #012169;
-  --primary-dark: #00174a;
+  --primary: #150404;
+  --primary-dark: #504343;
   --secondary: #666666;
-  --accent: #e31837;
+  --accent: #cc0000;
   --success: #28a745;
   --warning: #ffc107;
   --danger: #dc3545;
@@ -17,14 +17,14 @@
 }
 
 body {
-  font-family: Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-family: "Source Sans 3", "Source Sans Pro", Arial, sans-serif;
   font-size: 13.5px;
   background-color: var(--background);
   color: var(--text-primary);
 }
 
 a {
-  color: #0052c2;
+  color: #0070bc;
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
@@ -34,8 +34,8 @@ textarea {
   border-radius: 4px;
 }
 
-.bank-gradient {
-  background: linear-gradient(135deg, #c41230 0%, #7a0a26 100%);
+.brand-gradient {
+  background: linear-gradient(135deg, #150404 0%, #504343 100%);
 }
 
 button.bg-otter-600,
@@ -47,11 +47,11 @@ a.bg-accent-500,
 button.bg-accent-600,
 a.bg-accent-600 {
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
-  border-radius: 22px !important;
-  background-color: #012169 !important;
+  border: 1px solid #150404 !important;
+  border-radius: 0 !important;
+  background-color: #150404 !important;
   color: #ffffff !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   text-decoration: none;
 }
 
@@ -63,7 +63,7 @@ button.bg-accent-500:hover,
 a.bg-accent-500:hover,
 button.bg-accent-600:hover,
 a.bg-accent-600:hover {
-  background-color: #00174a !important;
+  background-color: #504343 !important;
 }
 
 button.border-otter-600,
@@ -71,11 +71,11 @@ a.border-otter-600,
 button.border-gray-300,
 a.border-gray-300 {
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
-  border-radius: 22px !important;
+  border: 1px solid #150404 !important;
+  border-radius: 0 !important;
   background-color: #ffffff !important;
-  color: #012169 !important;
-  font-weight: 500 !important;
+  color: #150404 !important;
+  font-weight: 600 !important;
   text-decoration: none;
 }
 

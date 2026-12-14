@@ -2,18 +2,18 @@
 
 @include mat.core();
 
-// Bank of America concept demo theme: navy, red accents, and the supplied font stack.
-$otter-navy-palette: (
-  50: #f5f5f5,
-  100: #e9edf5,
-  200: #d2dbea,
-  300: #b1c1dc,
-  400: #819bc5,
-  500: #5276ae,
-  600: #2c5597,
-  700: #123b7d,
-  800: #012169,
-  900: #012169,
+// Customer concept skin: near-black primary, red accents, Source Sans.
+$otter-primary-palette: (
+  50: #f7f7f7,
+  100: #f3f2f2,
+  200: #e8e6e6,
+  300: #c5c0c0,
+  400: #8a8181,
+  500: #6b6060,
+  600: #504343,
+  700: #332626,
+  800: #150404,
+  900: #150404,
   contrast: (
     50: rgba(0, 0, 0, 0.87),
     100: rgba(0, 0, 0, 0.87),
@@ -29,11 +29,11 @@ $otter-navy-palette: (
 );
 
 $accent-red-palette: map-merge(mat.$red-palette, (
-  500: #e31837,
-  600: #c41230,
+  500: #cc0000,
+  600: #8b0809,
 ));
 
-$admin-primary: mat.define-palette($otter-navy-palette, 800, 700, 900);
+$admin-primary: mat.define-palette($otter-primary-palette, 800, 700, 900);
 $admin-accent: mat.define-palette($accent-red-palette, 500, 300, 600);
 $admin-warn: mat.define-palette(mat.$red-palette);
 
@@ -43,7 +43,7 @@ $admin-theme: mat.define-light-theme((
     accent: $admin-accent,
     warn: $admin-warn,
   ),
-  typography: mat.define-typography-config($font-family: 'Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif'),
+  typography: mat.define-typography-config($font-family: '"Source Sans 3", "Source Sans Pro", Arial, sans-serif'),
   density: 0,
 ));
 
@@ -57,7 +57,7 @@ $admin-theme: mat.define-light-theme((
 
 html, body {
   height: 100%;
-  font-family: Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-family: "Source Sans 3", "Source Sans Pro", Arial, sans-serif;
   font-size: 13.5px;
   background: #f5f5f5;
   color: #212529;
@@ -69,7 +69,7 @@ body {
 
 a {
   text-decoration: none;
-  color: #0052c2;
+  color: #0070bc;
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
@@ -82,11 +82,11 @@ button.mat-mdc-raised-button,
 button.mat-mdc-unelevated-button {
   min-height: 40px;
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
-  border-radius: 22px !important;
-  background-color: #012169 !important;
+  border: 1px solid #150404 !important;
+  border-radius: 0 !important;
+  background-color: #150404 !important;
   color: #ffffff !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 button.mat-mdc-outlined-button,
@@ -94,11 +94,11 @@ button.mat-mdc-stroked-button,
 button.mat-mdc-button {
   min-height: 40px;
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
-  border-radius: 22px !important;
+  border: 1px solid #150404 !important;
+  border-radius: 0 !important;
   background-color: #ffffff !important;
-  color: #012169 !important;
-  font-weight: 500 !important;
+  color: #150404 !important;
+  font-weight: 600 !important;
 }
 
 ::-webkit-scrollbar {
@@ -121,47 +121,47 @@ button.mat-mdc-button {
 app-sidebar .sidebar {
   background: #ffffff !important;
   border-right: 1px solid #dddddd;
-  color: #012169;
+  color: #150404;
 }
 
 app-sidebar .mat-mdc-list-item,
 app-sidebar .mat-mdc-list-item .mdc-list-item__primary-text,
 app-sidebar .mat-mdc-list-item .mat-mdc-list-item-title {
-  color: #012169 !important;
+  color: #150404 !important;
 }
 
 app-sidebar .mat-mdc-list-item .mat-icon {
-  color: #012169 !important;
+  color: #150404 !important;
 }
 
 app-sidebar .mat-mdc-list-item:hover .mdc-list-item__primary-text,
 app-sidebar .mat-mdc-list-item:hover .mat-mdc-list-item-title,
 app-sidebar .mat-mdc-list-item:hover {
-  color: #012169 !important;
+  color: #150404 !important;
   background: #f5f5f5 !important;
 }
 
 app-sidebar .mat-mdc-list-item:hover .mat-icon {
-  color: #012169 !important;
+  color: #150404 !important;
 }
 
 app-sidebar .active-link,
 app-sidebar .active-link .mdc-list-item__primary-text,
 app-sidebar .active-link .mat-mdc-list-item-title {
-  color: #012169 !important;
+  color: #150404 !important;
   background: #f5f5f5 !important;
   font-weight: 600 !important;
 }
 
 app-sidebar .active-link {
-  border-left: 3px solid #e31837 !important;
+  border-left: 3px solid #cc0000 !important;
 }
 
 app-sidebar .active-link .mat-icon {
-  color: #012169 !important;
+  color: #150404 !important;
 }
 
 app-sidebar .mat-mdc-list-item .mdc-list-item__ripple::before,
 app-sidebar .mat-mdc-list-item .mdc-list-item__ripple::after {
-  background-color: rgba(1, 33, 105, 0.08) !important;
+  background-color: rgba(21, 4, 4, 0.08) !important;
 }

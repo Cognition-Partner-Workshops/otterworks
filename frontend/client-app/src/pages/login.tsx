@@ -9,15 +9,15 @@ export default function LoginPage() {
       <ConceptBanner />
       <header className="border-b border-[#ddd] bg-white">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center px-4 py-3">
-          <Link to="/" aria-label="Bank of America Document Center home">
+          <Link to="/" aria-label="CDW Document Center home">
             <BrandLockup />
           </Link>
         </div>
       </header>
-      <main className="bank-gradient flex flex-1 items-center justify-center px-4 py-10">
+      <main className="brand-gradient flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-lg">
           <div className="rounded-[8px] border border-gray-200 bg-white p-6 shadow-lg sm:p-8">
-            <h1 className="mb-6 text-xl font-semibold text-[#012169]">
+            <h1 className="mb-6 text-xl font-semibold text-[#150404]">
               Sign in to your account
             </h1>
 

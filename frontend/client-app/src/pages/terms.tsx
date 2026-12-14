@@ -10,7 +10,7 @@ export default function TermsPage() {
       <ConceptBanner />
       <header className="border-b border-[#ddd] bg-white">
         <div className="mx-auto flex min-h-16 max-w-4xl items-center px-4 py-3">
-          <Link to="/" aria-label="Bank of America Document Center home">
+          <Link to="/" aria-label="CDW Document Center home">
             <BrandLockup />
           </Link>
         </div>

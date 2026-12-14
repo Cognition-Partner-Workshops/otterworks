@@ -13,7 +13,7 @@ import { AuthService } from '../../core/services/auth.service';
   template: `
     <mat-toolbar class="app-toolbar">
       <div class="toolbar-brand">
-        <img class="brand-logo" src="assets/bofa-logo.svg" alt="Bank of America" width="231" height="24" />
+        <img class="brand-logo" src="assets/brand-logo.svg" alt="CDW" width="60" height="32" />
         <span aria-hidden="true" class="brand-divider"></span>
         <span class="product-name">Operations Console</span>
       </div>
@@ -36,7 +36,7 @@ import { AuthService } from '../../core/services/auth.service';
   styles: [`
     .app-toolbar {
       background: #ffffff;
-      color: #012169;
+      color: #150404;
       border-bottom: 1px solid #dddddd;
       height: 64px;
       box-shadow: none;
@@ -52,7 +52,7 @@ import { AuthService } from '../../core/services/auth.service';
     .brand-logo {
       flex: 0 0 auto;
       width: auto;
-      height: 24px;
+      height: 32px;
     }
 
     .brand-divider {
@@ -85,7 +85,7 @@ import { AuthService } from '../../core/services/auth.service';
 
     @media (max-width: 600px) {
       .brand-logo {
-        height: 18px;
+        height: 26px;
       }
     }
   `],

@@ -1,4 +1,4 @@
-"""Deterministic fictional banking documents for the concept-demo drive."""
+"""Deterministic fictional technology-solutions documents for the concept-demo drive."""
 from __future__ import annotations
 
 import csv
@@ -24,7 +24,7 @@ from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas as pdfcanvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from bank_taxonomy import CLIENTS, LOANS, MONTHS, PRODUCTS, REGIONS
+from reseller_taxonomy import CLIENTS, QUOTES, MONTHS, PRODUCTS, REGIONS
 
 MIME = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -37,7 +37,7 @@ MIME = {
     "png": "image/png",
 }
 
-FOOTER = "Bank of America Document Center · Concept demo · Fictional data"
+FOOTER = "CDW Document Center · Concept demo · Fictional data"
 _FIXED_TIME = datetime(2024, 1, 1, tzinfo=timezone.utc)
 _FIXED_NAIVE_TIME = datetime(2024, 1, 1)
 
@@ -51,23 +51,23 @@ def _pick(name: str, values: list[str], r: random.Random) -> str:
 
 
 def _facts(name: str, r: random.Random) -> dict[str, object]:
-    loan_match = re.search(r"LN-\d{4}-\d{6}", name)
+    quote_match = re.search(r"QT-\d{4}-\d{6}", name)
     return {
         "client": _pick(name, CLIENTS, r),
-        "loan": loan_match.group(0) if loan_match else r.choice(LOANS),
+        "quote": quote_match.group(0) if quote_match else r.choice(QUOTES),
         "product": _pick(name, PRODUCTS, r),
         "region": _pick(name, REGIONS, r),
-        "principal": round(r.uniform(18_000, 1_250_000), 2),
-        "rate": round(r.uniform(3.25, 11.75), 3),
-        "ltv": round(r.uniform(42, 88), 1),
-        "dti": round(r.uniform(14, 43), 1),
-        "risk_score": r.randint(1, 5),
-        "liquidity_ratio": round(r.uniform(1.08, 1.72), 2),
+        "contract_value": round(r.uniform(18_000, 1_250_000), 2),
+        "margin": round(r.uniform(3.25, 11.75), 3),
+        "discount": round(r.uniform(42, 88), 1),
+        "attach_rate": round(r.uniform(14, 43), 1),
+        "risk_band": r.randint(1, 5),
+        "book_to_bill": round(r.uniform(1.08, 1.72), 2),
     }
 
 
 def _name_year(name: str) -> int:
-    years = re.findall(r"(?<!LN-)\b(20\d\d)\b", name)
+    years = re.findall(r"(?<!QT-)\b(20\d\d)\b", name)
     return int(years[-1]) if years else 2025
 
 
@@ -75,12 +75,12 @@ def _transactions(
     r: random.Random, count: int = 12, start_year: int = 2025
 ) -> list[dict[str, object]]:
     descriptions = [
-        "ACH settlement — fictional",
-        "Loan payment — demo record",
-        "Treasury service fee",
-        "Interest credit",
-        "Commercial deposit",
-        "Electronic transfer — demo",
+        "Hardware order — fictional",
+        "Invoice payment — demo record",
+        "Managed services fee",
+        "Partner rebate credit",
+        "Software renewal",
+        "Configuration services — demo",
     ]
     balance = round(r.uniform(22_000, 240_000), 2)
     rows = []
@@ -89,7 +89,7 @@ def _transactions(
         balance = round(balance + amount, 2)
         rows.append({
             "date": (datetime(start_year, 1, 1) + timedelta(days=i * 17)).date().isoformat(),
-            "reference": f"TXN-DEMO-{i + 1:03d}",
+            "reference": f"ORD-DEMO-{i + 1:03d}",
             "description": r.choice(descriptions),
             "amount_usd": amount,
             "balance_usd": balance,
@@ -121,21 +121,21 @@ def _xlsx(name: str, r: random.Random) -> bytes:
     wb.properties.created = _FIXED_NAIVE_TIME
     wb.properties.modified = _FIXED_NAIVE_TIME
     ws = wb.active
-    ws.title = "Credit and Liquidity"
+    ws.title = "Deal Summary"
     ws.append(["Metric", "Value", "Units / Notes"])
     for label, value, note in [
-        ("Fictional client", facts["client"], "Synthetic entity"),
-        ("Loan ID", facts["loan"], "Fictional tracking key"),
-        ("Product", facts["product"], "Concept-demo product"),
-        ("Principal", facts["principal"], "USD"),
-        ("Annual rate", facts["rate"], "Percent"),
-        ("Loan-to-value", facts["ltv"], "Percent"),
-        ("Debt-to-income", facts["dti"], "Percent"),
-        ("Credit risk band", facts["risk_score"], "1 = low, 5 = elevated"),
-        ("Liquidity coverage ratio", facts["liquidity_ratio"], "Illustrative ratio"),
+        ("Fictional customer", facts["client"], "Synthetic entity"),
+        ("Quote ID", facts["quote"], "Fictional tracking key"),
+        ("Product", facts["product"], "Solution category"),
+        ("Contract value", facts["contract_value"], "USD"),
+        ("Gross margin", facts["margin"], "Percent"),
+        ("Discount off list", facts["discount"], "Percent"),
+        ("Services attach rate", facts["attach_rate"], "Percent"),
+        ("Delivery risk band", facts["risk_band"], "1 = low, 5 = elevated"),
+        ("Book-to-bill ratio", facts["book_to_bill"], "Illustrative ratio"),
     ]:
         ws.append([label, value, note])
-    activity = wb.create_sheet("Statement Activity")
+    activity = wb.create_sheet("Order Activity")
     activity.append(["Date", "Reference", "Description", "Amount USD", "Balance USD"])
     for tx in _transactions(r, 10, start_year=_name_year(name)):
         activity.append(list(tx.values()))
@@ -159,31 +159,31 @@ def _docx(name: str, r: random.Random) -> bytes:
     doc.core_properties.modified = _FIXED_TIME
     doc.add_heading(name, level=0)
     doc.add_paragraph(
-        "Fictional concept-demo document for Bank of America Document Center. "
+        "Fictional concept-demo document for CDW Document Center. "
         "All parties and figures in this file are synthetic."
     )
     doc.add_heading("Review Summary", level=1)
     doc.add_paragraph(
-        f"{facts['client']} is associated with {facts['loan']} for the "
-        f"{facts['product']} product. The illustrative principal is "
-        f"${facts['principal']:,.2f} at {facts['rate']:.3f}%."
+        f"{facts['client']} is associated with {facts['quote']} for the "
+        f"{facts['product']} solution. The illustrative contract value is "
+        f"${facts['contract_value']:,.2f} at {facts['margin']:.3f}%."
     )
     table = doc.add_table(rows=0, cols=2)
     table.style = "Light Shading Accent 1"
     for label, value in [
         ("Region", facts["region"]),
-        ("Loan-to-value", f"{facts['ltv']}%"),
-        ("Debt-to-income", f"{facts['dti']}%"),
-        ("Credit risk band", facts["risk_score"]),
-        ("Liquidity coverage ratio", facts["liquidity_ratio"]),
+        ("Discount off list", f"{facts['discount']}%"),
+        ("Services attach rate", f"{facts['attach_rate']}%"),
+        ("Delivery risk band", facts["risk_band"]),
+        ("Book-to-bill ratio", facts["book_to_bill"]),
     ]:
         cells = table.add_row().cells
         cells[0].text = label
         cells[1].text = str(value)
     doc.add_heading("Controls and Next Steps", level=1)
     for item in [
-        "Confirm the synthetic application packet and supporting checklist are complete.",
-        "Record the credit rationale and route exceptions through the documented review path.",
+        "Confirm the synthetic quote packet and supporting checklist are complete.",
+        "Record the pricing rationale and route exceptions through the documented review path.",
         "Reconcile the illustrative figures before any training or presentation use.",
     ]:
         doc.add_paragraph(item, style="List Bullet")
@@ -205,15 +205,15 @@ def _pptx(name: str, r: random.Random) -> bytes:
     prs.core_properties.modified = _FIXED_TIME
     title = prs.slides.add_slide(prs.slide_layouts[0])
     title.shapes.title.text = name
-    title.placeholders[1].text = "Bank of America Document Center · Concept demo"
+    title.placeholders[1].text = "CDW Document Center · Concept demo"
     summary = prs.slides.add_slide(prs.slide_layouts[1])
-    summary.shapes.title.text = "Illustrative Portfolio Snapshot"
+    summary.shapes.title.text = "Illustrative Deal Snapshot"
     frame = summary.placeholders[1].text_frame
-    frame.text = f"Fictional client: {facts['client']}"
+    frame.text = f"Fictional customer: {facts['client']}"
     for line in [
-        f"Product: {facts['product']} · Region: {facts['region']}",
-        f"Principal: ${facts['principal']:,.2f} · Rate: {facts['rate']:.3f}%",
-        f"LTV: {facts['ltv']}% · DTI: {facts['dti']}%",
+        f"Solution: {facts['product']} · Region: {facts['region']}",
+        f"Contract value: ${facts['contract_value']:,.2f} · Margin: {facts['margin']:.3f}%",
+        f"Discount: {facts['discount']}% · Services attach: {facts['attach_rate']}%",
     ]:
         frame.add_paragraph().text = line
     controls = prs.slides.add_slide(prs.slide_layouts[1])
@@ -221,9 +221,9 @@ def _pptx(name: str, r: random.Random) -> bytes:
     notes = controls.placeholders[1].text_frame
     notes.text = "All records are synthetic and intended for a concept demo."
     for line in [
-        "Validate the source packet and ownership checklist.",
+        "Validate the quote packet and bill of materials.",
         "Document approval rationale and exception handling.",
-        "Review quarterly risk and liquidity indicators.",
+        "Review quarterly delivery risk and bookings indicators.",
     ]:
         notes.add_paragraph().text = line
     buf = io.BytesIO()
@@ -254,16 +254,16 @@ def _pdf(name: str, r: random.Random) -> bytes:
                             topMargin=0.7 * inch, bottomMargin=0.7 * inch)
     rows = [
         ["Review field", "Illustrative value"],
-        ["Fictional client", str(facts["client"])],
-        ["Loan ID", str(facts["loan"])],
-        ["Product / region", f"{facts['product']} / {facts['region']}"],
-        ["Principal / rate", f"${facts['principal']:,.2f} / {facts['rate']:.3f}%"],
-        ["LTV / DTI", f"{facts['ltv']}% / {facts['dti']}%"],
-        ["Credit band / LCR", f"{facts['risk_score']} / {facts['liquidity_ratio']}"],
+        ["Fictional customer", str(facts["client"])],
+        ["Quote ID", str(facts["quote"])],
+        ["Solution / region", f"{facts['product']} / {facts['region']}"],
+        ["Contract value / margin", f"${facts['contract_value']:,.2f} / {facts['margin']:.3f}%"],
+        ["Discount / services attach", f"{facts['discount']}% / {facts['attach_rate']}%"],
+        ["Risk band / book-to-bill", f"{facts['risk_band']} / {facts['book_to_bill']}"],
     ]
     table = Table(rows, colWidths=[1.65 * inch, 4.8 * inch], repeatRows=1)
     table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#012169")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#150404")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#aeb8c6")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1),
@@ -274,14 +274,14 @@ def _pdf(name: str, r: random.Random) -> bytes:
     ]))
     story = [
         Paragraph(html.escape(name), styles["Title"]),
-        Paragraph("Bank of America Document Center · Concept demo · Fictional data",
+        Paragraph("CDW Document Center · Concept demo · Fictional data",
                   styles["CenterNote"]),
         Spacer(1, 0.18 * inch),
-        Paragraph("Credit and account review", styles["Heading2"]),
+        Paragraph("Deal and account review", styles["Heading2"]),
         Paragraph(
             f"This synthetic review covers {html.escape(str(facts['client']))} and "
-            f"{html.escape(str(facts['loan']))}. Values are illustrative and contain "
-            "no real customer or account data.",
+            f"{html.escape(str(facts['quote']))}. Values are illustrative and contain "
+            "no real customer or order data.",
             styles["BodyText"],
         ),
         Spacer(1, 0.12 * inch),
@@ -289,9 +289,9 @@ def _pdf(name: str, r: random.Random) -> bytes:
         Spacer(1, 0.18 * inch),
         Paragraph("Control checklist", styles["Heading2"]),
         Paragraph(
-            "• Confirm KYC/CDD evidence and beneficial-ownership review.<br/>"
-            "• Record credit rationale, LTV and DTI checks.<br/>"
-            "• Escalate exceptions through the approved risk workflow.",
+            "• Confirm contract terms and bill-of-materials review.<br/>"
+            "• Record pricing rationale, discount and margin checks.<br/>"
+            "• Escalate exceptions through the approved deal desk workflow.",
             styles["BodyText"],
         ),
     ]
@@ -304,7 +304,7 @@ def _csv(name: str, r: random.Random) -> bytes:
     facts = _facts(name, r)
     buf = io.StringIO(newline="")
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(["date", "transaction_ref", "fictional_client", "product",
+    writer.writerow(["date", "order_ref", "fictional_customer", "product",
                      "description", "amount_usd", "balance_usd"])
     for tx in _transactions(r, start_year=_name_year(name)):
         writer.writerow([
@@ -319,20 +319,20 @@ def _md(name: str, r: random.Random) -> bytes:
     lines = [
         f"# {name}",
         "",
-        "> Bank of America Document Center concept demo — all figures and entities are fictional.",
+        "> CDW Document Center concept demo — all figures and entities are fictional.",
         "",
         "## Review summary",
-        f"- Fictional client: {facts['client']}",
-        f"- Loan reference: {facts['loan']}",
-        f"- Product: {facts['product']} ({facts['region']})",
-        f"- Illustrative principal: ${facts['principal']:,.2f}",
-        f"- Annual rate: {facts['rate']:.3f}%",
+        f"- Fictional customer: {facts['client']}",
+        f"- Quote reference: {facts['quote']}",
+        f"- Solution: {facts['product']} ({facts['region']})",
+        f"- Illustrative contract value: ${facts['contract_value']:,.2f}",
+        f"- Gross margin: {facts['margin']:.3f}%",
         "",
-        "## Credit and liquidity controls",
-        f"- Loan-to-value: {facts['ltv']}%",
-        f"- Debt-to-income: {facts['dti']}%",
-        f"- Credit risk band: {facts['risk_score']} (illustrative 1–5 scale)",
-        f"- Liquidity coverage ratio: {facts['liquidity_ratio']}",
+        "## Pricing and delivery controls",
+        f"- Discount off list: {facts['discount']}%",
+        f"- Services attach rate: {facts['attach_rate']}%",
+        f"- Delivery risk band: {facts['risk_band']} (illustrative 1–5 scale)",
+        f"- Book-to-bill ratio: {facts['book_to_bill']}",
         "- Verify source records, document exceptions, and retain the review evidence.",
         "",
         "## Synthetic activity sample",
@@ -351,38 +351,38 @@ def _json(name: str, r: random.Random) -> bytes:
     facts = _facts(name, r)
     obj = {
         "title": name,
-        "organization": "Bank of America Document Center",
+        "organization": "CDW Document Center",
         "classification": "concept-demo fictional data",
         "client": facts["client"],
-        "loan_id": facts["loan"],
+        "quote_id": facts["quote"],
         "product": facts["product"],
         "region": facts["region"],
-        "principal_usd": facts["principal"],
-        "annual_rate_pct": facts["rate"],
-        "ltv_pct": facts["ltv"],
-        "dti_pct": facts["dti"],
-        "credit_risk_band": facts["risk_score"],
-        "liquidity_coverage_ratio": facts["liquidity_ratio"],
-        "transactions": _transactions(r, 8, start_year=_name_year(name)),
+        "contract_value_usd": facts["contract_value"],
+        "gross_margin_pct": facts["margin"],
+        "discount_pct": facts["discount"],
+        "services_attach_pct": facts["attach_rate"],
+        "delivery_risk_band": facts["risk_band"],
+        "book_to_bill_ratio": facts["book_to_bill"],
+        "orders": _transactions(r, 8, start_year=_name_year(name)),
     }
     return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
 def _png(name: str, r: random.Random) -> bytes:
     facts = _facts(name, r)
-    values = [round(r.uniform(0.75, 1.35) * facts["liquidity_ratio"], 3) for _ in range(8)]
+    values = [round(r.uniform(0.75, 1.35) * facts["book_to_bill"], 3) for _ in range(8)]
     figure = Figure(figsize=(7, 4), dpi=100)
     FigureCanvasAgg(figure)
     ax = figure.add_subplot(111)
-    ax.plot(range(8), values, color="#012169", marker="o", linewidth=2)
+    ax.plot(range(8), values, color="#150404", marker="o", linewidth=2)
     y = _name_year(name)
     ax.set_xticks(
         range(8),
         [f"{yy} {q}" for yy in (y, y + 1) for q in ("Q1", "Q2", "Q3", "Q4")],
         rotation=35,
     )
-    ax.axhline(1.0, color="#dc1431", linestyle="--", linewidth=1, label="Illustrative threshold")
-    ax.set_title(name, color="#012169")
+    ax.axhline(1.0, color="#cc0000", linestyle="--", linewidth=1, label="Illustrative threshold")
+    ax.set_title(name, color="#150404")
     ax.set_ylabel("Illustrative ratio / index")
     ax.set_xlabel("Quarter")
     ax.grid(alpha=0.25)
@@ -410,9 +410,9 @@ def build(ext: str, name: str, seed: int, kind: str | None = None) -> tuple[byte
     """Return deterministic ``(bytes, mime_type)`` for a supported file type."""
     ext = ext.lower().lstrip(".")
     if ext not in _BUILDERS:
-        raise ValueError(f"unsupported bank document type: {ext}")
+        raise ValueError(f"unsupported document type: {ext}")
     if kind not in (None, "chart"):
-        raise ValueError(f"unsupported bank document kind: {kind}")
+        raise ValueError(f"unsupported document kind: {kind}")
     if kind == "chart" and ext != "png":
         raise ValueError("chart kind is supported only for png files")
     return _BUILDERS[ext](name, _rng(name, seed)), MIME[ext]

@@ -1,9 +1,9 @@
-# Helm values overlay for tenant `bofa` (branch demo-bofa, namespace
-# otterworks-bofa), applied by scripts/deploy-tenant.sh. Turns on the incident
+# Helm values overlay for tenant `91205d` (branch demo-91205d, namespace
+# otterworks-91205d), applied by scripts/deploy-tenant.sh. Turns on the incident
 # PrometheusRule, the Grafana dashboard and OTLP tracing so the Document Vault
 # pages Devin. The branch label comes from
 # deploy-tenant.sh --branch; there is no fix_branch, so the fix PR targets
-# demo-bofa and stays unmerged between runs to keep the page re-armable.
+# demo-91205d and stays unmerged between runs to keep the page re-armable.
 monitoring:
   enabled: true
   # The web app calls /api/v1/documents (no slash); count both list routes in
@@ -11,6 +11,11 @@ monitoring:
   listHandlerMatcher: /api/v1/documents/?
   rules:
     enabled: true
+    # Every alert from this tenant carries its id, as a label and at the start
+    # of the summary, so its pages stand apart from other tenants' in Slack.
+    extraLabels:
+      tenant: "91205d"
+    summaryPrefix: "[t-91205d]"
     # Page on any real traffic, so one visit to My documents (two 1,000-row
     # pages, about 7 s each) is the trigger: the alert fires within about 30 s
     # and clears about two minutes after the page is closed.
@@ -27,7 +32,7 @@ monitoring:
     # One page per Operations Console chaos button, so pressing it (and then
     # using the broken feature) pages Devin like the slow document list does.
     extraGroups:
-      - name: bofa.chaos
+      - name: t-91205d.chaos
         interval: 15s
         rules:
           - alert: FileUploadErrors
@@ -40,7 +45,7 @@ monitoring:
               description: >-
                 POST /api/v1/files/upload on file-service is returning 5xx. Users see "Upload failed"
                 on every upload while the rest of the app works.
-              dashboard_url: https://grafana.otterworks.app/d/bofa-incidents
+              dashboard_url: https://grafana.otterworks.app/d/t-91205d-incidents
           - alert: SearchSuggestErrors
             expr: |
               sum(rate(search_service_requests_total{exported_endpoint=~".*/suggest", status=~"5.."}[2m])) > 0
@@ -51,7 +56,7 @@ monitoring:
               description: >-
                 GET /api/v1/search/suggest on search-service is returning 5xx, so the search box shows
                 "Suggestions unavailable" instead of suggestions.
-              dashboard_url: https://grafana.otterworks.app/d/bofa-incidents
+              dashboard_url: https://grafana.otterworks.app/d/t-91205d-incidents
           - alert: DocumentOpenLatencyHigh
             expr: |
               histogram_quantile(0.95,
@@ -66,14 +71,14 @@ monitoring:
               description: >-
                 GET /api/v1/documents/{document_id} p95 is above 2s; opening any single document hangs
                 for seconds.
-              dashboard_url: https://grafana.otterworks.app/d/bofa-incidents
+              dashboard_url: https://grafana.otterworks.app/d/t-91205d-incidents
   serviceMonitor:
     interval: 15s
     labels:
       release: prometheus
   dashboard:
     enabled: true
-    extra: [bofa-incidents]
+    extra: [tenant-incidents]
   links:
     grafana: https://grafana.otterworks.app
     jaeger: https://jaeger.otterworks.app

@@ -36,8 +36,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
 
-import bank_filegen
-import bank_taxonomy
+import reseller_filegen
+import reseller_taxonomy
 import filegen as retail_filegen
 import taxonomy as retail_taxonomy
 
@@ -345,7 +345,7 @@ def upload_assets(client: Client, cache: FolderCache, depts: list[str]) -> int:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Populate the OtterWorks enterprise drive.")
-    ap.add_argument("--profile", choices=("retail", "bank"), default="retail",
+    ap.add_argument("--profile", choices=("retail", "reseller"), default="retail",
                     help="content profile (default: retail)")
     ap.add_argument("--gateway", required=True)
     ap.add_argument("--email", required=True)
@@ -364,9 +364,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     global filegen, taxonomy
-    if args.profile == "bank":
-        taxonomy = bank_taxonomy
-        filegen = bank_filegen
+    if args.profile == "reseller":
+        taxonomy = reseller_taxonomy
+        filegen = reseller_filegen
     else:
         taxonomy = retail_taxonomy
         filegen = retail_filegen
@@ -389,7 +389,7 @@ def main(argv=None):
         return 0
 
     client = Client(args.gateway, args.email, args.password)
-    display_name = ("Document Center Demo" if args.profile == "bank"
+    display_name = ("Document Center Demo" if args.profile == "reseller"
                     else "OtterWorks Enterprise Drive")
     client.login(register_if_missing=args.register, display_name=display_name)
     cache = FolderCache(client)

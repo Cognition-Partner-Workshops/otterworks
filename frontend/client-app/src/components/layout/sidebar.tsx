@@ -81,7 +81,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-full flex-col border-r border-[#ddd] bg-white text-[#012169] transition-[width,transform] duration-200",
+          "fixed top-0 left-0 z-50 flex h-full flex-col border-r border-[#ddd] bg-white text-[#150404] transition-[width,transform] duration-200",
           "w-64",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-16"
         )}
@@ -102,13 +102,13 @@ export function Sidebar() {
           >
             <Logo size={28} />
             {sidebarOpen && (
-              <span className="text-sm font-semibold text-[#012169]">Document Center</span>
+              <span className="text-sm font-semibold text-[#150404]">Document Center</span>
             )}
           </Link>
           <button
             onClick={toggleSidebar}
             className={cn(
-              "rounded text-gray-600 hover:bg-gray-100 hover:text-[#012169]",
+              "rounded text-gray-600 hover:bg-gray-100 hover:text-[#150404]",
               sidebarOpen ? "p-2" : "p-1"
             )}
             aria-label="Toggle sidebar"
@@ -146,8 +146,8 @@ export function Sidebar() {
                   const className = cn(
                     "flex items-center gap-3 border-l-[3px] px-3 py-1.5 text-sm transition",
                     isActive
-                      ? "border-accent-500 bg-[#f5f5f5] font-semibold text-[#012169]"
-                      : "border-transparent font-medium text-[#012169] hover:bg-[#f5f5f5]"
+                      ? "border-accent-500 bg-[#f5f5f5] font-semibold text-[#150404]"
+                      : "border-transparent font-medium text-[#150404] hover:bg-[#f5f5f5]"
                   );
                   const content = <><item.icon size={18} />{sidebarOpen && <span>{item.label}</span>}</>;
                   return (
@@ -165,18 +165,18 @@ export function Sidebar() {
         <div className="border-t border-[#ddd] px-3 py-2">
           {user && sidebarOpen && (
             <div className="flex items-center gap-3 px-1 py-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-otter-100 text-xs font-semibold text-[#012169]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-otter-100 text-xs font-semibold text-[#150404]">
                 {getInitials(user.displayName)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm font-medium text-[#012169]">
+                <p className="truncate text-sm font-medium text-[#150404]">
                   {user.displayName}
                 </p>
                 <p className="truncate text-xs text-gray-500">{user.email}</p>
               </div>
               <button
                 onClick={logout}
-                className="rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-[#012169]"
+                className="rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-[#150404]"
                 aria-label="Sign out"
               >
                 <LogOut size={16} />

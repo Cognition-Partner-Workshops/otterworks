@@ -657,7 +657,7 @@ seed_drive() {
     warn "Drive seed config is incomplete; skipping drive seed."
     return 0
   fi
-  if [ "${seed_profile}" != "bank" ] && [ "${seed_profile}" != "retail" ]; then
+  if [ "${seed_profile}" != "reseller" ] && [ "${seed_profile}" != "retail" ]; then
     warn "Drive seed config has an unsupported profile; skipping drive seed."
     return 0
   fi
