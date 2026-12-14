@@ -1,6 +1,6 @@
 output "base_url" {
-  description = "HTTP URL of the internet-facing ALB. lp-ec2-replay uses it as the target base URL."
-  value       = "http://${aws_lb.this.dns_name}"
+  description = "HTTPS URL of the internet-facing ALB. lp-ec2-replay uses it as the target base URL."
+  value       = "https://${aws_route53_record.alb.name}"
 }
 
 output "instance_id" {

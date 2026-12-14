@@ -32,6 +32,12 @@ variable "public_subnet_name_prefix" {
   default     = "otterworks-public-"
 }
 
+variable "dns_zone_name" {
+  description = "Public Route 53 zone that carries the run's hostname, <run_token>.<zone>, and the certificate validation record."
+  type        = string
+  default     = "otterworks.app"
+}
+
 variable "instance_type" {
   description = "EC2 instance type for the monolith host."
   type        = string
