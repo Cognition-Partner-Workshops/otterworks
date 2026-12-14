@@ -127,14 +127,20 @@ module Api
         end
 
         def verify_alert_secret
-          expected = ENV.fetch('ALERT_WEBHOOK_SECRET', nil)
-          return if expected.nil? # not configured → allow (dev/test)
+          expected = ENV.fetch('ALERT_WEBHOOK_SECRET', nil).presence
+          if expected.nil?
+            # Only local development and the test suite may run without a secret.
+            return if Rails.env.local?
+
+            Rails.logger.error('ALERT_WEBHOOK_SECRET is not set; rejecting alert webhook request')
+            return render json: { error: 'Unauthorized' }, status: :unauthorized
+          end
 
           # Accept either X-Alert-Secret header or Authorization: Bearer <secret>
           # (Grafana webhook contact points send the token as a Bearer header)
           provided = request.headers['X-Alert-Secret'].presence ||
                      request.headers['Authorization'].to_s.delete_prefix('Bearer ').presence
-          return if provided == expected
+          return if provided && ActiveSupport::SecurityUtils.secure_compare(provided, expected)
 
           render json: { error: 'Unauthorized' }, status: :unauthorized
         end
