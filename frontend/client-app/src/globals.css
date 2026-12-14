@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --primary: #012169;
-  --primary-dark: #00174a;
+  --primary: #00003d;
+  --primary-dark: #1e2f46;
   --secondary: #666666;
-  --accent: #e31837;
+  --accent: #4181ff;
   --success: #28a745;
   --warning: #ffc107;
   --danger: #dc3545;
@@ -17,14 +17,14 @@
 }
 
 body {
-  font-family: Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-family: "GE Sons", gesons-regular, "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13.5px;
   background-color: var(--background);
   color: var(--text-primary);
 }
 
 a {
-  color: #0052c2;
+  color: #3467cc;
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
@@ -34,8 +34,8 @@ textarea {
   border-radius: 4px;
 }
 
-.bank-gradient {
-  background: linear-gradient(135deg, #c41230 0%, #7a0a26 100%);
+.hero-gradient {
+  background: linear-gradient(135deg, #00003d 0%, #0d0d47 45%, #3467cc 100%);
 }
 
 button.bg-otter-600,
@@ -47,9 +47,9 @@ a.bg-accent-500,
 button.bg-accent-600,
 a.bg-accent-600 {
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
+  border: 1px solid #00003d !important;
   border-radius: 22px !important;
-  background-color: #012169 !important;
+  background-color: #00003d !important;
   color: #ffffff !important;
   font-weight: 500 !important;
   text-decoration: none;
@@ -63,7 +63,7 @@ button.bg-accent-500:hover,
 a.bg-accent-500:hover,
 button.bg-accent-600:hover,
 a.bg-accent-600:hover {
-  background-color: #00174a !important;
+  background-color: #1e2f46 !important;
 }
 
 button.border-otter-600,
@@ -71,10 +71,10 @@ a.border-otter-600,
 button.border-gray-300,
 a.border-gray-300 {
   padding: 8px 24px !important;
-  border: 1px solid #012169 !important;
+  border: 1px solid #00003d !important;
   border-radius: 22px !important;
   background-color: #ffffff !important;
-  color: #012169 !important;
+  color: #00003d !important;
   font-weight: 500 !important;
   text-decoration: none;
 }

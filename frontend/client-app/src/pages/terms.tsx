@@ -8,9 +8,9 @@ export default function TermsPage() {
   return (
     <main className="flex min-h-screen flex-col bg-[#f5f5f5]">
       <ConceptBanner />
-      <header className="border-b border-[#ddd] bg-white">
+      <header className="border-b border-[#00003d] bg-[#00003d]">
         <div className="mx-auto flex min-h-16 max-w-4xl items-center px-4 py-3">
-          <Link to="/" aria-label="Bank of America Document Center home">
+          <Link to="/" aria-label="GE Aerospace Document Center home">
             <BrandLockup />
           </Link>
         </div>

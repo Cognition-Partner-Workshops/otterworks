@@ -23,7 +23,7 @@ import { AuthService } from '../../core/services/auth.service';
         <mat-card-header>
           <div class="login-header">
             <div class="login-brand">
-              <img class="login-logo" src="assets/bofa-logo.svg" alt="Bank of America" width="231" height="24" />
+              <img class="login-logo" src="assets/brand-logo.svg" alt="GE Aerospace" width="138" height="32" />
               <span aria-hidden="true" class="brand-divider"></span>
               <h1 class="product-name">Operations Console</h1>
             </div>
@@ -67,7 +67,7 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       min-height: 100vh;
       padding: 32px 16px;
-      background: linear-gradient(135deg, #c41230 0%, #7a0a26 100%);
+      background: linear-gradient(135deg, #00003d 0%, #0d0d47 45%, #3467cc 100%);
     }
 
     .login-card {

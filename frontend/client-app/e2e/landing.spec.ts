@@ -11,7 +11,7 @@ test.describe("Landing Page", () => {
     await expect(
       page.getByRole("heading", { name: "Document Center", exact: true })
     ).toBeVisible();
-    await expect(page.getByAltText("Bank of America").first()).toBeVisible();
+    await expect(page.getByAltText("GE Aerospace").first()).toBeVisible();
     await expect(
       page.getByText("Enterprise Document Center").first()
     ).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("Landing Page", () => {
   test("corporate footer shows company, version and legal links", async ({
     page,
   }) => {
-    await expect(page.getByText("© Bank of America · Concept demo").first()).toBeVisible();
+    await expect(page.getByText("© GE Aerospace · Concept demo").first()).toBeVisible();
     await expect(page.getByText(/v\d+\.\d+\.\d+/).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Terms" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Privacy" }).first()).toBeVisible();

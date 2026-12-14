@@ -17,32 +17,32 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f5f5f5] text-gray-800">
       <ConceptBanner />
-      <header className="border-b border-[#ddd] bg-white">
-        <nav aria-label="Product navigation" className="border-b border-[#ddd]">
+      <header className="border-b border-[#00003d] bg-[#00003d]">
+        <nav aria-label="Product navigation" className="border-b border-white/15">
           <div className="mx-auto flex h-11 max-w-6xl items-stretch gap-6 overflow-x-auto px-4 text-base">
-            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#012169] font-medium text-[#012169]">
+            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#0ad64f] font-medium text-white">
               Document Center
             </span>
-            <a href="/admin/" className="flex shrink-0 items-center text-gray-600 hover:text-[#012169]">
+            <a href="/admin/" className="flex shrink-0 items-center text-white/75 hover:text-white">
               Operations Console
             </a>
-            <span className="flex shrink-0 items-center text-gray-600">Help</span>
+            <span className="flex shrink-0 items-center text-white/75">Help</span>
           </div>
         </nav>
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="Bank of America Document Center home">
+          <Link to="/" aria-label="GE Aerospace Document Center home">
             <BrandLockup />
           </Link>
           <nav className="flex w-full items-center justify-end gap-2 sm:w-auto">
             <a
               href="/login"
-              className="border border-otter-600 text-sm transition hover:bg-otter-50"
+              className="rounded-[22px] border border-white bg-transparent px-6 py-2 text-sm font-medium text-white transition hover:bg-white/10"
             >
               Sign In
             </a>
             <a
               href="/register"
-              className="bg-otter-600 text-sm text-white transition hover:bg-otter-700"
+              className="bg-accent-500 text-sm text-white transition hover:bg-accent-600"
             >
               Create Account
             </a>
@@ -51,10 +51,10 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="bank-gradient text-white">
+      <section className="hero-gradient text-white">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-[minmax(280px,360px)_1fr] md:gap-16 md:py-16">
           <div className="rounded-[8px] bg-white p-6 text-gray-800 shadow-lg">
-            <h2 className="mb-5 text-xl font-semibold text-[#012169]">
+            <h2 className="mb-5 text-xl font-semibold text-[#00003d]">
               Sign in to your account
             </h2>
             <SignInForm idPrefix="landing-" />
@@ -99,7 +99,7 @@ export default function Home() {
               <div className="w-10 h-10 rounded-full bg-otter-600 text-white flex items-center justify-center text-sm font-semibold mb-3">
                 {leader.name.split(" ").map((part) => part[0]).join("")}
               </div>
-          <h3 className="text-sm font-semibold text-[#012169]">{leader.name}</h3>
+          <h3 className="text-sm font-semibold text-[#00003d]">{leader.name}</h3>
               <p className="text-xs uppercase tracking-wider text-accent-600 mb-2">
                 {leader.title}
               </p>
@@ -199,7 +199,7 @@ function Section({
   return (
     <section id={id} className={alt ? "bg-white" : "bg-otter-50"}>
       <div className="max-w-6xl mx-auto px-4 py-14">
-        <h2 className="mb-2 text-center text-xl font-bold text-[#012169]">{title}</h2>
+        <h2 className="mb-2 text-center text-xl font-bold text-[#00003d]">{title}</h2>
         <div className="w-10 h-0.5 bg-accent-500 mx-auto mb-8" />
         {children}
       </div>
@@ -210,7 +210,7 @@ function Section({
 function Card({ title, body }: Readonly<{ title: string; body: string }>) {
   return (
     <div className="p-5 bg-white rounded border border-gray-300">
-      <h3 className="mb-1.5 text-sm font-semibold text-[#012169]">{title}</h3>
+      <h3 className="mb-1.5 text-sm font-semibold text-[#00003d]">{title}</h3>
       <p className="text-xs text-gray-500 leading-relaxed">{body}</p>
     </div>
   );
