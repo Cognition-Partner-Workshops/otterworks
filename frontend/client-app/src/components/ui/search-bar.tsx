@@ -78,7 +78,7 @@ export function SearchBar() {
       {(suggestError || suggestions.length > 0) && (
         <ul className="absolute left-0 right-0 top-full z-20 mt-1 rounded-[4px] border border-[#ccc] bg-white py-1 text-sm shadow-lg">
           {suggestError ? (
-            <li role="alert" className="px-4 py-2 text-[#c41230]">
+            <li role="alert" className="px-4 py-2 text-red-700">
               Suggestions unavailable. Search service error.
             </li>
           ) : (

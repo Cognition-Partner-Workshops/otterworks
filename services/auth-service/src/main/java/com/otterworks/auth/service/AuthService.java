@@ -30,7 +30,7 @@ public class AuthService {
   private final JwtTokenProvider jwtTokenProvider;
   private final RefreshTokenRepository refreshTokenRepository;
 
-  // Concept-demo tenants: the shared demo login doubles as the Operations Console admin.
+  // demo-bofa: the shared demo login doubles as the Operations Console admin.
   @Value("${otterworks.admin-emails:}")
   private Set<String> adminEmails = Set.of();
 
