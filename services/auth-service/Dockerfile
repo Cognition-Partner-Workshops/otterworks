@@ -1,4 +1,4 @@
-FROM gradle:8.6-jdk17 AS builder
+FROM docker.io/library/gradle:8.14-jdk17-noble@sha256:ee7ba1050ccf8701b69cb4b4d9f54ea6000a9e18a5107ba36fcf916e8f84e7b1 AS builder
 
 # Resolve Maven Central through a mirror: anonymous repo.maven.apache.org pulls get
 # rate-limited (HTTP 429) on shared build hosts. Build with --build-arg MAVEN_MIRROR= to disable.
@@ -35,13 +35,16 @@ RUN gradle dependencies --no-daemon || true
 COPY src ./src
 RUN gradle bootJar --no-daemon
 
-FROM eclipse-temurin:17-jre-jammy
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+FROM docker.io/library/eclipse-temurin:17-jre-noble@sha256:115348f555cbf3025f5e4815e942538d642038a74976b6236cd6130f3b039004
+# curl backs the HEALTHCHECK. Not version-pinned (DL3008): noble-updates drops superseded
+# versions, so a pin would break rebuilds; the base digest pins everything else.
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin appuser
 WORKDIR /app
 COPY --from=builder /app/build/libs/*.jar app.jar
 
-RUN useradd -r -u 1001 appuser
-USER appuser
+USER 10001
 
 EXPOSE 8081
 HEALTHCHECK --interval=15s --timeout=5s CMD curl -f http://localhost:8081/health || exit 1
