@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Customer concept skin: near-black primary, red accents, Source Sans.
+// Customer concept skin: near-black text, red actions, Poppins headlines, Source Sans body.
 const config: Config = {
   content: [
     "./index.html",
@@ -9,13 +9,13 @@ const config: Config = {
   theme: {
     borderRadius: {
       none: "0",
-      sm: "1px",
-      DEFAULT: "2px",
-      md: "2px",
-      lg: "2px",
-      xl: "2px",
-      "2xl": "2px",
-      "3xl": "2px",
+      sm: "2px",
+      DEFAULT: "4px",
+      md: "6px",
+      lg: "6px",
+      xl: "8px",
+      "2xl": "8px",
+      "3xl": "8px",
       full: "9999px",
     },
     extend: {
@@ -41,6 +41,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['"Source Sans 3"', '"Source Sans Pro"', "Arial", "sans-serif"],
+        display: ["Poppins", '"Source Sans 3"', "Arial", "sans-serif"],
       },
     },
   },

@@ -20,7 +20,7 @@ export default function Home() {
       <header className="border-b border-[#ddd] bg-white">
         <nav aria-label="Product navigation" className="border-b border-[#ddd]">
           <div className="mx-auto flex h-11 max-w-6xl items-stretch gap-6 overflow-x-auto px-4 text-base">
-            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#150404] font-medium text-[#150404]">
+            <span aria-current="page" className="flex shrink-0 items-center border-b-2 border-[#cc0000] font-semibold text-[#150404]">
               Document Center
             </span>
             <a href="/admin/" className="flex shrink-0 items-center text-gray-600 hover:text-[#150404]">
@@ -62,7 +62,7 @@ export default function Home() {
             <SignInForm idPrefix="landing-" />
           </div>
           <div className="py-2">
-            <h1 className="mb-5 text-4xl font-light leading-tight text-white sm:text-5xl">
+            <h1 className="mb-5 font-display text-[32px] leading-tight text-white sm:text-[40px]">
               Document Center
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-white/90">
@@ -201,7 +201,7 @@ function Section({
   return (
     <section id={id} className={alt ? "bg-white" : "bg-otter-50"}>
       <div className="max-w-6xl mx-auto px-4 py-14">
-        <h2 className="mb-2 text-center text-xl font-bold text-[#150404]">{title}</h2>
+        <h2 className="mb-2 text-center text-2xl font-semibold text-[#150404]">{title}</h2>
         <div className="w-10 h-0.5 bg-accent-500 mx-auto mb-8" />
         {children}
       </div>

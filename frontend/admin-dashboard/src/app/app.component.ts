@@ -14,7 +14,8 @@ import { AuthService } from './core/services/auth.service';
       <app-sidebar [(collapsed)]="sidebarCollapsed"></app-sidebar>
       <div class="main-area">
         <div class="concept-banner">
-          Concept demo. Not affiliated with, endorsed by, or produced by CDW. All people, figures and events shown are fictional.
+          <span class="concept-tag">Concept demo</span>
+          <span>Not affiliated with, endorsed by, or produced by CDW. All people, figures and events shown are fictional.</span>
         </div>
         <app-toolbar></app-toolbar>
         <main class="content" [class.sidebar-collapsed]="sidebarCollapsed">
@@ -24,7 +25,8 @@ import { AuthService } from './core/services/auth.service';
     </div>
     <ng-template #loginView>
       <div class="concept-banner login-banner">
-        Concept demo. Not affiliated with, endorsed by, or produced by CDW. All people, figures and events shown are fictional.
+        <span class="concept-tag">Concept demo</span>
+          <span>Not affiliated with, endorsed by, or produced by CDW. All people, figures and events shown are fictional.</span>
       </div>
       <router-outlet></router-outlet>
     </ng-template>
@@ -58,10 +60,22 @@ import { AuthService } from './core/services/auth.service';
       padding: 8px 16px;
       background: #cc0000;
       color: #ffffff;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 600;
       line-height: 1.35;
       text-align: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+
+    .concept-tag {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border: 2px solid #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
     }
 
     .content {

@@ -28,9 +28,10 @@ export function AppShell({ children }: AppShellProps) {
           sidebarOpen ? "lg:ml-64" : "lg:ml-16"
         )}
       >
+        <div className="sticky top-0 z-30">
         <ConceptBanner />
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 h-12 border-b border-[#ddd] bg-white">
+        <header className="h-12 border-b border-[#ddd] bg-white">
           <div className="flex items-center justify-between h-full px-3 lg:px-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
@@ -65,6 +66,7 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
         </header>
+        </div>
 
         {/* Main content */}
         <main className="flex-1 p-4 lg:p-5">{children}</main>
