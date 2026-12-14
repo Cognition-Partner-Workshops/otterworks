@@ -79,13 +79,26 @@ class TestSearchEndpoint:
 class TestSuggestEndpoint:
     """Tests for GET /api/v1/search/suggest."""
 
-    @pytest.mark.parametrize("hits", [[], [{"title": "Test Doc 1"}]])
-    def test_armed_chaos_still_returns_500(self, app, client, mock_meilisearch_client, hits):
+    @pytest.mark.parametrize(
+        ("hits", "expected"),
+        [
+            ([], []),
+            ([{"title": "Test Doc 1"}], ["Test Doc 1"]),
+        ],
+    )
+    def test_suggest_does_not_500_when_suggest_flag_active(
+        self, app, client, mock_meilisearch_client, hits, expected
+    ):
+        """Regression test: /suggest must never 500 when suggest flag is active."""
         app.config["PROPAGATE_EXCEPTIONS"] = False
         mock_meilisearch_client.index.return_value.search.return_value = {"hits": hits}
         with patch("app.api.search._chaos_active", return_value=True):
-            response = client.get("/api/v1/search/suggest?q=te", headers={"X-User-ID": "user-1"})
-        assert response.status_code == 500
+            response = client.get(
+                "/api/v1/search/suggest?q=te", headers={"X-User-ID": "user-1"}
+            )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data == {"suggestions": expected, "query": "te"}
 
     def test_suggest_short_query(self, client):
         """Suggest with query shorter than 2 chars returns empty."""
