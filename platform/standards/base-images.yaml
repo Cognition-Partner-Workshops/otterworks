@@ -27,6 +27,52 @@ base_images:
     runtime: node
     stage: runtime
     image: docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0
+  # Release image runtime bases (final stage of the 13 release images). An image
+  # that a Dockerfile also uses for its builder stage is listed here once.
+  - name: alpine-3.24
+    runtime: go
+    stage: runtime
+    image: docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  - name: temurin-17-jre-noble
+    runtime: java-jar
+    stage: runtime
+    image: docker.io/library/eclipse-temurin:17-jre-noble@sha256:115348f555cbf3025f5e4815e942538d642038a74976b6236cd6130f3b039004
+  - name: temurin-8-jre-noble
+    runtime: java-jar
+    stage: runtime
+    image: docker.io/library/eclipse-temurin:8-jre-noble@sha256:9fc0cef2c1bdd270a38acac353352829e908c4b23d6296da9989b07235646dd4
+  - name: python-3.12-slim-trixie
+    runtime: python
+    stage: runtime
+    image: docker.io/library/python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+  - name: python-3.12-alpine
+    runtime: python
+    stage: runtime
+    image: docker.io/library/python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612
+  - name: node-22-alpine3.23
+    runtime: node
+    stage: runtime
+    image: docker.io/library/node:22-alpine3.23@sha256:6868d4695b947ee120bffaa463fecd68cde370d7bfec92955e7c8ac576b4f475
+  - name: ruby-3.3-alpine3.23
+    runtime: ruby
+    stage: runtime
+    image: docker.io/library/ruby:3.3.14-alpine3.23@sha256:8e77d41c5e924766468c4f61be7d162c1c4ea07d08e4e5cf6f5883bd404aed41
+  - name: distroless-cc-debian13-nonroot
+    runtime: rust
+    stage: runtime
+    image: gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea
+  - name: aspnet-10.0-noble
+    runtime: dotnet
+    stage: runtime
+    image: mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5
+  - name: nginx-unprivileged-1.31-alpine-slim
+    runtime: static-web
+    stage: runtime
+    image: docker.io/nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+  - name: nginx-unprivileged-1.31.7-alpine3.24-slim
+    runtime: static-web
+    stage: runtime
+    image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine3.24-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
   # Build images (earlier stages only)
   - name: maven-3.9-jdk8
     runtime: java
@@ -40,3 +86,36 @@ base_images:
     runtime: java
     stage: build
     image: docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584
+  # Release image build bases (builder stages of the 13 release images)
+  - name: golang-1.27-alpine3.24
+    runtime: go
+    stage: build
+    image: docker.io/library/golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+  - name: gradle-8.14-jdk17-noble
+    runtime: java
+    stage: build
+    image: docker.io/library/gradle:8.14-jdk17-noble@sha256:ee7ba1050ccf8701b69cb4b4d9f54ea6000a9e18a5107ba36fcf916e8f84e7b1
+  - name: maven-3.9.16-jdk8-noble
+    runtime: java
+    stage: build
+    image: docker.io/library/maven:3.9.16-eclipse-temurin-8-noble@sha256:0f402712b7a469189cfea5ec69cdcadcb32b22aaf1ea62777ab925c3d8470175
+  - name: scala-sbt-temurin-17
+    runtime: scala
+    stage: build
+    image: docker.io/sbtscala/scala-sbt:eclipse-temurin-17.0.21.1_2_1.13.1_3.3.9@sha256:0a4e61aced6810371e79a398dfb7be63323cfacb5723bad9125d422e3072ebb1
+  - name: rust-1.100-slim-trixie
+    runtime: rust
+    stage: build
+    image: docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578
+  - name: node-22-alpine
+    runtime: node
+    stage: build
+    image: docker.io/library/node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+  - name: node-24-alpine3.24
+    runtime: node
+    stage: build
+    image: docker.io/library/node:24-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+  - name: dotnet-sdk-10.0-noble
+    runtime: dotnet
+    stage: build
+    image: mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff

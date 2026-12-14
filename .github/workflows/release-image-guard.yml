@@ -1,0 +1,128 @@
+# Guard for the release images built by docker-build.yml. For every release
+# Dockerfile a pull request changes, and only those:
+#   1. every external FROM must be an exact image@sha256:digest entry from
+#      platform/standards/base-images.yaml (earlier build stages are skipped);
+#   2. hadolint must report no errors;
+#   3. the image is built for linux/amd64 and must have no CRITICAL
+#      vulnerabilities in Trivy. Nothing is ignored or suppressed.
+name: release-image-guard
+
+on:
+  pull_request:
+    paths:
+      - services/api-gateway/Dockerfile
+      - services/auth-service/Dockerfile
+      - services/file-service/Dockerfile
+      - services/document-service/Dockerfile
+      - services/collab-service/Dockerfile
+      - services/notification-service/Dockerfile
+      - services/search-service/Dockerfile
+      - services/analytics-service/Dockerfile
+      - services/admin-service/Dockerfile
+      - services/audit-service/Dockerfile
+      - services/report-service/Dockerfile
+      - frontend/client-app/Dockerfile
+      - frontend/admin-dashboard/Dockerfile
+      - platform/standards/base-images.yaml
+      - platform/standards/scripts/release-base-check.sh
+      - .github/workflows/release-image-guard.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-image-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  HADOLINT_VERSION: 2.12.0
+  HADOLINT_SHA256: 56de6d5e5ec427e17b74fa48d51271c7fc0d61244bf5c90e828aab8362d55010
+  TRIVY_VERSION: 0.69.3
+  TRIVY_SHA256: 1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.changed.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select the release images whose Dockerfile changed
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only --diff-filter=d "${BASE_SHA}...${HEAD_SHA}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          # The release set is the delivery catalog docker-build.yml publishes.
+          matrix="$(jq -c --argjson changed "${changed}" '
+            map(select((.context + "/Dockerfile") as $f | $changed | index($f) != null) | {name, context})
+          ' platform/delivery/services.json)"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+          if [[ "${matrix}" == "[]" ]]; then
+            echo "::notice::No release Dockerfile changed; nothing to guard."
+          else
+            echo "Guarding: ${matrix}"
+          fi
+
+  guard:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: guard (${{ matrix.service.name }})
+    env:
+      CONTEXT: ${{ matrix.service.context }}
+      DOCKERFILE: ${{ matrix.service.context }}/Dockerfile
+      IMAGE: release-image-guard/${{ matrix.service.name }}:${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+
+      - name: Bases are approved and digest-pinned
+        run: platform/standards/scripts/release-base-check.sh "${DOCKERFILE}" platform/standards/base-images.yaml
+
+      - name: Install hadolint ${{ env.HADOLINT_VERSION }}
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/bin" && echo "$HOME/bin" >> "$GITHUB_PATH"
+          curl -sSfL -o "$RUNNER_TEMP/hadolint" \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64"
+          echo "${HADOLINT_SHA256}  $RUNNER_TEMP/hadolint" | sha256sum -c -
+          install -m 0755 "$RUNNER_TEMP/hadolint" "$HOME/bin/hadolint"
+
+      - name: hadolint
+        if: ${{ !cancelled() }}
+        run: hadolint --failure-threshold error "${DOCKERFILE}"
+
+      - name: Build linux/amd64 image
+        id: build
+        if: ${{ !cancelled() }}
+        run: docker build --pull --platform linux/amd64 -t "${IMAGE}" -f "${DOCKERFILE}" "${CONTEXT}"
+
+      - name: Install Trivy ${{ env.TRIVY_VERSION }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          tarball="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/${tarball}" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${tarball}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/${tarball}" | sha256sum -c -
+          mkdir -p "$HOME/bin"
+          tar xzf "$RUNNER_TEMP/${tarball}" -C "$HOME/bin" trivy
+          "$HOME/bin/trivy" --version
+
+      - name: No CRITICAL vulnerabilities
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: trivy image --no-progress --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE}"
