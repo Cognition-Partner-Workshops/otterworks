@@ -722,4 +722,34 @@ mod tests {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
     }
+
+    #[test]
+    fn test_resolve_owner_id_prefers_gateway_header_over_query() {
+        let header_user = Uuid::new_v4();
+        let spoofed_query_user = Uuid::new_v4();
+        let req = actix_web::test::TestRequest::default()
+            .insert_header(("X-User-ID", header_user.to_string()))
+            .to_http_request();
+        assert_eq!(
+            resolve_owner_id(&req, Some(spoofed_query_user)),
+            Some(header_user)
+        );
+    }
+
+    #[test]
+    fn test_resolve_owner_id_uses_query_without_header() {
+        let query_user = Uuid::new_v4();
+        let req = actix_web::test::TestRequest::default().to_http_request();
+        assert_eq!(resolve_owner_id(&req, Some(query_user)), Some(query_user));
+        assert_eq!(resolve_owner_id(&req, None), None);
+    }
+
+    #[test]
+    fn test_resolve_owner_id_trims_header_whitespace() {
+        let header_user = Uuid::new_v4();
+        let req = actix_web::test::TestRequest::default()
+            .insert_header(("X-User-ID", format!("  {header_user}  ")))
+            .to_http_request();
+        assert_eq!(resolve_owner_id(&req, None), Some(header_user));
+    }
 }

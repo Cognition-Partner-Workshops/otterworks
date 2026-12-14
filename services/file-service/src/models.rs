@@ -200,3 +200,103 @@ pub struct ActivityQuery {
 pub struct ActivityResponse {
     pub items: Vec<ActivityItem>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_share_permission_serde_is_lowercase() {
+        assert_eq!(
+            serde_json::to_string(&SharePermission::Viewer).unwrap(),
+            "\"viewer\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SharePermission::Editor).unwrap(),
+            "\"editor\""
+        );
+        let parsed: SharePermission = serde_json::from_str("\"editor\"").unwrap();
+        assert_eq!(parsed, SharePermission::Editor);
+    }
+
+    #[test]
+    fn test_share_permission_rejects_unknown_values() {
+        assert!(serde_json::from_str::<SharePermission>("\"owner\"").is_err());
+        assert!(serde_json::from_str::<SharePermission>("\"Editor\"").is_err());
+        assert_eq!(SharePermission::from_str_value("owner"), None);
+        assert_eq!(
+            SharePermission::from_str_value("EDITOR"),
+            Some(SharePermission::Editor)
+        );
+    }
+
+    #[test]
+    fn test_share_permission_display_round_trips() {
+        for perm in [SharePermission::Viewer, SharePermission::Editor] {
+            assert_eq!(
+                SharePermission::from_str_value(&perm.to_string()),
+                Some(perm)
+            );
+        }
+    }
+
+    #[test]
+    fn test_share_file_request_rejects_invalid_permission() {
+        let body = format!(
+            r#"{{"shared_with":"{}","permission":"admin","shared_by":"{}"}}"#,
+            Uuid::new_v4(),
+            Uuid::new_v4()
+        );
+        assert!(serde_json::from_str::<ShareFileRequest>(&body).is_err());
+    }
+
+    #[test]
+    fn test_share_file_request_rejects_non_uuid_ids() {
+        let body = r#"{"shared_with":"not-a-uuid","permission":"viewer","shared_by":"x"}"#;
+        assert!(serde_json::from_str::<ShareFileRequest>(body).is_err());
+    }
+
+    #[test]
+    fn test_file_detail_response_flattens_file_fields() {
+        let now = Utc::now();
+        let file = FileMetadata {
+            id: Uuid::new_v4(),
+            name: "report.pdf".into(),
+            mime_type: "application/pdf".into(),
+            size_bytes: 42,
+            s3_key: "k".into(),
+            folder_id: None,
+            owner_id: Uuid::new_v4(),
+            version: 1,
+            is_trashed: false,
+            created_at: now,
+            updated_at: now,
+        };
+        let json = serde_json::to_value(FileDetailResponse {
+            file,
+            shared_with: vec![],
+        })
+        .unwrap();
+        assert_eq!(json["name"], "report.pdf");
+        assert_eq!(json["size_bytes"], 42);
+        assert!(json["shared_with"].as_array().unwrap().is_empty());
+        assert!(json.get("file").is_none());
+    }
+
+    #[test]
+    fn test_activity_item_serializes_type_field() {
+        let item = ActivityItem {
+            id: "1".into(),
+            activity_type: "upload".into(),
+            description: "d".into(),
+            actor_name: "a".into(),
+            resource_name: "r".into(),
+            resource_type: "file".into(),
+            resource_id: "x".into(),
+            created_at: "now".into(),
+        };
+        let json = serde_json::to_value(item).unwrap();
+        assert_eq!(json["type"], "upload");
+        assert!(json.get("activity_type").is_none());
+    }
+}
