@@ -4,14 +4,14 @@ import uuid
 
 import pytest
 
-from app.services.share_link import ShareLinkService
+from app.services.share_link import ShareLinkNotConfiguredError, ShareLinkService
 
 DOC_ID = "11111111-1111-4111-8111-111111111111"
 
 
 @pytest.fixture
 def service():
-    return ShareLinkService(salt="test-salt")
+    return ShareLinkService(secret="test-secret")
 
 
 def test_minted_token_verifies(service):
@@ -31,12 +31,27 @@ def test_garbage_token_is_rejected(service):
     assert service.verify_token(DOC_ID, "not-a-token") is False
 
 
+def test_token_depends_on_the_secret():
+    assert ShareLinkService(secret="a").mint_token(DOC_ID) != ShareLinkService(
+        secret="b"
+    ).mint_token(DOC_ID)
+
+
+def test_missing_secret_fails_closed(monkeypatch):
+    monkeypatch.delenv("SHARE_LINK_SECRET", raising=False)
+    service = ShareLinkService()
+    with pytest.raises(ShareLinkNotConfiguredError):
+        service.mint_token(DOC_ID)
+    assert service.verify_token(DOC_ID, "anything") is False
+
+
 @pytest.mark.asyncio
 async def test_share_endpoint_round_trip(client, owner_id: uuid.UUID, monkeypatch):
     # tests/test_documents_api.py sets JWT_SECRET at import time, which switches the
     # app off the X-User-ID fallback for the whole session. Drop it here so the
     # identity path this test exercises is the same whichever tests ran first.
     monkeypatch.delenv("JWT_SECRET", raising=False)
+    monkeypatch.setenv("SHARE_LINK_SECRET", "test-secret")
     created = await client.post(
         "/api/v1/documents/",
         json={"title": "Shared", "content": "body", "owner_id": str(owner_id)},
