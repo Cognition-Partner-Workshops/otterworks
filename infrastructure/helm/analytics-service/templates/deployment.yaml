@@ -60,6 +60,11 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{- if (.Values.jvm).javaToolOptions }}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ .Values.jvm.javaToolOptions | quote }}
+          {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
