@@ -45,15 +45,6 @@ textarea {
   border-radius: 4px;
 }
 
-input.rounded-full {
-  border-color: transparent;
-  border-radius: 9999px;
-}
-
-input.rounded-full:focus {
-  border-color: #150404;
-}
-
 .brand-gradient {
   background-color: #061a3a;
   background-image:
