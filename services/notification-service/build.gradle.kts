@@ -25,7 +25,7 @@ val commonsTextVersion = "1.9"
 
 dependencies {
     implementation(platform("io.netty:netty-bom:4.1.141.Final"))
-    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.0"))
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.1"))
     implementation("org.apache.commons:commons-lang3:3.20.0")
     implementation("org.json:json:20260719")
     // Ktor Server
@@ -70,9 +70,9 @@ dependencies {
 
     // Metrics & Tracing
     implementation("io.micrometer:micrometer-registry-prometheus-simpleclient:$micrometerVersion")
-    implementation("io.opentelemetry:opentelemetry-api:1.68.0")
-    implementation("io.opentelemetry:opentelemetry-sdk:1.68.0")
-    implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.68.0")
+    implementation("io.opentelemetry:opentelemetry-api:1.69.0")
+    implementation("io.opentelemetry:opentelemetry-sdk:1.69.0")
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.69.0")
 
     // Redis (chaos flag checks)
     implementation("redis.clients:jedis:5.2.0")
