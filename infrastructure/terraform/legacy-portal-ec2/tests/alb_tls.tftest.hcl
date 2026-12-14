@@ -39,6 +39,7 @@ run "alb_serves_tls_only" {
     condition = (
       aws_lb_listener.http.default_action[0].type == "redirect" &&
       aws_lb_listener.http.default_action[0].redirect[0].protocol == "HTTPS" &&
+      aws_lb_listener.http.default_action[0].redirect[0].host == "lp-ec2-20261006-tf.otterworks.app" &&
       aws_lb_listener.http.default_action[0].redirect[0].status_code == "HTTP_301"
     )
     error_message = "Port 80 must only redirect to HTTPS, never forward to the app."

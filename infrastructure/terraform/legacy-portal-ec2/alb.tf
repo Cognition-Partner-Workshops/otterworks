@@ -106,6 +106,7 @@ resource "aws_lb_listener" "http" {
     type = "redirect"
 
     redirect {
+      host        = local.fqdn
       port        = "443"
       protocol    = "HTTPS"
       status_code = "HTTP_301"
