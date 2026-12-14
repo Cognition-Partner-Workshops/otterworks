@@ -237,3 +237,52 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_constant_query_count(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    from sqlalchemy import event
+
+    service = DocumentService(db_session)
+    for i in range(12):
+        doc = await service.create(
+            DocumentCreate(title=f"Doc {i}", content="v1", owner_id=owner_id)
+        )
+        for v in range(2, 8):
+            await service.update(
+                doc.id, DocumentUpdate(title=f"Doc {i} v{v}", content=f"v{v}")
+            )
+
+    sync_engine = (
+        db_session.bind.sync_engine
+        if hasattr(db_session.bind, "sync_engine")
+        else db_session.bind
+    )
+
+    async def count_queries(size: int) -> tuple[int, list]:
+        queries: list[str] = []
+
+        def before_cursor_execute(conn, cursor, statement, params, context, executemany):
+            queries.append(statement)
+
+        event.listen(sync_engine, "before_cursor_execute", before_cursor_execute)
+        try:
+            items, _ = await service.list_documents(owner_id=owner_id, page=1, size=size)
+        finally:
+            event.remove(sync_engine, "before_cursor_execute", before_cursor_execute)
+        return len(queries), items
+
+    q_small, items_small = await count_queries(2)
+    q_large, items_large = await count_queries(10)
+
+    assert len(items_small) == 2
+    assert len(items_large) == 10
+    assert q_small == q_large
+    assert q_large <= 5
+    for doc in items_large:
+        assert len(doc.recent_versions) == 5
+        version_numbers = [v.version_number for v in doc.recent_versions]
+        assert version_numbers == [7, 6, 5, 4, 3]
+
