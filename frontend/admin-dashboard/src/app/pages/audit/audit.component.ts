@@ -117,7 +117,7 @@ import { AuditEvent } from '../../core/models/audit.model';
   `,
   styles: [`
     .page-container { padding: 0; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 24px; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin-bottom: 24px; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .toolbar { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -141,14 +141,14 @@ import { AuditEvent } from '../../core/models/audit.model';
     .action-delete { background: #ffebee; color: #c62828; }
     .action-share { background: #f3e5f5; color: #7b1fa2; }
     .action-login { background: #fff3e0; color: #e65100; }
-    .action-logout { background: #eceff1; color: #546e7a; }
+    .action-logout { background: #eceff1; color: #333364; }
     .action-upload { background: #e0f7fa; color: #00695c; }
     .action-download { background: #fce4ec; color: #ad1457; }
     .action-suspend { background: #ffebee; color: #b71c1c; }
     .action-restore { background: #e8f5e9; color: #1b5e20; }
 
     .resource-cell { display: flex; flex-direction: column; }
-    .resource-type { font-size: 0.7rem; color: #999; text-transform: uppercase; }
+    .resource-type { font-size: 0.7rem; color: #6b6b94; text-transform: uppercase; }
 
     .severity-indicator {
       display: flex; align-items: center; gap: 6px;

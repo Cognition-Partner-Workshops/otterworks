@@ -106,7 +106,7 @@ import { User } from '../../core/models/user.model';
   `,
   styles: [`
     .page-container { padding: 0; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 24px; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin-bottom: 24px; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .toolbar { display: flex; gap: 16px; margin-bottom: 16px; }
@@ -122,7 +122,7 @@ import { User } from '../../core/models/user.model';
     .user-cell { display: flex; align-items: center; gap: 12px; }
     .user-avatar { color: #bdbdbd; font-size: 32px; width: 32px; height: 32px; }
     .user-name { font-weight: 500; }
-    .user-email { font-size: 0.8rem; color: #999; }
+    .user-email { font-size: 0.8rem; color: #6b6b94; }
 
     .usage-cell { display: flex; align-items: center; gap: 12px; min-width: 150px; }
     .usage-label { font-size: 0.85rem; font-weight: 500; min-width: 40px; }

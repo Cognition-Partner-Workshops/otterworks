@@ -107,7 +107,7 @@ import { DashboardStats } from '../../core/models/analytics.model';
   `,
   styles: [`
     .page-container { padding: 0; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 24px; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin-bottom: 24px; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .stats-grid {
@@ -139,8 +139,8 @@ import { DashboardStats } from '../../core/models/analytics.model';
     .sessions-icon { background: #e6eeff; color: #3467cc; }
 
     .stat-info { display: flex; flex-direction: column; }
-    .stat-label { font-size: 0.8rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-value { font-size: 1.8rem; font-weight: 700; color: #333; }
+    .stat-label { font-size: 0.8rem; color: #6b6b94; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #00003d; }
 
     .stat-growth {
       display: flex;

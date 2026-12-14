@@ -2,7 +2,7 @@
 
 @include mat.core();
 
-// Customer concept skin: atmosphere blue, sky-blue and green accents, brand font stack.
+// Customer concept skin: atmosphere blue, sky-blue accent, open grotesque font.
 $otter-navy-palette: (
   50: #f2f2f5,
   100: #e5e5ec,
@@ -43,7 +43,7 @@ $admin-theme: mat.define-light-theme((
     accent: $admin-accent,
     warn: $admin-warn,
   ),
-  typography: mat.define-typography-config($font-family: '"GE Sons", gesons-regular, "Helvetica Neue", Helvetica, Arial, sans-serif'),
+  typography: mat.define-typography-config($font-family: '"Hanken Grotesk Variable", "Helvetica Neue", Helvetica, Arial, sans-serif'),
   density: 0,
 ));
 
@@ -57,10 +57,11 @@ $admin-theme: mat.define-light-theme((
 
 html, body {
   height: 100%;
-  font-family: "GE Sons", gesons-regular, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 13.5px;
+  font-family: "Hanken Grotesk Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
   background: #f5f5f5;
-  color: #212529;
+  color: #00003d;
 }
 
 body {
@@ -154,7 +155,7 @@ app-sidebar .active-link .mat-mdc-list-item-title {
 }
 
 app-sidebar .active-link {
-  border-left: 3px solid #0ad64f !important;
+  border-left: 3px solid #4181ff !important;
 }
 
 app-sidebar .active-link .mat-icon {

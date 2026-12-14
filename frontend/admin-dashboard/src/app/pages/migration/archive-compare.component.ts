@@ -140,7 +140,7 @@ const rtrim = (s: string): string => s.replace(/ +$/, '');
     .side { border: 1px solid #d9e2ec; border-radius: 4px; padding: 12px; }
     .side h3 { margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
     .store { font-size: 0.75rem; background: #1f3a5f; color: #fff; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
-    .base { font-size: 0.75rem; color: #52606d; }
+    .base { font-size: 0.75rem; color: #333364; }
     .hash code { word-break: break-all; font-size: 0.8rem; }
     .version { margin-top: 12px; }
     .version.missing { border-left: 4px solid #c0392b; padding-left: 8px; }
@@ -148,11 +148,11 @@ const rtrim = (s: string): string => s.replace(/ +$/, '');
     .version h4 { margin: 0 0 6px; }
     table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
     th, td { border: 1px solid #e4e7eb; padding: 4px 8px; text-align: left; vertical-align: top; }
-    .kv th { width: 160px; color: #52606d; font-weight: 500; }
+    .kv th { width: 160px; color: #333364; font-weight: 500; }
     .events { margin-top: 8px; }
     tr.diff td, tr.diff th { background: #fde2e1; }
     .error { color: #7a1d1d; }
-    .empty { color: #52606d; font-style: italic; }
+    .empty { color: #333364; font-style: italic; }
   `],
 })
 export class ArchiveCompareComponent implements OnInit, OnChanges {

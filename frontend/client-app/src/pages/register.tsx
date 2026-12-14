@@ -66,10 +66,10 @@ export default function RegisterPage() {
           </Link>
         </div>
       </header>
-      <main className="hero-gradient flex flex-1 items-center justify-center px-4 py-10">
+      <main className="hero-sky flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-lg">
           <div className="rounded-[8px] border border-gray-200 bg-white p-6 shadow-lg sm:p-8">
-            <h1 className="mb-6 text-xl font-semibold text-[#00003d]">
+            <h1 className="mb-6 text-2xl font-medium text-[#00003d]">
               Create your account
             </h1>
 

@@ -150,7 +150,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
   styles: [`
     .page-container { padding: 0; }
     .page-header { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin: 0; }
+    .page-title { font-size: 1.5rem; font-weight: 600; color: #00003d; margin: 0; }
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
     .user-detail-grid {
@@ -166,7 +166,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
     .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
     .profile-avatar { font-size: 80px; width: 80px; height: 80px; color: #bdbdbd; }
     .profile-info h2 { margin: 0; font-size: 1.4rem; }
-    .profile-info p { margin: 4px 0 8px; color: #666; }
+    .profile-info p { margin: 4px 0 8px; color: #333364; }
     .profile-badges { display: flex; gap: 8px; }
 
     .role-chip, .status-chip {
@@ -182,29 +182,29 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.c
     .status-pending { background: #fff3e0; color: #e65100; }
 
     .profile-details { margin-bottom: 24px; }
-    .detail-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: #555; }
-    .detail-row .mat-icon { color: #999; font-size: 20px; width: 20px; height: 20px; }
+    .detail-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: #333364; }
+    .detail-row .mat-icon { color: #6b6b94; font-size: 20px; width: 20px; height: 20px; }
 
     .profile-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
     .storage-info { display: flex; align-items: baseline; gap: 6px; margin-bottom: 12px; }
-    .storage-used { font-size: 1.5rem; font-weight: 700; color: #333; }
-    .storage-separator { color: #999; }
-    .storage-quota { font-size: 1rem; color: #666; }
-    .storage-percent { font-size: 0.85rem; color: #999; margin-top: 8px; display: block; }
+    .storage-used { font-size: 1.5rem; font-weight: 700; color: #00003d; }
+    .storage-separator { color: #6b6b94; }
+    .storage-quota { font-size: 1rem; color: #333364; }
+    .storage-percent { font-size: 0.85rem; color: #6b6b94; margin-top: 8px; display: block; }
 
     .activity-table { width: 100%; }
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center;
-      padding: 40px; color: #999;
+      padding: 40px; color: #6b6b94;
     }
 
     .empty-state .mat-icon { font-size: 48px; width: 48px; height: 48px; margin-bottom: 12px; }
 
     .not-found {
       display: flex; flex-direction: column; align-items: center;
-      padding: 80px; color: #999;
+      padding: 80px; color: #6b6b94;
     }
 
     .not-found .mat-icon { font-size: 64px; width: 64px; height: 64px; margin-bottom: 16px; }
