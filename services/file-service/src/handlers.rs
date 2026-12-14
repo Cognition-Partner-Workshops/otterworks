@@ -5,11 +5,6 @@ use chrono::Utc;
 use futures_util::StreamExt;
 use uuid::Uuid;
 
-async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> bool {
-    let result: redis::RedisResult<i64> = redis::cmd("EXISTS").arg(flag).query_async(cm).await;
-    result.unwrap_or(0) > 0
-}
-
 use crate::config::AppConfig;
 use crate::errors::ServiceError;
 use crate::events::EventPublisher;
@@ -48,7 +43,6 @@ pub async fn upload_file(
     meta: web::Data<MetadataClient>,
     events: web::Data<EventPublisher>,
     config: web::Data<AppConfig>,
-    redis_cm: web::Data<redis::aio::ConnectionManager>,
     mut payload: Multipart,
 ) -> Result<HttpResponse, ServiceError> {
     // Prefer owner_id from X-User-ID header (injected by api-gateway from JWT).
@@ -136,26 +130,7 @@ pub async fn upload_file(
     let now = Utc::now();
     let size = file_bytes.len() as u64;
 
-    // CHAOS: when this flag is active the S3 client targets a nonexistent
-    // bucket, simulating a misconfigured bucket name after a recent infra
-    // change.  The AWS SDK returns NoSuchBucket which surfaces as a 500.
-    let effective_bucket = if chaos_active(
-        &mut redis_cm.get_ref().clone(),
-        "chaos:file-service:upload_s3_error",
-    )
-    .await
-    {
-        tracing::warn!("Chaos flag active: redirecting upload to nonexistent bucket");
-        "otterworks-files-chaos-nonexistent".to_string()
-    } else {
-        s3.bucket.clone()
-    };
-    let chaos_s3 = crate::storage::S3Client {
-        client: s3.client.clone(),
-        bucket: effective_bucket,
-    };
-    chaos_s3
-        .upload_object(&s3_key, file_bytes.freeze(), &content_type)
+    s3.upload_object(&s3_key, file_bytes.freeze(), &content_type)
         .await?;
 
     let file_meta = FileMetadata {
@@ -721,5 +696,117 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[actix_rt::test]
+    async fn test_upload_file_uses_configured_s3_bucket() {
+        use actix_web::{test, App};
+        use std::sync::{Arc, Mutex};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let captured_puts: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let captured_clone = Arc::clone(&captured_puts);
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let captured = Arc::clone(&captured_clone);
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 8192];
+                    let n = stream.read(&mut buf).await.unwrap_or(0);
+                    let req_str = String::from_utf8_lossy(&buf[..n]);
+                    if let Some(first_line) = req_str.lines().next() {
+                        if first_line.starts_with("PUT ") {
+                            if let Some(path) = first_line.split_whitespace().nth(1) {
+                                captured.lock().unwrap().push(path.to_string());
+                            }
+                        }
+                    }
+                    let resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+                    let _ = stream.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+
+        std::env::set_var("AWS_ACCESS_KEY_ID", "test");
+        std::env::set_var("AWS_SECRET_ACCESS_KEY", "test");
+
+        let endpoint = format!("http://{addr}");
+        let aws_cfg = crate::config::AwsConfig {
+            region: "us-east-1".into(),
+            endpoint_url: Some(endpoint),
+            s3_bucket: "otterworks-files".into(),
+            dynamodb_table: "otterworks-file-metadata".into(),
+            dynamodb_folders_table: "otterworks-folders".into(),
+            dynamodb_versions_table: "otterworks-file-versions".into(),
+            dynamodb_shares_table: "otterworks-file-shares".into(),
+        };
+        let sns_cfg = crate::config::SnsConfig { topic_arn: None };
+        let app_cfg = AppConfig {
+            server: crate::config::ServerConfig {
+                port: 8082,
+                max_upload_bytes: 10 * 1024 * 1024,
+            },
+            aws: aws_cfg.clone(),
+            sns: sns_cfg.clone(),
+        };
+
+        let s3 = S3Client::new(&aws_cfg).await;
+        let meta = MetadataClient::new(&aws_cfg).await;
+        let events = EventPublisher::new(&sns_cfg, &aws_cfg).await;
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(app_cfg))
+                .app_data(web::Data::new(s3))
+                .app_data(web::Data::new(meta))
+                .app_data(web::Data::new(events))
+                .route("/api/v1/files/upload", web::post().to(upload_file)),
+        )
+        .await;
+
+        let owner = Uuid::new_v4();
+        let boundary = "----RegressionTestBoundary";
+        let body = format!(
+            "--{boundary}\r\n\
+             Content-Disposition: form-data; name=\"file\"; filename=\"report.txt\"\r\n\
+             Content-Type: text/plain\r\n\r\n\
+             regression payload\r\n\
+             --{boundary}--\r\n"
+        );
+
+        let req = test::TestRequest::post()
+            .uri("/api/v1/files/upload")
+            .insert_header(("X-User-ID", owner.to_string()))
+            .insert_header((
+                "Content-Type",
+                format!("multipart/form-data; boundary={boundary}"),
+            ))
+            .set_payload(body)
+            .to_request();
+
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), actix_web::http::StatusCode::CREATED);
+
+        let puts = captured_puts.lock().unwrap();
+        assert_eq!(puts.len(), 1, "expected exactly one S3 PUT request");
+        assert!(
+            puts[0].starts_with("/otterworks-files/files/"),
+            "expected upload to configured bucket /otterworks-files/files/..., got {}",
+            puts[0]
+        );
+        assert!(
+            !puts[0].contains("chaos-nonexistent"),
+            "upload must never redirect to nonexistent bucket: {}",
+            puts[0]
+        );
+
+        server.abort();
     }
 }
