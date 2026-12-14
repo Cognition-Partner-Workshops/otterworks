@@ -15,6 +15,14 @@ make_bucket otterworks-files
 make_bucket otterworks-data-lake
 make_bucket otterworks-audit-archive
 
+awslocal s3api put-bucket-cors --bucket otterworks-files --cors-configuration '{
+  "CORSRules": [{
+    "AllowedHeaders": ["Range"],
+    "AllowedMethods": ["GET"],
+    "AllowedOrigins": ["http://localhost:3000", "http://127.0.0.1:3000"]
+  }]
+}'
+
 # SQS Queue (create-queue is idempotent for an existing queue with the same name)
 awslocal sqs create-queue --queue-name otterworks-notifications
 awslocal sqs create-queue --queue-name otterworks-audit-events-queue
