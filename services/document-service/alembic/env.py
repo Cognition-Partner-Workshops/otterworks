@@ -16,6 +16,7 @@ from app.models.document import (  # noqa: F401
     DocumentVersion,
     Template,
 )
+from app.models.loan import LoanApplication, LoanDocument, LoanEvent  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)

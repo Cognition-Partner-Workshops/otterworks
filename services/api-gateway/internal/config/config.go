@@ -117,6 +117,7 @@ func (c *Config) ServiceRoutes() map[string]string {
 		"/api/v1/folders":       c.FileServiceURL,
 		"/api/v1/documents":     c.DocumentServiceURL,
 		"/api/v1/templates":     c.DocumentServiceURL,
+		"/api/v1/loans":         c.DocumentServiceURL,
 		"/api/v1/collab":        c.CollabServiceURL,
 		"/socket.io":            c.CollabServiceURL,
 		"/api/v1/notifications": c.NotificationServiceURL,

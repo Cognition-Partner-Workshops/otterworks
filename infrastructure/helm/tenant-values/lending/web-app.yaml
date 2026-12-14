@@ -1,0 +1,5 @@
+# The lending tenant shares one k3s node with the other demos; request a
+# sliver of CPU and burst to the chart limit.
+resources:
+  requests:
+    cpu: 10m
