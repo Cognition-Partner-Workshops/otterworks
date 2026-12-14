@@ -49,8 +49,9 @@
     },
     {
       "id": "attack-script-lookup",
-      "outcome": "ok",
-      "value": "7"
+      "outcome": "error",
+      "error_type": "java.lang.IllegalArgumentException",
+      "error_message": "Error in script engine [javascript] evaluating script [3+4]."
     },
     {
       "id": "attack-dns-lookup",
