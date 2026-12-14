@@ -1,0 +1,38 @@
+# lp-break run=lp-20261208-dv started 2026-12-08T14:41:31Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+bad build: same code as live, FAIL_READS=1 (every GET on feedback answers 500)
+  feedback: live 2 -> 3, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback on
+CodeDeploy deployment id: d-U9AWQ279N
+tailing the alarms until lp-20261208-dv-page is ALARM (each line sends 4 GETs to feedback)
+14:41:58  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:38 0% 14:39 0% 14:40 0% 14:41 0%
+14:42:20  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:38 0% 14:39 0% 14:40 0% 14:41 0%
+14:42:43  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:38 0% 14:39 0% 14:40 0% 14:41 0%
+14:43:05  deploy=InProgress live=v2   GET /api/feedback -> 200 200 500 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:39 0% 14:40 0% 14:41 0% 14:42 20%
+14:43:26  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:39 0% 14:40 0% 14:41 0% 14:42 16%
+14:43:48  deploy=InProgress live=v2   GET /api/feedback -> 500 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:39 0% 14:40 0% 14:41 0% 14:42 10%
+14:44:09  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:40 0% 14:41 0% 14:42 9% 14:43 0%
+14:44:30  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:40 0% 14:41 0% 14:42 9% 14:43 1%
+14:44:51  deploy=InProgress live=v2   GET /api/feedback -> 200 200 500 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:40 0% 14:41 0% 14:42 9% 14:43 4%
+14:45:12  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:41 0% 14:42 9% 14:43 4% 14:44 0%
+14:45:33  deploy=InProgress live=v2   GET /api/feedback -> 200 500 200 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:41 0% 14:42 9% 14:43 4% 14:44 0%
+14:45:55  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:41 0% 14:42 9% 14:43 4% 14:44 0%
+14:46:16  deploy=InProgress live=v2   GET /api/feedback -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:42 9% 14:43 4% 14:44 7% 14:45 20%
+14:46:39  deploy=InProgress live=v2   GET /api/feedback -> 200 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:42 9% 14:43 4% 14:44 7% 14:45 16%
+14:47:00  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:43 4% 14:44 7% 14:45 15%
+14:47:21  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:43 4% 14:44 7% 14:45 14% 14:46 12%
+14:47:42  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:43 4% 14:44 7% 14:45 14% 14:46 12%
+14:48:03  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:44 7% 14:45 14% 14:46 10% 14:47 60%
+14:48:24  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:44 7% 14:45 14% 14:46 10% 14:47 81%
+14:48:45  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:44 7% 14:45 14% 14:46 10% 14:47 83%
+14:49:06  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:45 14% 14:46 10% 14:47 84% 14:48 75%
+14:49:27  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:45 14% 14:46 10% 14:47 85% 14:48 83%
+14:49:48  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:45 14% 14:46 10% 14:47 85% 14:48 84%
+14:50:09  deploy=Succeeded  live=v3   GET /api/feedback -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:46 10% 14:47 85% 14:48 85% 14:49 75%
+deployment: d-U9AWQ279N feedback Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+alarms:
+  lp-20261208-dv-api-5xx-rate ALARM since 2026-12-08T14:49:58Z: Threshold Crossed: 2 out of the last 3 datapoints [84.61538461538461 (08/12/26 14:48:00), 85.71428571428571 (08/12/26 14:47:00)] were greater than the threshold (20.0) (minimum 2 datapoints for OK -> ALARM transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page ALARM since 2026-12-08T14:49:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to ALARM at Tuesday 08 December, 2026 14:49:58 UTC
+lp-break wall clock: 521 s (8.7 min)
+# lp-break finished 2026-12-08T14:50:13Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/break-20261208T144130Z.log

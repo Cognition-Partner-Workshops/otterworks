@@ -1,0 +1,35 @@
+# lp-break run=lp-20261208-dv started 2026-12-08T14:03:24Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+bad build: same code as live, FAIL_READS=1 (every GET on announcements answers 500)
+  announcements: live 2 -> 3, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback on
+CodeDeploy deployment id: d-7QUGTI79N
+tailing the alarms until lp-20261208-dv-page is ALARM (each line sends 4 GETs to announcements)
+14:03:45  deploy=InProgress live=v2   GET /api/announcements -> 200 200 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 13:59 0% 14:00 0% 14:01 0% 14:02 0%
+14:04:10  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:00 0% 14:01 0% 14:02 0% 14:03 0%
+14:04:33  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:00 0% 14:01 0% 14:02 0% 14:03 33%
+14:04:55  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:00 0% 14:01 0% 14:02 0% 14:03 33%
+14:05:17  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:01 0% 14:02 0% 14:03 33% 14:04 8%
+14:05:38  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:01 0% 14:02 0% 14:03 33% 14:04 10%
+14:05:59  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:02 0% 14:03 33% 14:04 11% 14:05 3%
+14:06:21  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:02 0% 14:03 33% 14:04 11% 14:05 1%
+14:06:43  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:02 0% 14:03 33% 14:04 11% 14:05 2%
+14:07:05  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:03 33% 14:04 11% 14:05 2% 14:06 0%
+14:07:28  deploy=InProgress live=v2   GET /api/announcements -> 200 200 500 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:03 33% 14:04 11% 14:05 2% 14:06 0%
+14:07:50  deploy=InProgress live=v2   GET /api/announcements -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:03 33% 14:04 11% 14:05 2% 14:06 0%
+14:08:13  deploy=InProgress live=v2   GET /api/announcements -> 200 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:04 11% 14:05 2% 14:06 0% 14:07 12%
+14:08:34  deploy=InProgress live=v2   GET /api/announcements -> 200 500 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:04 11% 14:05 2% 14:06 0% 14:07 11%
+14:08:55  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:04 11% 14:05 2% 14:06 0% 14:07 7%
+14:09:16  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:05 2% 14:06 0% 14:07 7% 14:08 25%
+14:09:38  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:05 2% 14:06 0% 14:07 7% 14:08 30%
+14:09:59  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:06 0% 14:07 7% 14:08 38% 14:09 100%
+14:10:21  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:06 0% 14:07 7% 14:08 42% 14:09 88%
+14:10:42  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:06 0% 14:07 7% 14:08 42% 14:09 90%
+14:11:04  deploy=Succeeded  live=v3   GET /api/announcements -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:07 7% 14:08 42% 14:09 90% 14:10 75%
+deployment: d-7QUGTI79N announcements Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+alarms:
+  lp-20261208-dv-api-5xx-rate ALARM since 2026-12-08T14:10:58Z: Threshold Crossed: 2 out of the last 3 datapoints [90.0 (08/12/26 14:09:00), 42.857142857142854 (08/12/26 14:08:00)] were greater than the threshold (20.0) (minimum 2 datapoints for OK -> ALARM transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page ALARM since 2026-12-08T14:10:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to ALARM at Tuesday 08 December, 2026 14:10:58 UTC
+lp-break wall clock: 464 s (7.7 min)
+# lp-break finished 2026-12-08T14:11:08Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/break-20261208T140323Z.log

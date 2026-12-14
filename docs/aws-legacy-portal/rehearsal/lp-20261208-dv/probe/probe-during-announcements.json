@@ -1,0 +1,40 @@
+{
+ "/health": {
+  "n": 40,
+  "codes": {
+   "500": 5,
+   "200": 35
+  },
+  "error_rate_pct": 12.5,
+  "p50_ms": 203.6,
+  "p95_ms": 242.0
+ },
+ "/api/announcements": {
+  "n": 40,
+  "codes": {
+   "200": 38,
+   "500": 2
+  },
+  "error_rate_pct": 5.0,
+  "p50_ms": 215.4,
+  "p95_ms": 277.2
+ },
+ "/api/preferences/synthetic-probe": {
+  "n": 40,
+  "codes": {
+   "200": 40
+  },
+  "error_rate_pct": 0.0,
+  "p50_ms": 213.6,
+  "p95_ms": 282.2
+ },
+ "/api/feedback/average-rating": {
+  "n": 40,
+  "codes": {
+   "200": 40
+  },
+  "error_rate_pct": 0.0,
+  "p50_ms": 211.5,
+  "p95_ms": 237.1
+ }
+}

@@ -1,0 +1,16 @@
+# lp-deploy run=lp-20261208-dv started 2026-12-08T13:59:36Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+building and publishing the Java handlers from services/legacy-portal-lambda at 9d9790dcb
+NOTE: Picked up JDK_JAVA_OPTIONS: -XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics
+NOTE: Picked up JDK_JAVA_OPTIONS: -XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics
+  feedback: uploaded services/legacy-portal-lambda/feedback/target/feedback-1.0.0.jar (7.3M)
+  feedback: live 1 -> 2, CodeDeployDefault.LambdaAllAtOnce, alarm rollback off
+deployment d-P72P5179N
+d-P72P5179N feedback Succeeded CodeDeployDefault.LambdaAllAtOnce
+live aliases:
+  lp-20261208-dv-announcements:live -> v2 (java21)
+  lp-20261208-dv-preferences:live -> v2 (java21)
+  lp-20261208-dv-feedback:live -> v2 (java21)
+lp-deploy wall clock: 57 s (0.9 min)
+# lp-deploy finished 2026-12-08T14:00:34Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/deploy-20261208T135935Z.log

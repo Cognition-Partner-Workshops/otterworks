@@ -1,0 +1,33 @@
+# lp-verify-clean run=lp-20261208-dv started 2026-12-08T15:26:07Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-observer/devin-a00af7c191394c43adc7754c9e87fbbd
+tagging API, all 17 regions, run_token=lp-20261208-dv and RunToken=lp-20261208-dv: 0 resources
+direct lookups:
+  absent: lp-20261208-dv-lambda
+  absent: arn:aws:iam::<account>:policy/lp-20261208-dv-builder
+  absent: lp-20261208-dv
+  HTTP APIs named lp-20261208-dv: 0
+  not attached to devin-cw-builder: lp-20261208-dv-builder
+  absent: lp-20261208-dv-announcements
+  absent: lp-20261208-dv-preferences
+  absent: lp-20261208-dv-feedback
+  absent: lp-20261208-dv/aurora/master
+  absent: lp-20261208-dv-consumer
+  absent: lp-20261208-dv-codedeploy
+  absent: lp-20261208-dv-probe
+  absent: lp-20261208-dv-eventbridge-invoke
+  absent: lp-20261208-dv-notifications
+  absent: otterworks-lp-20261208-dv
+  absent: otterworks-lp-20261208-dv-notifications
+  absent: lp-20261208-dv
+  absent: lp-20261208-dv-probe
+  absent: lp-20261208-dv-probe-artifacts-<account>
+  absent: lp-20261208-dv-page-devin
+  absent: lp-20261208-dv-devin-webhook
+  absent: lp-20261208-dv-devin-webhook
+  absent: lp-20261208-dv-page-dlq
+  alarms named lp-20261208-dv*: 0
+  Synthetics functions cwsyn-lp-20261208-dv-*: 0
+  log groups matching lp-20261208-dv: 0
+CLEAN: nothing tagged or named lp-20261208-dv remains
+# lp-verify-clean finished 2026-12-08T15:27:31Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/verify-clean-20261208T152605Z.log

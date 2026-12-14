@@ -1,0 +1,2374 @@
+# lp-up run=lp-20261208-dv started 2026-12-08T13:46:46Z
+# caller arn:aws:sts::<account>:assumed-role/devin-aws-engineer/devin-a00af7c191394c43adc7754c9e87fbbd
+terraform init: state otterworks/legacy-portal-serverless/lp-20261208-dv/terraform.tfstate
+no LP_WEBHOOK_URL/LP_WEBHOOK_SECRET and no /home/ubuntu/.lp-webhook.json; the page rule stays disabled
+data.archive_file.consumer: Reading...
+data.archive_file.probe: Reading...
+data.archive_file.placeholder: Reading...
+data.archive_file.placeholder: Read complete after 0s [id=ca284985fcceeb0ab6117cbab04cf90ffa78cfd9]
+data.archive_file.probe: Read complete after 0s [id=a2e13a8a7de4341a9cae676df2435ebd10b3e343]
+data.archive_file.consumer: Read complete after 0s [id=528d323869fe05401ba07445bbe7d8f748b3a54f]
+data.aws_caller_identity.current: Reading...
+data.aws_iam_policy_document.lambda_assume: Reading...
+data.aws_iam_policy_document.lambda_assume: Read complete after 0s [id=2690255455]
+data.aws_vpc.this: Reading...
+data.aws_iam_role.builder[0]: Reading...
+data.aws_partition.current: Reading...
+data.aws_partition.current: Read complete after 0s [id=aws]
+data.aws_caller_identity.current: Read complete after 0s [id=<account>]
+data.aws_iam_role.builder[0]: Read complete after 0s [id=devin-cw-builder]
+data.aws_vpc.this: Read complete after 0s [id=vpc-0ce98470cd374e328]
+data.aws_subnets.private: Reading...
+data.aws_subnets.private: Read complete after 1s [id=us-east-1]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.builder will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "builder" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "lambda:GetAlias",
+              + "lambda:GetFunction",
+              + "lambda:GetFunctionConfiguration",
+              + "lambda:InvokeFunction",
+              + "lambda:ListAliases",
+              + "lambda:ListVersionsByFunction",
+              + "lambda:PublishVersion",
+              + "lambda:UpdateFunctionCode",
+              + "lambda:UpdateFunctionConfiguration",
+            ]
+          + resources = [
+              + "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-*",
+            ]
+          + sid       = "LambdaRunFunctions"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "lp-20261208-dv",
+                ]
+              + variable = "aws:ResourceTag/run_token"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "apigateway:GET",
+              + "apigateway:PATCH",
+              + "apigateway:POST",
+              + "apigateway:PUT",
+            ]
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+            ]
+          + sid       = "HttpApiOfRun"
+        }
+      + statement {
+          + actions   = [
+              + "rds-data:BatchExecuteStatement",
+              + "rds-data:BeginTransaction",
+              + "rds-data:CommitTransaction",
+              + "rds-data:ExecuteStatement",
+              + "rds-data:RollbackTransaction",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "DataApiOnRunCluster"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "lp-20261208-dv",
+                ]
+              + variable = "aws:ResourceTag/run_token"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "secretsmanager:DescribeSecret",
+              + "secretsmanager:GetSecretValue",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "ReadRunDbSecret"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "lp-20261208-dv",
+                ]
+              + variable = "aws:ResourceTag/run_token"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "logs:DescribeLogStreams",
+              + "logs:FilterLogEvents",
+              + "logs:GetLogEvents",
+              + "logs:StartLiveTail",
+              + "logs:StartQuery",
+            ]
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+            ]
+          + sid       = "ReadRunLogs"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "lp-20261208-dv",
+                ]
+              + variable = "aws:ResourceTag/run_token"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "codedeploy:CreateDeployment",
+              + "codedeploy:GetApplicationRevision",
+              + "codedeploy:GetDeployment",
+              + "codedeploy:GetDeploymentGroup",
+              + "codedeploy:ListDeployments",
+              + "codedeploy:RegisterApplicationRevision",
+              + "codedeploy:StopDeployment",
+              + "codedeploy:UpdateDeploymentGroup",
+            ]
+          + resources = [
+              + "arn:aws:codedeploy:us-east-1:<account>:deploymentgroup:lp-20261208-dv/*",
+              + (known after apply),
+            ]
+          + sid       = "CodeDeployRunApp"
+        }
+      + statement {
+          + actions   = [
+              + "codedeploy:GetDeploymentConfig",
+            ]
+          + resources = [
+              + "arn:aws:codedeploy:us-east-1:<account>:deploymentconfig:*",
+            ]
+          + sid       = "CodeDeployConfigs"
+        }
+      + statement {
+          + actions   = [
+              + "synthetics:StartCanary",
+              + "synthetics:StopCanary",
+            ]
+          + resources = [
+              + "arn:aws:synthetics:us-east-1:<account>:canary:lp-20261208-dv-probe",
+            ]
+          + sid       = "RunProbe"
+        }
+      + statement {
+          + actions   = [
+              + "logs:GetQueryResults",
+              + "logs:StopQuery",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "LogQueryResults"
+        }
+    }
+
+  # data.aws_iam_policy_document.consumer will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "consumer" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "WriteOwnLogs"
+        }
+      + statement {
+          + actions   = [
+              + "dynamodb:PutItem",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "PutNotification"
+        }
+    }
+
+  # data.aws_iam_policy_document.lambda will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "lambda" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+              + (known after apply),
+            ]
+          + sid       = "WriteOwnLogs"
+        }
+      + statement {
+          + actions   = [
+              + "rds-data:BatchExecuteStatement",
+              + "rds-data:BeginTransaction",
+              + "rds-data:CommitTransaction",
+              + "rds-data:ExecuteStatement",
+              + "rds-data:RollbackTransaction",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "DataApi"
+        }
+      + statement {
+          + actions   = [
+              + "secretsmanager:GetSecretValue",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "ReadDbSecret"
+        }
+      + statement {
+          + actions   = [
+              + "events:PutEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "PutAnnouncementEvents"
+        }
+    }
+
+  # data.aws_iam_policy_document.probe will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "probe" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "s3:GetObject",
+              + "s3:PutObject",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "WriteArtifacts"
+        }
+      + statement {
+          + actions   = [
+              + "s3:GetBucketLocation",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "LocateArtifactsBucket"
+        }
+      + statement {
+          + actions   = [
+              + "s3:ListAllMyBuckets",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "ListBuckets"
+        }
+      + statement {
+          + actions   = [
+              + "logs:CreateLogGroup",
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + "arn:aws:logs:us-east-1:<account>:log-group:/aws/lambda/cwsyn-lp-20261208-dv-probe-*",
+            ]
+          + sid       = "WriteProbeLogs"
+        }
+      + statement {
+          + actions   = [
+              + "cloudwatch:PutMetricData",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "PutProbeMetrics"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "CloudWatchSynthetics",
+                ]
+              + variable = "cloudwatch:namespace"
+            }
+        }
+    }
+
+  # aws_apigatewayv2_api.this will be created
+  + resource "aws_apigatewayv2_api" "this" {
+      + api_endpoint                 = (known after apply)
+      + api_key_selection_expression = "$request.header.x-api-key"
+      + arn                          = (known after apply)
+      + description                  = "legacy-portal routes for lp-20261208-dv"
+      + execution_arn                = (known after apply)
+      + id                           = (known after apply)
+      + ip_address_type              = (known after apply)
+      + name                         = "lp-20261208-dv"
+      + protocol_type                = "HTTP"
+      + route_selection_expression   = "$request.method $request.path"
+      + tags_all                     = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_apigatewayv2_integration.context["announcements"] will be created
+  + resource "aws_apigatewayv2_integration" "context" {
+      + api_id                                    = (known after apply)
+      + connection_type                           = "INTERNET"
+      + id                                        = (known after apply)
+      + integration_response_selection_expression = (known after apply)
+      + integration_type                          = "AWS_PROXY"
+      + integration_uri                           = (known after apply)
+      + payload_format_version                    = "2.0"
+      + timeout_milliseconds                      = 29000
+    }
+
+  # aws_apigatewayv2_integration.context["feedback"] will be created
+  + resource "aws_apigatewayv2_integration" "context" {
+      + api_id                                    = (known after apply)
+      + connection_type                           = "INTERNET"
+      + id                                        = (known after apply)
+      + integration_response_selection_expression = (known after apply)
+      + integration_type                          = "AWS_PROXY"
+      + integration_uri                           = (known after apply)
+      + payload_format_version                    = "2.0"
+      + timeout_milliseconds                      = 29000
+    }
+
+  # aws_apigatewayv2_integration.context["preferences"] will be created
+  + resource "aws_apigatewayv2_integration" "context" {
+      + api_id                                    = (known after apply)
+      + connection_type                           = "INTERNET"
+      + id                                        = (known after apply)
+      + integration_response_selection_expression = (known after apply)
+      + integration_type                          = "AWS_PROXY"
+      + integration_uri                           = (known after apply)
+      + payload_format_version                    = "2.0"
+      + timeout_milliseconds                      = 29000
+    }
+
+  # aws_apigatewayv2_route.context["announcements-proxy"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/announcements/{proxy+}"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.context["announcements-root"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/announcements"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.context["feedback-proxy"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/feedback/{proxy+}"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.context["feedback-root"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/feedback"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.context["preferences-proxy"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/preferences/{proxy+}"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.context["preferences-root"] will be created
+  + resource "aws_apigatewayv2_route" "context" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "ANY /api/preferences"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.default will be created
+  + resource "aws_apigatewayv2_route" "default" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + route_key          = "$default"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_stage.default will be created
+  + resource "aws_apigatewayv2_stage" "default" {
+      + api_id        = (known after apply)
+      + arn           = (known after apply)
+      + auto_deploy   = true
+      + deployment_id = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + name          = "$default"
+      + tags_all      = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+
+      + access_log_settings {
+          + destination_arn = (known after apply)
+          + format          = jsonencode(
+                {
+                  + error     = "$context.integrationErrorMessage"
+                  + latencyMs = "$context.integrationLatency"
+                  + method    = "$context.httpMethod"
+                  + path      = "$context.path"
+                  + requestId = "$context.requestId"
+                  + routeKey  = "$context.routeKey"
+                  + status    = "$context.status"
+                  + time      = "$context.requestTime"
+                }
+            )
+        }
+    }
+
+  # aws_cloudwatch_composite_alarm.page will be created
+  + resource "aws_cloudwatch_composite_alarm" "page" {
+      + actions_enabled   = true
+      + alarm_description = "Pages the Devin automation: lp-20261208-dv-api-5xx-rate or lp-20261208-dv-lambda-errors"
+      + alarm_name        = "lp-20261208-dv-page"
+      + alarm_rule        = "ALARM(\"lp-20261208-dv-api-5xx-rate\") OR ALARM(\"lp-20261208-dv-lambda-errors\")"
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_event_api_destination.devin_webhook will be created
+  + resource "aws_cloudwatch_event_api_destination" "devin_webhook" {
+      + arn                              = (known after apply)
+      + connection_arn                   = (known after apply)
+      + description                      = "Devin automation webhook for legacy-portal-serverless lp-20261208-dv"
+      + http_method                      = "POST"
+      + id                               = (known after apply)
+      + invocation_endpoint              = "https://example.invalid/webhook"
+      + invocation_rate_limit_per_second = 1
+      + name                             = "lp-20261208-dv-devin-webhook"
+    }
+
+  # aws_cloudwatch_event_bus.this will be created
+  + resource "aws_cloudwatch_event_bus" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "otterworks-lp-20261208-dv"
+      + tags_all = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_event_connection.devin_webhook will be created
+  + resource "aws_cloudwatch_event_connection" "devin_webhook" {
+      + arn                = (known after apply)
+      + authorization_type = "API_KEY"
+      + description        = "Devin automation webhook for legacy-portal-serverless lp-20261208-dv"
+      + id                 = (known after apply)
+      + name               = "lp-20261208-dv-devin-webhook"
+      + secret_arn         = (known after apply)
+
+      + auth_parameters {
+          + api_key {
+              + key   = "X-Webhook-Secret"
+              + value = (sensitive value)
+            }
+        }
+    }
+
+  # aws_cloudwatch_event_rule.announcement_published will be created
+  + resource "aws_cloudwatch_event_rule" "announcement_published" {
+      + arn            = (known after apply)
+      + description    = "announcement.published from the lp-20261208-dv announcements function"
+      + event_bus_name = "otterworks-lp-20261208-dv"
+      + event_pattern  = jsonencode(
+            {
+              + detail-type = [
+                  + "announcement.published",
+                ]
+              + source      = [
+                  + "otterworks.legacy-portal",
+                ]
+            }
+        )
+      + force_destroy  = false
+      + id             = (known after apply)
+      + name           = "lp-20261208-dv-announcement-published"
+      + name_prefix    = (known after apply)
+      + tags_all       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_event_rule.page will be created
+  + resource "aws_cloudwatch_event_rule" "page" {
+      + arn            = (known after apply)
+      + description    = "Posts lp-20261208-dv-page ALARM transitions to the Devin webhook"
+      + event_bus_name = "default"
+      + event_pattern  = jsonencode(
+            {
+              + detail      = {
+                  + alarmName = [
+                      + "lp-20261208-dv-page",
+                    ]
+                  + state     = {
+                      + value = [
+                          + "ALARM",
+                        ]
+                    }
+                }
+              + detail-type = [
+                  + "CloudWatch Alarm State Change",
+                ]
+              + source      = [
+                  + "aws.cloudwatch",
+                ]
+            }
+        )
+      + force_destroy  = false
+      + id             = (known after apply)
+      + name           = "lp-20261208-dv-page-devin"
+      + name_prefix    = (known after apply)
+      + state          = "DISABLED"
+      + tags_all       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_event_target.consumer will be created
+  + resource "aws_cloudwatch_event_target" "consumer" {
+      + arn            = (known after apply)
+      + event_bus_name = "otterworks-lp-20261208-dv"
+      + force_destroy  = false
+      + id             = (known after apply)
+      + rule           = "lp-20261208-dv-announcement-published"
+      + target_id      = "notifications-consumer"
+
+      + retry_policy {
+          + maximum_event_age_in_seconds = 3600
+          + maximum_retry_attempts       = 4
+        }
+    }
+
+  # aws_cloudwatch_event_target.devin_webhook will be created
+  + resource "aws_cloudwatch_event_target" "devin_webhook" {
+      + arn            = (known after apply)
+      + event_bus_name = "default"
+      + force_destroy  = false
+      + id             = (known after apply)
+      + role_arn       = (known after apply)
+      + rule           = "lp-20261208-dv-page-devin"
+      + target_id      = "devin-webhook"
+
+      + dead_letter_config {
+          + arn = (known after apply)
+        }
+
+      + input_transformer {
+          + input_paths    = {
+              + "account" = "$.account"
+              + "alarm"   = "$.detail.alarmName"
+              + "detail"  = "$.detail"
+              + "reason"  = "$.detail.state.reason"
+              + "region"  = "$.region"
+              + "state"   = "$.detail.state.value"
+              + "time"    = "$.time"
+            }
+          + input_template = (known after apply)
+        }
+
+      + retry_policy {
+          + maximum_event_age_in_seconds = 300
+          + maximum_retry_attempts       = 2
+        }
+    }
+
+  # aws_cloudwatch_log_group.api will be created
+  + resource "aws_cloudwatch_log_group" "api" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/apigateway/lp-20261208-dv"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 3
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_log_group.consumer will be created
+  + resource "aws_cloudwatch_log_group" "consumer" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/lambda/lp-20261208-dv-notifications"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 3
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_log_group.lambda["announcements"] will be created
+  + resource "aws_cloudwatch_log_group" "lambda" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/lambda/lp-20261208-dv-announcements"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 3
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_log_group.lambda["feedback"] will be created
+  + resource "aws_cloudwatch_log_group" "lambda" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/lambda/lp-20261208-dv-feedback"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 3
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_log_group.lambda["preferences"] will be created
+  + resource "aws_cloudwatch_log_group" "lambda" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/lambda/lp-20261208-dv-preferences"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 3
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.api_5xx_rate will be created
+  + resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
+      + actions_enabled                       = true
+      + alarm_description                     = (known after apply)
+      + alarm_name                            = "lp-20261208-dv-api-5xx-rate"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 2
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + tags_all                              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + threshold                             = 20
+      + treat_missing_data                    = "notBreaching"
+
+      + metric_query {
+          + id          = "errors"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "5xx"
+              + namespace   = "AWS/ApiGateway"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "requests"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "Count"
+              + namespace   = "AWS/ApiGateway"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + expression  = "IF(requests > 0, 100 * errors / requests, 0)"
+          + id          = "rate"
+          + label       = "5xx rate (%)"
+          + return_data = true
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.lambda_errors will be created
+  + resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
+      + actions_enabled                       = true
+      + alarm_description                     = "Invocation errors of the lp-20261208-dv context functions in two of three minutes"
+      + alarm_name                            = "lp-20261208-dv-lambda-errors"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + datapoints_to_alarm                   = 2
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + tags_all                              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+
+      + metric_query {
+          + id          = "e_announcements"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = {
+                  + "FunctionName" = "lp-20261208-dv-announcements"
+                }
+              + metric_name = "Errors"
+              + namespace   = "AWS/Lambda"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "e_feedback"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = {
+                  + "FunctionName" = "lp-20261208-dv-feedback"
+                }
+              + metric_name = "Errors"
+              + namespace   = "AWS/Lambda"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "e_preferences"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = {
+                  + "FunctionName" = "lp-20261208-dv-preferences"
+                }
+              + metric_name = "Errors"
+              + namespace   = "AWS/Lambda"
+              + period      = 60
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + expression  = "SUM([e_announcements, e_feedback, e_preferences])"
+          + id          = "total"
+          + label       = "Errors, all context functions"
+          + return_data = true
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # aws_codedeploy_app.this will be created
+  + resource "aws_codedeploy_app" "this" {
+      + application_id      = (known after apply)
+      + arn                 = (known after apply)
+      + compute_platform    = "Lambda"
+      + github_account_name = (known after apply)
+      + id                  = (known after apply)
+      + linked_to_github    = (known after apply)
+      + name                = "lp-20261208-dv"
+      + tags_all            = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_codedeploy_deployment_group.context["announcements"] will be created
+  + resource "aws_codedeploy_deployment_group" "context" {
+      + app_name                    = "lp-20261208-dv"
+      + arn                         = (known after apply)
+      + compute_platform            = (known after apply)
+      + deployment_config_name      = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+      + deployment_group_id         = (known after apply)
+      + deployment_group_name       = "announcements"
+      + id                          = (known after apply)
+      + outdated_instances_strategy = "UPDATE"
+      + service_role_arn            = (known after apply)
+      + tags_all                    = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + termination_hook_enabled    = false
+
+      + alarm_configuration {
+          + alarms                    = [
+              + "lp-20261208-dv-api-5xx-rate",
+              + "lp-20261208-dv-lambda-errors",
+            ]
+          + enabled                   = true
+          + ignore_poll_alarm_failure = false
+        }
+
+      + auto_rollback_configuration {
+          + enabled = true
+          + events  = [
+              + "DEPLOYMENT_FAILURE",
+              + "DEPLOYMENT_STOP_ON_ALARM",
+            ]
+        }
+
+      + blue_green_deployment_config (known after apply)
+
+      + deployment_style {
+          + deployment_option = "WITH_TRAFFIC_CONTROL"
+          + deployment_type   = "BLUE_GREEN"
+        }
+    }
+
+  # aws_codedeploy_deployment_group.context["feedback"] will be created
+  + resource "aws_codedeploy_deployment_group" "context" {
+      + app_name                    = "lp-20261208-dv"
+      + arn                         = (known after apply)
+      + compute_platform            = (known after apply)
+      + deployment_config_name      = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+      + deployment_group_id         = (known after apply)
+      + deployment_group_name       = "feedback"
+      + id                          = (known after apply)
+      + outdated_instances_strategy = "UPDATE"
+      + service_role_arn            = (known after apply)
+      + tags_all                    = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + termination_hook_enabled    = false
+
+      + alarm_configuration {
+          + alarms                    = [
+              + "lp-20261208-dv-api-5xx-rate",
+              + "lp-20261208-dv-lambda-errors",
+            ]
+          + enabled                   = true
+          + ignore_poll_alarm_failure = false
+        }
+
+      + auto_rollback_configuration {
+          + enabled = true
+          + events  = [
+              + "DEPLOYMENT_FAILURE",
+              + "DEPLOYMENT_STOP_ON_ALARM",
+            ]
+        }
+
+      + blue_green_deployment_config (known after apply)
+
+      + deployment_style {
+          + deployment_option = "WITH_TRAFFIC_CONTROL"
+          + deployment_type   = "BLUE_GREEN"
+        }
+    }
+
+  # aws_codedeploy_deployment_group.context["preferences"] will be created
+  + resource "aws_codedeploy_deployment_group" "context" {
+      + app_name                    = "lp-20261208-dv"
+      + arn                         = (known after apply)
+      + compute_platform            = (known after apply)
+      + deployment_config_name      = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+      + deployment_group_id         = (known after apply)
+      + deployment_group_name       = "preferences"
+      + id                          = (known after apply)
+      + outdated_instances_strategy = "UPDATE"
+      + service_role_arn            = (known after apply)
+      + tags_all                    = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + termination_hook_enabled    = false
+
+      + alarm_configuration {
+          + alarms                    = [
+              + "lp-20261208-dv-api-5xx-rate",
+              + "lp-20261208-dv-lambda-errors",
+            ]
+          + enabled                   = true
+          + ignore_poll_alarm_failure = false
+        }
+
+      + auto_rollback_configuration {
+          + enabled = true
+          + events  = [
+              + "DEPLOYMENT_FAILURE",
+              + "DEPLOYMENT_STOP_ON_ALARM",
+            ]
+        }
+
+      + blue_green_deployment_config (known after apply)
+
+      + deployment_style {
+          + deployment_option = "WITH_TRAFFIC_CONTROL"
+          + deployment_type   = "BLUE_GREEN"
+        }
+    }
+
+  # aws_db_subnet_group.this will be created
+  + resource "aws_db_subnet_group" "this" {
+      + arn                     = (known after apply)
+      + description             = "Private subnets of otterworks-dev for lp-20261208-dv"
+      + id                      = (known after apply)
+      + name                    = "lp-20261208-dv"
+      + name_prefix             = (known after apply)
+      + subnet_ids              = [
+          + "subnet-016704de87b06a308",
+          + "subnet-0ff7b68a63de53518",
+        ]
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # aws_dynamodb_table.notifications will be created
+  + resource "aws_dynamodb_table" "notifications" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "eventId"
+      + id               = (known after apply)
+      + name             = "otterworks-lp-20261208-dv-notifications"
+      + read_capacity    = (known after apply)
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "eventId"
+          + type = "S"
+        }
+
+      + point_in_time_recovery (known after apply)
+
+      + server_side_encryption {
+          + enabled     = true
+          + kms_key_arn = (known after apply)
+        }
+
+      + ttl (known after apply)
+    }
+
+  # aws_iam_policy.builder will be created
+  + resource "aws_iam_policy" "builder" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + description      = "legacy-portal-serverless run lp-20261208-dv: deploy and read the run's functions, API, Data API, secret and logs"
+      + id               = (known after apply)
+      + name             = "lp-20261208-dv-builder"
+      + name_prefix      = (known after apply)
+      + path             = "/"
+      + policy           = (known after apply)
+      + policy_id        = (known after apply)
+      + tags_all         = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+    }
+
+  # aws_iam_role.codedeploy will be created
+  + resource "aws_iam_role" "codedeploy" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "<account>"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "codedeploy.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "CodeDeploy service role for the lp-20261208-dv Lambda canaries"
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "lp-20261208-dv-codedeploy"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.consumer will be created
+  + resource "aws_iam_role" "consumer" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "Execution role of the lp-20261208-dv notifications consumer"
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "lp-20261208-dv-consumer"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.eventbridge_invoke will be created
+  + resource "aws_iam_role" "eventbridge_invoke" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "<account>"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "events.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "lp-20261208-dv-eventbridge-invoke"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.lambda will be created
+  + resource "aws_iam_role" "lambda" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "Execution role of the lp-20261208-dv context functions"
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "lp-20261208-dv-lambda"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.probe will be created
+  + resource "aws_iam_role" "probe" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "Execution role of the lp-20261208-dv-probe Synthetics canary"
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "lp-20261208-dv-probe"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.consumer will be created
+  + resource "aws_iam_role_policy" "consumer" {
+      + id          = (known after apply)
+      + name        = "lp-20261208-dv-consumer"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.eventbridge_invoke will be created
+  + resource "aws_iam_role_policy" "eventbridge_invoke" {
+      + id          = (known after apply)
+      + name        = "lp-20261208-dv-eventbridge-invoke"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.lambda will be created
+  + resource "aws_iam_role_policy" "lambda" {
+      + id          = (known after apply)
+      + name        = "lp-20261208-dv-lambda"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.probe will be created
+  + resource "aws_iam_role_policy" "probe" {
+      + id          = (known after apply)
+      + name        = "lp-20261208-dv-probe"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy_attachment.builder[0] will be created
+  + resource "aws_iam_role_policy_attachment" "builder" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = "devin-cw-builder"
+    }
+
+  # aws_iam_role_policy_attachment.codedeploy will be created
+  + resource "aws_iam_role_policy_attachment" "codedeploy" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AWSCodeDeployRoleForLambdaLimited"
+      + role       = "lp-20261208-dv-codedeploy"
+    }
+
+  # aws_lambda_alias.live["announcements"] will be created
+  + resource "aws_lambda_alias" "live" {
+      + arn              = (known after apply)
+      + description      = "Traffic-serving version of lp-20261208-dv-announcements, moved by CodeDeploy"
+      + function_name    = "lp-20261208-dv-announcements"
+      + function_version = (known after apply)
+      + id               = (known after apply)
+      + invoke_arn       = (known after apply)
+      + name             = "live"
+    }
+
+  # aws_lambda_alias.live["feedback"] will be created
+  + resource "aws_lambda_alias" "live" {
+      + arn              = (known after apply)
+      + description      = "Traffic-serving version of lp-20261208-dv-feedback, moved by CodeDeploy"
+      + function_name    = "lp-20261208-dv-feedback"
+      + function_version = (known after apply)
+      + id               = (known after apply)
+      + invoke_arn       = (known after apply)
+      + name             = "live"
+    }
+
+  # aws_lambda_alias.live["preferences"] will be created
+  + resource "aws_lambda_alias" "live" {
+      + arn              = (known after apply)
+      + description      = "Traffic-serving version of lp-20261208-dv-preferences, moved by CodeDeploy"
+      + function_name    = "lp-20261208-dv-preferences"
+      + function_version = (known after apply)
+      + id               = (known after apply)
+      + invoke_arn       = (known after apply)
+      + name             = "live"
+    }
+
+  # aws_lambda_function.consumer will be created
+  + resource "aws_lambda_function" "consumer" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + description                    = "Writes announcement.published events from otterworks-lp-20261208-dv to otterworks-lp-20261208-dv-notifications"
+      + filename                       = "./.build/consumer.zip"
+      + function_name                  = "lp-20261208-dv-notifications"
+      + handler                        = "handler.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + reserved_concurrent_executions = -1
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "JpvRz3qEZfeupmqDL1sVD08ZvorUgcma1SJ1+j1p4ak="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + timeout                        = 10
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "TABLE_NAME" = "otterworks-lp-20261208-dv-notifications"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_function.context["announcements"] will be created
+  + resource "aws_lambda_function" "context" {
+      + architectures                  = [
+          + "x86_64",
+        ]
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + description                    = "legacy-portal announcements context (lp-20261208-dv)"
+      + filename                       = "./.build/placeholder.zip"
+      + function_name                  = "lp-20261208-dv-announcements"
+      + handler                        = "handler.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 512
+      + package_type                   = "Zip"
+      + publish                        = true
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + reserved_concurrent_executions = -1
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "2LCb0KQp752rWuHCKA12rn4U1UWInUstcuR2iNIb1ao="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + timeout                        = 29
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = (known after apply)
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_function.context["feedback"] will be created
+  + resource "aws_lambda_function" "context" {
+      + architectures                  = [
+          + "x86_64",
+        ]
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + description                    = "legacy-portal feedback context (lp-20261208-dv)"
+      + filename                       = "./.build/placeholder.zip"
+      + function_name                  = "lp-20261208-dv-feedback"
+      + handler                        = "handler.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 512
+      + package_type                   = "Zip"
+      + publish                        = true
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + reserved_concurrent_executions = -1
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "2LCb0KQp752rWuHCKA12rn4U1UWInUstcuR2iNIb1ao="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + timeout                        = 29
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = (known after apply)
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_function.context["preferences"] will be created
+  + resource "aws_lambda_function" "context" {
+      + architectures                  = [
+          + "x86_64",
+        ]
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + description                    = "legacy-portal preferences context (lp-20261208-dv)"
+      + filename                       = "./.build/placeholder.zip"
+      + function_name                  = "lp-20261208-dv-preferences"
+      + handler                        = "handler.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 512
+      + package_type                   = "Zip"
+      + publish                        = true
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + reserved_concurrent_executions = -1
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "2LCb0KQp752rWuHCKA12rn4U1UWInUstcuR2iNIb1ao="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + timeout                        = 29
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = (known after apply)
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_permission.api["announcements"] will be created
+  + resource "aws_lambda_permission" "api" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "lp-20261208-dv-announcements"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + qualifier           = "live"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowHttpApi"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_lambda_permission.api["feedback"] will be created
+  + resource "aws_lambda_permission" "api" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "lp-20261208-dv-feedback"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + qualifier           = "live"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowHttpApi"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_lambda_permission.api["preferences"] will be created
+  + resource "aws_lambda_permission" "api" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "lp-20261208-dv-preferences"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + qualifier           = "live"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowHttpApi"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_lambda_permission.consumer will be created
+  + resource "aws_lambda_permission" "consumer" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "lp-20261208-dv-notifications"
+      + id                  = (known after apply)
+      + principal           = "events.amazonaws.com"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowAnnouncementPublishedRule"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_rds_cluster.this will be created
+  + resource "aws_rds_cluster" "this" {
+      + allocated_storage                     = (known after apply)
+      + allow_major_version_upgrade           = false
+      + apply_immediately                     = true
+      + arn                                   = (known after apply)
+      + availability_zones                    = (known after apply)
+      + backup_retention_period               = 1
+      + ca_certificate_identifier             = (known after apply)
+      + ca_certificate_valid_till             = (known after apply)
+      + cluster_identifier                    = "lp-20261208-dv"
+      + cluster_identifier_prefix             = (known after apply)
+      + cluster_members                       = (known after apply)
+      + cluster_resource_id                   = (known after apply)
+      + cluster_scalability_type              = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + database_name                         = "legacyportal"
+      + db_cluster_parameter_group_name       = (known after apply)
+      + db_subnet_group_name                  = "lp-20261208-dv"
+      + db_system_id                          = (known after apply)
+      + delete_automated_backups              = true
+      + deletion_protection                   = false
+      + enable_global_write_forwarding        = false
+      + enable_http_endpoint                  = true
+      + enable_local_write_forwarding         = false
+      + endpoint                              = (known after apply)
+      + engine                                = "aurora-postgresql"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_mode                           = "provisioned"
+      + engine_version                        = "16.13"
+      + engine_version_actual                 = (known after apply)
+      + hosted_zone_id                        = (known after apply)
+      + iam_roles                             = (known after apply)
+      + id                                    = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + master_password                       = (sensitive value)
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + master_username                       = "legacyportal"
+      + monitoring_interval                   = (known after apply)
+      + monitoring_role_arn                   = (known after apply)
+      + network_type                          = (known after apply)
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = (known after apply)
+      + preferred_backup_window               = (known after apply)
+      + preferred_maintenance_window          = (known after apply)
+      + reader_endpoint                       = (known after apply)
+      + skip_final_snapshot                   = true
+      + storage_encrypted                     = true
+      + storage_type                          = (known after apply)
+      + tags_all                              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + vpc_security_group_ids                = (known after apply)
+
+      + serverlessv2_scaling_configuration {
+          + max_capacity             = 1
+          + min_capacity             = 0
+          + seconds_until_auto_pause = 600
+        }
+    }
+
+  # aws_rds_cluster_instance.writer will be created
+  + resource "aws_rds_cluster_instance" "writer" {
+      + apply_immediately                     = true
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + ca_cert_identifier                    = (known after apply)
+      + cluster_identifier                    = (known after apply)
+      + copy_tags_to_snapshot                 = false
+      + db_parameter_group_name               = (known after apply)
+      + db_subnet_group_name                  = "lp-20261208-dv"
+      + dbi_resource_id                       = (known after apply)
+      + endpoint                              = (known after apply)
+      + engine                                = "aurora-postgresql"
+      + engine_version                        = "16.13"
+      + engine_version_actual                 = (known after apply)
+      + force_destroy                         = false
+      + id                                    = (known after apply)
+      + identifier                            = "lp-20261208-dv-writer"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.serverless"
+      + kms_key_id                            = (known after apply)
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + network_type                          = (known after apply)
+      + performance_insights_enabled          = (known after apply)
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = (known after apply)
+      + preferred_backup_window               = (known after apply)
+      + preferred_maintenance_window          = (known after apply)
+      + promotion_tier                        = 0
+      + publicly_accessible                   = false
+      + storage_encrypted                     = (known after apply)
+      + tags_all                              = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + writer                                = (known after apply)
+    }
+
+  # aws_s3_bucket.probe_artifacts will be created
+  + resource "aws_s3_bucket" "probe_artifacts" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "lp-20261208-dv-probe-artifacts-<account>"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = true
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags_all                    = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_lifecycle_configuration.probe_artifacts will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "probe_artifacts" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "expire-artifacts"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + expiration {
+              + days                         = 2
+              + expired_object_delete_marker = false
+            }
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # aws_s3_bucket_public_access_block.probe_artifacts will be created
+  + resource "aws_s3_bucket_public_access_block" "probe_artifacts" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_server_side_encryption_configuration.probe_artifacts will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "probe_artifacts" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + apply_server_side_encryption_by_default {
+              + sse_algorithm     = "AES256"
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # aws_s3_object.probe_code will be created
+  + resource "aws_s3_object" "probe_code" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content_type           = (known after apply)
+      + etag                   = "8dd6dc7977041609ad84dc8604aef59f"
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "code/probe-8dd6dc7977041609ad84dc8604aef59f.zip"
+      + kms_key_id             = (known after apply)
+      + server_side_encryption = (known after apply)
+      + source                 = "./.build/probe.zip"
+      + storage_class          = (known after apply)
+      + tags_all               = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + version_id             = (known after apply)
+    }
+
+  # aws_secretsmanager_secret.db will be created
+  + resource "aws_secretsmanager_secret" "db" {
+      + arn                            = (known after apply)
+      + description                    = "Master credential of the lp-20261208-dv Aurora cluster (legacy-portal-serverless)."
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "lp-20261208-dv/aurora/master"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+
+      + replica (known after apply)
+    }
+
+  # aws_secretsmanager_secret_version.db will be created
+  + resource "aws_secretsmanager_secret_version" "db" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # aws_security_group.aurora will be created
+  + resource "aws_security_group" "aurora" {
+      + arn                    = (known after apply)
+      + description            = "Aurora cluster of lp-20261208-dv; Data API only, no inbound rules"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "lp-20261208-dv-aurora"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + vpc_id                 = "vpc-0ce98470cd374e328"
+    }
+
+  # aws_sqs_queue.page_dlq will be created
+  + resource "aws_sqs_queue" "page_dlq" {
+      + arn                               = (known after apply)
+      + content_based_deduplication       = false
+      + deduplication_scope               = (known after apply)
+      + delay_seconds                     = 0
+      + fifo_queue                        = false
+      + fifo_throughput_limit             = (known after apply)
+      + id                                = (known after apply)
+      + kms_data_key_reuse_period_seconds = 0
+      + max_message_size                  = 262144
+      + message_retention_seconds         = 1209600
+      + name                              = "lp-20261208-dv-page-dlq"
+      + name_prefix                       = (known after apply)
+      + policy                            = (known after apply)
+      + receive_wait_time_seconds         = 0
+      + redrive_allow_policy              = (known after apply)
+      + redrive_policy                    = (known after apply)
+      + sqs_managed_sse_enabled           = true
+      + tags_all                          = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + url                               = (known after apply)
+      + visibility_timeout_seconds        = 30
+    }
+
+  # aws_sqs_queue_policy.page_dlq will be created
+  + resource "aws_sqs_queue_policy" "page_dlq" {
+      + id        = (known after apply)
+      + policy    = (known after apply)
+      + queue_url = (known after apply)
+    }
+
+  # aws_synthetics_canary.probe will be created
+  + resource "aws_synthetics_canary" "probe" {
+      + arn                      = (known after apply)
+      + artifact_s3_location     = "s3://lp-20261208-dv-probe-artifacts-<account>/canary/"
+      + delete_lambda            = true
+      + engine_arn               = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + failure_retention_period = 2
+      + handler                  = "probe.handler"
+      + id                       = (known after apply)
+      + name                     = "lp-20261208-dv-probe"
+      + runtime_version          = "syn-nodejs-puppeteer-13.1"
+      + s3_bucket                = (known after apply)
+      + s3_key                   = "code/probe-8dd6dc7977041609ad84dc8604aef59f.zip"
+      + source_location_arn      = (known after apply)
+      + start_canary             = false
+      + status                   = (known after apply)
+      + success_retention_period = 2
+      + tags_all                 = {
+          + "Expires"   = "2026-12-10"
+          + "ManagedBy" = "terraform"
+          + "RunToken"  = "lp-20261208-dv"
+          + "demo"      = "legacy-portal-serverless"
+          + "run_token" = "lp-20261208-dv"
+        }
+      + timeline                 = (known after apply)
+
+      + run_config {
+          + environment_variables = (known after apply)
+          + memory_in_mb          = (known after apply)
+          + timeout_in_seconds    = 50
+        }
+
+      + schedule {
+          + expression = "rate(1 minute)"
+        }
+    }
+
+  # random_password.db will be created
+  + resource "random_password" "db" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 32
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # terraform_data.schema will be created
+  + resource "terraform_data" "schema" {
+      + id               = (known after apply)
+      + triggers_replace = [
+          + (known after apply),
+          + "e4fcbbe8883e140ee8de1e28dd9678b855132f60c34047de7ae23d02effeb7e1",
+        ]
+    }
+
+Plan: 71 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + alarm_5xx_rate         = "lp-20261208-dv-api-5xx-rate"
+  + alarm_lambda_errors    = "lp-20261208-dv-lambda-errors"
+  + alarm_page             = "lp-20261208-dv-page"
+  + api_id                 = (known after apply)
+  + api_url                = (known after apply)
+  + aurora_capacity        = "0-1 ACU"
+  + aurora_cluster_arn     = (known after apply)
+  + builder_policy_arn     = (known after apply)
+  + codedeploy_app         = "lp-20261208-dv"
+  + consumer_function      = "lp-20261208-dv-notifications"
+  + db_name                = "legacyportal"
+  + db_secret_arn          = (known after apply)
+  + deployment_config      = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+  + deployment_groups      = {
+      + announcements = "announcements"
+      + feedback      = "feedback"
+      + preferences   = "preferences"
+    }
+  + event_bus_name         = "otterworks-lp-20261208-dv"
+  + lambda_names           = {
+      + announcements = "lp-20261208-dv-announcements"
+      + feedback      = "lp-20261208-dv-feedback"
+      + preferences   = "lp-20261208-dv-preferences"
+    }
+  + live_aliases           = {
+      + announcements = (known after apply)
+      + feedback      = (known after apply)
+      + preferences   = (known after apply)
+    }
+  + notifications_table    = "otterworks-lp-20261208-dv-notifications"
+  + page_api_destination   = "lp-20261208-dv-devin-webhook"
+  + page_dlq_url           = (known after apply)
+  + page_rule              = "lp-20261208-dv-page-devin"
+  + page_rule_state        = "DISABLED"
+  + probe_artifacts_bucket = "lp-20261208-dv-probe-artifacts-<account>"
+  + probe_canary           = "lp-20261208-dv-probe"
+random_password.db: Creating...
+random_password.db: Creation complete after 0s [id=none]
+aws_cloudwatch_log_group.lambda["preferences"]: Creating...
+aws_cloudwatch_log_group.lambda["feedback"]: Creating...
+aws_cloudwatch_event_connection.devin_webhook: Creating...
+aws_iam_role.lambda: Creating...
+aws_secretsmanager_secret.db: Creating...
+aws_apigatewayv2_api.this: Creating...
+aws_iam_role.consumer: Creating...
+aws_iam_role.probe: Creating...
+aws_sqs_queue.page_dlq: Creating...
+aws_dynamodb_table.notifications: Creating...
+aws_secretsmanager_secret.db: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:<account>:secret:lp-20261208-dv/aurora/master-CLXBvp]
+aws_cloudwatch_log_group.lambda["announcements"]: Creating...
+aws_cloudwatch_log_group.lambda["preferences"]: Creation complete after 1s [id=/aws/lambda/lp-20261208-dv-preferences]
+aws_cloudwatch_event_bus.this: Creating...
+aws_cloudwatch_log_group.lambda["feedback"]: Creation complete after 1s [id=/aws/lambda/lp-20261208-dv-feedback]
+aws_cloudwatch_log_group.api: Creating...
+aws_iam_role.lambda: Creation complete after 1s [id=lp-20261208-dv-lambda]
+aws_cloudwatch_log_group.consumer: Creating...
+aws_iam_role.probe: Creation complete after 1s [id=lp-20261208-dv-probe]
+aws_codedeploy_app.this: Creating...
+aws_apigatewayv2_api.this: Creation complete after 1s [id=68708auqya]
+aws_secretsmanager_secret_version.db: Creating...
+aws_iam_role.consumer: Creation complete after 1s [id=lp-20261208-dv-consumer]
+aws_security_group.aurora: Creating...
+aws_cloudwatch_event_connection.devin_webhook: Creation complete after 1s [id=lp-20261208-dv-devin-webhook]
+aws_s3_bucket.probe_artifacts: Creating...
+aws_cloudwatch_event_bus.this: Creation complete after 0s [id=otterworks-lp-20261208-dv]
+aws_iam_role.eventbridge_invoke: Creating...
+aws_cloudwatch_log_group.api: Creation complete after 0s [id=/aws/apigateway/lp-20261208-dv]
+aws_secretsmanager_secret_version.db: Creation complete after 0s [id=arn:aws:secretsmanager:us-east-1:<account>:secret:lp-20261208-dv/aurora/master-CLXBvp|terraform-20261208134702023100000002]
+aws_iam_role.codedeploy: Creating...
+aws_db_subnet_group.this: Creating...
+aws_cloudwatch_log_group.lambda["announcements"]: Creation complete after 0s [id=/aws/lambda/lp-20261208-dv-announcements]
+aws_cloudwatch_metric_alarm.api_5xx_rate: Creating...
+aws_cloudwatch_log_group.consumer: Creation complete after 0s [id=/aws/lambda/lp-20261208-dv-notifications]
+aws_cloudwatch_event_api_destination.devin_webhook: Creating...
+aws_codedeploy_app.this: Creation complete after 1s [id=0b871fdf-a2cb-4c04-bce0-6af23762989c:lp-20261208-dv]
+aws_cloudwatch_event_rule.announcement_published: Creating...
+aws_cloudwatch_event_api_destination.devin_webhook: Creation complete after 1s [id=lp-20261208-dv-devin-webhook]
+aws_apigatewayv2_stage.default: Creating...
+aws_iam_role.codedeploy: Creation complete after 1s [id=lp-20261208-dv-codedeploy]
+aws_iam_role_policy_attachment.codedeploy: Creating...
+aws_iam_role.eventbridge_invoke: Creation complete after 1s [id=lp-20261208-dv-eventbridge-invoke]
+aws_iam_role_policy.eventbridge_invoke: Creating...
+aws_iam_role_policy_attachment.codedeploy: Creation complete after 0s [id=lp-20261208-dv-codedeploy-20261208134702803500000003]
+aws_cloudwatch_event_rule.announcement_published: Creation complete after 0s [id=otterworks-lp-20261208-dv/lp-20261208-dv-announcement-published]
+aws_cloudwatch_metric_alarm.api_5xx_rate: Creation complete after 1s [id=lp-20261208-dv-api-5xx-rate]
+aws_iam_role_policy.eventbridge_invoke: Creation complete after 0s [id=lp-20261208-dv-eventbridge-invoke:lp-20261208-dv-eventbridge-invoke]
+aws_apigatewayv2_stage.default: Creation complete after 0s [id=$default]
+aws_db_subnet_group.this: Creation complete after 2s [id=lp-20261208-dv]
+aws_s3_bucket.probe_artifacts: Creation complete after 2s [id=lp-20261208-dv-probe-artifacts-<account>]
+aws_s3_bucket_public_access_block.probe_artifacts: Creating...
+data.aws_iam_policy_document.probe: Reading...
+aws_s3_bucket_server_side_encryption_configuration.probe_artifacts: Creating...
+aws_s3_object.probe_code: Creating...
+data.aws_iam_policy_document.probe: Read complete after 0s [id=3774552931]
+aws_iam_role_policy.probe: Creating...
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Creating...
+aws_iam_role_policy.probe: Creation complete after 0s [id=lp-20261208-dv-probe:lp-20261208-dv-probe]
+aws_s3_bucket_public_access_block.probe_artifacts: Creation complete after 0s [id=lp-20261208-dv-probe-artifacts-<account>]
+aws_security_group.aurora: Creation complete after 3s [id=sg-00b9c7698dfd37aa8]
+aws_rds_cluster.this: Creating...
+aws_s3_object.probe_code: Creation complete after 1s [id=code/probe-8dd6dc7977041609ad84dc8604aef59f.zip]
+aws_synthetics_canary.probe: Creating...
+aws_s3_bucket_server_side_encryption_configuration.probe_artifacts: Creation complete after 1s [id=lp-20261208-dv-probe-artifacts-<account>]
+aws_sqs_queue.page_dlq: Still creating... [10s elapsed]
+aws_dynamodb_table.notifications: Still creating... [10s elapsed]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Still creating... [10s elapsed]
+aws_rds_cluster.this: Still creating... [10s elapsed]
+aws_synthetics_canary.probe: Still creating... [10s elapsed]
+aws_dynamodb_table.notifications: Creation complete after 14s [id=otterworks-lp-20261208-dv-notifications]
+data.aws_iam_policy_document.consumer: Reading...
+data.aws_iam_policy_document.consumer: Read complete after 0s [id=1796763069]
+aws_iam_role_policy.consumer: Creating...
+aws_iam_role_policy.consumer: Creation complete after 0s [id=lp-20261208-dv-consumer:lp-20261208-dv-consumer]
+aws_lambda_function.consumer: Creating...
+aws_synthetics_canary.probe: Creation complete after 15s [id=lp-20261208-dv-probe]
+aws_sqs_queue.page_dlq: Still creating... [20s elapsed]
+aws_lambda_function.consumer: Creation complete after 6s [id=lp-20261208-dv-notifications]
+aws_lambda_permission.consumer: Creating...
+aws_cloudwatch_event_target.consumer: Creating...
+aws_cloudwatch_event_target.consumer: Creation complete after 0s [id=otterworks-lp-20261208-dv-lp-20261208-dv-announcement-published-notifications-consumer]
+aws_lambda_permission.consumer: Creation complete after 0s [id=AllowAnnouncementPublishedRule]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Still creating... [20s elapsed]
+aws_rds_cluster.this: Still creating... [20s elapsed]
+aws_sqs_queue.page_dlq: Creation complete after 26s [id=https://sqs.us-east-1.amazonaws.com/<account>/lp-20261208-dv-page-dlq]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Still creating... [30s elapsed]
+aws_rds_cluster.this: Still creating... [30s elapsed]
+aws_rds_cluster.this: Creation complete after 32s [id=lp-20261208-dv]
+data.aws_iam_policy_document.lambda: Reading...
+data.aws_iam_policy_document.builder: Reading...
+data.aws_iam_policy_document.lambda: Read complete after 0s [id=2642408078]
+aws_rds_cluster_instance.writer: Creating...
+aws_iam_role_policy.lambda: Creating...
+data.aws_iam_policy_document.builder: Read complete after 0s [id=786812654]
+aws_iam_policy.builder: Creating...
+aws_iam_role_policy.lambda: Creation complete after 0s [id=lp-20261208-dv-lambda:lp-20261208-dv-lambda]
+aws_lambda_function.context["announcements"]: Creating...
+aws_lambda_function.context["feedback"]: Creating...
+aws_lambda_function.context["preferences"]: Creating...
+aws_iam_policy.builder: Creation complete after 0s [id=arn:aws:iam::<account>:policy/lp-20261208-dv-builder]
+aws_iam_role_policy_attachment.builder[0]: Creating...
+aws_iam_role_policy_attachment.builder[0]: Creation complete after 0s [id=devin-cw-builder-20261208134736992200000004]
+aws_lambda_function.context["announcements"]: Creation complete after 6s [id=lp-20261208-dv-announcements]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Still creating... [40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [10s elapsed]
+aws_lambda_function.context["feedback"]: Still creating... [10s elapsed]
+aws_lambda_function.context["preferences"]: Still creating... [10s elapsed]
+aws_lambda_function.context["feedback"]: Creation complete after 13s [id=lp-20261208-dv-feedback]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Still creating... [50s elapsed]
+aws_lambda_function.context["preferences"]: Creation complete after 19s [id=lp-20261208-dv-preferences]
+aws_lambda_alias.live["feedback"]: Creating...
+aws_lambda_alias.live["announcements"]: Creating...
+aws_lambda_alias.live["preferences"]: Creating...
+aws_cloudwatch_metric_alarm.lambda_errors: Creating...
+aws_lambda_alias.live["announcements"]: Creation complete after 0s [id=arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-announcements:live]
+aws_lambda_alias.live["feedback"]: Creation complete after 0s [id=arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-feedback:live]
+aws_lambda_alias.live["preferences"]: Creation complete after 0s [id=arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-preferences:live]
+aws_lambda_permission.api["feedback"]: Creating...
+aws_lambda_permission.api["preferences"]: Creating...
+aws_lambda_permission.api["announcements"]: Creating...
+aws_apigatewayv2_integration.context["announcements"]: Creating...
+aws_apigatewayv2_integration.context["feedback"]: Creating...
+aws_apigatewayv2_integration.context["preferences"]: Creating...
+aws_lambda_permission.api["preferences"]: Creation complete after 0s [id=AllowHttpApi]
+aws_lambda_permission.api["announcements"]: Creation complete after 0s [id=AllowHttpApi]
+aws_lambda_permission.api["feedback"]: Creation complete after 0s [id=AllowHttpApi]
+aws_apigatewayv2_integration.context["feedback"]: Creation complete after 0s [id=lvmqfof]
+aws_apigatewayv2_integration.context["announcements"]: Creation complete after 0s [id=xx5fjy9]
+aws_cloudwatch_metric_alarm.lambda_errors: Creation complete after 0s [id=lp-20261208-dv-lambda-errors]
+aws_cloudwatch_composite_alarm.page: Creating...
+aws_codedeploy_deployment_group.context["announcements"]: Creating...
+aws_codedeploy_deployment_group.context["feedback"]: Creating...
+aws_codedeploy_deployment_group.context["preferences"]: Creating...
+aws_apigatewayv2_integration.context["preferences"]: Creation complete after 1s [id=sitxgom]
+aws_apigatewayv2_route.context["feedback-root"]: Creating...
+aws_apigatewayv2_route.context["announcements-root"]: Creating...
+aws_apigatewayv2_route.default: Creating...
+aws_apigatewayv2_route.context["announcements-proxy"]: Creating...
+aws_rds_cluster_instance.writer: Still creating... [20s elapsed]
+aws_cloudwatch_composite_alarm.page: Creation complete after 1s [id=lp-20261208-dv-page]
+aws_apigatewayv2_route.context["feedback-proxy"]: Creating...
+aws_apigatewayv2_route.context["announcements-root"]: Creation complete after 0s [id=jxk0ha3]
+aws_apigatewayv2_route.context["preferences-root"]: Creating...
+aws_apigatewayv2_route.default: Creation complete after 0s [id=ymkbmr7]
+aws_apigatewayv2_route.context["preferences-proxy"]: Creating...
+aws_apigatewayv2_route.context["feedback-root"]: Creation complete after 0s [id=p1b9amq]
+aws_cloudwatch_event_rule.page: Creating...
+aws_apigatewayv2_route.context["announcements-proxy"]: Creation complete after 0s [id=wkofebu]
+aws_codedeploy_deployment_group.context["announcements"]: Creation complete after 1s [id=06413f73-89d2-4d21-9bcd-349cb356d09a]
+aws_codedeploy_deployment_group.context["feedback"]: Creation complete after 1s [id=1d8152ad-dd92-4557-9d23-a3db1973403e]
+aws_apigatewayv2_route.context["feedback-proxy"]: Creation complete after 0s [id=mb5voaq]
+aws_codedeploy_deployment_group.context["preferences"]: Creation complete after 1s [id=0b84ece7-71ca-4b0d-b244-3e5dc2ca51d0]
+aws_apigatewayv2_route.context["preferences-root"]: Creation complete after 0s [id=7o7tluq]
+aws_apigatewayv2_route.context["preferences-proxy"]: Creation complete after 0s [id=37kw5ur]
+aws_cloudwatch_event_rule.page: Creation complete after 0s [id=lp-20261208-dv-page-devin]
+aws_sqs_queue_policy.page_dlq: Creating...
+aws_cloudwatch_event_target.devin_webhook: Creating...
+aws_cloudwatch_event_target.devin_webhook: Creation complete after 1s [id=lp-20261208-dv-page-devin-devin-webhook]
+aws_s3_bucket_lifecycle_configuration.probe_artifacts: Creation complete after 57s [id=lp-20261208-dv-probe-artifacts-<account>]
+aws_rds_cluster_instance.writer: Still creating... [30s elapsed]
+aws_sqs_queue_policy.page_dlq: Still creating... [10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [40s elapsed]
+aws_sqs_queue_policy.page_dlq: Still creating... [20s elapsed]
+aws_sqs_queue_policy.page_dlq: Creation complete after 26s [id=https://sqs.us-east-1.amazonaws.com/<account>/lp-20261208-dv-page-dlq]
+aws_rds_cluster_instance.writer: Still creating... [50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [1m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [2m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [3m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [4m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [5m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m0s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m10s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m20s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m30s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m40s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [6m50s elapsed]
+aws_rds_cluster_instance.writer: Still creating... [7m0s elapsed]
+aws_rds_cluster_instance.writer: Creation complete after 7m9s [id=lp-20261208-dv-writer]
+terraform_data.schema: Creating...
+terraform_data.schema: Provisioning with 'local-exec'...
+terraform_data.schema (local-exec): Executing: ["/bin/sh" "-c" "./apply-schema.sh"]
+terraform_data.schema (local-exec): apply-schema: CREATE SCHEMA IF NOT EXISTS announcements;
+terraform_data.schema (local-exec): apply-schema: CREATE SCHEMA IF NOT EXISTS user_preferences;
+terraform_data.schema (local-exec): apply-schema: CREATE SCHEMA IF NOT EXISTS feedback;
+terraform_data.schema (local-exec): apply-schema: CREATE TABLE IF NOT EXISTS announcements.announcement (id bigserial NOT
+terraform_data.schema (local-exec): apply-schema: CREATE TABLE IF NOT EXISTS feedback.feedback (id bigserial NOT NULL, cre
+terraform_data.schema (local-exec): apply-schema: CREATE TABLE IF NOT EXISTS user_preferences.user_preference (user_id cha
+terraform_data.schema (local-exec): apply-schema: 6 statements applied
+terraform_data.schema: Creation complete after 5s [id=13858d3d-294d-0613-afa2-93cc8f69a3e4]
+
+Apply complete! Resources: 71 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+alarm_5xx_rate = "lp-20261208-dv-api-5xx-rate"
+alarm_lambda_errors = "lp-20261208-dv-lambda-errors"
+alarm_page = "lp-20261208-dv-page"
+api_id = "68708auqya"
+api_url = "https://68708auqya.execute-api.us-east-1.amazonaws.com/"
+aurora_capacity = "0-1 ACU"
+aurora_cluster_arn = "arn:aws:rds:us-east-1:<account>:cluster:lp-20261208-dv"
+builder_policy_arn = "arn:aws:iam::<account>:policy/lp-20261208-dv-builder"
+codedeploy_app = "lp-20261208-dv"
+consumer_function = "lp-20261208-dv-notifications"
+db_name = "legacyportal"
+db_secret_arn = "arn:aws:secretsmanager:us-east-1:<account>:secret:lp-20261208-dv/aurora/master-CLXBvp"
+deployment_config = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+deployment_groups = {
+  "announcements" = "announcements"
+  "feedback" = "feedback"
+  "preferences" = "preferences"
+}
+event_bus_name = "otterworks-lp-20261208-dv"
+lambda_names = {
+  "announcements" = "lp-20261208-dv-announcements"
+  "feedback" = "lp-20261208-dv-feedback"
+  "preferences" = "lp-20261208-dv-preferences"
+}
+live_aliases = {
+  "announcements" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-announcements:live"
+  "feedback" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-feedback:live"
+  "preferences" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-preferences:live"
+}
+notifications_table = "otterworks-lp-20261208-dv-notifications"
+page_api_destination = "lp-20261208-dv-devin-webhook"
+page_dlq_url = "https://sqs.us-east-1.amazonaws.com/<account>/lp-20261208-dv-page-dlq"
+page_rule = "lp-20261208-dv-page-devin"
+page_rule_state = "DISABLED"
+probe_artifacts_bucket = "lp-20261208-dv-probe-artifacts-<account>"
+probe_canary = "lp-20261208-dv-probe"
+
+alarm_5xx_rate = "lp-20261208-dv-api-5xx-rate"
+alarm_lambda_errors = "lp-20261208-dv-lambda-errors"
+alarm_page = "lp-20261208-dv-page"
+api_id = "68708auqya"
+api_url = "https://68708auqya.execute-api.us-east-1.amazonaws.com/"
+aurora_capacity = "0-1 ACU"
+aurora_cluster_arn = "arn:aws:rds:us-east-1:<account>:cluster:lp-20261208-dv"
+builder_policy_arn = "arn:aws:iam::<account>:policy/lp-20261208-dv-builder"
+codedeploy_app = "lp-20261208-dv"
+consumer_function = "lp-20261208-dv-notifications"
+db_name = "legacyportal"
+db_secret_arn = "arn:aws:secretsmanager:us-east-1:<account>:secret:lp-20261208-dv/aurora/master-CLXBvp"
+deployment_config = "CodeDeployDefault.LambdaCanary10Percent5Minutes"
+deployment_groups = {
+  "announcements" = "announcements"
+  "feedback" = "feedback"
+  "preferences" = "preferences"
+}
+event_bus_name = "otterworks-lp-20261208-dv"
+lambda_names = {
+  "announcements" = "lp-20261208-dv-announcements"
+  "feedback" = "lp-20261208-dv-feedback"
+  "preferences" = "lp-20261208-dv-preferences"
+}
+live_aliases = {
+  "announcements" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-announcements:live"
+  "feedback" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-feedback:live"
+  "preferences" = "arn:aws:lambda:us-east-1:<account>:function:lp-20261208-dv-preferences:live"
+}
+notifications_table = "otterworks-lp-20261208-dv-notifications"
+page_api_destination = "lp-20261208-dv-devin-webhook"
+page_dlq_url = "https://sqs.us-east-1.amazonaws.com/<account>/lp-20261208-dv-page-dlq"
+page_rule = "lp-20261208-dv-page-devin"
+page_rule_state = "DISABLED"
+probe_artifacts_bucket = "lp-20261208-dv-probe-artifacts-<account>"
+probe_canary = "lp-20261208-dv-probe"
+
+lp-up wall clock: 489 s (8.2 min)
+# lp-up finished 2026-12-08T13:54:55Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/up-20261208T134645Z.log

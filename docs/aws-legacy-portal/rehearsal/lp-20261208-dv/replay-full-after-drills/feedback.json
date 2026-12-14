@@ -1,0 +1,595 @@
+{
+  "context": "feedback",
+  "stage": "full",
+  "casesInCorpus": 29,
+  "casesRun": 29,
+  "identical": 29,
+  "different": 0,
+  "firstDivergence": null,
+  "divergentIds": [],
+  "status": "all identical",
+  "cases": [
+    {
+      "id": "fb-01",
+      "method": "GET",
+      "path": "/api/feedback/average-rating",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 327,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 0.0}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 0.0}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-02",
+      "method": "GET",
+      "path": "/api/feedback?userId=u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 215,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[]",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-03",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 351,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 1, \"userId\": \"u1\", \"rating\": 5, \"message\": \"great\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 1, \"userId\": \"u1\", \"rating\": 5, \"message\": \"great\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-04",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 209,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 2, \"userId\": \"u1\", \"rating\": 3, \"message\": \"ok\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 2, \"userId\": \"u1\", \"rating\": 3, \"message\": \"ok\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-05",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 211,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 3, \"userId\": \"u2\", \"rating\": 1, \"message\": \"bad\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 3, \"userId\": \"u2\", \"rating\": 1, \"message\": \"bad\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-06",
+      "method": "GET",
+      "path": "/api/feedback?userId=u1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 239,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 2, \"userId\": \"u1\", \"rating\": 3, \"message\": \"ok\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 1, \"userId\": \"u1\", \"rating\": 5, \"message\": \"great\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 2, \"userId\": \"u1\", \"rating\": 3, \"message\": \"ok\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 1, \"userId\": \"u1\", \"rating\": 5, \"message\": \"great\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-07",
+      "method": "GET",
+      "path": "/api/feedback?userId=u2",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 217,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 3, \"userId\": \"u2\", \"rating\": 1, \"message\": \"bad\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 3, \"userId\": \"u2\", \"rating\": 1, \"message\": \"bad\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-08",
+      "method": "GET",
+      "path": "/api/feedback/average-rating",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 209,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.0}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.0}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-09",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 194,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-10",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 195,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-11",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 185,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-12",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-13",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 197,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-14",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 189,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-15",
+      "method": "GET",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 196,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-16",
+      "method": "GET",
+      "path": "/api/feedback?userId=",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[]",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-17",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 216,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 4, \"userId\": \"u3\", \"rating\": 4, \"message\": \"string rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 4, \"userId\": \"u3\", \"rating\": 4, \"message\": \"string rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-18",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 201,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 5, \"userId\": \"u3\", \"rating\": 2, \"message\": \"meh\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 5, \"userId\": \"u3\", \"rating\": 2, \"message\": \"meh\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-19",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 6, \"userId\": \"u3\", \"rating\": 4, \"message\": \"float rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 201,
+        "mediaType": "application/json",
+        "json": "{\"id\": 6, \"userId\": \"u3\", \"rating\": 4, \"message\": \"float rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-20",
+      "method": "GET",
+      "path": "/api/feedback/average-rating",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 207,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.1666666666666665}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.1666666666666665}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-21",
+      "method": "GET",
+      "path": "/api/feedback?userId=u3",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 200,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 6, \"userId\": \"u3\", \"rating\": 4, \"message\": \"float rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"userId\": \"u3\", \"rating\": 2, \"message\": \"meh\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"userId\": \"u3\", \"rating\": 4, \"message\": \"string rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 6, \"userId\": \"u3\", \"rating\": 4, \"message\": \"float rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 5, \"userId\": \"u3\", \"rating\": 2, \"message\": \"meh\", \"createdAt\": \"<instant:ISO_INSTANT>\"}, {\"id\": 4, \"userId\": \"u3\", \"rating\": 4, \"message\": \"string rating\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-22",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 187,
+      "java": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 400,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 400, \"error\": \"Bad Request\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-23",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 202,
+      "java": {
+        "status": 415,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 415, \"error\": \"Unsupported Media Type\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 415,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 415, \"error\": \"Unsupported Media Type\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-24",
+      "method": "DELETE",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 191,
+      "java": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 405,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 405, \"error\": \"Method Not Allowed\", \"path\": \"/api/feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-25",
+      "method": "GET",
+      "path": "/api/feedback/average-rating?extra=1",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 210,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.1666666666666665}",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "{\"averageRating\": 3.1666666666666665}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-26",
+      "method": "GET",
+      "path": "/api/Feedback?userId=alice",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 195,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/Feedback\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/Feedback\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-27",
+      "method": "GET",
+      "path": "/api/feedback/Average-Rating",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 190,
+      "java": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/feedback/Average-Rating\"}",
+        "raw": null
+      },
+      "target": {
+        "status": 404,
+        "mediaType": "application/json",
+        "json": "{\"timestamp\": \"<timestamp:yyyy-MM-ddTHH:mm:ss.SSS+00:00>\", \"status\": 404, \"error\": \"Not Found\", \"path\": \"/api/feedback/Average-Rating\"}",
+        "raw": null
+      }
+    },
+    {
+      "id": "fb-28",
+      "method": "POST",
+      "path": "/api/feedback",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 205,
+      "java": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      },
+      "target": {
+        "status": 406,
+        "mediaType": null,
+        "json": null,
+        "raw": ""
+      }
+    },
+    {
+      "id": "fb-29",
+      "method": "GET",
+      "path": "/api/feedback?userId=xml-client",
+      "match": true,
+      "problems": [],
+      "elapsedMs": 215,
+      "java": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 7, \"userId\": \"xml-client\", \"rating\": 5, \"message\": \"saved before 406\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      },
+      "target": {
+        "status": 200,
+        "mediaType": "application/json",
+        "json": "[{\"id\": 7, \"userId\": \"xml-client\", \"rating\": 5, \"message\": \"saved before 406\", \"createdAt\": \"<instant:ISO_INSTANT>\"}]",
+        "raw": null
+      }
+    }
+  ],
+  "base": "https://68708auqya.execute-api.us-east-1.amazonaws.com/",
+  "startedUtc": "2026-12-08T15:01:37Z"
+}

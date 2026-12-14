@@ -1,0 +1,40 @@
+# lp-heal run=lp-20261208-dv started 2026-12-08T14:31:04Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+good build: same code, FAIL_READS=0, through CodeDeploy with CodeDeployDefault.LambdaCanary10Percent5Minutes
+alarm rollback is off for this deployment: the alarm is already in ALARM from the bad version and would stop it at once
+  preferences: live 3 -> 4, CodeDeployDefault.LambdaCanary10Percent5Minutes, alarm rollback off
+CodeDeploy deployment id: d-4FP26I79N
+waiting for the deployment, then for lp-20261208-dv-page to return to OK
+14:31:26  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:27 21% 14:28 78% 14:29 92% 14:30 16%
+14:31:48  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:27 21% 14:28 78% 14:29 92% 14:30 26%
+14:32:14  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:28 78% 14:29 92% 14:30 28% 14:31 36%
+14:32:37  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:28 78% 14:29 92% 14:30 28% 14:31 38%
+14:32:59  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 200 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:29 92% 14:30 28% 14:31 47% 14:32 66%
+14:33:21  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:29 92% 14:30 28% 14:31 47% 14:32 75%
+14:33:43  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:29 92% 14:30 28% 14:31 47% 14:32 80%
+14:34:05  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 200 200 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:30 28% 14:31 47% 14:32 80% 14:33 71%
+14:34:29  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 200 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:30 28% 14:31 47% 14:32 80% 14:33 80%
+14:34:51  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:30 28% 14:31 47% 14:32 80% 14:33 84%
+14:35:15  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 200 200 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:31 47% 14:32 80% 14:33 85% 14:34 60%
+14:35:39  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:31 47% 14:32 80% 14:33 85% 14:34 63%
+14:36:01  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 500 500 500 500  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:32 80% 14:33 85% 14:34 61% 14:35 50%
+14:36:23  deploy=InProgress live=v3   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:32 80% 14:33 85% 14:34 64% 14:35 40%
+14:36:45  deploy=Succeeded  live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:32 80% 14:33 85% 14:34 64% 14:35 57%
+14:36:50  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:32 80% 14:33 85% 14:34 64% 14:35 57%
+14:37:12  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:33 85% 14:34 64% 14:35 70% 14:36 55%
+14:37:34  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:33 85% 14:34 64% 14:35 70% 14:36 38%
+14:37:55  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:33 85% 14:34 64% 14:35 70% 14:36 31%
+14:38:17  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:34 64% 14:35 70% 14:36 27% 14:37 0%
+14:38:38  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:34 64% 14:35 70% 14:36 27% 14:37 0%
+14:39:00  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:35 70% 14:36 27% 14:37 0% 14:38 0%
+14:39:21  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:35 70% 14:36 27% 14:37 0% 14:38 0%
+14:39:41  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=ALARM lambda-errors=OK page=ALARM  rate/min: 14:35 70% 14:36 27% 14:37 0% 14:38 0%
+14:40:03  deploy=-          live=v4   GET /api/preferences/lp-drill -> 200 200 200 200  5xx-rate=OK lambda-errors=OK page=OK  rate/min: 14:36 27% 14:37 0% 14:38 0% 14:39 0%
+deployment: d-4FP26I79N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes
+alarms:
+  lp-20261208-dv-api-5xx-rate OK since 2026-12-08T14:39:58Z: Threshold Crossed: 2 out of the last 3 datapoints [0.0 (08/12/26 14:38:00), 0.0 (08/12/26 14:37:00)] were not greater than the threshold (20.0) (minimum 2 datapoints for ALARM -> OK transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page OK since 2026-12-08T14:39:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to OK at Tuesday 08 December, 2026 14:39:58 UTC
+lp-heal wall clock: 544 s (9.1 min)
+# lp-heal finished 2026-12-08T14:40:08Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/heal-20261208T143103Z.log

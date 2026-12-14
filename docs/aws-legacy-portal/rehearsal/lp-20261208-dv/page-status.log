@@ -1,0 +1,52 @@
+# lp-page-status run=lp-20261208-dv started 2026-12-08T15:01:58Z
+# caller arn:aws:sts::<account>:assumed-role/devin-cw-builder/devin-a00af7c191394c43adc7754c9e87fbbd
+alarms:
+  lp-20261208-dv-api-5xx-rate OK since 2026-12-08T14:59:58Z: Threshold Crossed: 2 out of the last 3 datapoints [0.0 (08/12/26 14:58:00), 0.0 (08/12/26 14:57:00)] were not greater than the threshold (20.0) (minimum 2 datapoints for ALARM -> OK transition).
+  lp-20261208-dv-lambda-errors OK since 2026-12-08T13:49:13Z: Threshold Crossed: no datapoints were received for 3 periods and 3 missing datapoints were treated as [NonBreaching].
+  lp-20261208-dv-page OK since 2026-12-08T14:59:58Z: arn:aws:cloudwatch:us-east-1:<account>:alarm:lp-20261208-dv-api-5xx-rate transitioned to OK at Tuesday 08 December, 2026 14:59:58 UTC
+
+alarm history lp-20261208-dv-page (state changes, newest first):
+  2026-12-08T14:59:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:49:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:39:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:29:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:20:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:10:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:00:58Z Alarm updated from ALARM to OK
+  2026-12-08T13:59:58Z Alarm updated from OK to ALARM
+  2026-12-08T13:47:56Z Alarm updated from INSUFFICIENT_DATA to OK
+
+alarm history lp-20261208-dv-api-5xx-rate (state changes, newest first):
+  2026-12-08T14:59:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:49:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:39:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:29:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:20:58Z Alarm updated from ALARM to OK
+  2026-12-08T14:10:58Z Alarm updated from OK to ALARM
+  2026-12-08T14:00:58Z Alarm updated from ALARM to OK
+  2026-12-08T13:59:58Z Alarm updated from OK to ALARM
+  2026-12-08T13:47:58Z Alarm updated from INSUFFICIENT_DATA to OK
+
+alarm history lp-20261208-dv-lambda-errors (state changes, newest first):
+  2026-12-08T13:49:13Z Alarm updated from INSUFFICIENT_DATA to OK
+
+deployment history (lp-20261208-dv, newest first):
+  2026-12-08T14:12:17 d-LMYRGT69N announcements Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-heal announcements v4 FAIL_READS=0
+  2026-12-08T14:03:42 d-7QUGTI79N announcements Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-break announcements v3 FAIL_READS=1
+  2026-12-08T13:56:39 d-COCZEP69N announcements Succeeded CodeDeployDefault.LambdaAllAtOnce lp-deploy announcements v2
+  2026-12-08T14:31:22 d-4FP26I79N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-heal preferences v4 FAIL_READS=0
+  2026-12-08T14:23:13 d-TU24M279N preferences Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-break preferences v3 FAIL_READS=1
+  2026-12-08T13:58:35 d-0JW7H869N preferences Succeeded CodeDeployDefault.LambdaAllAtOnce lp-deploy preferences v2
+  2026-12-08T14:51:09 d-W4KJLF79N feedback Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-heal feedback v4 FAIL_READS=0
+  2026-12-08T14:41:53 d-U9AWQ279N feedback Succeeded CodeDeployDefault.LambdaCanary10Percent5Minutes lp-break feedback v3 FAIL_READS=1
+  2026-12-08T14:00:04 d-P72P5179N feedback Succeeded CodeDeployDefault.LambdaAllAtOnce lp-deploy feedback v2
+
+page rule lp-20261208-dv-page-devin on the default bus: DISABLED
+api destination lp-20261208-dv-devin-webhook: ACTIVE, POST to host example.invalid
+last EventBridge invocations of the API destination (rule lp-20261208-dv-page-devin, last 24 h):
+  Invocations: none
+  FailedInvocations: none
+  InvocationsSentToDlq: none
+page DLQ messages: 0
+# lp-page-status finished 2026-12-08T15:02:27Z exit=0
+# transcript .demo/legacy-portal/lp-20261208-dv/page-status-20261208T150157Z.log
