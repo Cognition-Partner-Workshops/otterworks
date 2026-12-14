@@ -63,6 +63,8 @@ monitoring:
     labels:
       release: prometheus
     extraLabels: {}
+    # Prepended to every alert summary (e.g. a tenant tag) when set.
+    summaryPrefix: ""
     # Per-alert `expr` / `for` replacements, keyed by alert name; `expr` is
     # scoped to namespaceLabel like the originals.
     overrides: {}

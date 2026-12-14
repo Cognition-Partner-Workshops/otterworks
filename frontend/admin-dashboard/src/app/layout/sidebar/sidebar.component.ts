@@ -19,11 +19,11 @@ interface NavItem {
     <div class="sidebar" [class.collapsed]="collapsed">
       <div class="sidebar-header">
         <div class="logo" *ngIf="!collapsed">
-          <img class="logo-icon" src="assets/bofa-flag.svg" alt="Bank of America" width="32" />
+          <img class="logo-icon" src="assets/brand-mark.svg" alt="GE Aerospace" width="32" />
           <span class="logo-text">Operations Console</span>
         </div>
         <div class="logo logo-collapsed" *ngIf="collapsed">
-          <img class="logo-icon" src="assets/bofa-flag.svg" alt="Bank of America" width="32" />
+          <img class="logo-icon" src="assets/brand-mark.svg" alt="GE Aerospace" width="32" />
         </div>
         <button class="toggle-btn" (click)="toggleCollapsed()" [matTooltip]="collapsed ? 'Expand' : 'Collapse'">
           <mat-icon>{{ collapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
@@ -50,7 +50,7 @@ interface NavItem {
       min-height: 100vh;
       background: #ffffff;
       border-right: 1px solid #dddddd;
-      color: #012169;
+      color: #00003d;
       display: flex;
       flex-direction: column;
       transition: width 0.3s ease;
@@ -96,7 +96,7 @@ interface NavItem {
     .toggle-btn {
       background: none;
       border: none;
-      color: #012169;
+      color: #00003d;
       cursor: pointer;
       padding: 4px;
       border-radius: 4px;
@@ -106,7 +106,7 @@ interface NavItem {
 
     .toggle-btn:hover {
       background: #f5f5f5;
-      color: #012169;
+      color: #00003d;
     }
 
     .sidebar.collapsed .toggle-btn {
@@ -118,44 +118,44 @@ interface NavItem {
     }
 
     :host ::ng-deep .mat-mdc-list-item {
-      color: #012169 !important;
+      color: #00003d !important;
       margin: 2px 8px;
       border-radius: 0;
     }
 
     :host ::ng-deep .mat-mdc-list-item .mdc-list-item__primary-text,
     :host ::ng-deep .mat-mdc-list-item .mat-mdc-list-item-title {
-      color: #012169 !important;
+      color: #00003d !important;
     }
 
     :host ::ng-deep .mat-mdc-list-item:hover {
       background: #f5f5f5 !important;
-      color: #012169 !important;
+      color: #00003d !important;
     }
 
     :host ::ng-deep .mat-mdc-list-item:hover .mdc-list-item__primary-text,
     :host ::ng-deep .mat-mdc-list-item:hover .mat-mdc-list-item-title {
-      color: #012169 !important;
+      color: #00003d !important;
     }
 
     :host ::ng-deep .active-link {
       background: #f5f5f5 !important;
-      color: #012169 !important;
-      border-left: 3px solid #e31837 !important;
+      color: #00003d !important;
+      border-left: 3px solid #0ad64f !important;
       font-weight: 600 !important;
     }
 
     :host ::ng-deep .active-link .mdc-list-item__primary-text,
     :host ::ng-deep .active-link .mat-mdc-list-item-title {
-      color: #012169 !important;
+      color: #00003d !important;
     }
 
     :host ::ng-deep .active-link .mat-icon {
-      color: #012169 !important;
+      color: #00003d !important;
     }
 
     :host ::ng-deep .mat-mdc-list-item .mat-icon {
-      color: #012169;
+      color: #00003d;
     }
   `],
 })

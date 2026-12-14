@@ -13,7 +13,7 @@ export function NotificationBell() {
   return (
     <Link
       to="/notifications"
-      className="relative p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition"
+      className="relative p-2 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition"
       aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
     >
       <Bell size={20} />

@@ -1,8 +1,8 @@
 {
-  "uid": "bofa-incidents",
-  "title": "Bank of America \u00b7 Incidents",
+  "uid": "incidents-3f3ce8",
+  "title": "Tenant 3f3ce8 \u00b7 Incidents",
   "tags": [
-    "bofa",
+    "3f3ce8",
     "incident"
   ],
   "timezone": "browser",
@@ -36,7 +36,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "ALERTS{namespace=\"otterworks-bofa\", alertstate=\"firing\", page=\"devin\"}",
+          "expr": "ALERTS{namespace=\"otterworks-3f3ce8\", alertstate=\"firing\", page=\"devin\"}",
           "instant": true,
           "format": "table"
         }
@@ -85,7 +85,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (status) (rate(http_requests_total{namespace=\"otterworks-bofa\", job=\"file-service\", path=\"/api/v1/files/upload\"}[1m]))",
+          "expr": "sum by (status) (rate(http_requests_total{namespace=\"otterworks-3f3ce8\", job=\"file-service\", path=\"/api/v1/files/upload\"}[1m]))",
           "legendFormat": "{{status}}"
         }
       ]
@@ -117,7 +117,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (status) (rate(search_service_requests_total{namespace=\"otterworks-bofa\", exported_endpoint=~\".*/suggest\"}[1m]))",
+          "expr": "sum by (status) (rate(search_service_requests_total{namespace=\"otterworks-3f3ce8\", exported_endpoint=~\".*/suggest\"}[1m]))",
           "legendFormat": "{{status}}"
         }
       ]
@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{namespace=\"otterworks-bofa\", job=\"document-service\", handler=~\"/api/v1/documents.*\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{namespace=\"otterworks-3f3ce8\", job=\"document-service\", handler=~\"/api/v1/documents.*\"}[1m])))",
           "legendFormat": "{{handler}}"
         }
       ]
@@ -199,7 +199,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job) (rate(http_requests_total{namespace=\"otterworks-bofa\", status=~\"5..\"}[1m]))",
+          "expr": "sum by (job) (rate(http_requests_total{namespace=\"otterworks-3f3ce8\", status=~\"5..\"}[1m]))",
           "legendFormat": "{{job}}"
         },
         {
@@ -208,7 +208,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(search_service_requests_total{namespace=\"otterworks-bofa\", status=~\"5..\"}[1m]))",
+          "expr": "sum(rate(search_service_requests_total{namespace=\"otterworks-3f3ce8\", status=~\"5..\"}[1m]))",
           "legendFormat": "search-service"
         }
       ]

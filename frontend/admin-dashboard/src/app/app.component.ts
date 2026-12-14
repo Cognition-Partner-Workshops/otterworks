@@ -14,7 +14,7 @@ import { AuthService } from './core/services/auth.service';
       <app-sidebar [(collapsed)]="sidebarCollapsed"></app-sidebar>
       <div class="main-area">
         <div class="concept-banner">
-          Concept demo. Not affiliated with, endorsed by, or produced by Bank of America. All people, figures and events shown are fictional.
+          Concept demo. Not affiliated with, endorsed by, or produced by GE Aerospace. All people, figures and events shown are fictional.
         </div>
         <app-toolbar></app-toolbar>
         <main class="content" [class.sidebar-collapsed]="sidebarCollapsed">
@@ -24,7 +24,7 @@ import { AuthService } from './core/services/auth.service';
     </div>
     <ng-template #loginView>
       <div class="concept-banner login-banner">
-        Concept demo. Not affiliated with, endorsed by, or produced by Bank of America. All people, figures and events shown are fictional.
+        Concept demo. Not affiliated with, endorsed by, or produced by GE Aerospace. All people, figures and events shown are fictional.
       </div>
       <router-outlet></router-outlet>
     </ng-template>
@@ -56,8 +56,8 @@ import { AuthService } from './core/services/auth.service';
       align-items: center;
       justify-content: center;
       padding: 8px 16px;
-      background: #e31837;
-      color: #ffffff;
+      background: #0ad64f;
+      color: #00003d;
       font-size: 15px;
       font-weight: 600;
       line-height: 1.35;

@@ -30,12 +30,12 @@ export function AppShell({ children }: AppShellProps) {
       >
         <ConceptBanner />
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 h-12 border-b border-[#ddd] bg-white">
+        <header className="sticky top-0 z-30 h-12 border-b border-[#00003d] bg-[#00003d]">
           <div className="flex items-center justify-between h-full px-3 lg:px-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 onClick={toggleSidebar}
-                className="p-2 rounded hover:bg-gray-100 text-gray-500 lg:hidden"
+                className="p-2 rounded hover:bg-white/10 text-white/80 lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu size={18} />
@@ -50,7 +50,7 @@ export function AppShell({ children }: AppShellProps) {
             <div className="flex items-center gap-1 ml-4">
               <a
                 href="/terms"
-                className="p-2 rounded hover:bg-gray-100 text-gray-500"
+                className="p-2 rounded hover:bg-white/10 text-white/80"
                 aria-label="Help"
                 title="Help & legal"
               >
@@ -58,7 +58,7 @@ export function AppShell({ children }: AppShellProps) {
               </a>
               <NotificationBell />
               {user && (
-                <span className="hidden lg:block px-2 text-xs text-gray-600 truncate max-w-[160px]">
+                <span className="hidden lg:block px-2 text-xs text-white/80 truncate max-w-[160px]">
                   {user.displayName}
                 </span>
               )}

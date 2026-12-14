@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Bank of America concept demo theme: navy, red accents, and the supplied font stack.
+// Customer concept skin: atmosphere blue, sky-blue and green accents, brand font stack.
 const config: Config = {
   content: [
     "./index.html",
@@ -21,26 +21,26 @@ const config: Config = {
     extend: {
       colors: {
         otter: {
-          50: "#f5f5f5",
-          100: "#e9edf5",
-          200: "#d2dbea",
-          300: "#b1c1dc",
-          400: "#819bc5",
-          500: "#5276ae",
-          600: "#2c5597",
-          700: "#123b7d",
-          800: "#012169",
-          900: "#012169",
+          50: "#f2f2f5",
+          100: "#e5e5ec",
+          200: "#ccccd8",
+          300: "#b3b3c5",
+          400: "#66668b",
+          500: "#333364",
+          600: "#1e2f46",
+          700: "#0d0d47",
+          800: "#00003d",
+          900: "#00003d",
         },
         accent: {
-          400: "#ed536c",
-          500: "#e31837",
-          600: "#c41230",
+          400: "#0ad64f",
+          500: "#4181ff",
+          600: "#3467cc",
         },
-        link: "#0052c2",
+        link: "#3467cc",
       },
       fontFamily: {
-        sans: ["Roboto", "Arial", '"Helvetica Neue"', "Helvetica", "sans-serif"],
+        sans: ['"GE Sons"', "gesons-regular", '"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
       },
     },
   },

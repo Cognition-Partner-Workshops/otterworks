@@ -1,4 +1,4 @@
-import bofaFlag from "@/assets/bofa-flag.svg";
+import brandMark from "@/assets/brand-mark.svg";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -9,8 +9,8 @@ interface LogoProps {
 export function Logo({ size = 32, className }: LogoProps) {
   return (
     <img
-      src={bofaFlag}
-      alt="Bank of America"
+      src={brandMark}
+      alt="GE Aerospace"
       width={size}
       className={cn("h-auto shrink-0 select-none", className)}
       draggable={false}
