@@ -1,0 +1,14 @@
+autoscaling:
+  enabled: true
+podDisruptionBudget:
+  enabled: true
+topologySpread:
+  enabled: true
+podAntiAffinity:
+  enabled: true
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+config:
+  RATE_LIMIT_RPS: "50"

@@ -1,0 +1,8 @@
+# Document stays single-replica until its boot migrations and rollup can run safely.
+replicaCount: 1
+autoscaling:
+  enabled: false
+podDisruptionBudget:
+  enabled: false
+strategy:
+  type: Recreate
