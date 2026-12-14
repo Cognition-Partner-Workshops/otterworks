@@ -1,6 +1,6 @@
 Feature: Landing Page
   As a prospective enterprise customer
-  I want to see the Bank of America corporate landing page
+  I want to see the CDW corporate landing page
   So that I can learn about the company and sign up
 
   # AC-01 / BDD-01
@@ -21,8 +21,8 @@ Feature: Landing Page
     Then I should see the text "Our Story"
     And I should see the text "Leadership"
     And I should see the text "Departments"
-    And I should see the text "Products"
-    And I should see the text "Internal Updates"
+    And I should see the text "Solutions"
+    And I should see the text "Insights"
     And I should see the text "Careers"
 
   Scenario: Sign In link navigates to login
@@ -38,7 +38,7 @@ Feature: Landing Page
   # AC-02c / BDD-06
   Scenario: Corporate footer is visible with legal links
     Given I am on the landing page
-    Then I should see the text "© Bank of America · Concept demo"
+    Then I should see the text "© CDW · Concept demo"
     And I should see a link "Terms"
     And I should see a link "Privacy"
 

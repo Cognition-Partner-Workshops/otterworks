@@ -239,10 +239,10 @@ function StatCard({
   color: "blue" | "purple" | "green" | "orange";
 }>) {
   const colorClasses = {
-    blue: "bg-[#e8ecf5] text-[#012169]",
-    purple: "bg-[#fce8eb] text-[#e31837]",
-    green: "bg-[#e8ecf5] text-[#012169]",
-    orange: "bg-[#fce8eb] text-[#e31837]",
+    blue: "bg-[#f3f2f2] text-[#150404]",
+    purple: "bg-[#fae6e6] text-[#cc0000]",
+    green: "bg-[#f3f2f2] text-[#150404]",
+    orange: "bg-[#fae6e6] text-[#cc0000]",
   };
 
   return (

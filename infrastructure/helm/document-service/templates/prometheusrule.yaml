@@ -20,6 +20,9 @@
 {{- if and $links.jaeger (hasKey $ann "traces_url") -}}
 {{- $_ := set $ann "traces_url" (replace "http://localhost:16686" (trimSuffix "/" $links.jaeger) $ann.traces_url) -}}
 {{- end -}}
+{{- if and $.Values.monitoring.rules.summaryPrefix (hasKey $ann "summary") -}}
+{{- $_ := set $ann "summary" (printf "%s %s" $.Values.monitoring.rules.summaryPrefix $ann.summary) -}}
+{{- end -}}
 {{- $_ := set $r "annotations" $ann -}}
 {{- $rules = append $rules $r -}}
 {{- end -}}

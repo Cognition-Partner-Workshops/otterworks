@@ -133,10 +133,10 @@ import { DashboardStats } from '../../core/models/analytics.model';
       box-sizing: content-box;
     }
 
-    .users-icon { background: #e8ecf5; color: #012169; }
-    .docs-icon { background: #fce8eb; color: #e31837; }
-    .storage-icon { background: #e8ecf5; color: #012169; }
-    .sessions-icon { background: #fce8eb; color: #e31837; }
+    .users-icon { background: #f3f2f2; color: #150404; }
+    .docs-icon { background: #fae6e6; color: #cc0000; }
+    .storage-icon { background: #f3f2f2; color: #150404; }
+    .sessions-icon { background: #fae6e6; color: #cc0000; }
 
     .stat-info { display: flex; flex-direction: column; }
     .stat-label { font-size: 0.8rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -198,10 +198,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
         labels: report.userSignups.map(d => d.label),
         datasets: [{
           data: report.userSignups.map(d => d.value),
-          borderColor: '#012169',
+          borderColor: '#150404',
           backgroundColor: 'rgba(1, 33, 105, 0.1)',
-          pointBackgroundColor: '#012169',
-          pointBorderColor: '#012169',
+          pointBackgroundColor: '#150404',
+          pointBorderColor: '#150404',
           fill: true,
           tension: 0.4,
         }],
@@ -211,7 +211,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         labels: report.documentActivity.map(d => d.label),
         datasets: [{
           data: report.documentActivity.map(d => d.value),
-          backgroundColor: '#e31837',
+          backgroundColor: '#cc0000',
           borderRadius: 4,
         }],
       };

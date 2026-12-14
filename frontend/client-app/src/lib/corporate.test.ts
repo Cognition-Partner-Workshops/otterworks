@@ -11,8 +11,8 @@ import {
 
 // AC-03 / BDD-07: the corporate identity content is complete and clearly fictional.
 describe("corporate identity content", () => {
-  it("identifies the company as Bank of America with a document tagline", () => {
-    expect(COMPANY.name).toBe("Bank of America");
+  it("identifies the company as CDW with a document tagline", () => {
+    expect(COMPANY.name).toBe("CDW");
     expect(COMPANY.tagline).toMatch(/document/i);
   });
 
