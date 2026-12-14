@@ -237,3 +237,56 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_avoids_n_plus_one_queries(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    from sqlalchemy import event
+
+    from app.models.document import Document, DocumentVersion
+
+    for idx in range(25):
+        doc = Document(
+            title=f"Doc {idx}",
+            content="body",
+            owner_id=owner_id,
+            word_count=1,
+            version=6,
+        )
+        db_session.add(doc)
+        await db_session.flush()
+        for vnum in range(1, 7):
+            db_session.add(
+                DocumentVersion(
+                    document_id=doc.id,
+                    version_number=vnum,
+                    title=f"Doc {idx} v{vnum}",
+                    content="body",
+                    created_by=owner_id,
+                )
+            )
+    await db_session.commit()
+
+    statements: list[str] = []
+
+    def _count_queries(_conn, _cursor, statement, _parameters, _context, _executemany):
+        statements.append(statement)
+
+    sync_engine = db_session.bind.sync_engine
+    event.listen(sync_engine, "before_cursor_execute", _count_queries)
+    try:
+        service = DocumentService(db_session)
+        items, total = await service.list_documents(
+            owner_id=owner_id, page=1, size=25
+        )
+    finally:
+        event.remove(sync_engine, "before_cursor_execute", _count_queries)
+
+    assert total == 25
+    assert len(items) == 25
+    assert len(statements) <= 3, f"Expected <= 3 SQL statements, got {len(statements)}"
+    for doc in items:
+        assert [v.version_number for v in doc.recent_versions] == [6, 5, 4, 3, 2]
+
