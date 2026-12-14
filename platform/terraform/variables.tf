@@ -33,6 +33,12 @@ variable "cluster_version" {
   default     = "1.32"
 }
 
+variable "public_access_cidrs" {
+  description = "CIDR blocks allowed to reach the public EKS API endpoint"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
