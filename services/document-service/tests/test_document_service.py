@@ -279,7 +279,7 @@ async def test_list_documents_batches_recent_versions(
 
     assert total == page_size
     assert len(items) == page_size
-    # count + page + the versions/comments relationship loads, independent of page size
+    # count + page + comments relationship load + one batched recent-versions query
     assert len(statements) <= 5
     for doc in items:
         assert [v.version_number for v in doc.recent_versions] == [7, 6, 5, 4, 3]
