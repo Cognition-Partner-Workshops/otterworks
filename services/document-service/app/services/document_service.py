@@ -105,15 +105,35 @@ class DocumentService:
         result = await self.db.execute(query)
         documents = list(result.scalars().all())
 
-        # TODO: This is slow for large result sets (ETL-445, deferred Q2 2024)
-        for doc in documents:
+        if documents:
+            doc_ids = [doc.id for doc in documents]
+            ranked = (
+                select(
+                    DocumentVersion.id.label("version_id"),
+                    func.row_number()
+                    .over(
+                        partition_by=DocumentVersion.document_id,
+                        order_by=DocumentVersion.version_number.desc(),
+                    )
+                    .label("rn"),
+                )
+                .where(DocumentVersion.document_id.in_(doc_ids))
+                .subquery()
+            )
             ver_result = await self.db.execute(
                 select(DocumentVersion)
-                .where(DocumentVersion.document_id == doc.id)
-                .order_by(DocumentVersion.version_number.desc())
-                .limit(5)
+                .join(ranked, DocumentVersion.id == ranked.c.version_id)
+                .where(ranked.c.rn <= 5)
+                .order_by(
+                    DocumentVersion.document_id,
+                    DocumentVersion.version_number.desc(),
+                )
             )
-            doc.recent_versions = list(ver_result.scalars().all())
+            versions_by_doc: dict[UUID, list[DocumentVersion]] = {}
+            for ver in ver_result.scalars().all():
+                versions_by_doc.setdefault(ver.document_id, []).append(ver)
+            for doc in documents:
+                doc.recent_versions = versions_by_doc.get(doc.id, [])
 
         return documents, total
 
