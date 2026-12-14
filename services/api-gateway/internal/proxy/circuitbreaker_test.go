@@ -153,6 +153,52 @@ func TestCircuitBreakerManager_GetOrCreate(t *testing.T) {
 	assert.NotSame(t, cb1, cb3, "different names should return different instances")
 }
 
+func TestCircuitBreakerIgnoresStaleCompletionInHalfOpen(t *testing.T) {
+	cfg := defaultTestConfig()
+	cfg.MaxRequests = 1
+	cb := NewCircuitBreaker("test-svc", cfg)
+	now := time.Now()
+	cb.now = func() time.Time { return now }
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	success := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	fail := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	})
+
+	inFlight := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for range 5 {
+			require.NoError(t, cb.Execute(fail, httptest.NewRecorder(), r))
+		}
+		require.Equal(t, StateOpen, cb.State())
+		now = now.Add(cfg.Timeout)
+		require.Equal(t, StateHalfOpen, cb.State())
+		success.ServeHTTP(w, r)
+	})
+	require.NoError(t, cb.Execute(inFlight, httptest.NewRecorder(), req))
+	require.Equal(t, StateHalfOpen, cb.State(), "a request admitted before the breaker tripped is not a half-open probe")
+	require.NoError(t, cb.Execute(success, httptest.NewRecorder(), req))
+	require.Equal(t, StateClosed, cb.State())
+}
+
+func TestCircuitBreakerResetsInitialClosedWindow(t *testing.T) {
+	cfg := defaultTestConfig()
+	cb := NewCircuitBreaker("test-svc", cfg)
+	now := time.Now()
+	cb.now = func() time.Time { return now }
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	fail := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	})
+	for range 4 {
+		require.NoError(t, cb.Execute(fail, httptest.NewRecorder(), req))
+	}
+	now = now.Add(cfg.Interval)
+	require.NoError(t, cb.Execute(fail, httptest.NewRecorder(), req))
+	require.Equal(t, StateClosed, cb.State())
+}
+
 func TestCircuitState_String(t *testing.T) {
 	assert.Equal(t, "closed", StateClosed.String())
 	assert.Equal(t, "open", StateOpen.String())
