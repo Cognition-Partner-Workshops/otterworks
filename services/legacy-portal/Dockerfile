@@ -14,7 +14,10 @@ RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:17.0.21.1_2-jre-jammy
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --only-upgrade libc-bin libc6 locales \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY --from=builder /app/target/legacy-portal.jar app.jar
