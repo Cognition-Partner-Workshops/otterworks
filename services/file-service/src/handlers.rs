@@ -17,10 +17,10 @@ use crate::metadata::MetadataClient;
 use crate::middleware;
 use crate::models::{
     ActivityItem, ActivityQuery, ActivityResponse, CreateFolderRequest, DownloadResponse,
-    FileDetailResponse, FileMetadata, FileShare, FileVersion, Folder, HealthResponse,
-    ListFilesQuery, ListFilesResponse, ListFoldersQuery, ListFoldersResponse, ListVersionsResponse,
-    MoveFileRequest, RenameFileRequest, ShareFileRequest, ShareFileResponse, UpdateFolderRequest,
-    UploadResponse,
+    FileDetailResponse, FileMetadata, FileShare, FileSortDirection, FileSortField, FileVersion,
+    Folder, HealthResponse, ListFilesQuery, ListFilesResponse, ListFoldersQuery,
+    ListFoldersResponse, ListVersionsResponse, MoveFileRequest, RenameFileRequest,
+    ShareFileRequest, ShareFileResponse, UpdateFolderRequest, UploadResponse,
 };
 use crate::storage::S3Client;
 
@@ -243,6 +243,20 @@ pub async fn list_files(
         .list_files(query.folder_id, owner_id, include_trashed)
         .await?;
 
+    Ok(HttpResponse::Ok().json(sorted_file_page(files, &query)))
+}
+
+fn sorted_file_page(mut files: Vec<FileMetadata>, query: &ListFilesQuery) -> ListFilesResponse {
+    match query.sort_by {
+        FileSortField::Name => files.sort_by_cached_key(|f| (f.name.to_lowercase(), f.id)),
+        FileSortField::Size => files.sort_unstable_by_key(|f| (f.size_bytes, f.id)),
+        FileSortField::CreatedAt => files.sort_unstable_by_key(|f| (f.created_at, f.id)),
+        FileSortField::UpdatedAt => files.sort_unstable_by_key(|f| (f.updated_at, f.id)),
+    }
+    if matches!(query.sort_direction, FileSortDirection::Desc) {
+        files.reverse();
+    }
+
     let page = query.page.unwrap_or(1).max(1);
     let page_size = query.page_size.unwrap_or(50).min(100);
     let total = files.len();
@@ -253,12 +267,12 @@ pub async fn list_files(
         .take(page_size as usize)
         .collect();
 
-    Ok(HttpResponse::Ok().json(ListFilesResponse {
+    ListFilesResponse {
         files: paged,
         total,
         page,
         page_size,
-    }))
+    }
 }
 
 pub async fn list_shared_files(
@@ -721,5 +735,57 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    #[test]
+    fn sorts_files_before_paging_with_stable_ties() {
+        let file = |id, name: &str, size_bytes, created, updated| FileMetadata {
+            id: Uuid::from_u128(id),
+            name: name.into(),
+            mime_type: "text/plain".into(),
+            size_bytes,
+            s3_key: String::new(),
+            folder_id: None,
+            owner_id: Uuid::nil(),
+            version: 1,
+            is_trashed: false,
+            created_at: chrono::DateTime::from_timestamp(created, 0).unwrap(),
+            updated_at: chrono::DateTime::from_timestamp(updated, 0).unwrap(),
+        };
+        let fixtures = vec![
+            file(3, "Bravo", 10, 3, 4),
+            file(2, "alpha", 5, 2, 5),
+            file(1, "Alpha", 5, 1, 6),
+            file(4, "Zulu", 1, 4, 7),
+        ];
+
+        for (field, expected_asc) in [
+            ("name", [1, 2, 3, 4]),
+            ("size", [4, 1, 2, 3]),
+            ("createdAt", [1, 2, 3, 4]),
+            ("updatedAt", [3, 2, 1, 4]),
+        ] {
+            for direction in ["asc", "desc"] {
+                let mut expected = expected_asc;
+                if direction == "desc" {
+                    expected.reverse();
+                }
+                for page in 1..=2 {
+                    let query = web::Query::<ListFilesQuery>::from_query(&format!(
+                        "sort_by={field}&sort_direction={direction}&page={page}&page_size=2"
+                    ))
+                    .unwrap();
+                    let mut files = fixtures.clone();
+                    if page == 2 {
+                        files.reverse();
+                    }
+                    let response = sorted_file_page(files, &query);
+                    let ids: Vec<_> = response.files.iter().map(|f| f.id.as_u128()).collect();
+                    assert_eq!(response.total, 4);
+                    let start = (page - 1) * 2;
+                    assert_eq!(ids, expected[start..start + 2], "{field} {direction}");
+                }
+            }
+        }
     }
 }

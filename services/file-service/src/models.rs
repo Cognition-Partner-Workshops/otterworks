@@ -108,6 +108,24 @@ pub struct DownloadResponse {
     pub expires_in_secs: u64,
 }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FileSortField {
+    Name,
+    Size,
+    CreatedAt,
+    #[default]
+    UpdatedAt,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FileSortDirection {
+    Asc,
+    #[default]
+    Desc,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ListFilesQuery {
     pub folder_id: Option<Uuid>,
@@ -115,6 +133,10 @@ pub struct ListFilesQuery {
     pub page: Option<u32>,
     pub page_size: Option<u32>,
     pub include_trashed: Option<bool>,
+    #[serde(default)]
+    pub sort_by: FileSortField,
+    #[serde(default)]
+    pub sort_direction: FileSortDirection,
 }
 
 #[derive(Debug, Serialize)]
