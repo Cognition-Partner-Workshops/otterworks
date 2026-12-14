@@ -1,5 +1,4 @@
 import os
-import time
 
 import pytest
 import socketio
@@ -48,24 +47,24 @@ def test_socketio_two_users_join_same_document_and_presence_updates(api_client, 
         client_a.connect(_collab_url(base_url), auth={"token": user_a.access_token}, transports=["websocket"])
         client_b.connect(_collab_url(base_url), auth={"token": user_b.access_token}, transports=["websocket"])
 
-        client_a.emit("join-document", {"documentId": document_id})
-        client_b.emit("join-document", {"documentId": document_id})
-        time.sleep(0.5)
+        assert client_a.call("join-document", {"documentId": document_id}, timeout=5)["success"]
+        assert client_b.call("join-document", {"documentId": document_id}, timeout=5)["success"]
 
         presence_response = api_client.client.get(
             f"/api/v1/collab/documents/{document_id}/presence",
             headers=user_a.auth_headers,
         )
         assert presence_response.status_code == 200, presence_response.text
+        presence = presence_response.json()
+        assert presence["documentId"] == document_id
+        assert {user["userId"] for user in presence["users"]} == {user_a.id, user_b.id}
 
-        client_a.emit(
-            "document-update",
-            {"documentId": document_id, "update": {"text": f"hello {api_client.run_id}"}},
-        )
+        update = {"documentId": document_id, "update": {"text": f"hello {api_client.run_id}"}}
+        client_a.emit("document-update", update)
 
         api_client.poll_until(
             lambda: received_by_b,
-            lambda updates: len(updates) >= 1,
+            lambda updates: update in updates,
             timeout_seconds=10,
             interval_seconds=0.25,
             description="collaboration update fanout to second socket client",
