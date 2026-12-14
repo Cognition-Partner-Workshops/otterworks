@@ -206,12 +206,15 @@ DEPARTMENTS: dict[str, list[dict]] = {
 }
 
 
-# Committed MP4 clips (testdata/generated/retail-drive/assets/) -> drive folders.
-# Uploaded idempotently by generate_drive.py with mime video/mp4.
+# Committed media clips (testdata/generated/retail-drive/assets/) -> drive folders.
+# Uploaded idempotently by generate_drive.py with the MIME type from filegen.
 ASSET_PLACEMENTS: list[tuple[str, tuple[str, ...]]] = [
     ("salmon-run-sale-promo.mp4", ("Marketing", "Campaigns", "Videos")),
     ("river-days-teaser.mp4", ("Marketing", "Campaigns", "Videos")),
     ("kelp-forest-fest-spot.mp4", ("E-Commerce", "Product Media", "Videos")),
+    ("salmon-run-sale-radio-spot.mp3", ("Marketing", "Campaigns", "Audio")),
+    ("river-days-announcement.wav", ("Marketing", "Campaigns", "Audio")),
+    ("kelp-forest-fest-audio-intro.mp3", ("E-Commerce", "Product Media", "Audio")),
 ]
 
 
