@@ -247,26 +247,35 @@ class MeiliSearchService:
             query=search_term or "*",
         )
 
-    def suggest(self, prefix: str, size: int = 10) -> list[str]:
-        """Autocomplete suggestions using MeiliSearch prefix matching."""
-        suggestions: list[str] = []
-        seen: set[str] = set()
+    def suggest(self, prefix: str, size: int = 10, ranked: bool = False) -> list[str]:
+        """Autocomplete suggestions using MeiliSearch prefix matching.
 
+        With ``ranked`` the hits of both indexes are merged and ordered by
+        ``_rankingScore``, which MeiliSearch only returns when
+        ``showRankingScore`` is requested.
+        """
+        params: dict[str, Any] = {
+            "limit": size,
+            "attributesToRetrieve": ["title", "name"],
+        }
+        if ranked:
+            params["showRankingScore"] = True
+
+        hits: list[dict[str, Any]] = []
         for index_name in [self.documents_index_name, self.files_index_name]:
-            index = self.client.index(index_name)
-            result = index.search(prefix, {
-                "limit": size,
-                "attributesToRetrieve": ["title", "name"],
-            })
-            for hit in result["hits"]:
-                text = hit.get("title") or hit.get("name", "")
-                if text and text not in seen:
-                    suggestions.append(text)
-                    seen.add(text)
-                    if len(suggestions) >= size:
-                        break
-            if len(suggestions) >= size:
-                break
+            result = self.client.index(index_name).search(prefix, params)
+            hits.extend(result["hits"])
+
+        if ranked:
+            hits.sort(key=lambda hit: hit.get("_rankingScore") or 0.0, reverse=True)
+
+        suggestions: list[str] = []
+        for hit in hits:
+            text = hit.get("title") or hit.get("name", "")
+            if text and text not in suggestions:
+                suggestions.append(text)
+                if len(suggestions) >= size:
+                    break
 
         return suggestions
 

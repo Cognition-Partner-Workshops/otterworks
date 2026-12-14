@@ -106,6 +106,40 @@ class TestSuggestEndpoint:
         assert data["suggestions"] == []
 
 
+    def test_suggest_ranked_orders_by_ranking_score(self, client, mock_meilisearch_client, monkeypatch):
+        """Ranked suggest sorts by _rankingScore and requests it from MeiliSearch."""
+        monkeypatch.setattr("app.api.search._chaos_active", lambda key: True)
+        mock_index = mock_meilisearch_client.index.return_value
+        mock_index.search.return_value = {
+            "hits": [
+                {"title": "Low", "_rankingScore": 0.2},
+                {"title": "High", "_rankingScore": 0.9},
+            ],
+        }
+
+        response = client.get("/api/v1/search/suggest?q=te")
+        assert response.status_code == 200
+        assert response.get_json()["suggestions"] == ["High", "Low"]
+        assert mock_index.search.call_args[0][1]["showRankingScore"] is True
+
+    def test_suggest_ranked_tolerates_missing_score_and_empty_index(
+        self, client, mock_meilisearch_client, monkeypatch
+    ):
+        """Ranked suggest never 500s when scores are missing or there are no hits."""
+        monkeypatch.setattr("app.api.search._chaos_active", lambda key: True)
+        mock_index = mock_meilisearch_client.index.return_value
+
+        mock_index.search.return_value = {"hits": [{"title": "No Score"}]}
+        response = client.get("/api/v1/search/suggest?q=te")
+        assert response.status_code == 200
+        assert response.get_json()["suggestions"] == ["No Score"]
+
+        mock_index.search.return_value = {"hits": []}
+        response = client.get("/api/v1/search/suggest?q=te")
+        assert response.status_code == 200
+        assert response.get_json()["suggestions"] == []
+
+
 class TestAdvancedSearchEndpoint:
     """Tests for POST /api/v1/search/advanced."""
 
