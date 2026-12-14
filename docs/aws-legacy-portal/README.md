@@ -159,10 +159,11 @@ The probe keeps Aurora awake, so a run with the probe on does not pause at 0 ACU
 |---|---|
 | `aws_instance` | One `t3.small` Amazon Linux 2023 host in a public subnet (the VPC has no NAT gateway), IMDSv2 required, replaced when user data changes |
 | `aws_security_group` (instance) | Admits only the ALB on port 8095, egress open for dnf, SSM, S3 and CloudWatch; no SSH key pair, so access is `aws ssm start-session --target <id>` |
-| `aws_security_group` (alb) | HTTP 80 from anywhere |
+| `aws_security_group` (alb) | HTTPS 443 and HTTP 80 from anywhere |
 | `aws_iam_role` and instance profile | AmazonSSMManagedInstanceCore and CloudWatchAgentServerPolicy, plus read on the artifact bucket |
 | `aws_s3_bucket` and object | `<token>-artifacts`, public access blocked, holds the fat jar that `lp-ec2-up` builds with `mvn -q -DskipTests package` |
-| `aws_lb` with target group and listener | Internet-facing, HTTP only, health check on `/health` |
+| `aws_lb` with target group and listeners | Internet-facing, health check on `/health`. Port 443 is HTTPS with policy `ELBSecurityPolicy-TLS13-1-3-PQ-2025-09` (TLS 1.3 only, hybrid ML-KEM key exchange) and an HSTS header; port 80 answers 301 to HTTPS |
+| `aws_acm_certificate` and `aws_route53_record` | ECDSA P-384 certificate for `<token>.otterworks.app` (variable `dns_zone_name`), validated through DNS, and the alias record to the ALB. `base_url` is `https://<token>.otterworks.app` |
 | `aws_cloudwatch_log_group` | `/otterworks/legacy-portal-ec2/<token>/app`, 7-day retention |
 
 User data installs Amazon Corretto 11 and PostgreSQL 15, creates the database, the login and the three context schemas, downloads the jar, writes the systemd unit with the `postgres` datasource and starts the service. The database lives on the instance on purpose. The before state runs its own PostgreSQL next to the app, with no RDS, no alarms and no autoscaling.
@@ -175,7 +176,7 @@ The targets mirror the serverless ones and run `scripts/lp-ec2.sh`, with transcr
 | `make lp-ec2-status` | EC2 runs by tag; with `RUN=<token>` also the outputs, the instance, the target health and `GET /health` |
 | `make lp-ec2-replay RUN=<token>` | Checksum check, then `replay.py` at stage `full` against the ALB URL |
 | `make lp-ec2-down RUN=<token>` | `terraform destroy` |
-| `make lp-ec2-verify-clean RUN=<token>` | Tagging API in every region for `run_token` and `RunToken`, then lookups of the IAM role and profile, the ALB and target group, the bucket and the log group; exits 1 unless everything is gone |
+| `make lp-ec2-verify-clean RUN=<token>` | Tagging API in every region for `run_token` and `RunToken`, then lookups of the IAM role and profile, the ALB and target group, the bucket, the certificate, the DNS records and the log group; exits 1 unless everything is gone |
 
 The recorded corpus is stateful, so one `lp-ec2-replay` fills the tables; a fresh run's database is the seeded state. The live run `lp-ec2-20261006-b1` (Expires `2026-10-09`) is the demo's starting point: instance `i-071dd05b8b26d8f4f` behind `http://lp-ec2-20261006-b1-2053486169.us-east-1.elb.amazonaws.com`, replayed at 95 of 95 identical.
 

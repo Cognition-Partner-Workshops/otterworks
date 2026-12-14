@@ -1,5 +1,6 @@
 locals {
   name = var.run_token
+  fqdn = "${var.run_token}.${var.dns_zone_name}"
 
   tags = {
     demo      = "legacy-portal-ec2"

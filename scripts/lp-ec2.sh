@@ -192,6 +192,12 @@ cmd_verify_clean() {
   check_gone aws elbv2 describe-load-balancers --names "$RUN"
   check_gone aws elbv2 describe-target-groups --names "${RUN}-app"
   check_gone aws s3api head-bucket --bucket "${RUN}-artifacts"
+  n="$(aws acm list-certificates --query "length(CertificateSummaryList[?starts_with(DomainName, '${RUN}.')])" --output text)"
+  echo "  ACM certificates for ${RUN}.*: ${n}"; [ "$n" = 0 ] || left=1
+  n="$(aws route53 list-hosted-zones --query 'HostedZones[].Id' --output text | tr '\t' '\n' | while read -r z; do
+    aws route53 list-resource-record-sets --hosted-zone-id "$z" --query "ResourceRecordSets[?starts_with(Name, '${RUN}.')].Name" --output text
+  done | wc -w)"
+  echo "  Route 53 records named ${RUN}.*: ${n}"; [ "$n" = 0 ] || left=1
   n="$(aws logs describe-log-groups --log-group-name-prefix "/otterworks/legacy-portal-ec2/${RUN}" --query 'length(logGroups)' --output text)"
   echo "  log groups matching /otterworks/legacy-portal-ec2/${RUN}: ${n}"; [ "$n" = 0 ] || left=1
   if [ "$left" = 0 ]; then echo "CLEAN: nothing tagged or named ${RUN} remains"; else echo "NOT CLEAN"; return 1; fi
