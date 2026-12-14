@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import socket
+import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from urllib.parse import parse_qsl, urlencode
@@ -41,6 +42,8 @@ _SECRET_FIELD = re.compile(
 # through and only this much of the body is kept, so one request never holds
 # more than this in memory on the log's account.
 RESPONSE_CAPTURE_BYTES = 1 << 20
+DEFAULT_MAX_BYTES = 2 * 1024 * 1024
+DEFAULT_BACKUP_COUNT = 3
 
 
 def redact_headers(headers: dict[str, str]) -> dict[str, str]:
@@ -64,9 +67,17 @@ def redact_body(text: str) -> str:
 
 
 class RequestLog:
-    def __init__(self, directory: str) -> None:
+    def __init__(
+        self,
+        directory: str,
+        max_bytes: int = DEFAULT_MAX_BYTES,
+        backup_count: int = DEFAULT_BACKUP_COUNT,
+    ) -> None:
         self.directory = directory
+        self.max_bytes = max_bytes
+        self.backup_count = backup_count
         self.path = os.path.join(directory, f"requests-{socket.gethostname()}.jsonl")
+        self._lock = threading.Lock()
         self._bytes = self._scan()
 
     def _scan(self) -> int:
@@ -83,23 +94,50 @@ class RequestLog:
         with contextlib.suppress(OSError):
             REQUEST_LOG_CAPACITY_BYTES.labels(SERVICE).set(shutil.disk_usage(self.directory).total)
 
+    def _rotate(self) -> None:
+        if self.backup_count <= 0:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(self.path)
+            return
+        for idx in range(self.backup_count - 1, 0, -1):
+            src = f"{self.path}.{idx}"
+            dst = f"{self.path}.{idx + 1}"
+            if os.path.exists(src):
+                os.replace(src, dst)
+        if os.path.exists(self.path):
+            os.replace(self.path, f"{self.path}.1")
+
     def append(self, record: dict) -> None:
-        os.makedirs(self.directory, exist_ok=True)
-        line = json.dumps(record, default=str) + "\n"
-        with open(self.path, "a", encoding="utf-8") as fh:
-            fh.write(line)
-        self._bytes += len(line)
-        self._publish(self._bytes)
+        encoded = (json.dumps(record, default=str) + "\n").encode("utf-8")
+        with self._lock:
+            os.makedirs(self.directory, exist_ok=True)
+            rotated = False
+            if self.max_bytes > 0:
+                try:
+                    current_size = os.path.getsize(self.path)
+                except FileNotFoundError:
+                    current_size = 0
+                if current_size > 0 and current_size + len(encoded) > self.max_bytes:
+                    self._rotate()
+                    rotated = True
+            with open(self.path, "ab") as fh:
+                fh.write(encoded)
+            if rotated:
+                self._bytes = self._scan()
+            else:
+                self._bytes += len(encoded)
+                self._publish(self._bytes)
 
     def purge(self) -> None:
-        try:
-            with os.scandir(self.directory) as it:
-                for entry in it:
-                    if entry.is_file():
-                        os.unlink(entry.path)
-        except OSError:
-            pass
-        self._bytes = self._scan()
+        with self._lock:
+            try:
+                with os.scandir(self.directory) as it:
+                    for entry in it:
+                        if entry.is_file():
+                            os.unlink(entry.path)
+            except OSError:
+                pass
+            self._bytes = self._scan()
 
 
 request_log = RequestLog(settings.request_log_dir)
@@ -142,7 +180,10 @@ def install(app: FastAPI) -> None:
             body = b"".join([chunk async for chunk in _chunks(response)])
             record["duration_ms"] = round((time.perf_counter() - started) * 1000, 2)
             record["response"] = redact_body(body.decode("utf-8", errors="replace"))
-            request_log.append(record)
+            try:
+                request_log.append(record)
+            except OSError:
+                logger.exception("request_log_append_failed", path=request.url.path)
             return Response(
                 content=body,
                 status_code=response.status_code,
