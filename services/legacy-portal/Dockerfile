@@ -1,8 +1,8 @@
-# LEGACY: Java 11 (target: Java 17+). Maven build, matching the legacy Java enterprise pattern.
+# Java 21 LTS / Maven build, matching the Java enterprise pattern.
 # NOTE: legacy-portal deploys to a VM / on-prem host today (see docker-compose.onprem.yml,
 # scripts/run-onprem.sh, deploy/legacy-portal.service). It is intentionally NOT on the Helm/EKS
 # deploy path — it is the rehost / decomposition "before" state.
-FROM maven:3.9-eclipse-temurin-11 AS builder
+FROM maven:3.9-eclipse-temurin-21 AS builder
 
 # Resolve Maven Central through a mirror: anonymous repo.maven.apache.org pulls get
 # rate-limited (HTTP 429) on shared build hosts. Build with --build-arg MAVEN_MIRROR= to disable.
@@ -21,8 +21,8 @@ RUN mvn -B dependency:go-offline
 COPY src/ src/
 RUN mvn -B package -DskipTests
 
-# LEGACY: JRE 11 runtime (target: eclipse-temurin:17-jre or 21-jre).
-FROM eclipse-temurin:11-jre-jammy
+# JRE 21 LTS runtime (digest-pinned).
+FROM eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
