@@ -1,6 +1,7 @@
-# LEGACY: Uses JDK 8 (target: JDK 17+ or 21+)
+# Java 8 kept: moving to JDK 17 builds and passes tests, but removes no CRITICAL/HIGH findings
+# (both Temurin noble bases scan clean) and grows the image; CI also still tests on Java 8.
 # Maven build instead of Gradle (matches legacy Java enterprise pattern)
-FROM maven:3.8.7-eclipse-temurin-8 AS builder
+FROM docker.io/library/maven:3.9.16-eclipse-temurin-8-noble@sha256:0f402712b7a469189cfea5ec69cdcadcb32b22aaf1ea62777ab925c3d8470175 AS builder
 
 # Resolve Maven Central through a mirror: anonymous repo.maven.apache.org pulls get
 # rate-limited (HTTP 429) on shared build hosts. Build with --build-arg MAVEN_MIRROR= to disable.
@@ -19,19 +20,19 @@ RUN mvn dependency:go-offline -B
 COPY src/ src/
 RUN mvn package -DskipTests -B
 
-# LEGACY: JRE 8 runtime (target: eclipse-temurin:17-jre or 21-jre)
-FROM eclipse-temurin:8-jre
-
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# JRE 8 runtime on Ubuntu 24.04 LTS (curl for the healthcheck ships with the base image)
+FROM docker.io/library/eclipse-temurin:8-jre-noble@sha256:9fc0cef2c1bdd270a38acac353352829e908c4b23d6296da9989b07235646dd4
 
 WORKDIR /app
 
-RUN mkdir -p /tmp/reports
+RUN groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid 10001 --no-create-home appuser \
+    && mkdir -p /tmp/reports \
+    && chown 10001:10001 /tmp/reports
 
 COPY --from=builder /app/target/report-service.jar app.jar
 
-RUN useradd -r -u 1001 appuser && chown appuser:appuser /tmp/reports
-USER appuser
+USER 10001
 
 EXPOSE 8091
 
