@@ -6,6 +6,8 @@ version do not re-render. Entries are keyed by document, version and format.
 
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import structlog
 
 from app.models.document import Document
@@ -13,26 +15,33 @@ from app.telemetry import RENDER_CACHE_ENTRIES, SERVICE
 
 logger = structlog.get_logger()
 
+DEFAULT_MAX_ENTRIES = 256
+
 
 class RenderCache:
-    def __init__(self) -> None:
-        self._entries: dict[tuple[str, int, str], tuple[str, str, dict[str, str]]] = {}
+    def __init__(self, max_entries: int = DEFAULT_MAX_ENTRIES) -> None:
+        if max_entries < 1:
+            raise ValueError("max_entries must be >= 1")
+        self._max_entries = max_entries
+        self._entries: OrderedDict[tuple[str, int, str], tuple[str, str]] = OrderedDict()
 
     def _key(self, document: Document, fmt: str) -> tuple[str, int, str]:
         return (str(document.id), document.version, fmt)
 
     def get(self, document: Document, fmt: str) -> tuple[str, str] | None:
-        hit = self._entries.get(self._key(document, fmt))
+        key = self._key(document, fmt)
+        hit = self._entries.get(key)
         if hit is None:
             return None
-        body, content_type, _ = hit
-        return body, content_type
+        self._entries.move_to_end(key)
+        return hit
 
     def put(self, document: Document, fmt: str, body: str, content_type: str) -> None:
-        # Keep the source alongside the render so a later diff view can show
-        # what changed between versions without another round trip.
-        source = {"title": document.title, "content": document.content}
-        self._entries[self._key(document, fmt)] = (body, content_type, source)
+        key = self._key(document, fmt)
+        self._entries[key] = (body, content_type)
+        self._entries.move_to_end(key)
+        while len(self._entries) > self._max_entries:
+            self._entries.popitem(last=False)
         RENDER_CACHE_ENTRIES.labels(SERVICE).set(len(self._entries))
 
     def clear(self) -> None:
