@@ -88,6 +88,18 @@ def test_collector_deployment_checksum_changes_on_config_edit():
     assert h1 != h2
 
 
+def test_clickstack_probes_check_otlp_listener():
+    chart = Path(__file__).resolve().parents[2] / "infrastructure/helm/observability-baseline/templates"
+    stack = (chart / "stack.yaml").read_text()
+    deployment = stack.split("---", 2)[1]
+    clickstack = deployment.split('{{- if eq $name "clickstack" }}', 1)[1].split("{{- else }}", 1)[0]
+
+    assert "- name: otlp-http\n              containerPort: 4318" in clickstack
+    for probe in ("readinessProbe", "startupProbe", "livenessProbe"):
+        assert f"{probe}:\n            tcpSocket:\n              port: otlp-http" in clickstack
+    assert "httpGet:" not in clickstack
+
+
 def test_seed_script_uses_distinct_stream_label_and_pushes_loki_first():
     script = Path(__file__).resolve().parents[2] / "scripts/seed-observability-baseline.py"
     fixture = runpy.run_path(str(script))["fixture"]
