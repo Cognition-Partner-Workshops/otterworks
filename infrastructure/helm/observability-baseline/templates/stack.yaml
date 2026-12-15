@@ -26,16 +26,31 @@ spec:
           ports:
             - name: http
               containerPort: {{ $component.port }}
-          readinessProbe:
-            httpGet:
-              path: {{ $component.probe }}
-              port: http
+          {{- if eq $name "clickstack" }}
+            - name: otlp-http
+              containerPort: 4318
+          startupProbe:
+            tcpSocket:
+              port: otlp-http
+            failureThreshold: 60
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: otlp-http
+            failureThreshold: 6
+            periodSeconds: 15
+          {{- else }}
           startupProbe:
             httpGet:
               path: {{ $component.probe }}
               port: http
             failureThreshold: 60
             periodSeconds: 5
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ $component.probe }}
+              port: http
           resources:
             requests: {cpu: {{ $component.cpu }}, memory: {{ $component.memory }}}
             limits: {cpu: "2", memory: {{ $component.limit }}}
