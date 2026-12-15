@@ -1,7 +1,7 @@
 {{- if ne .Release.Namespace "otterworks-clickhouse" }}
 {{- fail "This chart is only for the otterworks-clickhouse tenant" }}
 {{- end }}
-{{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "250m" "memory" "2Gi" "limit" "6Gi" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "50m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
+{{- range $name, $component := dict "clickstack" (dict "image" .Values.clickstackImage "port" 8080 "cpu" "250m" "memory" "2Gi" "limit" "6Gi" "probe" "/" "path" "/var/lib/clickhouse") "loki" (dict "image" .Values.lokiImage "port" 3100 "cpu" "50m" "memory" "256Mi" "limit" "1Gi" "probe" "/ready" "path" "/loki") }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -29,9 +29,6 @@ spec:
           {{- if eq $name "clickstack" }}
             - name: otlp-http
               containerPort: 4318
-          readinessProbe:
-            tcpSocket:
-              port: otlp-http
           startupProbe:
             tcpSocket:
               port: otlp-http
@@ -43,10 +40,6 @@ spec:
             failureThreshold: 6
             periodSeconds: 15
           {{- else }}
-          readinessProbe:
-            httpGet:
-              path: {{ $component.probe }}
-              port: http
           startupProbe:
             httpGet:
               path: {{ $component.probe }}
@@ -54,6 +47,10 @@ spec:
             failureThreshold: 60
             periodSeconds: 5
           {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ $component.probe }}
+              port: http
           resources:
             requests: {cpu: {{ $component.cpu }}, memory: {{ $component.memory }}}
             limits: {cpu: "2", memory: {{ $component.limit }}}
