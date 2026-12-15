@@ -7,6 +7,7 @@ and an upstream echo/collector server):
 
 Also supports verifying the default-disabled mode:
   python3 frontend/client-app/nginx/test_otlp_proxy.py --url http://127.0.0.1:13001 --expect-disabled
+Add --metrics-url http://127.0.0.1:9113 to check the web-app exporter sidecar.
 
 Before starting the collector, verify nginx is ready despite missing collector DNS:
   python3 frontend/client-app/nginx/test_otlp_proxy.py --url http://127.0.0.1:13000 --expect-upstream-unavailable
@@ -231,9 +232,22 @@ def check_upstream_unavailable(base_url: str) -> None:
     print("PASS: web-app is ready with OTLP enabled and the collector unavailable")
 
 
+def check_metrics(base_url: str, metrics_url: str) -> None:
+    status, data, headers = request(metrics_url, "GET", "/metrics")
+    assert status == 200, f"expected 200 from the exporter, got {status}"
+    assert headers.get("content-type", "").startswith("text/plain"), headers
+    assert b"nginx_up 1" in data.splitlines(), "exporter could not reach nginx"
+    assert b"# TYPE nginx_http_requests_total counter" in data.splitlines(), data
+
+    _, data, _ = request(base_url, "GET", "/stub_status")
+    assert b"Active connections:" not in data, "stub_status exposed on the app port"
+    print("PASS: exporter serves nginx metrics; stub status is not on the app port")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
+    parser.add_argument("--metrics-url")
     parser.add_argument("--expected-app", default="web-app")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--expect-disabled", action="store_true")
@@ -246,6 +260,8 @@ def main() -> int:
         check_upstream_unavailable(args.url)
     else:
         check_enabled(args.url, args.expected_app)
+    if args.metrics_url:
+        check_metrics(args.url, args.metrics_url)
     return 0
 
 

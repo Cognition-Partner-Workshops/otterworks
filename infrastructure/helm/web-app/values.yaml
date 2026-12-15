@@ -47,7 +47,7 @@ env:
 monitoring:
   enabled: true
   path: /metrics
-  port: 3000
+  port: 9113
 
 networkPolicy:
   enabled: true
