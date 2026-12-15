@@ -33,6 +33,16 @@ limit_req_zone $binary_remote_addr zone=otlp_req:10m rate=5r/s;
 limit_conn_zone $binary_remote_addr zone=otlp_conn:10m;
 
 server {
+    listen 127.0.0.1:8080;
+    server_name localhost;
+    access_log off;
+
+    location = /stub_status {
+        stub_status;
+    }
+}
+
+server {
     listen 3000;
     server_name _;
 

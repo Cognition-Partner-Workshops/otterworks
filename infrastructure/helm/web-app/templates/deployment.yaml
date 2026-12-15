@@ -58,3 +58,27 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-secrets
                 optional: true
+        {{- if .Values.monitoring.enabled }}
+        - name: nginx-prometheus-exporter
+          image: docker.io/nginx/nginx-prometheus-exporter:1.5.1@sha256:9f6d963bb2b19d706d401cc3e2c3ea8de2f1c471b96a2156ca45e76f650b1625
+          args:
+            - --nginx.scrape-uri=http://127.0.0.1:8080/stub_status
+            - --web.listen-address=:{{ .Values.monitoring.port }}
+            - --web.telemetry-path={{ .Values.monitoring.path }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.monitoring.port }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+        {{- end }}
