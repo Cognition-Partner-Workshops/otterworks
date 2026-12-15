@@ -237,3 +237,54 @@ async def test_paginate_helper():
     assert DocumentService.paginate(11, 1, 5) == 3
     assert DocumentService.paginate(0, 1, 5) == 1
     assert DocumentService.paginate(10, 1, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_documents_batches_recent_versions_query(
+    db_session: AsyncSession, owner_id: uuid.UUID
+):
+    from sqlalchemy import event
+
+    from app.models.document import DocumentVersion
+
+    service = DocumentService(db_session)
+    for idx in range(25):
+        doc = await service.create(
+            DocumentCreate(
+                title=f"Doc {idx}", content=f"Body {idx}", owner_id=owner_id
+            )
+        )
+        for ver_num in range(2, 8):
+            db_session.add(
+                DocumentVersion(
+                    document_id=doc.id,
+                    version_number=ver_num,
+                    title=f"Doc {idx} v{ver_num}",
+                    content=f"Body {idx} v{ver_num}",
+                    created_by=owner_id,
+                )
+            )
+    await db_session.commit()
+    db_session.expire_all()
+
+    select_count = 0
+
+    def _count_selects(_conn, _cursor, statement, _params, _ctx, _executemany):
+        nonlocal select_count
+        if statement.lstrip().upper().startswith("SELECT"):
+            select_count += 1
+
+    sync_engine = db_session.bind.sync_engine
+    event.listen(sync_engine, "before_cursor_execute", _count_selects)
+    try:
+        items, total = await service.list_documents(
+            owner_id=owner_id, page=1, size=25
+        )
+    finally:
+        event.remove(sync_engine, "before_cursor_execute", _count_selects)
+
+    assert total == 25
+    assert len(items) == 25
+    assert select_count <= 3
+    for doc in items:
+        assert [v.version_number for v in doc.recent_versions] == [7, 6, 5, 4, 3]
