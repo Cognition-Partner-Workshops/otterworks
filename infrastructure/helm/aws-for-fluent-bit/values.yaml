@@ -1,9 +1,11 @@
 # Values for the upstream eks/aws-for-fluent-bit chart (pinned in
-# scripts/install-log-shipping.sh). One DaemonSet in otterworks-system ships the
-# api-gateway and ingress-nginx access logs of every otterworks-* namespace to
+# scripts/install-log-shipping.sh). One DaemonSet in otterworks-system ships
+# api-gateway, audit-service, and ingress-nginx logs of every otterworks-*
+# namespace to
 #   /otterworks/eks/otterworks-dev/<namespace>/<container>
-# with 7-day retention. ingress-nginx lines are filed under the namespace of the
-# tenant they were proxied to, not under ingress-nginx.
+# with 90-day retention for audit-service and 7-day retention for other
+# containers. ingress-nginx lines are filed under the namespace of the tenant
+# they were proxied to, not under ingress-nginx.
 
 serviceAccount:
   create: true
@@ -14,8 +16,8 @@ serviceAccount:
 input:
   enabled: true
   tag: "kube.*"
-  # Only the two containers we ship; everything else on the node is skipped.
-  path: "/var/log/containers/api-gateway-*_otterworks-*_api-gateway-*.log,/var/log/containers/ingress-nginx-controller-*_ingress-nginx_controller-*.log"
+  # Only the containers we ship; everything else on the node is skipped.
+  path: "/var/log/containers/api-gateway-*_otterworks-*_api-gateway-*.log,/var/log/containers/audit-service-*_otterworks-*_audit-service-*.log,/var/log/containers/ingress-nginx-controller-*_ingress-nginx_controller-*.log"
   db: "/var/log/flb_otterworks.db"
   multilineParser: "docker, cri"
   memBufLimit: 5MB
@@ -44,6 +46,11 @@ additionalFilters: |
       Match   kube.*
       script  /fluent-bit/scripts/otterworks.lua
       call    route_record
+  [FILTER]
+      Name          rewrite_tag
+      Match         kube.*
+      Rule          $cw_container ^audit-service$ audit.$TAG false
+      Emitter_Name  re_emitted_audit
 
 cloudWatchLogs:
   enabled: true
@@ -58,6 +65,18 @@ cloudWatchLogs:
   logStreamTemplate: "$kubernetes['pod_name']"
   autoCreateGroup: true
   logRetentionDays: 7
+
+additionalOutputs: |
+  [OUTPUT]
+      Name                  cloudwatch_logs
+      Match                 audit.*
+      region                us-east-1
+      log_group_name        /otterworks/eks/otterworks-dev/unrouted
+      log_group_template    /otterworks/eks/otterworks-dev/$cw_group
+      log_stream_prefix     fluentbit-
+      log_stream_template   $kubernetes['pod_name']
+      auto_create_group     true
+      log_retention_days    90
 
 firehose:
   enabled: false

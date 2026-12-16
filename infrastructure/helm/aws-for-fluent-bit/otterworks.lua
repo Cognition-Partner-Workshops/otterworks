@@ -1,5 +1,5 @@
--- Routes api-gateway and ingress-nginx access log records to their tenant's
--- CloudWatch log group and drops everything else.
+-- Routes api-gateway, audit-service, and ingress-nginx log records to their
+-- tenant's CloudWatch log group and drops everything else.
 --
 -- api-gateway records already carry method, route, status, duration_ms and
 -- client (services/api-gateway/internal/middleware/logging.go). ingress-nginx
@@ -48,6 +48,9 @@ function route_record(tag, timestamp, record)
     namespace = k8s["namespace_name"]
     if record["route"] == nil then return -1, 0, 0 end -- startup / non-access lines
     record["cw_container"] = "api-gateway"
+  elseif container == "audit-service" then
+    namespace = k8s["namespace_name"]
+    record["cw_container"] = "audit-service"
   elseif container == "controller" and k8s["namespace_name"] == "ingress-nginx" then
     namespace = record["namespace"]
     if namespace == nil or record["request_time"] == nil then return -1, 0, 0 end
