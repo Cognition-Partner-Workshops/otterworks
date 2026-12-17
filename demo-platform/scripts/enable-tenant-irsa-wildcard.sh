@@ -15,7 +15,7 @@
 #
 # Usage: ENV=dev ./enable-tenant-irsa-wildcard.sh
 # Requires: aws, jq, and IAM perms iam:GetRole + iam:UpdateAssumeRolePolicy on
-# the otterworks-* roles (the dashboard IRSA role has these).
+# the shared app roles listed below (the dashboard IRSA role grants these for dev).
 set -euo pipefail
 
 AWS_REGION="${AWS_REGION:-us-east-1}"
