@@ -28,10 +28,10 @@ ingress:
 resources:
   limits:
     cpu: 500m
-    memory: 256Mi
+    memory: 1Gi
   requests:
     cpu: 100m
-    memory: 128Mi
+    memory: 512Mi
 
 healthCheck:
   path: /health
@@ -50,8 +50,12 @@ networkPolicy:
 serviceAccount:
   roleArn: ""
 
+sqs:
+  enabled: true
+
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
 # and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# REDIS_HOST is required. SQS_QUEUE_URL is required when sqs.enabled is true.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,

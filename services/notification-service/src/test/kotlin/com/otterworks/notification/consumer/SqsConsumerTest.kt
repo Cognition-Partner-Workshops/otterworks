@@ -18,6 +18,8 @@ class SqsConsumerTest {
         awsRegion = "us-east-1",
         awsEndpointUrl = null,
         sqsQueueUrl = "http://localhost:4566/000000000000/test-queue",
+        redisHost = "127.0.0.1",
+        redisPort = 6379,
         snsTopicArn = "arn:aws:sns:us-east-1:000000000000:test-topic",
         dynamoDbTableNotifications = "test-notifications",
         dynamoDbTablePreferences = "test-preferences",

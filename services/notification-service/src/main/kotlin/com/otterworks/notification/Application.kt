@@ -52,9 +52,11 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
     configureDependencyInjection(config, prometheusRegistry)
     configureRouting(prometheusRegistry)
 
-    val sqsConsumer by inject<SqsConsumer>()
-    launch {
-        sqsConsumer.startPolling()
+    if (config.sqsQueueUrl != null) {
+        val sqsConsumer by inject<SqsConsumer>()
+        launch {
+            sqsConsumer.startPolling()
+        }
     }
 
     logger.info { "Notification Service started on port ${config.port}" }

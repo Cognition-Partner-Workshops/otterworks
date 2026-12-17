@@ -1,3 +1,4 @@
+{{- $sqsEnabled := dig "enabled" true (.Values.sqs | default dict) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -47,10 +48,23 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: REDIS_HOST
+            {{- if $sqsEnabled }}
+            - name: SQS_QUEUE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: SQS_QUEUE_URL
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
+            {{- if .Values.secrets }}
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true
+            {{- end }}
