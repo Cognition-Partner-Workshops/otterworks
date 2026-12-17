@@ -1,4 +1,4 @@
-FROM gradle:8.6-jdk17 AS builder
+FROM gradle:8.14.3-jdk17 AS builder
 
 # Resolve Maven Central through a mirror: anonymous repo.maven.apache.org pulls get
 # rate-limited (HTTP 429) on shared build hosts. Build with --build-arg MAVEN_MIRROR= to disable.
