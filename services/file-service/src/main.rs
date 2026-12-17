@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 use actix_web::{middleware as actix_middleware, web, App, HttpServer};
+use std::io;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod config;
@@ -11,6 +12,14 @@ mod metadata;
 mod middleware;
 mod models;
 mod storage;
+
+fn redis_url(host: Option<&str>, port: &str) -> io::Result<String> {
+    let host = host
+        .map(str::trim)
+        .filter(|host| !host.is_empty())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "REDIS_HOST must be set"))?;
+    Ok(format!("redis://{host}:{port}"))
+}
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -24,16 +33,15 @@ async fn main() -> std::io::Result<()> {
         .with(tracing_subscriber::fmt::layer().json())
         .init();
 
+    let redis_host = std::env::var("REDIS_HOST").ok();
+    let redis_port = std::env::var("REDIS_PORT").unwrap_or_else(|_| "6379".into());
+    let redis_url = redis_url(redis_host.as_deref(), &redis_port)?;
+
     let app_config = config::AppConfig::from_env();
     let s3_client = storage::S3Client::new(&app_config.aws).await;
     let meta_client = metadata::MetadataClient::new(&app_config.aws).await;
     let event_publisher = events::EventPublisher::new(&app_config.sns, &app_config.aws).await;
 
-    let redis_url = {
-        let host = std::env::var("REDIS_HOST").unwrap_or_else(|_| "localhost".into());
-        let port = std::env::var("REDIS_PORT").unwrap_or_else(|_| "6379".into());
-        format!("redis://{}:{}", host, port)
-    };
     let redis_client = redis::Client::open(redis_url).expect("invalid Redis URL");
     let redis_cm = redis::aio::ConnectionManager::new(redis_client)
         .await
@@ -99,4 +107,26 @@ async fn main() -> std::io::Result<()> {
     .bind(format!("0.0.0.0:{port}"))?
     .run()
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redis_host_is_required() {
+        for host in [None, Some(""), Some("  ")] {
+            let error = redis_url(host, "6379").unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+            assert_eq!(error.to_string(), "REDIS_HOST must be set");
+        }
+    }
+
+    #[test]
+    fn redis_url_uses_the_configured_host_and_port() {
+        assert_eq!(
+            redis_url(Some("redis"), "6380").unwrap(),
+            "redis://redis:6380"
+        );
+    }
 }
