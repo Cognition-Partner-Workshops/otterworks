@@ -29,18 +29,26 @@ export interface Config {
   };
 }
 
+function requiredEnv(key: string): string {
+  const value = process.env[key];
+  if (!value?.trim()) {
+    throw new Error(`${key} must be set`);
+  }
+  return value;
+}
+
 export function loadConfig(): Config {
   return {
     httpPort: parseInt(process.env.HTTP_PORT || '8084', 10),
     redis: {
-      host: process.env.REDIS_HOST || 'localhost',
+      host: requiredEnv('REDIS_HOST').trim(),
       port: parseInt(process.env.REDIS_PORT || '6379', 10),
       password: process.env.REDIS_PASSWORD || undefined,
       db: parseInt(process.env.REDIS_DB || '0', 10),
       keyPrefix: process.env.REDIS_KEY_PREFIX || 'collab:',
     },
     jwt: {
-      secret: process.env.JWT_SECRET || 'otterworks-dev-secret',
+      secret: requiredEnv('JWT_SECRET'),
       issuer: process.env.JWT_ISSUER || 'otterworks-auth-service',
     },
     cors: {
