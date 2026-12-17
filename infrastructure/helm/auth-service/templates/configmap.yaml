@@ -1,4 +1,4 @@
-{{- if .Values.config }}
+{{- $config := .Values.config | default dict }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  SPRING_DATASOURCE_URL: {{ required "config.SPRING_DATASOURCE_URL must be set" (index $config "SPRING_DATASOURCE_URL" | default "" | toString | trim) | quote }}
+  {{- range $key, $value := omit $config "SPRING_DATASOURCE_URL" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}
