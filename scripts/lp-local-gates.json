@@ -1,0 +1,7 @@
+{
+  "interval_ms": 1000,
+  "window_ms": 20000,
+  "timeout_ms": 800,
+  "max_errors": 0,
+  "max_p95_ms": 500
+}

@@ -3,7 +3,7 @@
 # PostgreSQL, and the real Lambda handlers (Lambda RIE) behind a local HTTP API with a local RDS Data
 # API on a second PostgreSQL. Nothing leaves the host; no cloud credentials are read or needed.
 #
-#   RUN_TOKEN=<token> scripts/lp-local.sh up|identity|replay|reset [ctx]|state <java|lambda> <ctx>|down|verify-clean
+#   RUN_TOKEN=<token> scripts/lp-local.sh up|identity|replay|rehearse|reset [ctx]|state <java|lambda> <ctx>|down|verify-clean
 #
 # RUN_TOKEN labels every container, image, network and volume (compose project = lp_<lowercased token>).
 # LP_JAVA_PORT (18095) and LP_LAMBDA_PORT (18096) pick the loopback ports. replay takes CTX
@@ -21,6 +21,7 @@ die() { echo "lp-local: $*" >&2; exit 2; }
 export RUN_TOKEN
 PROJECT="lp_$(echo "$RUN_TOKEN" | tr '[:upper:]' '[:lower:]')"
 dc() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"; }
+router() { python3 "${ROOT}/scripts/lp-local-rehearse.py" "$1" "$RUN_TOKEN" "${@:2}"; }
 
 tables_for() {
   case "$1" in
@@ -124,12 +125,14 @@ cmd_replay() {
 }
 
 cmd_down() {
+  router down
   dc down -v --remove-orphans --rmi local
   docker image ls --filter "label=run_token=${RUN_TOKEN}" -q | sort -u | xargs -r docker image rm -f >/dev/null
 }
 
 cmd_verify_clean() {
   local left=0 kind out
+  router verify-clean || left=1
   for kind in container volume network image; do
     case "$kind" in
       container) out="$(docker ps -a --filter "label=run_token=${RUN_TOKEN}" --format '{{.Names}}'; \
@@ -151,9 +154,14 @@ case "${1:-}" in
   up) cmd_up ;;
   identity) cmd_identity ;;
   replay) cmd_replay ;;
+  rehearse)
+    check_ports
+    router rehearse --java-port "$LP_JAVA_PORT" --lambda-port "$LP_LAMBDA_PORT" \
+      --router-port "${LP_ROUTER_PORT:-18097}"
+    ;;
   reset) cmd_reset "${2:-}" ;;
   state) cmd_state "${2:-}" "${3:-}" ;;
   down) cmd_down ;;
   verify-clean) cmd_verify_clean ;;
-  *) die "usage: RUN_TOKEN=<token> $0 up|identity|replay|reset [ctx]|state <java|lambda> <ctx>|down|verify-clean" ;;
+  *) die "usage: RUN_TOKEN=<token> $0 up|identity|replay|rehearse|reset [ctx]|state <java|lambda> <ctx>|down|verify-clean" ;;
 esac
