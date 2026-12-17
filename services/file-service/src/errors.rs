@@ -102,3 +102,107 @@ impl fmt::Display for ErrorResponse {
         write!(f, "{}: {}", self.error, self.message)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_web::body::to_bytes;
+    use actix_web::http::StatusCode;
+
+    async fn status_and_body(err: ServiceError) -> (StatusCode, serde_json::Value) {
+        let resp = err.error_response();
+        let status = resp.status();
+        let bytes = to_bytes(resp.into_body()).await.expect("body");
+        (status, serde_json::from_slice(&bytes).expect("json body"))
+    }
+
+    #[actix_rt::test]
+    async fn test_error_status_and_type_mapping() {
+        let cases = vec![
+            (
+                ServiceError::FileNotFound("f".into()),
+                StatusCode::NOT_FOUND,
+                "file_not_found",
+            ),
+            (
+                ServiceError::FolderNotFound("f".into()),
+                StatusCode::NOT_FOUND,
+                "folder_not_found",
+            ),
+            (
+                ServiceError::VersionNotFound("v".into()),
+                StatusCode::NOT_FOUND,
+                "version_not_found",
+            ),
+            (
+                ServiceError::ShareNotFound("s".into()),
+                StatusCode::NOT_FOUND,
+                "share_not_found",
+            ),
+            (
+                ServiceError::BadRequest("b".into()),
+                StatusCode::BAD_REQUEST,
+                "bad_request",
+            ),
+            (
+                ServiceError::FileTooLarge {
+                    max_bytes: 10,
+                    actual_bytes: 11,
+                },
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "file_too_large",
+            ),
+            (
+                ServiceError::Unauthorized("u".into()),
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+            ),
+            (
+                ServiceError::Forbidden("f".into()),
+                StatusCode::FORBIDDEN,
+                "forbidden",
+            ),
+            (
+                ServiceError::S3Error("s".into()),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "storage_error",
+            ),
+            (
+                ServiceError::DynamoError("d".into()),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "metadata_error",
+            ),
+            (
+                ServiceError::SnsError("s".into()),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "event_error",
+            ),
+            (
+                ServiceError::Internal("i".into()),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal_error",
+            ),
+        ];
+
+        for (err, expected_status, expected_type) in cases {
+            let message = err.to_string();
+            let (status, body) = status_and_body(err).await;
+            assert_eq!(status, expected_status, "status for {expected_type}");
+            assert_eq!(body["error"], expected_type);
+            assert_eq!(body["message"], message);
+        }
+    }
+
+    #[actix_rt::test]
+    async fn test_file_too_large_message_includes_limits() {
+        let (_, body) = status_and_body(ServiceError::FileTooLarge {
+            max_bytes: 1024,
+            actual_bytes: 2048,
+        })
+        .await;
+        assert_eq!(
+            body["message"],
+            "File too large: max 1024 bytes, got 2048 bytes"
+        );
+    }
+}
