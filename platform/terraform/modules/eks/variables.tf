@@ -70,6 +70,12 @@ variable "ebs_csi_driver_version" {
   default     = "v1.37.0-eksbuild.1"
 }
 
+variable "enable_gpu_monitoring" {
+  description = "Enable the EKS CloudWatch Observability add-on for GPU metrics"
+  type        = bool
+  default     = false
+}
+
 variable "enable_karpenter" {
   description = "Provision the AWS side of Karpenter (controller role, node instance profile, interruption queue, discovery tags)."
   type        = bool
