@@ -13,6 +13,7 @@ import configparser
 import gzip
 import io
 import json
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -42,6 +43,19 @@ def main():
     aws_region = config.get("aws", "region")
 
     archive_bucket = config.get("s3", "archive_bucket")
+
+    # AWS account that must own archive_bucket; S3 rejects the write (403) otherwise.
+    expectedBucketOwner = config.get("s3", "expected_bucket_owner", fallback="").strip()
+    if not expectedBucketOwner:
+        stsClient = boto3.client(
+            "sts",
+            aws_access_key_id=aws_access_key,
+            aws_secret_access_key=aws_secret_key,
+            region_name=aws_region,
+        )
+        expectedBucketOwner = stsClient.get_caller_identity()["Account"]
+    if not re.fullmatch(r"[0-9]{12}", expectedBucketOwner):
+        raise ValueError("[s3] expected_bucket_owner must be a 12-digit AWS account ID")
 
     ds = datetime.now(tz=timezone.utc).strftime("%Y-%m-%d")
     retention_days = 90
@@ -122,6 +136,7 @@ def main():
         Key=archive_key,
         Body=buf.getvalue(),
         StorageClass="GLACIER",
+        ExpectedBucketOwner=expectedBucketOwner,
     )
 
     print("[%s] Archived to s3://%s/%s (GLACIER)" % (
@@ -204,6 +219,7 @@ def main():
         Bucket=archive_bucket,
         Key=report_key,
         Body=json.dumps(report, indent=2).encode("utf-8"),
+        ExpectedBucketOwner=expectedBucketOwner,
     )
 
     print("[%s] Compliance report: %d archived, %d deleted, stored at s3://%s/%s" % (
