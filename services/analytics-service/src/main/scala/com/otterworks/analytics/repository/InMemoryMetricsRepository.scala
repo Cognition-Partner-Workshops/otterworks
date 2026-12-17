@@ -1,6 +1,5 @@
 package com.otterworks.analytics.repository
 
-import com.otterworks.analytics.config.PostgresConfig
 import com.otterworks.analytics.model.*
 import org.slf4j.LoggerFactory
 
@@ -14,7 +13,7 @@ import scala.concurrent.{ExecutionContext, Future}
  * available. Aggregations are delegated to [[MetricsAggregator]] so its results
  * match the durable [[PostgresMetricsRepository]] exactly.
  */
-class InMemoryMetricsRepository(config: PostgresConfig)(using ec: ExecutionContext) extends MetricsRepository:
+class InMemoryMetricsRepository()(using ec: ExecutionContext) extends MetricsRepository:
 
   private val logger = LoggerFactory.getLogger(getClass)
 

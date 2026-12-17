@@ -1,4 +1,4 @@
-{{- if .Values.config }}
+{{- $config := .Values.config | default dict }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +8,8 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  DATABASE_URL: {{ required "config.DATABASE_URL must be set" (index $config "DATABASE_URL" | default "" | toString | trim) | quote }}
+  DATABASE_USER: {{ required "config.DATABASE_USER must be set" (index $config "DATABASE_USER" | default "" | toString | trim) | quote }}
+  {{- range $key, $value := omit $config "DATABASE_URL" "DATABASE_USER" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}

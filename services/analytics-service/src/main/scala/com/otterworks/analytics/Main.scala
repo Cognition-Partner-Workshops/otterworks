@@ -18,10 +18,10 @@ import scala.util.{Failure, Success}
 
 object Main:
   def main(args: Array[String]): Unit =
+    val config = AppConfig.load()
+
     given system: ActorSystem[Nothing] = ActorSystem(Behaviors.empty, "analytics-service")
     given ec: ExecutionContextExecutor = system.executionContext
-
-    val config = AppConfig.load()
 
     // Wire up the metrics store. The golden default is the durable PostgreSQL
     // store (the "before" state for the S3/Iceberg lakehouse migration); the
@@ -29,9 +29,9 @@ object Main:
     // If the durable store cannot be initialised (e.g. DB unreachable), fall
     // back to in-memory so the service still boots — mirroring the non-fatal
     // SQS handling below.
-    val (repository: MetricsRepository, marketDb: Option[AnalyticsDb]) =
-      if config.repository.isPostgres then
-        val db = new AnalyticsDb(config.postgres)
+    val (repository: MetricsRepository, marketDb: Option[AnalyticsDb]) = config.postgres match
+      case Some(postgres) =>
+        val db = new AnalyticsDb(postgres)
         try
           db.migrate()
           sys.addShutdownHook(db.close())
@@ -42,10 +42,10 @@ object Main:
             db.close()
             system.log.warn(
               s"Durable PostgreSQL store unavailable (${ex.getMessage}); falling back to in-memory store")
-            (new InMemoryMetricsRepository(config.postgres), None)
-      else
+            (new InMemoryMetricsRepository(), None)
+      case None =>
         system.log.info("Analytics using in-memory metrics store (per configuration)")
-        (new InMemoryMetricsRepository(config.postgres), None)
+        (new InMemoryMetricsRepository(), None)
 
     val analyticsService = AnalyticsService(repository)
     val eventProcessor = EventProcessor(config, analyticsService)
@@ -92,9 +92,11 @@ object Main:
       case Success(b) =>
         system.log.info(s"Analytics Service started at http://${b.localAddress.getHostString}:${b.localAddress.getPort}")
         // Start SQS consumer in background (non-fatal if SQS unavailable)
-        try eventProcessor.start()
-        catch case ex: Exception =>
-          system.log.warn(s"SQS event processor could not start: ${ex.getMessage}. Running without SQS ingestion.")
+        config.sqs.eventsQueueUrl.foreach { queueUrl =>
+          try eventProcessor.start(queueUrl)
+          catch case ex: Exception =>
+            system.log.warn(s"SQS event processor could not start: ${ex.getMessage}. Running without SQS ingestion.")
+        }
       case Failure(e) =>
         system.log.error(s"Failed to start Analytics Service: ${e.getMessage}")
         system.terminate()

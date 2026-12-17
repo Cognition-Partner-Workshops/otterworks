@@ -46,13 +46,6 @@ spec:
                   value: {{ .Values.cronjob.input | quote }}
                 - name: ROLLUP_OUTPUT
                   value: {{ .Values.cronjob.output | quote }}
-              envFrom:
-                - configMapRef:
-                    name: {{ .Release.Name }}-config
-                    optional: true
-                - secretRef:
-                    name: {{ .Release.Name }}-secrets
-                    optional: true
               resources:
                 {{- toYaml .Values.cronjob.resources | nindent 16 }}
               volumeMounts:

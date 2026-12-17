@@ -2,7 +2,7 @@ package com.otterworks.analytics.service
 
 import akka.actor.typed.ActorSystem
 import akka.stream.scaladsl.{Sink, Source}
-import com.otterworks.analytics.config.{AppConfig, SqsConfig}
+import com.otterworks.analytics.config.AppConfig
 import org.slf4j.LoggerFactory
 import io.circe.parser.decode
 import io.circe.generic.auto.*
@@ -51,8 +51,8 @@ class EventProcessor(
    * periodically receives messages, processes them, and deletes them
    * from the queue.
    */
-  def start(): Unit =
-    logger.info("Starting SQS event processor, queue={}", config.sqs.eventsQueueUrl)
+  def start(queueUrl: String): Unit =
+    logger.info("Starting SQS event processor, queue={}", queueUrl)
 
     Source
       .tick(1.second, 5.seconds, ())
@@ -60,7 +60,7 @@ class EventProcessor(
         Future {
           Try {
             val request = ReceiveMessageRequest.builder()
-              .queueUrl(config.sqs.eventsQueueUrl)
+              .queueUrl(queueUrl)
               .maxNumberOfMessages(10)
               .waitTimeSeconds(2)
               .build()
@@ -87,7 +87,7 @@ class EventProcessor(
               .map { event =>
                 Try {
                   val deleteReq = DeleteMessageRequest.builder()
-                    .queueUrl(config.sqs.eventsQueueUrl)
+                    .queueUrl(queueUrl)
                     .receiptHandle(message.receiptHandle())
                     .build()
                   sqsClient.deleteMessage(deleteReq)
@@ -102,7 +102,7 @@ class EventProcessor(
             logger.error("Failed to decode SQS message: {}", err.getMessage)
             Try {
               val deleteReq = DeleteMessageRequest.builder()
-                .queueUrl(config.sqs.eventsQueueUrl)
+                .queueUrl(queueUrl)
                 .receiptHandle(message.receiptHandle())
                 .build()
               sqsClient.deleteMessage(deleteReq)

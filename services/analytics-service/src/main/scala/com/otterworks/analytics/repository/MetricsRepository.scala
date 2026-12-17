@@ -38,4 +38,4 @@ object MetricsRepository:
    * PostgreSQL backend is selected explicitly in `Main` based on configuration.
    */
   def apply(config: PostgresConfig)(using ec: ExecutionContext): MetricsRepository =
-    new InMemoryMetricsRepository(config)
+    new InMemoryMetricsRepository()
