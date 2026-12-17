@@ -4,7 +4,7 @@ class AdminSettingsService
   class << self
     def auto_investigate_enabled?
       redis = Redis.new(
-        url: ENV.fetch('REDIS_URL', "redis://#{ENV.fetch('REDIS_HOST', 'localhost')}:#{ENV.fetch('REDIS_PORT', '6379')}/0"),
+        url: AdminService::RuntimeConfig.redis_url,
         timeout: 2
       )
       # Default to true (existing behavior) if not explicitly set
@@ -19,7 +19,7 @@ class AdminSettingsService
 
     def set_auto_investigate(enabled)
       redis = Redis.new(
-        url: ENV.fetch('REDIS_URL', "redis://#{ENV.fetch('REDIS_HOST', 'localhost')}:#{ENV.fetch('REDIS_PORT', '6379')}/0"),
+        url: AdminService::RuntimeConfig.redis_url,
         timeout: 2
       )
       redis.set(AUTO_INVESTIGATE_KEY, enabled.to_s)

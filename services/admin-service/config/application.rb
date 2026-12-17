@@ -8,6 +8,10 @@ require 'action_controller/railtie'
 require 'action_mailer/railtie'
 require 'rails/test_unit/railtie'
 
+require_relative 'runtime_config'
+
+AdminService::RuntimeConfig.validate!(database_required: !Rails.env.local?, redis_required: !Rails.env.test?)
+
 Bundler.require(*Rails.groups)
 
 require_relative '../app/middleware/jwt_authenticator'

@@ -52,8 +52,10 @@ serviceAccount:
 
 # Non-sensitive service configuration rendered into {{ .Release.Name }}-config
 # and injected via envFrom. Populate at deploy time (e.g. from Terraform outputs).
+# DATABASE_HOST, DATABASE_USER, and REDIS_HOST are required.
 config: {}
 
 # Sensitive configuration rendered into {{ .Release.Name }}-secrets (Opaque,
 # stringData) and injected via envFrom. Populate at deploy time; never commit values.
+# DATABASE_PASSWORD is required.
 secrets: {}
