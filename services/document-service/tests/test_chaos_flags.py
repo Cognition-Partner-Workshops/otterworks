@@ -62,9 +62,11 @@ def test_unreachable_redis_reads_off_and_backs_off(monkeypatch: pytest.MonkeyPat
 
 
 def test_redis_client_uses_bounded_timeouts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REDIS_HOST", " redis.test ")
     monkeypatch.setattr(chaos, "_redis_client", None)
     client = chaos.get_redis()
     kwargs = client.connection_pool.connection_kwargs
+    assert kwargs["host"] == "redis.test"
     assert kwargs["socket_timeout"] == chaos.REDIS_TIMEOUT_SECONDS
     assert kwargs["socket_connect_timeout"] == chaos.REDIS_TIMEOUT_SECONDS
     assert chaos.REDIS_TIMEOUT_SECONDS < 1

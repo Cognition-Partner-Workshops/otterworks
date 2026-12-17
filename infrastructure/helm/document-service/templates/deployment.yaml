@@ -51,8 +51,18 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- if .Values.tracing.enabled }}
           env:
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: REDIS_HOST
+            - name: DOC_SVC_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: DOC_SVC_DATABASE_URL
+            {{- if .Values.tracing.enabled }}
             - name: DOC_SVC_OTEL_ENABLED
               value: "true"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -60,11 +70,9 @@ spec:
             {{- with .Values.tracing.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-          {{- end }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
-                optional: true
             - secretRef:
                 name: {{ .Release.Name }}-secrets
-                optional: true

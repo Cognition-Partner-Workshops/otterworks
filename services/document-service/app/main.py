@@ -9,9 +9,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import telemetry
 from app.api import comments, documents, health, templates
+from app.chaos import require_redis_host
 from app.config import settings
 from app.db.migrate import upgrade_to_head
-from app.db.session import async_session, engine
+from app.db.session import get_engine, get_session_factory
 from app.jobs import stats_rollup
 from app.middleware import request_log
 
@@ -34,8 +35,11 @@ structlog.configure(
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("document_service_starting")
+    database_url = settings.require_database_url()
+    require_redis_host()
+    engine = get_engine(database_url)
     await upgrade_to_head(engine)
-    rollup_task = stats_rollup.start(async_session)
+    rollup_task = stats_rollup.start(get_session_factory(engine))
 
     logger.info("document_service_started")
     yield
@@ -56,7 +60,8 @@ app = FastAPI(
 
 telemetry.instrument_sql()
 telemetry.instrument_app(app)
-telemetry.setup_tracing(app, engine)
+if settings.otel_enabled and (database_url := settings.database_url.strip()):
+    telemetry.setup_tracing(app, get_engine(database_url))
 request_log.install(app)
 
 app.add_middleware(
