@@ -82,6 +82,15 @@ public class ArchiveStoreOptionsTests
     }
 
     [Fact]
+    public void AzureArchiveOnly_RequiresBothAzureSqlAndContainerAppSessionLinks()
+    {
+        Assert.True(Opts(("ARCHIVE_STORE", "azuresql"), ("LDM_SESSION_LINKS", "[]")).IsAzureArchiveOnly);
+        Assert.False(Opts(("ARCHIVE_STORE", "azuresql")).IsAzureArchiveOnly);
+        Assert.False(Opts(("ARCHIVE_STORE", "azuresql"), ("LDM_SESSION_LINKS", " ")).IsAzureArchiveOnly);
+        Assert.False(Opts(("LDM_SESSION_LINKS", "[]")).IsAzureArchiveOnly);
+    }
+
+    [Fact]
     public void AzureSql_ManagedIdentity_DoesNotNeedPassword()
     {
         var o = Opts(("ARCHIVE_STORE", "azuresql"), ("AZSQL_SERVER", "sql-x"), ("AZSQL_DATABASE", "db"),

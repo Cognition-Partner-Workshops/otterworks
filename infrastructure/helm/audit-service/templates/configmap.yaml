@@ -1,4 +1,4 @@
-{{- if .Values.config }}
+{{- $config := .Values.config | default dict }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,7 +8,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
-  {{- range $key, $value := .Values.config }}
+  {{- range $key := list "Aws__Region" "Aws__DynamoDbTable" "Aws__S3ArchiveBucket" }}
+  {{ $key }}: {{ required (printf "config.%s must be set" $key) (index $config $key | default "" | toString | trim) | quote }}
+  {{- end }}
+  {{- range $key, $value := omit $config "Aws__Region" "Aws__DynamoDbTable" "Aws__S3ArchiveBucket" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-{{- end }}
