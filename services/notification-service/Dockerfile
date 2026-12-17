@@ -28,7 +28,7 @@ if (mirror) {
 EOF
 
 WORKDIR /app
-COPY build.gradle.kts settings.gradle.kts ./
+COPY build.gradle.kts settings.gradle.kts gradle.lockfile ./
 RUN gradle dependencies --no-daemon || true
 
 COPY src ./src
