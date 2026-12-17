@@ -1,5 +1,6 @@
 """Application configuration via pydantic-settings."""
 
+from pydantic import PositiveInt
 from pydantic_settings import BaseSettings
 
 
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
     otel_enabled: bool = False
 
     request_log_dir: str = "/var/log/otterworks/document-service"
+    export_concurrency: PositiveInt = 2
 
     rollup_enabled: bool = True
     rollup_interval_seconds: int = 60

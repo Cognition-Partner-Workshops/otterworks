@@ -12,7 +12,14 @@ from app.schemas.document import (
     DocumentUpdate,
     TemplateCreate,
 )
-from app.services.document_service import DocumentService
+from app.services.document_service import DocumentService, _word_count
+
+
+@pytest.mark.parametrize(
+    "content", ["", " \t\n", "two words", "a\u001cβ\u00a0c\u2003d\r\ne", "a\u200bb"]
+)
+def test_word_count_matches_str_split(content: str):
+    assert _word_count(content) == len(content.split())
 
 
 @pytest.mark.asyncio

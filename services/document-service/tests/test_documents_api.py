@@ -1,11 +1,16 @@
 """Tests for document API endpoints."""
 
+import asyncio
+import html
 import os
 import uuid
 
 import jwt
 import pytest
 from httpx import AsyncClient
+
+from app.api import documents
+from app.services.document_service import EXPORT_CHUNK_CHARS
 
 TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-pad32"  # noqa: S105
 os.environ.setdefault("JWT_SECRET", TEST_JWT_SECRET)
@@ -227,6 +232,74 @@ async def test_export_document_markdown(client: AsyncClient, owner_id: uuid.UUID
     )
     assert resp.status_code == 200
     assert "# Export MD" in resp.text
+
+
+@pytest.mark.parametrize(
+    ("fmt", "content_type"),
+    [
+        ("html", "text/html; charset=utf-8"),
+        ("markdown", "text/markdown; charset=utf-8"),
+        ("pdf", "application/pdf"),
+    ],
+)
+async def test_streamed_export_preserves_output(client, owner_id, fmt, content_type):
+    title = "Title <&>"
+    content = "x" * (EXPORT_CHUNK_CHARS - 1) + "&<β>\"'\n"
+    create = await client.post(
+        "/api/v1/documents/",
+        json={"title": title, "content": content, "owner_id": str(owner_id)},
+    )
+    doc_id = create.json()["id"]
+    response = await client.get(
+        f"/api/v1/documents/{doc_id}/export",
+        params={"format": fmt},
+        headers={"Authorization": f"Bearer {_make_jwt(str(owner_id))}"},
+    )
+    safe_title = html.escape(title)
+    expected = {
+        "html": (
+            f"<html><head><title>{safe_title}</title></head><body><h1>{safe_title}</h1>"
+            f"<div>{html.escape(content)}</div></body></html>"
+        ),
+        "markdown": f"# {title}\n\n{content}",
+        "pdf": f"TITLE: {title}\n\n{content}",
+    }
+    assert response.status_code == 200
+    assert response.headers["content-type"] == content_type
+    assert response.content == expected[fmt].encode()
+
+
+async def test_export_concurrency_slot_lasts_until_response_finishes(monkeypatch):
+    monkeypatch.setattr(documents, "_export_slots", asyncio.Semaphore(1))
+    route = next(
+        route for route in documents.router.routes if route.path == "/{document_id}/export"
+    )
+    first_sending = asyncio.Event()
+    finish_first = asyncio.Event()
+    second_attempted = asyncio.Event()
+    calls = 0
+
+    async def respond(_scope, _receive, _send):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            first_sending.set()
+            await finish_first.wait()
+
+    async def second_request():
+        second_attempted.set()
+        await route.handle({"method": "GET"}, None, None)
+
+    monkeypatch.setattr(route, "app", respond)
+    async with asyncio.timeout(2), asyncio.TaskGroup() as group:
+        group.create_task(route.handle({"method": "GET"}, None, None))
+        await first_sending.wait()
+        second = group.create_task(second_request())
+        await second_attempted.wait()
+        assert calls == 1
+        assert not second.done()
+        finish_first.set()
+    assert calls == 2
 
 
 @pytest.mark.asyncio
