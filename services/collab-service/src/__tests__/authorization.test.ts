@@ -128,6 +128,16 @@ describe('DocumentAccessChecker', () => {
       'http://docs:8083/api/v1/documents/..%2Fadmin%3Fx%3D1',
     );
   });
+
+  it.each(['.', '..'])(
+    'rejects path segments that are not document ids: %s',
+    async (id) => {
+      const fetchFn = jest.fn();
+      const checker = new DocumentAccessChecker(options, mockLogger, fetchFn);
+      await expect(checker.canAccess('u1', 'tok-1', id)).resolves.toBe(false);
+      expect(fetchFn).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('authorizeYjsUpgrade', () => {

@@ -12,6 +12,8 @@ import { createAuthMiddleware } from '../middleware/auth';
 import { RedisAdapter } from '../services/redis-adapter';
 
 const JWT_SECRET = 'test-secret-key-for-unit-tests';
+const OWNED_DOCUMENT = 'doc-owner-only';
+const OWNER = 'document-owner';
 let PORT: number;
 
 function createToken(payload: Record<string, unknown>): string {
@@ -81,6 +83,10 @@ describe('CollaborationManager', () => {
       logger: mockLogger,
       persistIntervalMs: 600000, // long interval so it doesn't fire during tests
       snapshotIntervalMs: 600000,
+      documentAccess: {
+        canAccess: async (userId, _token, documentId) =>
+          documentId !== OWNED_DOCUMENT || userId === OWNER,
+      },
     });
     manager.start();
 
@@ -219,6 +225,64 @@ describe('CollaborationManager', () => {
   });
 
   describe('Document Updates', () => {
+    it('only lets the owner sync and update the seeded room', async () => {
+      const owner = await connectClient(OWNER, 'Owner');
+      const other = await connectClient('other-user', 'Other User');
+      const seed = new Y.Doc();
+      const synced = new Y.Doc();
+      const attemptedEdit = new Y.Doc();
+      const room = { documentId: OWNED_DOCUMENT };
+      const join = (client: ClientSocket) =>
+        client.timeout(2000).emitWithAck('join-document', room);
+      const encode = (doc: Y.Doc) =>
+        Buffer.from(Y.encodeStateAsUpdate(doc)).toString('base64');
+      const otherSync = jest.fn();
+      const ownerReceivedUpdate = jest.fn();
+      other.on('sync-document', otherSync);
+      owner.on('document-update', ownerReceivedUpdate);
+
+      try {
+        seed.getText('content').insert(0, 'Owner content');
+        jest
+          .mocked(mockRedis.get)
+          .mockResolvedValueOnce(Buffer.from(Y.encodeStateAsUpdate(seed)));
+        owner.once('sync-document', ({ state }) => {
+          Y.applyUpdate(synced, Buffer.from(state, 'base64'));
+        });
+        expect(await join(owner)).toEqual({ success: true });
+        expect(synced.getText('content').toString()).toBe('Owner content');
+
+        expect(await join(other)).toEqual({ success: false, error: 'Access denied' });
+        attemptedEdit.getText('content').insert(0, 'Other content');
+        other.emit('document-update', { ...room, update: encode(attemptedEdit) });
+        const deniedHistory = new Promise((resolve) =>
+          other.once('history-error', resolve),
+        );
+        other.emit('request-history', room);
+        expect(await deniedHistory).toMatchObject(room);
+        expect(otherSync).not.toHaveBeenCalled();
+        expect(ownerReceivedUpdate).not.toHaveBeenCalled();
+        expect(manager.getDocument(OWNED_DOCUMENT)?.getText('content').toString()).toBe(
+          'Owner content',
+        );
+
+        synced.getText('content').insert(synced.getText('content').length, ' updated');
+        owner.emit('document-update', { ...room, update: encode(synced) });
+        const history = new Promise((resolve) => owner.once('document-history', resolve));
+        owner.emit('request-history', room);
+        expect(await history).toMatchObject(room);
+        expect(manager.getDocument(OWNED_DOCUMENT)?.getText('content').toString()).toBe(
+          'Owner content updated',
+        );
+      } finally {
+        owner.disconnect();
+        other.disconnect();
+        seed.destroy();
+        synced.destroy();
+        attemptedEdit.destroy();
+      }
+    });
+
     it('should sync the latest revision when reconnect caching is enabled', async () => {
       const previous = process.env.COLLAB_RECONNECT_CACHE;
       const editor = await connectClient('user-cache-editor', 'Alice');

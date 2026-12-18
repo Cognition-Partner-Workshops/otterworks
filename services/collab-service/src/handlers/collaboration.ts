@@ -29,7 +29,7 @@ export interface CollaborationDeps {
   logger: Logger;
   persistIntervalMs: number;
   snapshotIntervalMs: number;
-  documentAccess?: DocumentAccessChecker;
+  documentAccess: Pick<DocumentAccessChecker, 'canAccess'>;
 }
 
 export class CollaborationManager {
@@ -548,7 +548,6 @@ export class CollaborationManager {
   private async canAccessDocument(socket: Socket, documentId: unknown): Promise<boolean> {
     if (typeof documentId !== 'string' || documentId.length === 0) return false;
     const { documentAccess } = this.deps;
-    if (!documentAccess) return true;
     const user = extractUserFromSocket(socket);
     const token = extractTokenFromSocket(socket);
     if (!token) return false;
@@ -672,9 +671,9 @@ export function setupCollaborationHandlers(
   presenceHandler: PresenceHandler,
   metrics: MetricsCollector,
   logger: Logger,
+  documentAccess: Pick<DocumentAccessChecker, 'canAccess'>,
   persistIntervalMs = 30000,
   snapshotIntervalMs = 300000,
-  documentAccess?: DocumentAccessChecker,
 ): CollaborationManager {
   const manager = new CollaborationManager({
     io,

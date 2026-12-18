@@ -29,7 +29,9 @@ export class DocumentAccessChecker {
   }
 
   async canAccess(userId: string, token: string, documentId: string): Promise<boolean> {
-    if (!userId || !token || !documentId) return false;
+    if (!userId || !token || !documentId || documentId === '.' || documentId === '..') {
+      return false;
+    }
 
     const key = `${userId}\u0000${documentId}`;
     const cached = this.cache.get(key);

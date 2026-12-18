@@ -126,9 +126,9 @@ const collabManager = setupCollaborationHandlers(
   presenceHandler,
   metrics,
   logger,
+  documentAccess,
   config.persistence.intervalMs,
   config.persistence.snapshotIntervalMs,
-  documentAccess,
 );
 
 // y-websocket server for TipTap/Yjs collaborative editing
