@@ -1,5 +1,6 @@
 package com.otterworks.report.config;
 
+import com.otterworks.report.security.CallerIdentity;
 import com.otterworks.report.security.JwtAuthFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -45,8 +46,10 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
             .authorizeRequests()
                 .antMatchers("/health", "/metrics", "/actuator/**").permitAll()
                 .antMatchers("/swagger-ui/**", "/swagger-resources/**", "/v2/api-docs/**").permitAll()
+                .antMatchers("/api/archive/documents/**", "/api/v1/archive/documents/**",
+                        "/api/v1/reports/archive/documents/**", "/api/reports/reconciliation/**",
+                        "/api/v1/reports/reconciliation/**").hasAuthority(CallerIdentity.ADMIN_AUTHORITY)
                 .antMatchers("/api/v1/reports/**").authenticated()
-                .antMatchers("/api/reports/reconciliation/**", "/api/archive/**", "/api/v1/archive/**").permitAll()
             .and()
             .headers()
                 .frameOptions().deny()
