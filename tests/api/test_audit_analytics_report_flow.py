@@ -47,7 +47,10 @@ def test_audit_event_query_reports_export_and_archive(api_client):
     )
     assert user_report_response.status_code == 200, user_report_response.text
 
-    # Audit data is scoped to the caller: another authenticated user is refused.
+    # Audit data is scoped to the caller: unauthenticated and cross-user requests are refused.
+    unauth_events = api_client.client.get("/api/v1/audit/events")
+    assert unauth_events.status_code == 401, unauth_events.text
+
     other_user = api_client.register_user("audit-flow-other")
     cross_user_report = api_client.client.get(
         f"/api/v1/audit/reports/user/{user.id}",
@@ -68,6 +71,27 @@ def test_audit_event_query_reports_export_and_archive(api_client):
     )
     assert cross_user_query.status_code == 403, cross_user_query.text
 
+    unscoped_other_query = api_client.client.get(
+        "/api/v1/audit/events",
+        headers=other_user.auth_headers,
+        params={"page": 1, "size": 50},
+    )
+    assert unscoped_other_query.status_code == 200, unscoped_other_query.text
+    assert all(e["id"] != event_id for e in unscoped_other_query.json().get("events", []))
+
+    other_history = api_client.client.get(
+        f"/api/v1/audit/resources/{resource_id}/history",
+        headers=other_user.auth_headers,
+    )
+    assert other_history.status_code == 200, other_history.text
+    assert all(e["id"] != event_id for e in other_history.json().get("events", []))
+
+    before_forged_total = api_client.client.get(
+        "/api/v1/audit/events",
+        headers=user.auth_headers,
+        params={"user_id": user.id, "page": 1, "size": 10},
+    ).json()["total"]
+
     forged_event = api_client.client.post(
         "/api/v1/audit/events",
         headers=other_user.auth_headers,
@@ -75,7 +99,14 @@ def test_audit_event_query_reports_export_and_archive(api_client):
     )
     assert forged_event.status_code == 403, forged_event.text
 
-    # Org-wide reports, export and archive are admin-only; a self-registered USER is refused.
+    after_forged_total = api_client.client.get(
+        "/api/v1/audit/events",
+        headers=user.auth_headers,
+        params={"user_id": user.id, "page": 1, "size": 10},
+    ).json()["total"]
+    assert after_forged_total == before_forged_total
+
+    # Org-wide reports, export, archive and archive reads are admin-only; a self-registered USER is refused.
     compliance_response = api_client.client.get(
         "/api/v1/audit/reports/compliance",
         headers=user.auth_headers,
@@ -92,6 +123,11 @@ def test_audit_event_query_reports_export_and_archive(api_client):
 
     archive_response = api_client.client.post("/api/v1/audit/archive", headers=user.auth_headers)
     assert archive_response.status_code == 403, archive_response.text
+
+    archive_read_response = api_client.client.get(
+        f"/api/v1/audit/archive/{resource_id}", headers=user.auth_headers
+    )
+    assert archive_read_response.status_code == 403, archive_read_response.text
 
 
 def test_analytics_event_ingestion_queries_and_export(api_client):
