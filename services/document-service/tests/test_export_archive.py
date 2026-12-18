@@ -28,6 +28,65 @@ def test_missing_export_raises(archive):
         archive.read_export("absent.md")
 
 
+@pytest.fixture
+def contained_archive(tmp_path):
+    root = tmp_path / "archive"
+    (root / "reports").mkdir(parents=True)
+    (root / "reports" / "q3.md").write_text("# Q3\n", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secrets.env").write_text("SECRET=1\n", encoding="utf-8")
+    (tmp_path / "archive-sibling.md").write_text("# Sibling\n", encoding="utf-8")
+    return root, outside
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../outside/secrets.env",
+        "reports/../../outside/secrets.env",
+        "../archive-sibling.md",
+        ".",
+    ],
+)
+def test_rejects_names_outside_the_archive(contained_archive, name):
+    root, _ = contained_archive
+    with pytest.raises(FileNotFoundError):
+        ExportArchive(base_dir=str(root)).read_export(name)
+
+
+def test_rejects_absolute_name(contained_archive):
+    root, outside = contained_archive
+    with pytest.raises(FileNotFoundError):
+        ExportArchive(base_dir=str(root)).read_export(str(outside / "secrets.env"))
+
+
+def test_rejects_symlink_escaping_the_archive(contained_archive):
+    root, outside = contained_archive
+    (root / "link.env").symlink_to(outside / "secrets.env")
+    with pytest.raises(FileNotFoundError):
+        ExportArchive(base_dir=str(root)).read_export("link.env")
+
+
+def test_allows_dotdot_that_stays_inside(contained_archive):
+    root, _ = contained_archive
+    archive = ExportArchive(base_dir=str(root))
+    assert archive.read_export("reports/../reports/q3.md") == "# Q3\n"
+
+
+@pytest.mark.asyncio
+async def test_export_endpoint_404s_for_traversal(client, monkeypatch, contained_archive):
+    root, _ = contained_archive
+    monkeypatch.setenv("EXPORT_ARCHIVE_DIR", str(root))
+
+    resp = await client.get(
+        "/api/v1/documents/exports", params={"name": "../outside/secrets.env"}
+    )
+
+    assert resp.status_code == 404
+    assert "SECRET" not in resp.text
+
+
 @pytest.mark.asyncio
 async def test_export_endpoint_serves_archived_file(client, monkeypatch, tmp_path):
     (tmp_path / "report.md").write_text("# Report\n", encoding="utf-8")
