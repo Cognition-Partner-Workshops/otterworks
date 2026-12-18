@@ -23,14 +23,26 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 DATA_DIR = os.environ.get("SINK_DATA_DIR", "/data")
-RECEIVERS = ("devin", "slack", "sink")
+_RECEIVER_FILES = {
+    "devin": "devin.jsonl",
+    "slack": "slack.jsonl",
+    "sink": "sink.jsonl",
+}
+RECEIVERS = tuple(_RECEIVER_FILES)
 # Alertmanager pages are a few KiB; the Devin receiver is capped at one alert.
 MAX_BODY_BYTES = int(os.environ.get("SINK_MAX_BODY_BYTES", str(1 << 20)))
 SECRET_HEADERS = frozenset({"authorization", "x-webhook-secret", "cookie"})
 
 
 def _path(receiver: str) -> str:
-    return os.path.join(DATA_DIR, f"{receiver}.jsonl")
+    filename = _RECEIVER_FILES.get(receiver)
+    if filename is None:
+        raise ValueError(f"unknown receiver: {receiver!r}")
+    root = os.path.realpath(DATA_DIR)
+    path = os.path.realpath(os.path.join(root, filename))
+    if os.path.dirname(path) != root:
+        raise ValueError(f"receiver path escapes {root}: {path}")
+    return path
 
 
 class Handler(BaseHTTPRequestHandler):
