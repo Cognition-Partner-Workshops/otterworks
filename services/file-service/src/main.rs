@@ -47,6 +47,9 @@ async fn main() -> std::io::Result<()> {
     let meta_data = web::Data::new(meta_client);
     let events_data = web::Data::new(event_publisher);
     let redis_data = web::Data::new(redis_cm);
+    let backend_auth = web::Data::new(middleware::BackendAuth(
+        std::env::var("GATEWAY_BACKEND_TOKEN").unwrap_or_default(),
+    ));
 
     HttpServer::new(move || {
         App::new()
@@ -58,10 +61,12 @@ async fn main() -> std::io::Result<()> {
             .app_data(meta_data.clone())
             .app_data(events_data.clone())
             .app_data(redis_data.clone())
+            .app_data(backend_auth.clone())
             .route("/health", web::get().to(handlers::health))
             .route("/metrics", web::get().to(handlers::metrics))
             .service(
                 web::scope("/api/v1/files")
+                    .wrap(actix_middleware::from_fn(middleware::require_backend_auth))
                     .route("/upload", web::post().to(handlers::upload_file))
                     .route("/shared", web::get().to(handlers::list_shared_files))
                     .route("/trash", web::get().to(handlers::list_trashed))
@@ -89,6 +94,7 @@ async fn main() -> std::io::Result<()> {
             )
             .service(
                 web::scope("/api/v1/folders")
+                    .wrap(actix_middleware::from_fn(middleware::require_backend_auth))
                     .route("", web::get().to(handlers::list_folders))
                     .route("", web::post().to(handlers::create_folder))
                     .route("/{folder_id}", web::get().to(handlers::get_folder))

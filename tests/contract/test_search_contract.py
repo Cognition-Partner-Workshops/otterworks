@@ -4,6 +4,8 @@ Loads the OpenAPI spec from shared/openapi/search-service.yaml and validates
 that a running search-service instance conforms to the documented contract.
 
 Usage:
+    Run the local stack with docker-compose.backend-dev.yml and export the
+    same GATEWAY_BACKEND_TOKEN used by that stack before running these tests.
     SEARCH_SERVICE_URL=http://localhost:8087 pytest tests/contract/test_search_contract.py -v
 
 Requirements:
@@ -23,6 +25,14 @@ from jsonschema import validate
 
 SPEC_PATH = Path(__file__).resolve().parents[2] / "shared" / "openapi" / "search-service.yaml"
 BASE_URL = os.environ.get("SEARCH_SERVICE_URL", "http://localhost:8087")
+
+
+def gateway_headers(**extra: str) -> dict[str, str]:
+    return {
+        "X-User-ID": "test-user-001",
+        "X-Gateway-Backend-Token": os.environ["GATEWAY_BACKEND_TOKEN"],
+        **extra,
+    }
 
 
 @pytest.fixture(scope="session")
@@ -119,7 +129,7 @@ class TestSearchEndpoint:
         """Searching without q parameter returns 400."""
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/",
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 400
         body = resp.json()
@@ -131,7 +141,7 @@ class TestSearchEndpoint:
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/",
             params={"q": "test", "page": "abc"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 400
         body = resp.json()
@@ -142,7 +152,7 @@ class TestSearchEndpoint:
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/",
             params={"q": "test", "page": "1", "size": "10"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -163,7 +173,7 @@ class TestSuggestEndpoint:
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/suggest",
             params={"q": "a"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -176,7 +186,7 @@ class TestSuggestEndpoint:
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/suggest",
             params={"q": "tes"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -193,7 +203,7 @@ class TestAdvancedSearchEndpoint:
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/advanced",
             json={},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -212,7 +222,7 @@ class TestAdvancedSearchEndpoint:
                 "page": 1,
                 "size": 10,
             },
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -225,7 +235,7 @@ class TestAdvancedSearchEndpoint:
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/advanced",
             json={"page": "invalid"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 400
         body = resp.json()
@@ -278,7 +288,7 @@ class TestAnalyticsEndpoint:
         """Analytics endpoint returns valid schema."""
         resp = requests.get(
             f"{BASE_URL}/api/v1/search/analytics",
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -298,7 +308,7 @@ class TestIndexEndpoints:
         """POST /api/v1/search/index/document without body returns 400."""
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/index/document",
-            headers={"Content-Type": "application/json", "X-User-ID": "test-user-001"},
+            headers=gateway_headers(**{"Content-Type": "application/json"}),
         )
         # Flask returns 400 for missing JSON body
         assert resp.status_code == 400
@@ -310,7 +320,7 @@ class TestIndexEndpoints:
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/index/document",
             json={"title": "Test Doc"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 400
         body = resp.json()
@@ -320,7 +330,7 @@ class TestIndexEndpoints:
         """POST /api/v1/search/index/file without body returns 400."""
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/index/file",
-            headers={"Content-Type": "application/json", "X-User-ID": "test-user-001"},
+            headers=gateway_headers(**{"Content-Type": "application/json"}),
         )
         assert resp.status_code == 400
         body = resp.json()
@@ -331,7 +341,7 @@ class TestIndexEndpoints:
         resp = requests.post(
             f"{BASE_URL}/api/v1/search/index/file",
             json={"id": "file-001"},
-            headers={"X-User-ID": "test-user-001"},
+            headers=gateway_headers(),
         )
         assert resp.status_code == 400
         body = resp.json()

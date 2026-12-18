@@ -108,6 +108,7 @@ func main() {
 		CBManager:     cbManager,
 		Logger:        logger,
 		EnableTracing: true,
+		BackendToken:  cfg.BackendToken,
 	})
 	// Chaos: mobile-latency (scripts/bug-catalog.yaml). Runs after auth so a
 	// rejected request is never delayed.

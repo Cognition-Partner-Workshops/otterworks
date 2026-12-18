@@ -52,7 +52,7 @@ pub async fn upload_file(
     mut payload: Multipart,
 ) -> Result<HttpResponse, ServiceError> {
     // Prefer owner_id from X-User-ID header (injected by api-gateway from JWT).
-    // Fall back to the multipart field for direct/internal callers.
+    // Fall back to the multipart field for authenticated internal callers.
     let header_owner_id = req
         .headers()
         .get("X-User-ID")
@@ -221,7 +221,7 @@ pub async fn get_file_metadata(
 /// Prefer the `X-User-ID` header injected by the api-gateway from the
 /// authenticated JWT. This prevents a caller from spoofing another user's
 /// `owner_id` via the query string. Fall back to `query.owner_id` only when
-/// no header is present (direct/internal callers).
+/// no header is present (authenticated internal callers).
 fn resolve_owner_id(req: &HttpRequest, query_owner_id: Option<Uuid>) -> Option<Uuid> {
     let header_owner_id = req
         .headers()

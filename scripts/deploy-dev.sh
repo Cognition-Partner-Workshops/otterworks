@@ -120,6 +120,13 @@ aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}" --ali
 log "Ensuring namespace ${NAMESPACE} exists..."
 kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
+if [ -z "${GATEWAY_BACKEND_TOKEN:-}" ]; then
+  encoded_backend_token="$(kubectl -n "${NAMESPACE}" get secret api-gateway-secrets \
+    --ignore-not-found -o jsonpath='{.data.GATEWAY_BACKEND_TOKEN}')"
+  GATEWAY_BACKEND_TOKEN="$(printf '%s' "${encoded_backend_token}" | base64 -d)"
+  [ -n "${GATEWAY_BACKEND_TOKEN}" ] || GATEWAY_BACKEND_TOKEN="$(openssl rand -hex 32)"
+fi
+
 # ---------- Step 4b: Shared ingress controller ----------
 
 # The frontends and the gateway are published as Ingresses (see build_helm_args),
@@ -308,6 +315,11 @@ build_helm_args() {
   fi
 
   case "$service" in
+    api-gateway|file-service|search-service)
+      add_secret GATEWAY_BACKEND_TOKEN "${GATEWAY_BACKEND_TOKEN}" ;;
+  esac
+
+  case "$service" in
     api-gateway) : ;; # backend service URLs default to the correct in-cluster DNS
     auth-service)
       EXTRA_ARGS+=(--set-string "config.SPRING_PROFILES_ACTIVE=prod")
@@ -347,7 +359,7 @@ build_helm_args() {
       EXTRA_ARGS+=(--set-string "config.REDIS_HOST=${REDIS_HOST}" --set-string "config.REDIS_PORT=6379")
       EXTRA_ARGS+=(--set-string "config.HOST=0.0.0.0" --set-string "config.PORT=8087")
       EXTRA_ARGS+=(--set-string "config.MEILISEARCH_URL=${MEILISEARCH_URL}")
-      EXTRA_ARGS+=(--set-string "config.REQUIRE_AUTH=false" --set-string "config.SQS_ENABLED=false") ;;
+      EXTRA_ARGS+=(--set-string "config.SQS_ENABLED=false") ;;
     analytics-service)
       EXTRA_ARGS+=(--set-string "config.AWS_REGION=${AWS_REGION}")
       EXTRA_ARGS+=(--set-string "config.ANALYTICS_HOST=0.0.0.0" --set-string "config.PORT=8088")

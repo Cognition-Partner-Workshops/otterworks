@@ -37,6 +37,7 @@ type Config struct {
 	// Optional second HMAC key tokens are also accepted under: the peer deployment's
 	// JWT_SECRET, so its admin dashboard can read this deployment's archive.
 	JWTPeerSecret string
+	BackendToken  string
 
 	// CORS
 	CORSAllowedOrigins []string
@@ -83,6 +84,7 @@ func Load() *Config {
 		RedisPort: getEnv("REDIS_PORT", "6379"),
 
 		RateLimitRPS: getEnvInt("RATE_LIMIT_RPS", 100),
+		BackendToken: getEnv("GATEWAY_BACKEND_TOKEN", ""),
 
 		JWTSecret:     getEnv("JWT_SECRET", ""),
 		JWTPeerSecret: getEnv("JWT_PEER_SECRET", ""),

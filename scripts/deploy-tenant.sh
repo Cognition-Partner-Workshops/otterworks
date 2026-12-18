@@ -161,6 +161,11 @@ if [ -z "${JWT_SECRET:-}" ]; then
     JWT_SECRET="$(openssl rand -hex 32)"
   fi
 fi
+if [ -z "${GATEWAY_BACKEND_TOKEN:-}" ]; then
+  GATEWAY_BACKEND_TOKEN="$(existing_tenant_secret api-gateway-secrets GATEWAY_BACKEND_TOKEN)" ||
+    { err "Refusing to rotate GATEWAY_BACKEND_TOKEN; set it explicitly or retry"; exit 1; }
+  [ -n "${GATEWAY_BACKEND_TOKEN}" ] || GATEWAY_BACKEND_TOKEN="$(openssl rand -hex 32)"
+fi
 if [ -z "${SECRET_KEY_BASE:-}" ]; then
   SECRET_KEY_BASE="$(existing_tenant_secret admin-service-secrets SECRET_KEY_BASE)" ||
     { err "Refusing to rotate SECRET_KEY_BASE; set it explicitly or retry"; exit 1; }
