@@ -12,7 +12,7 @@ module Api
         }.freeze
 
         # No JWT on this endpoint; verify_chaos_secret is its access check.
-        skip_before_action :require_admin!
+        skip_before_action :require_admin!, only: %i[trigger reset]
         before_action :verify_chaos_secret
 
         # POST /api/v1/admin/chaos
