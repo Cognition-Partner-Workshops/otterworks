@@ -25,12 +25,14 @@
 #   tenant.sh status   <id>
 #   tenant.sh sync     <branch> [image-tag]    # CD: redeploy, creating if absent
 #   tenant.sh persist  <id> true|false
+#   tenant.sh pin      <id> true|false        # never expire, still idle to zero
+#   tenant.sh wake     <id>                   # scale an idle tenant back up
 #
 # TENANT_PREFIX namespaces the ids `sync` derives, so that a fork of this repo
 # drives its own environments off branch names identical to this one's.
 #
 # Examples:
-#   tenant.sh checkout derek                   # -> workshop-derek, 8h
+#   tenant.sh checkout derek                   # -> workshop-derek, 72h
 #   tenant.sh checkout derek workshop-derek 24h
 #   tenant.sh sync workshop-derek              # -> tenant derek
 #   OPS_HOST=https://ops.example.app tenant.sh list
@@ -40,13 +42,23 @@ set -euo pipefail
 OPS_HOST="${OPS_HOST:-https://ops.otterworks.app}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 PASSCODE_SECRET_ID="${PASSCODE_SECRET_ID:-otterworks/dev/dashboard/passcode}"
-DEFAULT_TTL="${DEFAULT_TTL:-8h}"
+DEFAULT_TTL="${DEFAULT_TTL:-72h}"
 # What CD gives a tenant it creates for a branch nobody checked out by hand.
 # Long enough to span a few days' work, short enough that an abandoned branch
 # stops costing anything on its own.
 CD_TTL="${CD_TTL:-72h}"
 
 log()  { echo "[tenant] $*"; }
+
+# 72h / 30m / 3d -> seconds; a bare number is hours, as in the dashboard.
+ttl_seconds() {
+  local num="${1%%[!0-9]*}" unit="${1##*[0-9]}"
+  case "${unit}" in
+    m) echo $(( num * 60 )) ;;
+    d) echo $(( num * 86400 )) ;;
+    *) echo $(( num * 3600 )) ;;
+  esac
+}
 fail() { echo "[tenant] ERROR: $*" >&2; exit 1; }
 
 for bin in curl jq; do
@@ -292,6 +304,17 @@ case "${cmd}" in
                        '{branch:$b} + (if $img == "" then {} else {image_tag:$img} end)')")"
       warn_if_degraded "${out}" || fail "'${id}' redeploy was not enqueued -- check the runner"
       log "${id}: $(printf '%s' "${out}" | jq -r '.job // "accepted"')"
+
+      # A push counts as use: give the tenant CD_TTL from now, so a branch
+      # someone is still pushing to does not expire mid-demo. Never shortens an
+      # expiry someone set by hand, and perpetual or pinned tenants are left alone.
+      if [ "$(printf '%s' "${existing}" | jq -r '(.persistent // false) or (.pinned // false)')" != "true" ]; then
+        current="$(printf '%s' "${existing}" | jq -r '.expiresAt // .expires_at // 0')"
+        if [ "$(( $(date +%s) + $(ttl_seconds "${CD_TTL}") ))" -gt "${current%.*}" ]; then
+          api POST "/api/tenants/${id}/extend" "$(jq -nc --arg t "${CD_TTL}" '{ttl:$t}')" |
+            jq -r --arg id "${id}" '"[tenant] \($id): now expires \(.expiresAt | todate)"'
+        fi
+      fi
     fi
 
     log "watch with: tenant.sh status ${id}"
@@ -309,7 +332,30 @@ case "${cmd}" in
       jq -r --arg id "${id}" '"[tenant] \($id): persistent=\(.persistent), expires \(.expiresAt | todate)"'
     ;;
 
+  # Pinned tenants never expire but still idle to zero, so they cost a namespace
+  # and a database while nobody is using them. For long-lived demo branches.
+  pin)
+    id="${1:-}" flag="${2:-}"
+    case "${flag}" in true|false) ;; *) fail "usage: tenant.sh pin <id> true|false" ;; esac
+    [ -n "${id}" ] || fail "usage: tenant.sh pin <id> true|false"
+
+    login
+    api POST "/api/tenants/${id}/pin" "$(jq -nc --argjson p "${flag}" '{pinned:$p}')" |
+      jq -r --arg id "${id}" '"[tenant] \($id): pinned=\(.pinned), expires \(.expiresAt | todate)"'
+    ;;
+
+  # Idle-suspend keeps the tenant reserved, so check-out refuses it; this
+  # scales it back up in place.
+  wake)
+    id="${1:-}"
+    [ -n "${id}" ] || fail "usage: tenant.sh wake <id>"
+
+    login
+    api POST "/api/tenants/${id}/wake" '{}' |
+      jq -r --arg id "${id}" '"[tenant] \($id): waking (job \(.job)); give it a minute or two"'
+    ;;
+
   *)
-    fail "unknown command '${cmd}' -- expected list, checkout, checkin, extend, status, sync or persist"
+    fail "unknown command '${cmd}' -- expected list, checkout, checkin, extend, status, sync, persist, pin or wake"
     ;;
 esac
