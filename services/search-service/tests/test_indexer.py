@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 
@@ -45,6 +45,27 @@ def mock_ms_service() -> MeiliSearchService:
 @pytest.fixture()
 def indexer(mock_ms_service: MeiliSearchService) -> Indexer:
     return Indexer(mock_ms_service)
+
+
+def test_document_reindex_requests_authenticate_each_page(mock_ms_service):
+    indexer = Indexer(mock_ms_service, gateway_token="backend-test-token")
+    first = MagicMock(status_code=200)
+    first.json.return_value = {"items": [{"id": "doc-1", "title": "Document"}]}
+    last = MagicMock(status_code=200)
+    last.json.return_value = {"items": []}
+    with patch("app.services.indexer.requests.get", side_effect=[first, last]) as get:
+        assert [item["id"] for item in indexer._fetch_all_documents()] == ["doc-1"]
+
+    assert get.call_args_list == [
+        call(
+            "http://document-service:8083/api/v1/documents/",
+            headers={"X-Gateway-Backend-Token": "backend-test-token"},
+            params={"page": page, "size": 100},
+            timeout=30,
+            allow_redirects=False,
+        )
+        for page in (1, 2)
+    ]
 
 
 class TestIndexer:

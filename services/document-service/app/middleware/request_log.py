@@ -29,7 +29,9 @@ from app.telemetry import REQUEST_LOG_BYTES, REQUEST_LOG_CAPACITY_BYTES, SERVICE
 logger = structlog.get_logger()
 
 SKIP_PATHS = ("/health", "/metrics", "/ready")
-REDACTED_HEADERS = frozenset({"authorization", "cookie", "proxy-authorization", "x-api-key"})
+REDACTED_HEADERS = frozenset({
+    "authorization", "cookie", "proxy-authorization", "x-api-key", "x-gateway-backend-token",
+})
 REDACTED_QUERY_PARAMS = frozenset({"token", "access_token", "api_key", "signature"})
 REDACTED = "[redacted]"
 _SECRET_FIELD = re.compile(

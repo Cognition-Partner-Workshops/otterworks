@@ -119,8 +119,9 @@ workbench-down: ## Stop and remove the Workbench container
 	$(COMPOSE) stop workbench && $(COMPOSE) rm -f workbench
 
 dev-android: dev-backend ## Build the web bundle and run the Android app on an emulator/device
+	$(COMPOSE) -f docker-compose.backend-dev.yml up -d collab-service
 	cd frontend/client-app && { [ -d node_modules ] || npm ci; } && \
-		VITE_COLLAB_WS_URL=ws://10.0.2.2:8080 npm run build && \
+		VITE_COLLAB_WS_URL=ws://10.0.2.2:8084 npm run build && \
 		npx cap sync android && npx cap run android
 
 dev-electron: dev-backend ## Build the web bundle and launch the Electron desktop app

@@ -74,7 +74,7 @@ func newProxyHandler(route Route, cfg RouterConfig) http.HandlerFunc {
 			if userID != "" {
 				p.Out.Header.Set("X-User-ID", userID)
 				switch route.Prefix {
-				case "/api/v1/files", "/api/v1/folders", "/api/v1/search":
+				case "/api/v1/files", "/api/v1/folders", "/api/v1/search", "/api/v1/documents":
 					if cfg.BackendToken != "" {
 						p.Out.Header.Set("X-Gateway-Backend-Token", cfg.BackendToken)
 					}

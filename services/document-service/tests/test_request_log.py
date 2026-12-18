@@ -75,6 +75,7 @@ async def test_logged_request_keeps_body_but_not_bearer_token(
     record = json.loads(raw.splitlines()[-1])
     assert record["headers"]["authorization"] == REDACTED
     assert record["headers"]["cookie"] == REDACTED
+    assert record["headers"]["x-gateway-backend-token"] == REDACTED
     assert json.loads(record["response"])["total"] == 0
 
 

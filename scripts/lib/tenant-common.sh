@@ -285,7 +285,7 @@ build_helm_args() {
   fi
 
   case "$service" in
-    api-gateway|file-service|search-service)
+    admin-service|api-gateway|document-service|file-service|search-service)
       add_secret GATEWAY_BACKEND_TOKEN "${GATEWAY_BACKEND_TOKEN}" ;;
   esac
 

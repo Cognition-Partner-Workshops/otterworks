@@ -13,7 +13,7 @@ from app.config import settings
 from app.db.migrate import upgrade_to_head
 from app.db.session import async_session, engine
 from app.jobs import stats_rollup
-from app.middleware import request_log
+from app.middleware import backend_auth, request_log
 
 logger = structlog.get_logger()
 
@@ -58,6 +58,7 @@ telemetry.instrument_sql()
 telemetry.instrument_app(app)
 telemetry.setup_tracing(app, engine)
 request_log.install(app)
+backend_auth.install(app)
 
 app.add_middleware(
     CORSMiddleware,

@@ -31,6 +31,7 @@ func TestProxyAuthenticatesBackendIdentity(t *testing.T) {
 	})(NewRouter(RouterConfig{
 		Routes: []Route{
 			{Prefix: "/api/v1/files", TargetURL: upstream.URL},
+			{Prefix: "/api/v1/documents", TargetURL: upstream.URL},
 			{Prefix: "/api/v1/auth", TargetURL: upstream.URL},
 		},
 		CBManager:    NewCircuitBreakerManager(CircuitBreakerConfig{}),
@@ -44,6 +45,7 @@ func TestProxyAuthenticatesBackendIdentity(t *testing.T) {
 	}{
 		{"/api/v1/files", "", "", "", http.StatusUnauthorized},
 		{"/api/v1/files", jwtToken, "verified-user", backendToken, http.StatusNoContent},
+		{"/api/v1/documents/", jwtToken, "verified-user", backendToken, http.StatusNoContent},
 		{"/api/v1/auth/settings", jwtToken, "verified-user", "", http.StatusNoContent},
 		{"/api/v1/auth/login", "", "", "", http.StatusNoContent},
 	} {

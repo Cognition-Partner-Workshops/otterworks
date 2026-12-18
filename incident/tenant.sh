@@ -65,6 +65,10 @@ with_port_forward() {
 }
 
 seed() {
+  local token
+  token="$(kubectl -n "${ns}" get secret document-service-secrets \
+    -o jsonpath='{.data.GATEWAY_BACKEND_TOKEN}' | base64 -d)"
+  GATEWAY_BACKEND_TOKEN="${token}" \
   INCIDENT_BASE_URL="http://localhost:${PORT}" make -C "${REPO}" incident-seed
 }
 

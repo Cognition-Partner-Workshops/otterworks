@@ -15,6 +15,60 @@ def _make_jwt(user_id: str) -> str:
     return jwt.encode({"user_id": user_id}, TEST_JWT_SECRET, algorithm="HS256")
 
 
+@pytest.mark.parametrize("path,params", [
+    ("/api/v1/documents/", {}),
+    ("/api/v1/documents", {"title": "test"}),
+    ("/api/v1/documents/search", {"q": "test"}),
+])
+@pytest.mark.parametrize("backend_token", [None, "incorrect"])
+async def test_document_collections_reject_unauthenticated_callers(
+    client: AsyncClient, path: str, params: dict, backend_token: str | None
+):
+    del client.headers["X-Gateway-Backend-Token"]
+    headers = {"X-User-ID": str(uuid.uuid4())}
+    if backend_token is not None:
+        headers["X-Gateway-Backend-Token"] = backend_token
+    resp = await client.get(path, params=params, headers=headers)
+    assert resp.status_code == 401
+
+
+async def test_reindexer_and_gateway_document_list(client: AsyncClient):
+    owners = [str(uuid.uuid4()), str(uuid.uuid4())]
+    for owner in owners:
+        create = await client.post(
+            "/api/v1/documents/", json={"title": "Test document", "owner_id": owner}
+        )
+        assert create.status_code == 201
+
+    reindex = await client.get("/api/v1/documents/")
+    assert reindex.status_code == 200
+    assert {doc["owner_id"] for doc in reindex.json()["items"]} == set(owners)
+
+    gateway = await client.get("/api/v1/documents/", headers={
+        "Authorization": f"Bearer {_make_jwt(owners[0])}",
+        "X-User-ID": owners[0],
+    })
+    assert gateway.status_code == 200
+    assert [doc["owner_id"] for doc in gateway.json()["items"]] == [owners[0]]
+
+
+async def test_forwarded_identity_requires_authenticated_backend_without_jwt_secret(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    credential = client.headers.pop("X-Gateway-Backend-Token")
+    owner = str(uuid.uuid4())
+    headers = {"Authorization": "Bearer forwarded", "X-User-ID": owner}
+    data = {"title": "Gateway document"}
+    rejected = await client.post("/api/v1/documents/", json=data, headers=headers)
+    assert rejected.status_code == 401
+
+    headers["X-Gateway-Backend-Token"] = credential
+    created = await client.post("/api/v1/documents/", json=data, headers=headers)
+    assert created.status_code == 201
+    assert created.json()["owner_id"] == owner
+
+
 @pytest.mark.asyncio
 async def test_create_document(client: AsyncClient, owner_id: uuid.UUID):
     resp = await client.post(

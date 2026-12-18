@@ -103,8 +103,7 @@ class Indexer:
         )
         return result
 
-    @staticmethod
-    def _fetch_all_documents() -> list[dict[str, Any]]:
+    def _fetch_all_documents(self) -> list[dict[str, Any]]:
         """Paginate through the document-service to collect all documents."""
         docs: list[dict[str, Any]] = []
         page = 1
@@ -112,8 +111,10 @@ class Indexer:
             try:
                 resp = requests.get(
                     f"{DOCUMENT_SERVICE_URL}/api/v1/documents/",
-                    params={"page": page, "page_size": 100},
+                    headers={"X-Gateway-Backend-Token": self.gateway_token},
+                    params={"page": page, "size": 100},
                     timeout=FETCH_TIMEOUT,
+                    allow_redirects=False,
                 )
                 if resp.status_code != 200:
                     logger.warning("reindex_document_fetch_failed", status=resp.status_code)
