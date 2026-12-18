@@ -99,6 +99,7 @@ impl MetadataClient {
             .get_item()
             .table_name(&self.files_table)
             .key("id", AttributeValue::S(file_id.to_string()))
+            .consistent_read(true)
             .send()
             .await
             .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
@@ -341,6 +342,7 @@ impl MetadataClient {
             .get_item()
             .table_name(&self.folders_table)
             .key("id", AttributeValue::S(folder_id.to_string()))
+            .consistent_read(true)
             .send()
             .await
             .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
@@ -546,6 +548,7 @@ impl MetadataClient {
             .scan()
             .table_name(&self.shares_table)
             .filter_expression("file_id = :fid AND shared_with = :uid")
+            .consistent_read(true)
             .expression_attribute_values(":fid", AttributeValue::S(file_id.to_string()))
             .expression_attribute_values(":uid", AttributeValue::S(shared_with.to_string()))
             .into_paginator()

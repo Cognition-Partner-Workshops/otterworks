@@ -1,3 +1,5 @@
+from contextlib import ExitStack
+
 import pytest
 
 
@@ -99,6 +101,99 @@ def test_file_folder_upload_lifecycle_share_and_download(api_client):
     )
     assert delete_folder_response.status_code == 204, delete_folder_response.text
     api_client.created_folders.remove(folder["id"])
+
+
+@pytest.mark.api_flow
+def test_file_and_folder_access_requires_ownership_or_share(api_client):
+    owner = api_client.register_user("file-access-owner")
+    viewer = api_client.register_user("file-access-viewer")
+    stranger = api_client.register_user("file-access-stranger")
+    client = api_client.client
+
+    with ExitStack() as cleanup:
+        folder_paths = []
+        for user in (owner, viewer):
+            response = client.post(
+                "/api/v1/folders",
+                headers=user.auth_headers,
+                json={"name": "Access test folder", "owner_id": user.id},
+            )
+            assert response.status_code == 201, response.text
+            folder_path = f"/api/v1/folders/{response.json()['id']}"
+            cleanup.callback(client.delete, folder_path, headers=user.auth_headers)
+            folder_paths.append(folder_path)
+        folder_path, viewer_folder_path = folder_paths
+        folder_id = folder_path.rsplit("/", 1)[1]
+        viewer_folder_id = viewer_folder_path.rsplit("/", 1)[1]
+
+        response = client.post(
+            "/api/v1/files/upload",
+            headers=owner.auth_headers,
+            files={"file": ("private.txt", b"authorization fixture", "text/plain")},
+            data={"folder_id": folder_id},
+        )
+        assert response.status_code == 201, response.text
+        file_path = f"/api/v1/files/{response.json()['file']['id']}"
+        cleanup.callback(client.delete, file_path, headers=owner.auth_headers)
+
+        reads = [file_path, f"{file_path}/download", f"{file_path}/versions"]
+        mutations = [
+            ("PATCH", f"{file_path}/rename", {"name": "not authorized.txt"}),
+            ("PUT", f"{file_path}/move", {"folder_id": None}),
+            ("POST", f"{file_path}/trash", None),
+            ("POST", f"{file_path}/restore", None),
+            ("POST", f"{file_path}/share", {"shared_with": stranger.id, "permission": "editor"}),
+            ("DELETE", f"{file_path}/share/{stranger.id}", None),
+            ("DELETE", file_path, None),
+        ]
+        for path in reads:
+            response = client.get(path, headers=stranger.auth_headers)
+            assert response.status_code == 404, (path, response.text)
+            assert "url" not in response.json()
+        for method, path, payload in [
+            *mutations,
+            ("GET", folder_path, None),
+            ("PUT", folder_path, {"name": "not authorized"}),
+            ("DELETE", folder_path, None),
+        ]:
+            response = client.request(method, path, headers=stranger.auth_headers, json=payload)
+            assert response.status_code == 404, (method, path, response.text)
+
+        response = client.put(
+            f"{file_path}/move",
+            headers=owner.auth_headers,
+            json={"folder_id": viewer_folder_id},
+        )
+        assert response.status_code == 404, response.text
+
+        response = client.post(
+            f"{file_path}/share",
+            headers=owner.auth_headers,
+            json={"shared_with": viewer.id, "permission": "viewer", "shared_by": stranger.id},
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["share"]["shared_by"] == owner.id
+        for path in reads:
+            response = client.get(path, headers=viewer.auth_headers)
+            assert response.status_code == 200, (path, response.text)
+        for method, path, payload in mutations:
+            response = client.request(method, path, headers=viewer.auth_headers, json=payload)
+            assert response.status_code == 403, (method, path, response.text)
+
+        response = client.delete(f"{file_path}/share/{viewer.id}", headers=viewer.auth_headers)
+        assert response.status_code == 204, response.text
+        response = client.get(f"{file_path}/download", headers=viewer.auth_headers)
+        assert response.status_code == 404, response.text
+        assert "url" not in response.json()
+
+        response = client.get(file_path, headers=owner.auth_headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["name"] == "private.txt"
+        assert response.json()["folder_id"] == folder_id
+        assert response.json()["is_trashed"] is False
+        response = client.get(f"{file_path}/download", headers=owner.auth_headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["url"]
 
 
 @pytest.mark.gap_revealer

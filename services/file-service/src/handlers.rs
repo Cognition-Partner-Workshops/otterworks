@@ -10,7 +10,7 @@ async fn chaos_active(cm: &mut redis::aio::ConnectionManager, flag: &str) -> boo
     result.unwrap_or(0) > 0
 }
 
-use crate::authz::{self, Caller, FileAccess};
+use crate::authz::{self, FileAccess};
 use crate::config::AppConfig;
 use crate::errors::ServiceError;
 use crate::events::EventPublisher;
@@ -52,14 +52,11 @@ pub async fn upload_file(
     redis_cm: web::Data<redis::aio::ConnectionManager>,
     mut payload: Multipart,
 ) -> Result<HttpResponse, ServiceError> {
-    // The owner is the authenticated caller; the multipart owner_id field is
-    // only honored for internal callers (no X-User-ID header).
-    let caller = Caller::from_request(&req)?;
+    let owner = authz::caller_id(&req)?;
 
     let mut file_bytes = BytesMut::new();
     let mut file_name = String::from("unnamed");
     let mut content_type = String::from("application/octet-stream");
-    let mut owner_id: Option<Uuid> = None;
     let mut folder_id: Option<Uuid> = None;
 
     while let Some(item) = payload.next().await {
@@ -96,11 +93,9 @@ pub async fn upload_file(
                     value.extend_from_slice(&data);
                 }
                 let s = String::from_utf8_lossy(&value).to_string();
-                owner_id = Some(
-                    s.trim()
-                        .parse::<Uuid>()
-                        .map_err(|e| ServiceError::BadRequest(format!("invalid owner_id: {e}")))?,
-                );
+                s.trim()
+                    .parse::<Uuid>()
+                    .map_err(|e| ServiceError::BadRequest(format!("invalid owner_id: {e}")))?;
             }
             "folder_id" => {
                 let mut value = BytesMut::new();
@@ -119,11 +114,6 @@ pub async fn upload_file(
             _ => {}
         }
     }
-
-    let owner = caller
-        .user_id()
-        .or(owner_id)
-        .ok_or_else(|| ServiceError::BadRequest("owner_id is required".into()))?;
 
     if file_bytes.is_empty() {
         return Err(ServiceError::BadRequest("file field is required".into()));
@@ -206,17 +196,17 @@ pub async fn upload_file(
 /// Load a file and enforce that the caller may perform `need` on it.
 async fn authorize_file(
     meta: &MetadataClient,
-    caller: Caller,
+    caller: Uuid,
     file_id: &Uuid,
     need: FileAccess,
 ) -> Result<FileMetadata, ServiceError> {
     let file = meta.get_file(file_id).await?;
-    let share = match caller {
-        Caller::User(id) if id != file.owner_id => meta
-            .find_existing_share(file_id, &id)
+    let share = if caller != file.owner_id {
+        meta.find_existing_share(file_id, &caller)
             .await?
-            .map(|s| s.permission),
-        _ => None,
+            .map(|s| s.permission)
+    } else {
+        None
     };
     authz::check_file_access(file.owner_id, caller, share.as_ref(), need, file_id)?;
     Ok(file)
@@ -225,7 +215,7 @@ async fn authorize_file(
 /// Load a folder and enforce that the caller owns it.
 async fn authorize_folder(
     meta: &MetadataClient,
-    caller: Caller,
+    caller: Uuid,
     folder_id: &Uuid,
 ) -> Result<Folder, ServiceError> {
     let folder = meta.get_folder(folder_id).await?;
@@ -242,7 +232,7 @@ pub async fn get_file_metadata(
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let file = authorize_file(&meta, caller, &file_id, FileAccess::Read).await?;
     let shares = meta.list_shares(&file_id).await.unwrap_or_default();
     Ok(HttpResponse::Ok().json(FileDetailResponse {
@@ -378,7 +368,7 @@ pub async fn delete_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let file = authorize_file(&meta, caller, &file_id, FileAccess::Owner).await?;
     meta.delete_file(&file_id).await?;
     s3.delete_object(&file.s3_key).await?;
@@ -400,7 +390,7 @@ pub async fn download_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let file = authorize_file(&meta, caller, &file_id, FileAccess::Read).await?;
     let url = s3.presigned_download_url(&file.s3_key, 3600).await?;
 
@@ -422,7 +412,7 @@ pub async fn move_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let current = authorize_file(&meta, caller, &file_id, FileAccess::Owner).await?;
     if let Some(fid) = body.folder_id {
         let folder = meta.get_folder(&fid).await?;
@@ -456,7 +446,7 @@ pub async fn rename_file(
         return Err(ServiceError::BadRequest("name cannot be empty".into()));
     }
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     authorize_file(&meta, caller, &file_id, FileAccess::Write).await?;
 
     let file = meta.rename_file(&file_id, name).await?;
@@ -486,7 +476,7 @@ pub async fn list_versions(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     authorize_file(&meta, caller, &file_id, FileAccess::Read).await?;
 
     let versions = meta.list_versions(&file_id).await?;
@@ -504,7 +494,7 @@ pub async fn trash_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     authorize_file(&meta, caller, &file_id, FileAccess::Owner).await?;
 
     let file = meta.trash_file(&file_id).await?;
@@ -526,7 +516,7 @@ pub async fn restore_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     authorize_file(&meta, caller, &file_id, FileAccess::Owner).await?;
 
     let file = meta.restore_file(&file_id).await?;
@@ -558,14 +548,8 @@ pub async fn share_file(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let file = authorize_file(&meta, caller, &file_id, FileAccess::Owner).await?;
-    // The grantor is the authenticated caller; the body value is only
-    // honored for internal callers.
-    let shared_by = caller
-        .user_id()
-        .or(body.shared_by)
-        .ok_or_else(|| ServiceError::BadRequest("shared_by is required".into()))?;
 
     // Check if share already exists for this file + user
     if let Some(existing) = meta
@@ -579,7 +563,7 @@ pub async fn share_file(
                 file_id,
                 shared_with: body.shared_with,
                 permission: body.permission.clone(),
-                shared_by,
+                shared_by: caller,
                 created_at: existing.created_at,
             };
             meta.put_share(&updated).await?;
@@ -595,7 +579,7 @@ pub async fn share_file(
         file_id,
         shared_with: body.shared_with,
         permission: body.permission.clone(),
-        shared_by,
+        shared_by: caller,
         created_at: Utc::now(),
     };
 
@@ -622,28 +606,27 @@ pub async fn remove_share(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid user id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let file = meta.get_file(&file_id).await?;
-    let caller_share = match caller {
-        Caller::User(id) if id != file.owner_id && id != user_id => meta
-            .find_existing_share(&file_id, &id)
-            .await?
-            .map(|s| s.permission),
-        _ => None,
+    let caller_share = if caller != file.owner_id {
+        meta.find_existing_share(&file_id, &caller).await?
+    } else {
+        None
     };
     authz::check_share_revoke(
         file.owner_id,
         caller,
-        caller_share.as_ref(),
+        caller_share.as_ref().map(|share| &share.permission),
         &user_id,
         &file_id,
     )?;
 
-    // Find the existing share
-    let share = meta
-        .find_existing_share(&file_id, &user_id)
-        .await?
-        .ok_or_else(|| ServiceError::ShareNotFound("Share not found".into()))?;
+    let share = if caller == user_id && caller != file.owner_id {
+        caller_share
+    } else {
+        meta.find_existing_share(&file_id, &user_id).await?
+    }
+    .ok_or_else(|| ServiceError::ShareNotFound("Share not found".into()))?;
 
     meta.delete_share(&share.id).await?;
 
@@ -668,13 +651,11 @@ pub async fn create_folder(
     meta: web::Data<MetadataClient>,
     body: web::Json<CreateFolderRequest>,
 ) -> Result<HttpResponse, ServiceError> {
-    let caller = Caller::from_request(&req)?;
-    if let Caller::User(id) = caller {
-        if id != body.owner_id {
-            return Err(ServiceError::Forbidden(
-                "owner_id must match the authenticated user".into(),
-            ));
-        }
+    let caller = authz::caller_id(&req)?;
+    if caller != body.owner_id {
+        return Err(ServiceError::Forbidden(
+            "owner_id must match the authenticated user".into(),
+        ));
     }
     if let Some(pid) = body.parent_id {
         let parent = meta.get_folder(&pid).await?;
@@ -706,7 +687,7 @@ pub async fn get_folder(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid folder id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let folder = authorize_folder(&meta, caller, &folder_id).await?;
     Ok(HttpResponse::Ok().json(folder))
 }
@@ -722,7 +703,7 @@ pub async fn update_folder(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid folder id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     let current = authorize_folder(&meta, caller, &folder_id).await?;
     if let Some(pid) = body.parent_id {
         let parent = meta.get_folder(&pid).await?;
@@ -745,7 +726,7 @@ pub async fn delete_folder(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid folder id: {e}")))?;
 
-    let caller = Caller::from_request(&req)?;
+    let caller = authz::caller_id(&req)?;
     authorize_folder(&meta, caller, &folder_id).await?;
 
     meta.delete_folder(&folder_id).await?;
@@ -823,6 +804,15 @@ pub async fn list_activity(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use actix_web::{http::StatusCode, test as actix_test, App, HttpServer};
+    use aws_sdk_s3::config::{
+        interceptors::BeforeSerializationInterceptorContextRef, ConfigBag, Credentials, Intercept,
+    };
+    use serde_json::{json, Value};
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
 
     #[actix_rt::test]
     async fn test_health_endpoint() {
@@ -883,6 +873,187 @@ mod tests {
         assert_eq!(resp.status(), actix_web::http::StatusCode::UNAUTHORIZED);
     }
 
+    #[derive(Debug, Clone)]
+    struct CountS3Operations(Arc<AtomicUsize>);
+
+    impl Intercept for CountS3Operations {
+        fn name(&self) -> &'static str {
+            "CountS3Operations"
+        }
+
+        fn read_before_execution(
+            &self,
+            _: &BeforeSerializationInterceptorContextRef<'_>,
+            _: &mut ConfigBag,
+        ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(())
+        }
+    }
+
+    #[actix_rt::test]
+    async fn file_download_and_delete_check_access_before_using_s3() {
+        let (file_id, owner, viewer, stranger) = (
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+        );
+        let file = json!({"Item": {
+            "id": {"S": file_id}, "owner_id": {"S": owner}, "name": {"S": "test.txt"},
+            "s3_key": {"S": "test.txt"}, "mime_type": {"S": "text/plain"},
+            "version": {"N": "1"}, "size_bytes": {"N": "1"}, "is_trashed": {"BOOL": false},
+            "created_at": {"S": "2026-01-01T00:00:00Z"}, "updated_at": {"S": "2026-01-01T00:00:00Z"}
+        }});
+        let share = json!({
+            "id": {"S": Uuid::new_v4()}, "file_id": {"S": file_id},
+            "shared_with": {"S": viewer}, "shared_by": {"S": owner},
+            "permission": {"S": "viewer"}, "created_at": {"S": "2026-01-01T00:00:00Z"}
+        });
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let server = HttpServer::new(move || {
+            let (file, share) = (file.clone(), share.clone());
+            App::new()
+                .route(
+                    "/",
+                    web::post().to(move |req: HttpRequest, body: web::Bytes| {
+                        let (file, share) = (file.clone(), share.clone());
+                        async move {
+                            match req.headers().get("x-amz-target").unwrap().to_str().unwrap() {
+                                "DynamoDB_20120810.GetItem" => HttpResponse::Ok().json(file),
+                                "DynamoDB_20120810.Scan" => {
+                                    let body: Value = serde_json::from_slice(&body).unwrap();
+                                    let items = if body["ExpressionAttributeValues"][":uid"]["S"]
+                                        == share["shared_with"]["S"]
+                                    {
+                                        vec![share]
+                                    } else {
+                                        vec![]
+                                    };
+                                    HttpResponse::Ok().json(json!({"Items": items}))
+                                }
+                                "DynamoDB_20120810.DeleteItem" => {
+                                    HttpResponse::Ok().json(json!({}))
+                                }
+                                _ => HttpResponse::BadRequest().finish(),
+                            }
+                        }
+                    }),
+                )
+                .route(
+                    "/test-bucket/test.txt",
+                    web::delete().to(|| async { HttpResponse::NoContent().finish() }),
+                )
+        })
+        .workers(1)
+        .listen(listener)
+        .unwrap()
+        .run();
+        let server_handle = server.handle();
+        actix_rt::spawn(server);
+
+        let aws = aws_config::defaults(aws_config::BehaviorVersion::latest())
+            .region(aws_config::Region::new("us-east-1"))
+            .credentials_provider(Credentials::new("test", "test", None, None, "fixture"))
+            .endpoint_url(&endpoint)
+            .load()
+            .await;
+        let meta = MetadataClient {
+            client: aws_sdk_dynamodb::Client::new(&aws),
+            files_table: "files".into(),
+            folders_table: "folders".into(),
+            versions_table: "versions".into(),
+            shares_table: "shares".into(),
+        };
+        let calls = Arc::new(AtomicUsize::new(0));
+        let s3 = S3Client {
+            client: aws_sdk_s3::Client::from_conf(
+                aws_sdk_s3::config::Builder::from(&aws)
+                    .force_path_style(true)
+                    .interceptor(CountS3Operations(calls.clone()))
+                    .build(),
+            ),
+            bucket: "test-bucket".into(),
+        };
+        let events = EventPublisher::new(
+            &crate::config::SnsConfig { topic_arn: None },
+            &unreachable_aws(),
+        )
+        .await;
+        let app = actix_test::init_service(
+            App::new()
+                .app_data(web::Data::new(meta))
+                .app_data(web::Data::new(s3))
+                .app_data(web::Data::new(events))
+                .route("/{file_id}/download", web::get().to(download_file))
+                .route("/{file_id}", web::delete().to(delete_file)),
+        )
+        .await;
+        let file_path = format!("/{file_id}");
+        let download_path = format!("{file_path}/download");
+        for (req, identity, expected) in [
+            (
+                actix_test::TestRequest::get().uri(&download_path),
+                None,
+                StatusCode::UNAUTHORIZED,
+            ),
+            (
+                actix_test::TestRequest::delete().uri(&file_path),
+                None,
+                StatusCode::UNAUTHORIZED,
+            ),
+            (
+                actix_test::TestRequest::get().uri(&download_path),
+                Some(stranger),
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                actix_test::TestRequest::delete().uri(&file_path),
+                Some(stranger),
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                actix_test::TestRequest::delete().uri(&file_path),
+                Some(viewer),
+                StatusCode::FORBIDDEN,
+            ),
+        ] {
+            let req = match identity {
+                Some(id) => req.insert_header(("X-User-ID", id.to_string())),
+                None => req,
+            };
+            assert_eq!(
+                actix_test::call_service(&app, req.to_request())
+                    .await
+                    .status(),
+                expected
+            );
+            assert_eq!(calls.load(Ordering::Relaxed), 0);
+        }
+        for identity in [viewer, owner] {
+            let req = actix_test::TestRequest::get()
+                .uri(&download_path)
+                .insert_header(("X-User-ID", identity.to_string()))
+                .to_request();
+            let resp = actix_test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body: Value = actix_test::read_body_json(resp).await;
+            assert!(body["url"].as_str().unwrap().contains("X-Amz-Signature="));
+        }
+        assert_eq!(calls.load(Ordering::Relaxed), 2);
+        let req = actix_test::TestRequest::delete()
+            .uri(&file_path)
+            .insert_header(("X-User-ID", owner.to_string()))
+            .to_request();
+        assert_eq!(
+            actix_test::call_service(&app, req).await.status(),
+            StatusCode::NO_CONTENT
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), 3);
+        server_handle.stop(false).await;
+    }
+
     #[test]
     fn share_request_no_longer_requires_shared_by() {
         let body: ShareFileRequest = serde_json::from_value(serde_json::json!({
@@ -890,6 +1061,6 @@ mod tests {
             "permission": "viewer",
         }))
         .unwrap();
-        assert!(body.shared_by.is_none());
+        assert_eq!(body.permission, crate::models::SharePermission::Viewer);
     }
 }

@@ -1,9 +1,7 @@
 //! Object-level authorization for files and folders.
 //!
 //! The api-gateway authenticates the JWT and forwards the subject as
-//! `X-User-ID`. A request without that header comes from an in-cluster
-//! service (search-service reindex, admin-service probes) and keeps the
-//! pre-existing trusted behavior.
+//! `X-User-ID`. Object operations require that identity.
 
 use actix_web::HttpRequest;
 use uuid::Uuid;
@@ -11,31 +9,12 @@ use uuid::Uuid;
 use crate::errors::ServiceError;
 use crate::models::SharePermission;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Caller {
-    Internal,
-    User(Uuid),
-}
-
-impl Caller {
-    pub fn from_request(req: &HttpRequest) -> Result<Self, ServiceError> {
-        match req.headers().get("X-User-ID") {
-            None => Ok(Caller::Internal),
-            Some(value) => value
-                .to_str()
-                .ok()
-                .and_then(|s| s.trim().parse::<Uuid>().ok())
-                .map(Caller::User)
-                .ok_or_else(|| ServiceError::Unauthorized("invalid user identity".into())),
-        }
-    }
-
-    pub fn user_id(&self) -> Option<Uuid> {
-        match self {
-            Caller::Internal => None,
-            Caller::User(id) => Some(*id),
-        }
-    }
+pub fn caller_id(req: &HttpRequest) -> Result<Uuid, ServiceError> {
+    req.headers()
+        .get("X-User-ID")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse().ok())
+        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid user identity".into()))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,16 +34,12 @@ pub enum FileAccess {
 /// revealed; share recipients without enough permission get `Forbidden`.
 pub fn check_file_access(
     owner: Uuid,
-    caller: Caller,
+    caller: Uuid,
     share: Option<&SharePermission>,
     need: FileAccess,
     file_id: &Uuid,
 ) -> Result<(), ServiceError> {
-    let caller_id = match caller {
-        Caller::Internal => return Ok(()),
-        Caller::User(id) => id,
-    };
-    if caller_id == owner {
+    if caller == owner {
         return Ok(());
     }
     let allowed = match (share, need) {
@@ -82,17 +57,16 @@ pub fn check_file_access(
     }
 }
 
-/// Folders are not shareable: only the owner (or an internal caller) may use one.
+/// Folders are not shareable: only the owner may use one.
 pub fn check_folder_access(
     folder_owner: Uuid,
-    caller: Caller,
+    caller: Uuid,
     folder_id: &Uuid,
 ) -> Result<(), ServiceError> {
-    match caller {
-        Caller::User(id) if id != folder_owner => {
-            Err(ServiceError::FolderNotFound(folder_id.to_string()))
-        }
-        _ => Ok(()),
+    if caller == folder_owner {
+        Ok(())
+    } else {
+        Err(ServiceError::FolderNotFound(folder_id.to_string()))
     }
 }
 
@@ -112,14 +86,15 @@ pub fn check_folder_target(
 /// Who may revoke a share: the file owner, or the recipient removing their own.
 pub fn check_share_revoke(
     owner: Uuid,
-    caller: Caller,
+    caller: Uuid,
     caller_share: Option<&SharePermission>,
     target_user: &Uuid,
     file_id: &Uuid,
 ) -> Result<(), ServiceError> {
-    match caller {
-        Caller::User(id) if id == *target_user => Ok(()),
-        _ => check_file_access(owner, caller, caller_share, FileAccess::Owner, file_id),
+    if caller == *target_user && caller_share.is_some() {
+        Ok(())
+    } else {
+        check_file_access(owner, caller, caller_share, FileAccess::Owner, file_id)
     }
 }
 
@@ -135,9 +110,12 @@ mod tests {
     }
 
     #[test]
-    fn caller_is_internal_without_identity_header() {
+    fn caller_requires_identity_header() {
         let req = TestRequest::default().to_http_request();
-        assert_eq!(Caller::from_request(&req).unwrap(), Caller::Internal);
+        assert_eq!(
+            caller_id(&req).unwrap_err().error_response().status(),
+            StatusCode::UNAUTHORIZED
+        );
     }
 
     #[test]
@@ -146,15 +124,15 @@ mod tests {
         let req = TestRequest::default()
             .insert_header(("X-User-ID", id.to_string()))
             .to_http_request();
-        assert_eq!(Caller::from_request(&req).unwrap(), Caller::User(id));
+        assert_eq!(caller_id(&req).unwrap(), id);
     }
 
     #[test]
-    fn malformed_identity_header_is_rejected_not_treated_as_internal() {
+    fn malformed_identity_header_is_rejected() {
         let req = TestRequest::default()
             .insert_header(("X-User-ID", "not-a-uuid"))
             .to_http_request();
-        let err = Caller::from_request(&req).unwrap_err();
+        let err = caller_id(&req).unwrap_err();
         assert_eq!(err.error_response().status(), StatusCode::UNAUTHORIZED);
     }
 
@@ -163,22 +141,14 @@ mod tests {
         let owner = Uuid::new_v4();
         let file = Uuid::new_v4();
         for need in [FileAccess::Read, FileAccess::Write, FileAccess::Owner] {
-            assert!(check_file_access(owner, Caller::User(owner), None, need, &file).is_ok());
-        }
-    }
-
-    #[test]
-    fn internal_caller_keeps_trusted_access() {
-        let file = Uuid::new_v4();
-        for need in [FileAccess::Read, FileAccess::Write, FileAccess::Owner] {
-            assert!(check_file_access(Uuid::new_v4(), Caller::Internal, None, need, &file).is_ok());
+            assert!(check_file_access(owner, owner, None, need, &file).is_ok());
         }
     }
 
     #[test]
     fn stranger_gets_404_for_every_access_level() {
         let file = Uuid::new_v4();
-        let stranger = Caller::User(Uuid::new_v4());
+        let stranger = Uuid::new_v4();
         for need in [FileAccess::Read, FileAccess::Write, FileAccess::Owner] {
             assert_eq!(
                 status(check_file_access(
@@ -197,7 +167,7 @@ mod tests {
     fn viewer_may_read_but_not_write_or_manage() {
         let file = Uuid::new_v4();
         let owner = Uuid::new_v4();
-        let viewer = Caller::User(Uuid::new_v4());
+        let viewer = Uuid::new_v4();
         let perm = SharePermission::Viewer;
         assert!(check_file_access(owner, viewer, Some(&perm), FileAccess::Read, &file).is_ok());
         assert_eq!(
@@ -226,7 +196,7 @@ mod tests {
     fn editor_may_read_and_write_but_not_manage() {
         let file = Uuid::new_v4();
         let owner = Uuid::new_v4();
-        let editor = Caller::User(Uuid::new_v4());
+        let editor = Uuid::new_v4();
         let perm = SharePermission::Editor;
         assert!(check_file_access(owner, editor, Some(&perm), FileAccess::Read, &file).is_ok());
         assert!(check_file_access(owner, editor, Some(&perm), FileAccess::Write, &file).is_ok());
@@ -246,14 +216,9 @@ mod tests {
     fn folder_access_is_owner_only() {
         let owner = Uuid::new_v4();
         let folder = Uuid::new_v4();
-        assert!(check_folder_access(owner, Caller::User(owner), &folder).is_ok());
-        assert!(check_folder_access(owner, Caller::Internal, &folder).is_ok());
+        assert!(check_folder_access(owner, owner, &folder).is_ok());
         assert_eq!(
-            status(check_folder_access(
-                owner,
-                Caller::User(Uuid::new_v4()),
-                &folder
-            )),
+            status(check_folder_access(owner, Uuid::new_v4(), &folder)),
             Some(StatusCode::NOT_FOUND)
         );
     }
@@ -273,9 +238,7 @@ mod tests {
     fn owner_may_revoke_any_share() {
         let owner = Uuid::new_v4();
         let file = Uuid::new_v4();
-        assert!(
-            check_share_revoke(owner, Caller::User(owner), None, &Uuid::new_v4(), &file).is_ok()
-        );
+        assert!(check_share_revoke(owner, owner, None, &Uuid::new_v4(), &file).is_ok());
     }
 
     #[test]
@@ -283,14 +246,9 @@ mod tests {
         let recipient = Uuid::new_v4();
         let file = Uuid::new_v4();
         let perm = SharePermission::Viewer;
-        assert!(check_share_revoke(
-            Uuid::new_v4(),
-            Caller::User(recipient),
-            Some(&perm),
-            &recipient,
-            &file
-        )
-        .is_ok());
+        assert!(
+            check_share_revoke(Uuid::new_v4(), recipient, Some(&perm), &recipient, &file).is_ok()
+        );
     }
 
     #[test]
@@ -299,9 +257,13 @@ mod tests {
         let file = Uuid::new_v4();
         let target = Uuid::new_v4();
         assert_eq!(
+            status(check_share_revoke(owner, target, None, &target, &file)),
+            Some(StatusCode::NOT_FOUND)
+        );
+        assert_eq!(
             status(check_share_revoke(
                 owner,
-                Caller::User(Uuid::new_v4()),
+                Uuid::new_v4(),
                 None,
                 &target,
                 &file
@@ -312,7 +274,7 @@ mod tests {
         assert_eq!(
             status(check_share_revoke(
                 owner,
-                Caller::User(Uuid::new_v4()),
+                Uuid::new_v4(),
                 Some(&perm),
                 &target,
                 &file
