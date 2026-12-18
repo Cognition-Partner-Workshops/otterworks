@@ -19,19 +19,22 @@ nope() { FAIL=$((FAIL+1)); echo "  FAIL - $1"; }
 check() { if [ "$2" = "$3" ]; then ok "$1"; else nope "$1 (expected '$3', got '$2')"; fi; }
 
 # ---- stubs -------------------------------------------------------------------
-declare -A ITEM_COUNT ITEM_SINCE ITEM_RUNNING ITEM_PERSIST
+declare -A ITEM_COUNT ITEM_SINCE ITEM_RUNNING ITEM_PERSIST ITEM_PIN
 declare -A NS_RUNNING NS_CHAOS METRIC
 SUSPENDED=""
 
 ctl_tenant_exists() { [ -n "${ITEM_COUNT[$1]+x}" ] || [ -n "${NS_RUNNING[otterworks-$1]+x}" ]; }
+# shellcheck disable=SC2329
 ctl_get() {
   local id="${1#TENANT#}"
   jq -n --arg c "${ITEM_COUNT[$id]:-}" --arg s "${ITEM_SINCE[$id]:-}" \
         --arg r "${ITEM_RUNNING[$id]:-}" --arg p "${ITEM_PERSIST[$id]:-}" \
+        --arg pin "${ITEM_PIN[$id]:-}" \
     '{Item: ({} + (if $c=="" then {} else {req_count:{N:$c}} end)
                 + (if $s=="" then {} else {idle_since:{N:$s}} end)
                 + (if $r=="" then {} else {was_running:{N:$r}} end)
-                + (if $p=="" then {} else {persistent:{BOOL:($p=="true")}} end))}'
+                + (if $p=="" then {} else {persistent:{BOOL:($p=="true")}} end)
+                + (if $pin=="" then {} else {pinned:{BOOL:($pin=="true")}} end))}'
 }
 ctl_audit() { :; }
 record_activity() { ITEM_COUNT["$1"]="$2"; ITEM_SINCE["$1"]="$3"; }
@@ -67,8 +70,8 @@ eval "$(sed -n '/^tenant_namespaces()/,/^}/p;/^suspend_idle_tenants()/,/^}/p' "$
 real_src="$(sed -n '/^ingress_request_counts()/,/^}/p' "${SCRIPT_DIR}/idle-suspend.sh")"
 
 reset_state() {
-  unset ITEM_COUNT ITEM_SINCE ITEM_RUNNING ITEM_PERSIST NS_RUNNING NS_CHAOS METRIC
-  declare -gA ITEM_COUNT=() ITEM_SINCE=() ITEM_RUNNING=() ITEM_PERSIST=() NS_RUNNING=() NS_CHAOS=() METRIC=()
+  unset ITEM_COUNT ITEM_SINCE ITEM_RUNNING ITEM_PERSIST ITEM_PIN NS_RUNNING NS_CHAOS METRIC
+  declare -gA ITEM_COUNT=() ITEM_SINCE=() ITEM_RUNNING=() ITEM_PERSIST=() ITEM_PIN=() NS_RUNNING=() NS_CHAOS=() METRIC=()
   SUSPENDED=""
   SUSPEND_RC=0
 }
@@ -191,6 +194,16 @@ seen_running main
 IDLE_AFTER_SECONDS=3600 suspend_idle_tenants >/dev/null 2>&1
 check "never suspends a persistent tenant" "${SUSPENDED# }" ""
 
+# A pinned tenant never expires, but it is not the reference environment: it
+# must still idle to zero, or pinning a dozen demo skins would keep them all
+# billing around the clock.
+reset_state
+NS_RUNNING[otterworks-bank]=13; METRIC[otterworks-bank]=100
+ITEM_COUNT[bank]=100; ITEM_SINCE[bank]=${STALE}; ITEM_PIN[bank]=true
+seen_running bank
+IDLE_AFTER_SECONDS=3600 suspend_idle_tenants >/dev/null 2>&1
+check "still suspends a pinned tenant" "${SUSPENDED# }" "bank"
+
 # ...and the exemption is the flag, not the id: an ordinary tenant that happens
 # to be idle alongside it is still suspended in the same pass.
 reset_state
@@ -264,6 +277,7 @@ INGRESS_METRICS_URL="http://ingress-metrics.test/metrics"
 # shellcheck disable=SC2034
 INGRESS_NAMESPACE="ingress-nginx"
 CURL_BODY=""; CURL_RC=0
+# shellcheck disable=SC2329
 curl() { [ "${CURL_RC}" -eq 0 ] || return "${CURL_RC}"; printf '%s' "${CURL_BODY}"; }
 
 CURL_BODY='nginx_ingress_controller_requests{namespace="otterworks-a",path="/"} 12
@@ -288,5 +302,28 @@ CURL_RC=7; CURL_BODY=""
 real_counts >/dev/null 2>&1
 check "still reports failure when the scrape cannot be made" "$?" "1"
 
+eval "$(sed -n '/^park_idle_node()/,/^}/p' "${SCRIPT_DIR}/idle-suspend.sh")"
+test_k3s_parking() {
+  local PASS=0 FAIL=0
+  local -x REPO_ROOT=/unused CONTROL_TABLE='test' AWS_REGION=us-east-1
+  CUR_SAMPLE='process_start_time_seconds 100
+traefik_entrypoint_requests_total{entrypoint="websecure"} 4'
+  idle_log() { :; }
+  curl() { printf '%s\n' "$CUR_SAMPLE"; }
+  ctl_get() { printf '{"Item":{"sample":{"S":"%s"},"idle_since":{"N":"%s"}}}\n' "$PREVIOUS" "$STALE"; }
+  aws() { printf 'baseline\n' >&2; }
+  /unused/scripts/node.sh() { printf '%s\n' "$*"; }
+  PREVIOUS=100:4
+  check "parks the node when the same Traefik sample remains idle" "$(IDLE_AFTER_SECONDS=3600 park_idle_node | tail -1)" "stop --no-wait"
+  check "uses the EC2 permission probe in dry-run mode" "$(IDLE_AFTER_SECONDS=3600 K3S_IDLE_DRY_RUN=true park_idle_node)" "stop --dry-run"
+  PREVIOUS=99:4
+  check "restarts the idle clock when Traefik restarts" "$(IDLE_AFTER_SECONDS=3600 park_idle_node 2>&1)" "baseline"
+  CUR_SAMPLE='process_start_time_seconds 100'
+  IDLE_AFTER_SECONDS=3600 park_idle_node
+  check "does not park when ingress counters are absent" "$?" "1"
+  echo "k3s idle parking: ${PASS} passed, ${FAIL} failed"
+  [ "${FAIL}" -eq 0 ]
+}
+test_k3s_parking || exit 1
 echo "${PASS} passed, ${FAIL} failed"
 [ "${FAIL}" -eq 0 ]
