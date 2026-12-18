@@ -29,6 +29,26 @@ the `webkit-iphone` project and its mock/Vite servers. Without this switch the
 configuration exposes only Chromium and the original web server; existing
 Chromium tests and CI commands stay separate.
 
+## Simulator memory regression
+
+From `frontend/client-app`, select a booted simulator and use a new bundle path:
+
+```sh
+xcrun simctl list devices booted
+IOS_DESTINATION='platform=iOS Simulator,id=<UDID>' \
+  mobile/ios/scripts/run-ui-tests.sh --memory -resultBundlePath "$HOME/otterworks-memory.xcresult"
+```
+
+Set `IOS_SKIP_NPM_CI=1` only if dependencies are already installed. The
+mock-backed test samples launch, sign-in, and 12 Files → document editor →
+Documents cycles without restarting the app. The `.xcresult` includes XCTest's
+app memory metric; the `MEMORY` log lines show sampled physical-footprint peaks
+and return checkpoints in MiB for the app alone and the sum of the app and its
+WebKit helper processes. The test fails above 100/256 MiB peak or 24/48 MiB
+growth at any return compared with the first return (app/app-plus-WebKit).
+These are simulator regression budgets, not hardware limits. The native
+`leaks` scan runs when available and does not inspect the WebKit JavaScript heap.
+
 ## Adding a flow
 
 * Extend `AppUITestCase` in `App/AppUITests/AppUITests.swift`; use `login()`,

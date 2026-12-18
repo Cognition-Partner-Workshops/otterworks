@@ -82,6 +82,7 @@ export function CollaborativeEditor({ documentId, initialContent, onUpdate }: Co
 
     return () => {
       wsProvider.destroy();
+      wsProvider.awareness.destroy();
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
     };
   }, [documentId, ydoc]);

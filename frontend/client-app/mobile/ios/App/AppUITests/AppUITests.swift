@@ -52,6 +52,11 @@ class AppUITestCase: XCTestCase {
     }
 
     override func setUpWithError() throws {
+        try prepareForLaunch()
+        launchToSignIn()
+    }
+
+    func prepareForLaunch() throws {
         continueAfterFailure = false
         app.terminate()
         let done = expectation(description: "Reset mock")
@@ -64,6 +69,9 @@ class AppUITestCase: XCTestCase {
         }.resume()
         wait(for: [done], timeout: 10)
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    func launchToSignIn() {
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         if app.links["Sign In"].firstMatch.waitForExistence(timeout: 3) {
