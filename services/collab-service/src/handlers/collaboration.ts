@@ -34,6 +34,7 @@ export interface CollaborationDeps {
 
 export class CollaborationManager {
   private documents: Map<string, Y.Doc> = new Map();
+  private reconnectSnapshots = new Map<Y.Doc, string>();
   private documentInitPromises: Map<string, Promise<Y.Doc>> = new Map();
   private cleaningUp: Set<string> = new Set();
   private commentAuthors: Map<string, Map<string, string>> = new Map();
@@ -162,10 +163,15 @@ export class CollaborationManager {
 
       // Sync document state to joining client
       const syncStart = Date.now();
-      const state = Y.encodeStateAsUpdate(doc);
+      const cacheEnabled = process.env.COLLAB_RECONNECT_CACHE === 'true';
+      let state = cacheEnabled ? this.reconnectSnapshots.get(doc) : undefined;
+      if (state === undefined) {
+        state = Buffer.from(Y.encodeStateAsUpdate(doc)).toString('base64');
+        if (cacheEnabled) this.reconnectSnapshots.set(doc, state);
+      }
       socket.emit('sync-document', {
         documentId,
-        state: Buffer.from(state).toString('base64'),
+        state,
       });
       metrics.documentSyncDuration.observe((Date.now() - syncStart) / 1000);
 
@@ -240,6 +246,7 @@ export class CollaborationManager {
       try {
         const updateBytes = Buffer.from(update, 'base64');
         Y.applyUpdate(doc, new Uint8Array(updateBytes));
+        this.reconnectSnapshots.delete(doc);
       } catch (err) {
         logger.error({ err, documentId, socketId: socket.id }, 'crdt_apply_failed');
         socket.emit('document-update-error', {

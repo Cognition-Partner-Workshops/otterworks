@@ -61,6 +61,14 @@ rather than being pointed at a URL:
   compose port is a developer's own host, a chart that publishes its own ingress
   is the public internet.
 
+- **`DAST-TLS-NO-PQ-KEY-EXCHANGE`** is the one probe that speaks below HTTP. It
+  sends a TLS 1.3 ClientHello that lists `X25519MLKEM768` (the post-quantum
+  hybrid) ahead of the classical groups with no key share, and reads which group
+  the server names in its HelloRetryRequest. A classical group is `vulnerable`
+  — not because anything can break it today, but because traffic recorded now
+  can be decrypted later — and it is graded `low` for that reason. A plaintext
+  target such as the local stack has no key exchange and reports `inconclusive`.
+
 ## The verification loop
 
 Each probe returns one of `vulnerable` / `secure` / `inconclusive`.

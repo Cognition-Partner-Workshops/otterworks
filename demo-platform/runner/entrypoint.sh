@@ -16,10 +16,10 @@
 #      and appends AUDIT events.
 #
 # Environment (control-plane metadata; NON-secret):
-#   OP            deploy | teardown | inject | reset | reap        (required)
-#   TENANT_ID     attendee id (required for deploy/teardown/inject/reset)
+#   OP            deploy | teardown | inject | reset | wake | reap (required)
+#   TENANT_ID     attendee id (required for deploy/teardown/inject/reset/wake)
 #   TIER          A | B                                            (default A)
-#   TTL           e.g. 8h, 30m, 2d, or `never` for a perpetual tenant (default 8h)
+#   TTL           e.g. 8h, 30m, 2d, or `never` for a perpetual tenant (default 72h)
 #   REDEPLOY      true when deploying over a live tenant (CD)   (default unset)
 #   IMAGE_TAG     optional pinned image tag
 #   HOST_SUFFIX   ingress host suffix              (default demo.otterworks.app)
@@ -46,7 +46,7 @@ AWS_REGION="${AWS_REGION:-us-east-1}"
 EKS_CLUSTER="${EKS_CLUSTER:-otterworks-dev}"
 HOST_SUFFIX="${HOST_SUFFIX:-demo.otterworks.app}"
 TIER="${TIER:-A}"
-TTL="${TTL:-8h}"
+TTL="${TTL:-72h}"
 OP="${OP:-}"
 
 log()  { echo "[runner] $*"; }
@@ -190,13 +190,20 @@ run_reset() {
   log "reset complete for ${TENANT_ID}"
 }
 
+run_wake() {
+  [ -n "${TENANT_ID:-}" ] || die "OP=wake requires TENANT_ID"
+  "${REPO_DIR}/scripts/tenant-scale.sh" "${TENANT_ID}" up
+  ctl_audit "${TENANT_ID}" wake "scaled deployments to 1"
+  log "woke ${TENANT_ID}"
+}
+
 run_reap() {
   log "delegating to reaper v2"
   exec "${REPO_DIR}/demo-platform/reaper/reaper.sh"
 }
 
 main() {
-  [ -n "${OP}" ] || die "OP is required (deploy|teardown|inject|reset|reap)"
+  [ -n "${OP}" ] || die "OP is required (deploy|teardown|inject|reset|wake|reap)"
   command -v aws >/dev/null || die "aws CLI not found in image"
   command -v jq  >/dev/null || die "jq not found in image"
 
@@ -211,17 +218,16 @@ main() {
   # kubectl/helm auth: in-cluster use the pod ServiceAccount + RBAC (auth'ing as
   # the IRSA IAM role would require an aws-auth mapping this cluster lacks); only
   # write a kubeconfig when running standalone.
-  if [ -z "${KUBERNETES_SERVICE_HOST:-}" ]; then
-    aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}" >/dev/null 2>&1 || true
-  fi
+  tenant_kubeconfig
 
   case "${OP}" in
     deploy)   run_deploy ;;
     teardown) run_teardown ;;
     inject)   run_inject ;;
     reset)    run_reset ;;
+    wake)     run_wake ;;
     reap)     run_reap ;;
-    *)        die "unknown OP '${OP}' (deploy|teardown|inject|reset|reap)" ;;
+    *)        die "unknown OP '${OP}' (deploy|teardown|inject|reset|wake|reap)" ;;
   esac
 }
 
