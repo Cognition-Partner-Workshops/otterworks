@@ -51,8 +51,8 @@ def _get_jwt_secret() -> str:
 def _extract_user_id(request: Request) -> UUID | None:
     """Extract user ID from the Authorization JWT."""
     auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        token = auth_header[len("Bearer "):]
+    scheme, _, token = (auth_header or "").partition(" ")
+    if scheme.lower() == "bearer" and token:
         secret = _get_jwt_secret()
         if secret:
             try:
@@ -85,12 +85,17 @@ def _ensure_owner(document: object, user_id: UUID) -> None:
         raise HTTPException(status_code=403, detail="Access denied")
 
 
+def _resolve_caller(request: Request) -> UUID | None:
+    if "Authorization" in request.headers or "X-User-ID" in request.headers:
+        return _require_user_id(request)
+    return None
+
+
 def _resolve_owner(requested_owner: UUID | None, caller_id: UUID | None) -> UUID | None:
     """An authenticated caller may only act as itself; naming anyone else is denied.
 
-    A request with no caller identity can only come from inside the network (the
-    gateway rejects unauthenticated traffic), e.g. the search-service reindexer, so
-    it keeps addressing owners explicitly.
+    The gateway requires authentication. Direct calls without credentials are
+    retained for compatibility with internal consumers such as the reindexer.
     """
     if caller_id is None:
         return requested_owner
@@ -102,7 +107,7 @@ def _resolve_owner(requested_owner: UUID | None, caller_id: UUID | None) -> UUID
 
 
 def _require_owner(requested_owner: UUID | None, request: Request) -> UUID:
-    owner_id = _resolve_owner(requested_owner, _extract_user_id(request))
+    owner_id = _resolve_owner(requested_owner, _resolve_caller(request))
     if owner_id is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -163,7 +168,7 @@ async def search_documents(
     await _maybe_inject_latency()
     service = DocumentService(db)
     items, total = await service.search(
-        q, owner_id=_extract_user_id(request), page=page, size=size
+        q, owner_id=_resolve_caller(request), page=page, size=size
     )
     return DocumentListResponse(
         items=items,
@@ -208,7 +213,7 @@ async def _do_list_documents(
     db: AsyncSession,
 ) -> DocumentListResponse:
     await _maybe_inject_latency()
-    owner_id = _resolve_owner(owner_id, _extract_user_id(request))
+    owner_id = _resolve_owner(owner_id, _resolve_caller(request))
     service = DocumentService(db)
     items, total = await service.list_documents(
         owner_id=owner_id, folder_id=folder_id, page=page, size=size
@@ -235,7 +240,7 @@ async def _do_filter_documents(
     db: AsyncSession,
 ) -> DocumentListResponse:
     await _maybe_inject_latency()
-    owner_id = _resolve_owner(owner_id, _extract_user_id(request))
+    owner_id = _resolve_owner(owner_id, _resolve_caller(request))
     repo = DocumentQueryRepository(db)
     filters = {
         "owner_id": str(owner_id) if owner_id else None,

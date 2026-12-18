@@ -49,12 +49,12 @@ async def test_list_returns_only_the_callers_documents(client: AsyncClient, para
     me, other = uuid.uuid4(), uuid.uuid4()
     await _create(client, me, "Mine")
     await _create(client, other, "Mine too, but not yours")
-    for extra in ({}, {"owner_id": str(me)}):
-        resp = await client.get(
-            "/api/v1/documents/", params={**params, **extra}, headers=auth_header(me)
-        )
-        assert resp.status_code == 200
-        assert [item["title"] for item in resp.json()["items"]] == ["Mine"]
+    for path in ("/api/v1/documents/", "/api/v1/documents"):
+        for extra in ({}, {"owner_id": str(me)}):
+            resp = await client.get(path, params={**params, **extra}, headers=auth_header(me))
+            assert resp.status_code == 200
+            assert resp.json()["total"] == 1
+            assert [item["title"] for item in resp.json()["items"]] == ["Mine"]
 
 
 @pytest.mark.asyncio
@@ -62,8 +62,6 @@ async def test_list_returns_only_the_callers_documents(client: AsyncClient, para
 async def test_list_without_identity_is_an_internal_call_that_names_the_owner(
     client: AsyncClient, params
 ):
-    """No caller identity only happens in-network (the gateway rejects it), e.g. the
-    search-service reindexer; those calls keep addressing owners explicitly."""
     owner, other = uuid.uuid4(), uuid.uuid4()
     await _create(client, owner, "Doc")
     await _create(client, other, "Doc")
@@ -72,6 +70,39 @@ async def test_list_without_identity_is_an_internal_call_that_names_the_owner(
     )
     assert resp.status_code == 200
     assert [item["owner_id"] for item in resp.json()["items"]] == [str(owner)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/api/v1/documents/", "/api/v1/documents"])
+async def test_direct_list_preserves_bulk_reindex(client: AsyncClient, path):
+    first, second = uuid.uuid4(), uuid.uuid4()
+    await _create(client, first, "First")
+    await _create(client, second, "Second")
+
+    resp = await client.get(path)
+    assert resp.status_code == 200
+    assert resp.json()["total"] == 2
+    assert {item["owner_id"] for item in resp.json()["items"]} == {str(first), str(second)}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("path", "params"),
+    [
+        ("/api/v1/documents/", {}),
+        ("/api/v1/documents/", {"title": "Private"}),
+        ("/api/v1/documents", {}),
+        ("/api/v1/documents", {"title": "Private"}),
+        ("/api/v1/documents/search", {"q": "Private"}),
+    ],
+)
+async def test_invalid_credentials_are_not_an_internal_call(client: AsyncClient, path, params):
+    owner = uuid.uuid4()
+    await _create(client, owner, "Private")
+
+    for headers in ({"Authorization": "Bearer invalid"}, {"X-User-ID": str(owner)}):
+        resp = await client.get(path, params=params, headers=headers)
+        assert resp.status_code == 401
 
 
 # ---- search ----
@@ -95,9 +126,12 @@ async def test_search_returns_the_callers_matches(client: AsyncClient):
     mine = await _create(client, me, "Merger plan")
     await _create(client, other, "Merger plan")
     resp = await client.get(
-        "/api/v1/documents/search", params={"q": "Merger"}, headers=auth_header(me)
+        "/api/v1/documents/search",
+        params={"q": "Merger"},
+        headers={"Authorization": auth_header(me)["Authorization"].replace("Bearer", "bearer", 1)},
     )
     assert resp.status_code == 200
+    assert resp.json()["total"] == 1
     assert [item["id"] for item in resp.json()["items"]] == [mine["id"]]
 
 
