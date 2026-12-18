@@ -175,8 +175,11 @@ class AppClient:
             yield session
 
         app.dependency_overrides[get_db] = _override_get_db
+        backend_token = os.environ.setdefault("GATEWAY_BACKEND_TOKEN", "fixture-backend-token")
         self._client_ctx = AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://fixture"
+            transport=ASGITransport(app=app),
+            base_url="http://fixture",
+            headers={"X-Gateway-Backend-Token": backend_token},
         )
         return await self._client_ctx.__aenter__()
 
