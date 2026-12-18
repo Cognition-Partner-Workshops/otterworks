@@ -180,6 +180,8 @@ public class CsvReportGeneratorTest {
 
         assertTrue("File name should contain sanitized report name",
                 csv.getName().startsWith("monthly_security_audit_"));
+        assertTrue("File name should contain the report ID",
+                csv.getName().startsWith("monthly_security_audit_" + report.getId() + "_"));
     }
 
     // ---- Helpers ----

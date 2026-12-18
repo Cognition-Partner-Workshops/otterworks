@@ -136,6 +136,8 @@ public class PdfReportGeneratorTest {
 
         assertTrue("File name should contain sanitized report name",
                 pdf.getName().startsWith("quarterly_audit_summary_"));
+        assertTrue("File name should contain the report ID",
+                pdf.getName().startsWith("quarterly_audit_summary_" + report.getId() + "_"));
     }
 
     // ---- Helpers ----

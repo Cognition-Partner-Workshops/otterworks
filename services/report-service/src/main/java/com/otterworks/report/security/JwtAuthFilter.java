@@ -22,23 +22,18 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * Resolves the caller of a report request.
  *
- * With {@code otterworks.jwt.secret} configured (the JWT_SECRET shared with auth-service
- * and the gateway) the bearer token is verified here and the identity and roles come from
- * its claims, so a forwarded or spoofed X-User-ID header is never trusted on its own.
- * Without a secret the service can only run behind the gateway, which validates the token
- * and sets X-User-ID; that header is then the identity and carries no admin role.
+ * Identity and roles come from an access token verified with the JWT_SECRET shared
+ * with auth-service and the gateway. Without the secret no caller is authenticated.
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtAuthFilter.class);
 
-    static final String USER_ID_HEADER = "X-User-ID";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String ROLE_PREFIX = "ROLE_";
 
@@ -53,19 +48,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        UsernamePasswordAuthenticationToken authentication = resolveCaller(request);
+        UsernamePasswordAuthenticationToken authentication = key == null
+                ? null : fromBearerToken(request.getHeader("Authorization"));
         if (authentication != null) {
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
         filterChain.doFilter(request, response);
-    }
-
-    private UsernamePasswordAuthenticationToken resolveCaller(HttpServletRequest request) {
-        if (key != null) {
-            return fromBearerToken(request.getHeader("Authorization"));
-        }
-        return fromGatewayHeader(request.getHeader(USER_ID_HEADER));
     }
 
     private UsernamePasswordAuthenticationToken fromBearerToken(String authorizationHeader) {
@@ -111,24 +100,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     /** Identity values end up in log lines; strip anything that could forge a log entry. */
     private static String sanitize(String value) {
         return value.trim().replaceAll("[\\r\\n]", "");
-    }
-
-    private UsernamePasswordAuthenticationToken fromGatewayHeader(String userId) {
-        String callerId;
-        try {
-            callerId = requireText(userId, USER_ID_HEADER);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        return new UsernamePasswordAuthenticationToken(callerId, null,
-                Collections.singletonList(new SimpleGrantedAuthority(ROLE_PREFIX + "USER")));
-    }
-
-    private static String requireText(String value, String what) {
-        if (!StringUtils.hasText(value)) {
-            throw new IllegalArgumentException(what + " is missing");
-        }
-        return sanitize(value);
     }
 
     private static List<GrantedAuthority> authoritiesFrom(Claims claims) {

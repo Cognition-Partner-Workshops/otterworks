@@ -252,6 +252,8 @@ public class ExcelReportGeneratorTest {
 
         assertTrue("File name should contain sanitized report name",
                 xlsx.getName().startsWith("weekly_file_usage_stats_"));
+        assertTrue("File name should contain the report ID",
+                xlsx.getName().startsWith("weekly_file_usage_stats_" + report.getId() + "_"));
     }
 
     // ---- Helpers ----

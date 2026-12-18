@@ -1,11 +1,10 @@
 package com.otterworks.report.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.otterworks.report.JwtTestTokens;
 import com.otterworks.report.model.ReportCategory;
 import com.otterworks.report.model.ReportRequest;
 import com.otterworks.report.model.ReportType;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,12 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
+import static com.otterworks.report.JwtTestTokens.token;
 import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -41,10 +39,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "otterworks.jwt.secret=" + ReportAuthorizationJwtTest.SECRET)
+@TestPropertySource(properties = "otterworks.jwt.secret=" + JwtTestTokens.SECRET)
 public class ReportAuthorizationJwtTest {
 
-    static final String SECRET = "report-service-test-jwt-secret-0123456789abcdef";
     private static final String WRONG_SECRET = "report-service-wrong-jwt-secret-0123456789abcdef";
 
     private static final String OWNER = "owner-user-1";
@@ -125,7 +122,7 @@ public class ReportAuthorizationJwtTest {
         mockMvc.perform(get("/api/v1/reports/" + id).header("Authorization", "Bearer " + forged))
                 .andExpect(status().isUnauthorized());
 
-        String refresh = token(OWNER, Arrays.asList("user"), SECRET, "refresh");
+        String refresh = token(OWNER, Arrays.asList("user"), JwtTestTokens.SECRET, "refresh");
         mockMvc.perform(get("/api/v1/reports/" + id).header("Authorization", "Bearer " + refresh))
                 .andExpect(status().isUnauthorized());
 
@@ -137,20 +134,7 @@ public class ReportAuthorizationJwtTest {
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder builder, String userId, String... roles) {
         List<String> roleList = roles.length == 0 ? Arrays.asList("user") : Arrays.asList(roles);
-        return builder.header("Authorization", "Bearer " + token(userId, roleList, SECRET, "access"));
-    }
-
-    private static String token(String subject, List<String> roles, String secret, String type) {
-        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        Date now = new Date();
-        return Jwts.builder()
-                .subject(subject)
-                .claim("roles", roles)
-                .claim("type", type)
-                .issuedAt(now)
-                .expiration(new Date(now.getTime() + 60_000L))
-                .signWith(key)
-                .compact();
+        return builder.header("Authorization", "Bearer " + token(userId, roleList, JwtTestTokens.SECRET, "access"));
     }
 
     private Long createAs(String userId, String name) throws Exception {

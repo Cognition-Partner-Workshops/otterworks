@@ -11,6 +11,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -45,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = "otterworks.jwt.secret=" + JwtTestTokens.SECRET)
 public class ReportServiceTest {
 
     @Autowired
@@ -73,7 +75,7 @@ public class ReportServiceTest {
         request.setDateTo(new Date());
 
         mockMvc.perform(post("/api/v1/reports")
-                        .header("X-User-ID", "test-user-001")
+                        .header("Authorization", JwtTestTokens.bearer("test-user-001"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted())
@@ -94,7 +96,7 @@ public class ReportServiceTest {
         request.setRequestedBy("test-user-002");
 
         mockMvc.perform(post("/api/v1/reports")
-                        .header("X-User-ID", "test-user-002")
+                        .header("Authorization", JwtTestTokens.bearer("test-user-002"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted())
@@ -110,7 +112,7 @@ public class ReportServiceTest {
         request.setRequestedBy("test-user-003");
 
         mockMvc.perform(post("/api/v1/reports")
-                        .header("X-User-ID", "test-user-003")
+                        .header("Authorization", JwtTestTokens.bearer("test-user-003"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted())
@@ -119,14 +121,14 @@ public class ReportServiceTest {
 
     @Test
     public void getReportNotFoundShouldReturn404() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/99999").header("X-User-ID", "test-user-001"))
+        mockMvc.perform(get("/api/v1/reports/99999").header("Authorization", JwtTestTokens.bearer("test-user-001")))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     public void listReportsShouldReturnEmptyList() throws Exception {
         mockMvc.perform(get("/api/v1/reports")
-                        .header("X-User-ID", "nonexistent-user")
+                        .header("Authorization", JwtTestTokens.bearer("nonexistent-user"))
                         .param("userId", "nonexistent-user"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reports").isArray())
@@ -142,7 +144,7 @@ public class ReportServiceTest {
         // Missing reportName — should fail validation
 
         mockMvc.perform(post("/api/v1/reports")
-                        .header("X-User-ID", "test-user")
+                        .header("Authorization", JwtTestTokens.bearer("test-user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -150,7 +152,7 @@ public class ReportServiceTest {
 
     @Test
     public void downloadNonExistentReportShouldReturn404() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/99999/download").header("X-User-ID", "test-user-001"))
+        mockMvc.perform(get("/api/v1/reports/99999/download").header("Authorization", JwtTestTokens.bearer("test-user-001")))
                 .andExpect(status().isNotFound());
     }
 }
