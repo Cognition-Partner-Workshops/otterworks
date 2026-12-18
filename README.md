@@ -18,6 +18,8 @@ Individual service development may also require the language toolchains listed i
 make infra-up
 
 # Start all application services (builds images on first run)
+# Generate once and reuse for this local stack.
+export GATEWAY_BACKEND_TOKEN="$(openssl rand -hex 32)"
 make up
 
 # Open the app
@@ -29,8 +31,17 @@ Or without Make:
 
 ```bash
 docker compose -f docker-compose.infra.yml up -d
+export GATEWAY_BACKEND_TOKEN="$(openssl rand -hex 32)"
 docker compose -f docker-compose.infra.yml -f docker-compose.yml up -d --build
 ```
+
+Application backends are only reachable through the gateway by default.
+For local debugging, append `-f docker-compose.backend-dev.yml` to the Compose
+file arguments to publish their ports on loopback. File and search API requests
+and document collection reads still require backend authentication. For manual
+Helm installs, configure the same randomly generated `secrets.GATEWAY_BACKEND_TOKEN`
+in the gateway, document, file, and search charts (and admin for its chaos probes).
+The tenant and dev scripts configure it for you.
 
 On first run, `scripts/init-db.sql` creates the required Postgres databases and `scripts/localstack-init.sh` provisions S3 buckets, SQS queues, SNS topics, and DynamoDB tables in LocalStack automatically.
 

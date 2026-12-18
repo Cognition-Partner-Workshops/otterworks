@@ -15,6 +15,7 @@ from app.middleware import request_log
 from app.models.document import Comment, Document, DocumentVersion, Template  # noqa: F401
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+TEST_BACKEND_TOKEN = "document-backend-test-token"
 
 engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestingSessionLocal = async_sessionmaker(
@@ -45,13 +46,20 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 @pytest.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+async def client(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> AsyncGenerator[AsyncClient, None]:
     async def _override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = _override_get_db
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    monkeypatch.setenv("GATEWAY_BACKEND_TOKEN", TEST_BACKEND_TOKEN)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"X-Gateway-Backend-Token": TEST_BACKEND_TOKEN},
+    ) as ac:
         yield ac
     app.dependency_overrides.clear()
 

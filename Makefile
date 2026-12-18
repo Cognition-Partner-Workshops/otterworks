@@ -94,9 +94,9 @@ logs: ## Tail logs for all services
 # where they would clash with the dev servers on ports 3000/4200.
 
 COMPOSE := docker compose -f docker-compose.infra.yml -f docker-compose.yml
-# Collab websocket as exposed by docker-compose (host port 8084); source builds
+# Collab websocket as exposed by the Compose gateway (host port 8080); source builds
 # otherwise default to :8085, which only matches the k8s dev environment.
-COLLAB_WS_URL := ws://localhost:8084
+COLLAB_WS_URL := ws://localhost:8080
 
 dev-backend: ## Start the Dockerized backend (all services except the frontend containers)
 	$(COMPOSE) up -d $$($(COMPOSE) config --services | grep -vE '^(web-app|admin-dashboard)$$')
@@ -119,6 +119,7 @@ workbench-down: ## Stop and remove the Workbench container
 	$(COMPOSE) stop workbench && $(COMPOSE) rm -f workbench
 
 dev-android: dev-backend ## Build the web bundle and run the Android app on an emulator/device
+	$(COMPOSE) -f docker-compose.backend-dev.yml up -d collab-service
 	cd frontend/client-app && { [ -d node_modules ] || npm ci; } && \
 		VITE_COLLAB_WS_URL=ws://10.0.2.2:8084 npm run build && \
 		npx cap sync android && npx cap run android

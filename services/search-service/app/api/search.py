@@ -6,7 +6,7 @@ import os
 
 import redis as redis_lib
 import structlog
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from app.api.health import SEARCH_COUNT
 from app.services.meilisearch_client import MeiliSearchService, get_search_analytics
@@ -56,7 +56,7 @@ def search_documents() -> tuple:
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid page or size parameter"}), 400
     doc_type = request.args.get("type")
-    owner_id = request.headers.get("X-User-ID", "").strip() or None
+    owner_id = g.get("gateway_user_id")
 
     if not query:
         return jsonify({"error": "Query parameter 'q' is required"}), 400
@@ -127,7 +127,7 @@ def advanced_search() -> tuple:
 
     query = data.get("q")
     doc_type = data.get("type")
-    owner_id = request.headers.get("X-User-ID", "").strip() or None
+    owner_id = g.get("gateway_user_id")
     tags = data.get("tags")
     date_from = data.get("date_from")
     date_to = data.get("date_to")

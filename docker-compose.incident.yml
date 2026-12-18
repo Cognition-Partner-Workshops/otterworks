@@ -16,6 +16,8 @@
 
 services:
   document-service:
+    ports:
+    - 127.0.0.1:8083:8083
     environment:
       DOC_SVC_OTEL_ENABLED: 'true'
       DOC_SVC_REQUEST_LOG_DIR: /var/log/otterworks/document-service

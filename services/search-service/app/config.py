@@ -40,9 +40,10 @@ class AuthConfig:
     service_token: str = field(
         default_factory=lambda: os.getenv("SEARCH_SERVICE_TOKEN", "")
     )
-    require_auth: bool = field(
-        default_factory=lambda: os.getenv("REQUIRE_AUTH", "true").lower() == "true"
+    gateway_token: str = field(
+        default_factory=lambda: os.getenv("GATEWAY_BACKEND_TOKEN", "")
     )
+    require_auth: bool = True
 
 
 @dataclass(frozen=True)

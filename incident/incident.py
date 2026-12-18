@@ -151,6 +151,15 @@ def bearer(user_id: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def document_headers(user_id: str, url: str) -> dict[str, str]:
+    headers = bearer(user_id)
+    if httpx.URL(url).host in {"localhost", "127.0.0.1", "::1"}:
+        token = os.environ.get("GATEWAY_BACKEND_TOKEN")
+        if token:
+            headers["X-Gateway-Backend-Token"] = token
+    return headers
+
+
 def log(msg: str) -> None:
     print(f"[incident {datetime.now(UTC).strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -589,8 +598,8 @@ async def seed(cat: dict[str, Any]) -> dict[str, int]:
     cfg = cat["seed"]
     owner = cfg["owner_id"]
     rng = random.Random(cfg["random_seed"])
-    headers = bearer(owner)
     url = base_url(cat)
+    headers = document_headers(owner, url)
     created = versions = 0
     async with httpx.AsyncClient(base_url=url, headers=headers, timeout=60) as client:
         # title -> (id, current version). A document whose version count is short
@@ -716,7 +725,8 @@ async def _drive(
         return
     name, prof = next(iter(profiles.items()))
     owner = cat["seed"]["owner_id"]
-    headers = bearer(owner)
+    url = base_url(cat)
+    headers = document_headers(owner, url)
     rps = float(prof["rps"]) * scale
     concurrency = max(1, round(int(prof["concurrency"]) * scale))
     stats = Stats()
@@ -729,7 +739,7 @@ async def _drive(
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, _stop)
 
-    async with httpx.AsyncClient(base_url=base_url(cat), headers=headers, timeout=30) as client:
+    async with httpx.AsyncClient(base_url=url, headers=headers, timeout=30) as client:
         # (id, title) so an edit keeps the document's own title; the seed is
         # idempotent on title and a renamed fixture would be re-created.
         docs: list[tuple[str, str]] = []

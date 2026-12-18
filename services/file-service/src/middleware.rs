@@ -1,14 +1,96 @@
+use actix_web::body::{EitherBody, MessageBody};
 use actix_web::dev::{Service, ServiceRequest, ServiceResponse, Transform};
-use actix_web::Error;
+use actix_web::{middleware::Next, web, Error, HttpResponse};
 use futures_util::future::{ok, LocalBoxFuture, Ready};
-use std::task::{Context, Poll};
-use uuid::Uuid;
-
 use lazy_static::lazy_static;
 use prometheus::{
     register_histogram_vec, register_int_counter_vec, Encoder, HistogramVec, IntCounterVec,
     TextEncoder,
 };
+use std::task::{Context, Poll};
+use subtle::ConstantTimeEq;
+use uuid::Uuid;
+
+pub struct BackendAuth(pub String);
+
+pub async fn require_backend_auth<B: MessageBody>(
+    req: ServiceRequest,
+    next: Next<B>,
+) -> Result<ServiceResponse<EitherBody<B>>, Error> {
+    let authorized = req
+        .app_data::<web::Data<BackendAuth>>()
+        .is_some_and(|auth| {
+            !auth.0.is_empty()
+                && req
+                    .headers()
+                    .get("X-Gateway-Backend-Token")
+                    .is_some_and(|header| bool::from(auth.0.as_bytes().ct_eq(header.as_bytes())))
+        });
+    if !authorized {
+        return Ok(req
+            .into_response(HttpResponse::Unauthorized().finish())
+            .map_into_right_body());
+    }
+    Ok(next.call(req).await?.map_into_left_body())
+}
+
+#[cfg(test)]
+mod auth_tests {
+    use super::*;
+    use actix_web::{http::StatusCode, middleware::from_fn, test, App, HttpRequest};
+
+    #[actix_rt::test]
+    async fn file_routes_require_authenticated_backend_identity() {
+        for (configured, supplied, expected) in [
+            ("backend-test-token", None, StatusCode::UNAUTHORIZED),
+            (
+                "backend-test-token",
+                Some("wrong"),
+                StatusCode::UNAUTHORIZED,
+            ),
+            ("", Some(""), StatusCode::UNAUTHORIZED),
+            (
+                "backend-test-token",
+                Some("backend-test-token"),
+                StatusCode::OK,
+            ),
+        ] {
+            let app = test::init_service(
+                App::new()
+                    .app_data(web::Data::new(BackendAuth(configured.into())))
+                    .service(
+                        web::scope("/api/v1/files")
+                            .wrap(from_fn(require_backend_auth))
+                            .route(
+                                "",
+                                web::get().to(|req: HttpRequest| async move {
+                                    HttpResponse::Ok().body(
+                                        req.headers()
+                                            .get("X-User-ID")
+                                            .unwrap()
+                                            .to_str()
+                                            .unwrap()
+                                            .to_owned(),
+                                    )
+                                }),
+                            ),
+                    ),
+            )
+            .await;
+            let mut request = test::TestRequest::get()
+                .uri("/api/v1/files")
+                .insert_header(("X-User-ID", "test-user"));
+            if let Some(token) = supplied {
+                request = request.insert_header(("X-Gateway-Backend-Token", token));
+            }
+            let response = test::call_service(&app, request.to_request()).await;
+            assert_eq!(response.status(), expected);
+            if expected == StatusCode::OK {
+                assert_eq!(test::read_body(response).await, "test-user");
+            }
+        }
+    }
+}
 
 lazy_static! {
     pub static ref HTTP_REQUESTS_TOTAL: IntCounterVec = register_int_counter_vec!(

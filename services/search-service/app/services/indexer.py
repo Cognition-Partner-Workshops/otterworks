@@ -19,8 +19,9 @@ FETCH_TIMEOUT = 30
 class Indexer:
     """Handles document and file indexing into MeiliSearch."""
 
-    def __init__(self, search_service: MeiliSearchService) -> None:
+    def __init__(self, search_service: MeiliSearchService, gateway_token: str = "") -> None:
         self.search = search_service
+        self.gateway_token = gateway_token
 
     def index_document(self, payload: dict[str, Any]) -> dict[str, str]:
         """Validate and index a document.
@@ -102,8 +103,7 @@ class Indexer:
         )
         return result
 
-    @staticmethod
-    def _fetch_all_documents() -> list[dict[str, Any]]:
+    def _fetch_all_documents(self) -> list[dict[str, Any]]:
         """Paginate through the document-service to collect all documents."""
         docs: list[dict[str, Any]] = []
         page = 1
@@ -111,8 +111,10 @@ class Indexer:
             try:
                 resp = requests.get(
                     f"{DOCUMENT_SERVICE_URL}/api/v1/documents/",
-                    params={"page": page, "page_size": 100},
+                    headers={"X-Gateway-Backend-Token": self.gateway_token},
+                    params={"page": page, "size": 100},
                     timeout=FETCH_TIMEOUT,
+                    allow_redirects=False,
                 )
                 if resp.status_code != 200:
                     logger.warning("reindex_document_fetch_failed", status=resp.status_code)
@@ -138,8 +140,7 @@ class Indexer:
                 break
         return docs
 
-    @staticmethod
-    def _fetch_all_files() -> list[dict[str, Any]]:
+    def _fetch_all_files(self) -> list[dict[str, Any]]:
         """Paginate through the file-service to collect all file metadata."""
         files: list[dict[str, Any]] = []
         page = 1
@@ -147,8 +148,10 @@ class Indexer:
             try:
                 resp = requests.get(
                     f"{FILE_SERVICE_URL}/api/v1/files",
+                    headers={"X-Gateway-Backend-Token": self.gateway_token},
                     params={"page": page, "page_size": 100},
                     timeout=FETCH_TIMEOUT,
+                    allow_redirects=False,
                 )
                 if resp.status_code != 200:
                     logger.warning("reindex_file_fetch_failed", status=resp.status_code)

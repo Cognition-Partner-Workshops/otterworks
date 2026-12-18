@@ -8,7 +8,9 @@ service to. The catalog these sections are rendered from is
 [`scenarios.yaml`](scenarios.yaml); the commands are in the
 [`incident-responder` Skill](../.agents/skills/incident-responder/SKILL.md).
 
-Every scenario is armable on a laptop (`make incident-up`, then
+Every scenario is armable on a laptop (export a local `GATEWAY_BACKEND_TOKEN`
+as described in the [local quick start](../README.md#quick-start-local-development),
+then run `make incident-up` and
 `make incident-arm SCENARIO=<name>`) and pages within the stated time. Nothing
 here is a fault of the shared cluster; the flaws are planted in `main` on
 purpose and are not fixed there — fixes ship on a branch and deploy only to an

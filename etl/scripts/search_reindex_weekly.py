@@ -11,6 +11,7 @@
 
 import configparser
 import json
+import os
 import sys
 import time
 from datetime import datetime
@@ -29,6 +30,7 @@ def main():
     file_service_url = config.get("services", "file_service_url")
     meilisearch_url = config.get("services", "meilisearch_url")
     meilisearch_api_key = config.get("services", "meilisearch_api_key")
+    backend_headers = {"X-Gateway-Backend-Token": os.environ["GATEWAY_BACKEND_TOKEN"]}
 
     documents_index = "documents"
     files_index = "files"
@@ -157,7 +159,9 @@ def main():
         # No session reuse, no timeout, no retry -- just raw requests
         resp = requests.get(
             "%s/api/v1/documents" % document_service_url,
+            headers=backend_headers,
             params={"page": page, "size": api_page_size},
+            allow_redirects=False,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -219,7 +223,9 @@ def main():
     while True:
         resp = requests.get(
             "%s/api/v1/files" % file_service_url,
+            headers=backend_headers,
             params={"page": page, "page_size": api_page_size},
+            allow_redirects=False,
         )
         resp.raise_for_status()
         data = resp.json()

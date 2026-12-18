@@ -14,6 +14,7 @@ class ChaosProbeService
     'search-service' => {
       url: 'http://search-service:8087/api/v1/search/suggest?q=test',
       headers: { 'X-User-ID' => 'chaos-probe' },
+      backend_auth: true,
     },
     # file-service upload expects multipart/form-data with a "file" field.
     # Sending JSON results in a 400 before the chaos flag is ever checked.
@@ -22,6 +23,7 @@ class ChaosProbeService
       url: 'http://file-service:8082/api/v1/files/upload',
       method: :multipart,
       headers: { 'X-User-ID' => '00000000-0000-0000-0000-000000000001' },
+      backend_auth: true,
     },
     # notification-service chaos works by switching to a strict JSON parser
     # that rejects messages with integer (Unix epoch) timestamps.  Hitting
@@ -36,8 +38,8 @@ class ChaosProbeService
     # The probe hits GET /api/v1/documents so the slow response times show
     # up in Prometheus histograms and trigger the P95 latency alert.
     'document-service' => {
-      url: 'http://document-service:8083/api/v1/documents/',
-      headers: { 'X-User-ID' => '00000000-0000-0000-0000-000000000001' },
+      url: 'http://document-service:8083/api/v1/documents/?owner_id=00000000-0000-0000-0000-000000000001',
+      backend_auth: true,
       read_timeout: 8,
     },
   }.freeze
@@ -93,6 +95,7 @@ class ChaosProbeService
               end
 
     config[:headers]&.each { |k, v| request[k] = v }
+    request['X-Gateway-Backend-Token'] = ENV.fetch('GATEWAY_BACKEND_TOKEN') if config[:backend_auth]
     http.request(request)
   rescue StandardError
     nil
