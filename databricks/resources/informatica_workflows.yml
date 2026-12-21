@@ -1,0 +1,178 @@
+# Databricks Workflows replacing the three PowerCenter daily workflows:
+#   - wf_SFX_CONTENT_DAILY (8 mappings; s_m_SFX_TEAM_MEMBER disabled to match ISENABLED="NO")
+#   - wf_SFX_BILLING_DAILY (7 mappings; expands wklt_SFX_BILLING_STAGE + dec_GL_POSTED gate)
+#   - wf_SFX_AUDIT_DAILY   (5 mappings; preserves $$ARCHIVE_DAYS=2555 session override)
+
+resources:
+  jobs:
+    wf_sfx_content_daily:
+      name: "[${bundle.target}] wf_SFX_CONTENT_DAILY"
+      description: "Converted PowerCenter workflow SFX_CONTENT/wf_SFX_CONTENT_DAILY (users & documents)."
+      schedule:
+        quartz_cron_expression: "0 0 1 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+        - name: load_date
+          default: ${var.load_date}
+        - name: currency_default
+          default: ${var.currency_default}
+      tasks:
+        - task_key: s_m_SFX_STG_APP_USER
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_stg_app_user.py
+
+        - task_key: s_m_SFX_APP_USER
+          depends_on:
+            - task_key: s_m_SFX_STG_APP_USER
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_app_user.py
+
+        - task_key: s_m_SFX_ROLE_GRANT
+          depends_on:
+            - task_key: s_m_SFX_APP_USER
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_role_grant.py
+
+        - task_key: s_m_SFX_LOGIN_EVENT
+          depends_on:
+            - task_key: s_m_SFX_APP_USER
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_login_event.py
+
+        # s_m_SFX_TEAM_MEMBER is intentionally disabled in wf_SFX_CONTENT_DAILY (ISENABLED="NO").
+        # Pipeline module exists at ../pipelines/informatica/sfx_content/m_sfx_team_member.py for parity/on-demand runs.
+
+        - task_key: s_m_SFX_STG_DOCUMENT
+          depends_on:
+            - task_key: s_m_SFX_APP_USER
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_stg_document.py
+
+        - task_key: s_m_SFX_DOCUMENT
+          depends_on:
+            - task_key: s_m_SFX_STG_DOCUMENT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_document.py
+
+        - task_key: s_m_SFX_DOC_SHARE
+          depends_on:
+            - task_key: s_m_SFX_DOCUMENT
+            - task_key: s_m_SFX_ROLE_GRANT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_content/m_sfx_doc_share.py
+
+    wf_sfx_billing_daily:
+      name: "[${bundle.target}] wf_SFX_BILLING_DAILY"
+      description: "Converted PowerCenter workflow SFX_BILLING/wf_SFX_BILLING_DAILY (billing & GL)."
+      schedule:
+        quartz_cron_expression: "0 15 1 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+        - name: load_date
+          default: ${var.load_date}
+        - name: currency_default
+          default: ${var.currency_default}
+        - name: sales_tax_rate
+          default: ${var.sales_tax_rate}
+      tasks:
+        # Expanded from worklet wklt_SFX_BILLING_STAGE
+        - task_key: s_m_SFX_STG_CUSTOMER_ACCOUNT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_stg_customer_account.py
+
+        - task_key: s_m_SFX_CUSTOMER_ACCOUNT
+          depends_on:
+            - task_key: s_m_SFX_STG_CUSTOMER_ACCOUNT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_customer_account.py
+
+        - task_key: s_m_SFX_STG_INVOICE_HDR
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_stg_invoice_hdr.py
+
+        - task_key: s_m_SFX_INVOICE_HDR
+          depends_on:
+            - task_key: s_m_SFX_CUSTOMER_ACCOUNT
+            - task_key: s_m_SFX_STG_INVOICE_HDR
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_invoice_hdr.py
+
+        - task_key: s_m_SFX_INVOICE_LINE
+          depends_on:
+            - task_key: s_m_SFX_CUSTOMER_ACCOUNT
+            - task_key: s_m_SFX_STG_INVOICE_HDR
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_invoice_line.py
+
+        - task_key: s_m_SFX_GL_JOURNAL_LINE
+          depends_on:
+            - task_key: s_m_SFX_INVOICE_HDR
+            - task_key: s_m_SFX_INVOICE_LINE
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_gl_journal_line.py
+
+        # Replaces dec_GL_POSTED Decision task: s_m_SFX_PAYMENT runs only when GL posting succeeds cleanly
+        - task_key: s_m_SFX_PAYMENT
+          depends_on:
+            - task_key: s_m_SFX_GL_JOURNAL_LINE
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_billing/m_sfx_payment.py
+
+    wf_sfx_audit_daily:
+      name: "[${bundle.target}] wf_SFX_AUDIT_DAILY"
+      description: "Converted PowerCenter workflow SFX_AUDIT/wf_SFX_AUDIT_DAILY (audit & security)."
+      schedule:
+        quartz_cron_expression: "0 30 1 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+        - name: load_date
+          default: ${var.load_date}
+        - name: archive_days
+          default: ${var.archive_days}
+      tasks:
+        - task_key: s_m_SFX_STG_AUDIT_EVENT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_audit/m_sfx_stg_audit_event.py
+
+        - task_key: s_m_SFX_AUDIT_EVENT
+          depends_on:
+            - task_key: s_m_SFX_STG_AUDIT_EVENT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_audit/m_sfx_audit_event.py
+
+        - task_key: s_m_SFX_AUDIT_DAILY_SUMMARY
+          depends_on:
+            - task_key: s_m_SFX_AUDIT_EVENT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_audit/m_sfx_audit_daily_summary.py
+
+        - task_key: s_m_SFX_AUDIT_EVENT_ARCHIVE
+          depends_on:
+            - task_key: s_m_SFX_AUDIT_EVENT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_audit/m_sfx_audit_event_archive.py
+
+        - task_key: s_m_SFX_SECURITY_ALERT
+          spark_python_task:
+            python_file: ../pipelines/informatica/sfx_audit/m_sfx_security_alert.py

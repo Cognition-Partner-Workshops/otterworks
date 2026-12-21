@@ -7,6 +7,9 @@ Thumbs.db
 
 /etl/spark/.data/
 /etl/spark/.cache/
+/databricks/.venv/
+/databricks/.cache/
+/databricks/.data/
 
 # IDEs
 .idea/

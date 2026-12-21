@@ -1,0 +1,80 @@
+bundle:
+  name: otterworks-data-platform
+
+# All workspace connection and catalog settings are parameterized as bundle variables.
+# No Databricks workspace credentials or live workspace calls are required for local verification.
+# Connecting to a live Databricks workspace later is a config-only step via target overrides or -var flags.
+variables:
+  workspace_host:
+    description: Databricks workspace URL (override when connecting a live workspace)
+    default: https://databricks-workspace.placeholder.invalid
+  catalog:
+    description: Unity Catalog name for silver/gold Delta tables
+    default: sfx_prod
+  schema_prefix:
+    description: Schema prefix matching legacy sfx_* subject areas
+    default: sfx_
+  delta_root:
+    description: Root path for Delta Lake tables (Unity Catalog Volume or local filesystem)
+    default: /Volumes/${var.catalog}/raw/delta
+  landing_dir:
+    description: Landing directory containing pipe-delimited PSV feeds and binary blobs
+    default: /Volumes/${var.catalog}/raw/landing
+  load_date:
+    description: Batch business date (YYYYMMDD), equivalent to PowerCenter $$LOAD_DATE
+    default: "20261109"
+  currency_default:
+    description: Default currency code (PowerCenter $$CURRENCY_DEFAULT)
+    default: USD
+  sales_tax_rate:
+    description: Default sales tax rate (PowerCenter $$SALES_TAX_RATE)
+    default: "0.0825"
+  archive_days:
+    description: Audit archive retention threshold in days (s_m_SFX_AUDIT_EVENT_ARCHIVE $$ARCHIVE_DAYS)
+    default: "2555"
+  pause_schedules:
+    description: Schedule pause status (PAUSED until live workspace cutover)
+    default: PAUSED
+
+include:
+  - resources/*.yml
+
+sync:
+  include:
+    - common/**
+    - pipelines/**
+    - requirements.txt
+
+# Deprecation note:
+#   - docs_folder_legacy_report (etl/spark/jobs/py/docs_folder_legacy_report.py) is intentionally
+#     omitted from this bundle: it is commented out in etl/crontab and 118 days stale in the
+#     packaged Spark eventlog history (etl/spark/history/baseline.json).
+#   - s_m_SFX_TEAM_MEMBER is implemented in databricks/pipelines/informatica/sfx_content/m_sfx_team_member.py
+#     and parity-tested, but left disabled in wf_sfx_content_daily to match ISENABLED="NO" in
+#     wf_SFX_CONTENT_DAILY.XML.
+
+targets:
+  local:
+    default: true
+    mode: development
+    workspace:
+      host: ${var.workspace_host}
+    variables:
+      catalog: sfx_local
+      pause_schedules: PAUSED
+
+  dev:
+    mode: development
+    workspace:
+      host: ${var.workspace_host}
+    variables:
+      catalog: sfx_dev
+      pause_schedules: PAUSED
+
+  prod:
+    mode: production
+    workspace:
+      host: ${var.workspace_host}
+    variables:
+      catalog: sfx_prod
+      pause_schedules: UNPAUSED
