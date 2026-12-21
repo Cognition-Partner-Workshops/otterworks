@@ -1,10 +1,10 @@
-# Legacy finance consumers
+# Billing lakehouse consumers
 
 The [consumer registry](registry.yaml) records the teams, run cadence and
-Teradata sources. Application readers connect through their own Teradata
-drivers. Finance analysts use the [file-fed account status workbook](bi/README.md),
-and the [partner extract](partner-extract/README.md) runs a separate BTEQ query,
-validates its CSV and prepares a dry-run SFTP batch.
+Databricks/Delta sources. Service readers query the billing lakehouse via the
+finance query gateway (`FINANCE_WAREHOUSE_URL`, default `http://127.0.0.1:8765`).
+The [file-fed workbook](bi/README.md) keeps its PSV interface, and the
+[partner extract](partner-extract/README.md) keeps its CSV and dry-run SFTP batch.
 
-Use the [local warehouse quickstart](../warehouse/README.md) to generate a
-sample landing feed and report files without external warehouse access.
+Use the [lakehouse quickstart](../warehouse/lakehouse/README.md) to seed local
+Delta tables and verify all seven consumers against the Teradata emulator.

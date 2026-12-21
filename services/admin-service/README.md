@@ -11,16 +11,13 @@ rake task refreshes the one-hour Rails cache; scheduling is external. Disabled
 access is 404; warehouse errors are sanitized 503s. Empty data yields zero metrics
 and an empty list. The planted production configuration is unchanged.
 
-The fake plaintext ODBC DSN in config/finance_warehouse.yml points to TDPROD /
-SFX_BILLING as svc_admin_fin. FINANCE_WAREHOUSE_DSN overrides it.
-FINANCE_WAREHOUSE_ENABLED defaults true. Boot never loads ODBC or connects;
-connections are per query. Install optional ruby-odbc and native unixODBC in
-warehouse-enabled deployments (bundle config set with teradata; bundle install).
-Ordinary frozen CI installations omit the optional driver.
+Set `FINANCE_WAREHOUSE_URL` for the billing lakehouse gateway (defaults to
+`http://127.0.0.1:8765`). `FINANCE_WAREHOUSE_ENABLED` defaults true.
+Boot does not connect to the warehouse.
 
 ## Data and metrics
 
-All sources use real SFX_BILLING DDL:
+All sources are in the billing lakehouse:
 - GL_JOURNAL_LINE (GL_ACCOUNT_ID, DEBIT_AMOUNT, CREDIT_AMOUNT) and GL_ACCOUNT
   (GL_ACCOUNT_ID, ACCOUNT_NUMBER): AR is net debit-minus-credit on account 1200.
 - INVOICE_HDR (INVOICE_DT, TOTAL_AMOUNT): trailing 30-day billed total, less
@@ -36,8 +33,7 @@ All sources use real SFX_BILLING DDL:
 
 The dashboard retains its existing cross-currency totals without FX conversion;
 consumers must not interpret them as a currency-normalized financial statement.
-SQL keeps SEL, TOP 10, ZEROIFNULL, NULLIFZERO, CURRENT_DATE - 30, 1200101,
-DATE FORMAT and QUALIFY ROW_NUMBER. The API's legacy field names remain stable.
+The API's field names remain stable.
 
 ### Checks
 

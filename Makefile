@@ -40,6 +40,15 @@ sfx-teradata-test: sfx-teradata-validate warehouse/.venv/.requirements ## Test t
 sfx-teradata-down: sfx-teradata-validate ## Stop the warehouse and remove its volume (NS required)
 	$(SFX_TD_ENV) warehouse/teradata/bin/compose down -v
 
+.PHONY: sfx-billing-delta-parity
+warehouse/.venv/.lakehouse-requirements: warehouse/lakehouse/requirements.txt warehouse/.venv/.requirements
+	$(SFX_TD_PY) -m pip install -r warehouse/lakehouse/requirements.txt
+	@touch $@
+
+sfx-billing-delta-parity: sfx-teradata-validate warehouse/.venv/.lakehouse-requirements ## Compare all billing consumers against the running Teradata emulator
+	$(SFX_TD_ENV) PYTHONPATH="$(abspath warehouse/teradata):$(abspath warehouse/lakehouse)" SPARK_LOCAL_IP=127.0.0.1 \
+		$(SFX_TD_PY) warehouse/lakehouse/tests/parity.py --business-date "$(BUSINESS_DATE)"
+
 .PHONY: sfx-spark-up sfx-spark-run sfx-spark-test sfx-spark-down
 ROWS_PER_TABLE ?= 200000
 SPARK_JOBS ?= 30

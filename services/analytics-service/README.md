@@ -124,19 +124,19 @@ unavailable it is cancelled (not failed), so Docker-less runners stay green.
 ## Finance warehouse consumer
 
 This consumer is operated as a separate repository owned by
-**@otterworks/analytics**, using TDPROD / SFX_BILLING account `svc_analytics_dash`.
+**@otterworks/analytics**, using the billing lakehouse gateway.
 It requests trailing twelve calendar months, including the current month, on
 demand and caches successful results for 15 minutes per filter pair.
 
 `GET /api/v1/analytics/finance/rollups?status=&plan=` returns monthly billed
 revenue, collected cash and active-account counts by region and plan name.
 Filters select subscription STATUS_CD and PLAN_CODE. Omitted parameters use
-the dashboard configuration in teradata.conf. Invalid empty/oversized filters
+the dashboard configuration in lakehouse.conf. Invalid empty/oversized filters
 return 400; warehouse failures return a sanitized 503.
 Set FINANCE_WAREHOUSE_ENABLED=false or finance.warehouse.enabled=false to
 disable the route. It defaults on, without connecting at startup.
 
-Tables and columns in SFX_BILLING:
+Tables and columns in the billing lakehouse:
 - CUSTOMER_ACCOUNT: CUSTOMER_ID, REGION_CD, STATUS_CD, CREATED_DT.
 - SUBSCRIPTION: SUBSCRIPTION_ID, CUSTOMER_ID, STATUS_CD, PLAN_CODE.
 - PLAN_CATALOG: PLAN_CODE, PLAN_NAME.
@@ -153,10 +153,8 @@ return zero amounts. No FX conversion is performed; totals assume a common
 reporting currency. Seeded multi-currency aggregates are mechanical control totals.
 The account's DBQL inventory also reads invoice revenue from this billing estate.
 
-SQL retains SEL, TOP 12, ZEROIFNULL, ADD_MONTHS, CURRENT_DATE integer date
-arithmetic, EXTRACT and FORMAT casts. The runtime driver is
-com.teradata.jdbc.TeraDriver. Fake connection defaults live beside the DAL in
-`src/main/resources/com/otterworks/analytics/finance/teradata.conf`.
+Set `FINANCE_WAREHOUSE_URL` to choose the gateway. The default is
+`http://127.0.0.1:8765`.
 
 ### Checks
 

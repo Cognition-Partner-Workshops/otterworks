@@ -1,8 +1,16 @@
 # Finance account status workbook
 
-The nightly warehouse chain writes a headerless pipe-delimited file at
-`warehouse/exports/account_status_YYYYMMDD.psv`. It has an ISO business date,
-an account status code, a currency code and an account count per group.
+Run this command from the repository root on the nightly schedule, with the
+[lakehouse gateway](../../warehouse/lakehouse/README.md) running:
+
+```sh
+python3 warehouse/lakehouse/export.py account_status 2026-11-09 account_status_20261109.psv
+```
+
+It queries the account history in Delta as of the requested business date,
+and writes the same headerless file: ISO business date, status, currency and
+account count per group. Point the workbook at this file, not the Teradata
+emulator's same-named parity fixture.
 
 In Excel, define a one-cell named range `AccountStatusExtract` with the full
 path to the dated file. Make a blank Power Query and paste

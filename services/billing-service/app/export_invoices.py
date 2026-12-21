@@ -8,10 +8,10 @@ from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from app.warehouse.teradata import (
+from app.warehouse.lakehouse import (
     InvoiceExportRow,
     InvoiceWarehouse,
-    TeradataInvoiceWarehouse,
+    LakehouseInvoiceWarehouse,
     WarehouseSettings,
 )
 
@@ -54,14 +54,14 @@ def main(argv: list[str] | None = None) -> int:
         description="Export the prior day's finance warehouse invoices"
     )
     parser.add_argument(
-        "--date", type=date.fromisoformat, help="run date YYYY-MM-DD (default: TD today)"
+        "--date", type=date.fromisoformat, help="run date YYYY-MM-DD (default: today)"
     )
     parser.add_argument("--out", type=Path, required=True, help="CSV output path")
     args = parser.parse_args(argv)
     try:
         settings = WarehouseSettings()
         count = export_invoices(
-            TeradataInvoiceWarehouse(settings),
+            LakehouseInvoiceWarehouse(settings),
             args.date,
             args.out,
             enabled=settings.enabled,
