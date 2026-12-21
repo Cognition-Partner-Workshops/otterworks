@@ -1,0 +1,179 @@
+# Databricks Jobs replacing the 29 active Spark batch jobs from etl/spark/jobs.txt.
+#
+# DEPRECATION NOTE:
+#   `docs_folder_legacy_report` is intentionally excluded from this bundle.
+#   Evidence: commented out in etl/crontab (line 21) and 118 days stale in
+#   etl/spark/history/baseline.json (app-20260715202529-0011.zstd).
+
+resources:
+  jobs:
+    spark_billing_daily:
+      name: "[${bundle.target}] spark_billing_daily"
+      description: "Converted Billing domain Spark jobs (6 active jobs)."
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+      tasks:
+        - task_key: billing_invoice_summary_daily
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_invoice_summary_daily.py
+        - task_key: billing_revenue_by_plan
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_revenue_by_plan.py
+        - task_key: billing_payment_aging
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_payment_aging.py
+        - task_key: billing_usage_append_daily
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_usage_append_daily.py
+        - task_key: billing_gl_trial_balance
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_gl_trial_balance.py
+        - task_key: billing_churn_score
+          spark_python_task:
+            python_file: ../pipelines/spark/billing/billing_churn_score.py
+
+    spark_documents_daily:
+      name: "[${bundle.target}] spark_documents_daily"
+      description: "Converted Documents domain daily Spark jobs (10 daily jobs; excludes deprecated docs_folder_legacy_report)."
+      schedule:
+        quartz_cron_expression: "0 10 2 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+      tasks:
+        - task_key: docs_storage_by_owner
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_storage_by_owner.py
+        - task_key: docs_share_activity
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_share_activity.py
+        - task_key: docs_search_log_parse
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_search_log_parse.py
+        - task_key: docs_tag_normalize
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_tag_normalize.py
+        - task_key: docs_folder_tree_walk
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_folder_tree_walk.py
+        - task_key: doc_share_graph_reach
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/doc_share_graph_reach.py
+        - task_key: collab_session_sessionize
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/collab_session_sessionize.py
+        - task_key: doc_version_diff_stats
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/doc_version_diff_stats.py
+        - task_key: file_object_binary_extract
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/file_object_binary_extract.py
+        - task_key: lake_compaction_documents
+          depends_on:
+            - task_key: docs_storage_by_owner
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/lake_compaction_documents.py
+
+    spark_documents_hourly:
+      name: "[${bundle.target}] spark_documents_hourly"
+      description: "Converted hourly document export Spark job (docs_event_export_hourly)."
+      schedule:
+        quartz_cron_expression: "0 18 * * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+      tasks:
+        - task_key: docs_event_export_hourly
+          spark_python_task:
+            python_file: ../pipelines/spark/documents/docs_event_export_hourly.py
+
+    spark_users_daily:
+      name: "[${bundle.target}] spark_users_daily"
+      description: "Converted Users domain Spark jobs (6 active jobs)."
+      schedule:
+        quartz_cron_expression: "0 20 2 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+      tasks:
+        - task_key: users_active_daily
+          spark_python_task:
+            python_file: ../pipelines/spark/users/users_active_daily.py
+        - task_key: users_team_rollup
+          spark_python_task:
+            python_file: ../pipelines/spark/users/users_team_rollup.py
+        - task_key: users_login_useragent_parse
+          spark_python_task:
+            python_file: ../pipelines/spark/users/users_login_useragent_parse.py
+        - task_key: users_risk_score
+          spark_python_task:
+            python_file: ../pipelines/spark/users/users_risk_score.py
+        - task_key: team_graph_components
+          spark_python_task:
+            python_file: ../pipelines/spark/users/team_graph_components.py
+        - task_key: user_pref_json_flatten
+          spark_python_task:
+            python_file: ../pipelines/spark/users/user_pref_json_flatten.py
+
+    spark_audit_daily:
+      name: "[${bundle.target}] spark_audit_daily"
+      description: "Converted Audit domain Spark jobs (6 active jobs)."
+      schedule:
+        quartz_cron_expression: "0 30 2 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.pause_schedules}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: delta_root
+          default: ${var.delta_root}
+        - name: landing_dir
+          default: ${var.landing_dir}
+      tasks:
+        - task_key: audit_daily_summary
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/audit_daily_summary.py
+        - task_key: audit_actor_activity_join
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/audit_actor_activity_join.py
+        - task_key: security_alert_anomaly
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/security_alert_anomaly.py
+        - task_key: audit_archive_resort
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/audit_archive_resort.py
+        - task_key: compliance_flag_rules
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/compliance_flag_rules.py
+        - task_key: lake_compaction_audit
+          depends_on:
+            - task_key: audit_daily_summary
+          spark_python_task:
+            python_file: ../pipelines/spark/audit/lake_compaction_audit.py
