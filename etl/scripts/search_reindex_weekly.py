@@ -18,6 +18,32 @@ from datetime import datetime
 import requests
 
 
+def wait_for_task(response, url, headers, operation, timeout=60, allow_missing_index=False):
+    if allow_missing_index and response.status_code == 404 and response.json().get("code") == "index_not_found":
+        return
+    response.raise_for_status()
+    task_uid = response.json().get("taskUid")
+    if task_uid is None:
+        raise RuntimeError("%s did not return a task UID" % operation)
+
+    deadline = time.monotonic() + timeout
+    while (remaining := deadline - time.monotonic()) > 0:
+        task_response = requests.get("%s/tasks/%s" % (url, task_uid), headers=headers, timeout=remaining)
+        task_response.raise_for_status()
+        task = task_response.json()
+        status = task.get("status")
+        if status == "succeeded":
+            return
+        if status in ("failed", "canceled"):
+            error = task.get("error") or {}
+            if allow_missing_index and status == "failed" and error.get("code") == "index_not_found":
+                return
+            raise RuntimeError("%s task %s %s: %s" % (operation, task_uid, status, error))
+        time.sleep(min(1, max(0, deadline - time.monotonic())))
+
+    raise RuntimeError("%s task %s timed out" % (operation, task_uid))
+
+
 def main():
     print("[%s] search_reindex_weekly.py starting..." % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -43,32 +69,11 @@ def main():
     print("[%s] Clearing MeiliSearch indices..." % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
     for index_name in [documents_index, files_index]:
-        try:
-            resp = requests.delete(
-                "%s/indexes/%s" % (meilisearch_url, index_name),
-                headers=meili_headers,
-            )
-            if resp.ok:
-                task_uid = resp.json().get("taskUid")
-                if task_uid is not None:
-                    # poll until done
-                    deadline = time.monotonic() + 60
-                    while time.monotonic() < deadline:
-                        task_resp = requests.get(
-                            "%s/tasks/%s" % (meilisearch_url, task_uid),
-                            headers=meili_headers,
-                        )
-                        task_resp.raise_for_status()
-                        status = task_resp.json().get("status")
-                        if status == "succeeded":
-                            break
-                        if status == "failed":
-                            print("[%s] WARNING: Delete task %s failed" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), task_uid))
-                            break
-                        time.sleep(1)
-                print("[%s] Deleted index: %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), index_name))
-        except:
-            print("[%s] Index %s did not exist, skipping delete" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), index_name))
+        resp = requests.delete(
+            "%s/indexes/%s" % (meilisearch_url, index_name),
+            headers=meili_headers,
+        )
+        wait_for_task(resp, meilisearch_url, meili_headers, "Delete %s" % index_name, allow_missing_index=True)
 
     # ---- Create indices ----
     for index_name in [documents_index, files_index]:
@@ -77,20 +82,7 @@ def main():
             headers=meili_headers,
             data=json.dumps({"uid": index_name, "primaryKey": "id"}),
         )
-        resp.raise_for_status()
-        task_uid = resp.json().get("taskUid")
-        if task_uid is not None:
-            deadline = time.monotonic() + 60
-            while time.monotonic() < deadline:
-                task_resp = requests.get(
-                    "%s/tasks/%s" % (meilisearch_url, task_uid),
-                    headers=meili_headers,
-                )
-                task_resp.raise_for_status()
-                status = task_resp.json().get("status")
-                if status in ("succeeded", "failed"):
-                    break
-                time.sleep(1)
+        wait_for_task(resp, meilisearch_url, meili_headers, "Create %s" % index_name)
         print("[%s] Created index: %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), index_name))
 
     # ---- Configure documents index settings ----
@@ -105,19 +97,7 @@ def main():
         headers=meili_headers,
         data=json.dumps(docs_settings),
     )
-    resp.raise_for_status()
-    task_uid = resp.json().get("taskUid")
-    if task_uid is not None:
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline:
-            task_resp = requests.get(
-                "%s/tasks/%s" % (meilisearch_url, task_uid),
-                headers=meili_headers,
-            )
-            task_resp.raise_for_status()
-            if task_resp.json().get("status") in ("succeeded", "failed"):
-                break
-            time.sleep(1)
+    wait_for_task(resp, meilisearch_url, meili_headers, "Configure %s" % documents_index)
 
     # ---- Configure files index settings ----
     files_settings = {
@@ -131,19 +111,7 @@ def main():
         headers=meili_headers,
         data=json.dumps(files_settings),
     )
-    resp.raise_for_status()
-    task_uid = resp.json().get("taskUid")
-    if task_uid is not None:
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline:
-            task_resp = requests.get(
-                "%s/tasks/%s" % (meilisearch_url, task_uid),
-                headers=meili_headers,
-            )
-            task_resp.raise_for_status()
-            if task_resp.json().get("status") in ("succeeded", "failed"):
-                break
-            time.sleep(1)
+    wait_for_task(resp, meilisearch_url, meili_headers, "Configure %s" % files_index)
 
     print("[%s] MeiliSearch indices configured" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -184,24 +152,7 @@ def main():
             headers=meili_headers,
             data=json.dumps(batch),
         )
-        index_resp.raise_for_status()
-        task_uid = index_resp.json().get("taskUid")
-        if task_uid is not None:
-            deadline = time.monotonic() + 120
-            while time.monotonic() < deadline:
-                task_resp = requests.get(
-                    "%s/tasks/%s" % (meilisearch_url, task_uid),
-                    headers=meili_headers,
-                )
-                task_resp.raise_for_status()
-                st = task_resp.json().get("status")
-                if st == "succeeded":
-                    break
-                if st == "failed":
-                    error = task_resp.json().get("error", {})
-                    print("[%s] WARNING: Index task failed: %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), error))
-                    break
-                time.sleep(1)
+        wait_for_task(index_resp, meilisearch_url, meili_headers, "Index documents page %s" % page, timeout=120)
         docs_indexed += len(documents)
 
         if len(documents) < api_page_size:
@@ -248,24 +199,7 @@ def main():
             headers=meili_headers,
             data=json.dumps(batch),
         )
-        index_resp.raise_for_status()
-        task_uid = index_resp.json().get("taskUid")
-        if task_uid is not None:
-            deadline = time.monotonic() + 120
-            while time.monotonic() < deadline:
-                task_resp = requests.get(
-                    "%s/tasks/%s" % (meilisearch_url, task_uid),
-                    headers=meili_headers,
-                )
-                task_resp.raise_for_status()
-                st = task_resp.json().get("status")
-                if st == "succeeded":
-                    break
-                if st == "failed":
-                    error = task_resp.json().get("error", {})
-                    print("[%s] WARNING: Index task failed: %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), error))
-                    break
-                time.sleep(1)
+        wait_for_task(index_resp, meilisearch_url, meili_headers, "Index files page %s" % page, timeout=120)
         files_indexed += len(files)
 
         if len(files) < api_page_size:
