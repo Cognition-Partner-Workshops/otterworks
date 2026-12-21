@@ -74,11 +74,19 @@ export class AwarenessService {
       this.states.set(documentId, state);
     }
 
+    let existingColor: string | undefined;
+    for (const existing of state.users.values()) {
+      if (existing.userId === userId) {
+        existingColor = existing.color;
+        break;
+      }
+    }
+
     const awareness: UserAwareness = {
       userId,
       displayName,
       email,
-      color: this.assignColor(),
+      color: existingColor ?? this.assignColor(),
       cursor: null,
       selection: null,
       isTyping: false,
@@ -168,16 +176,74 @@ export class AwarenessService {
     return awareness;
   }
 
+  hasUser(documentId: string, userId: string): boolean {
+    const state = this.states.get(documentId);
+    if (!state) return false;
+    for (const awareness of state.users.values()) {
+      if (awareness.userId === userId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  getUserSocketCount(documentId: string, userId: string): number {
+    const state = this.states.get(documentId);
+    if (!state) return 0;
+    let count = 0;
+    for (const awareness of state.users.values()) {
+      if (awareness.userId === userId) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   getDocumentUsers(documentId: string): UserAwareness[] {
     const state = this.states.get(documentId);
     if (!state) return [];
-    return Array.from(state.users.values());
+
+    const byUser = new Map<string, UserAwareness>();
+    for (const entry of state.users.values()) {
+      const existing = byUser.get(entry.userId);
+      if (!existing) {
+        byUser.set(entry.userId, entry);
+      } else {
+        const useIncoming = entry.lastActive >= existing.lastActive;
+        byUser.set(entry.userId, {
+          userId: existing.userId,
+          displayName: useIncoming ? entry.displayName : existing.displayName,
+          email: useIncoming ? entry.email : existing.email,
+          color: existing.color,
+          cursor: useIncoming ? entry.cursor : existing.cursor,
+          selection: useIncoming ? entry.selection : existing.selection,
+          isTyping: existing.isTyping || entry.isTyping,
+          lastActive: Math.max(existing.lastActive, entry.lastActive),
+        });
+      }
+    }
+
+    return Array.from(byUser.values());
   }
 
   getDocumentUserCount(documentId: string): number {
     const state = this.states.get(documentId);
     if (!state) return 0;
-    return state.users.size;
+    const uniqueUsers = new Set<string>();
+    for (const awareness of state.users.values()) {
+      uniqueUsers.add(awareness.userId);
+    }
+    return uniqueUsers.size;
+  }
+
+  getTotalUniqueUserCount(): number {
+    const uniqueUsers = new Set<string>();
+    for (const state of this.states.values()) {
+      for (const awareness of state.users.values()) {
+        uniqueUsers.add(awareness.userId);
+      }
+    }
+    return uniqueUsers.size;
   }
 
   getUserDocument(socketId: string): string | null {

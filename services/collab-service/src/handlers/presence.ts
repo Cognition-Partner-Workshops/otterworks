@@ -1,6 +1,7 @@
 import type { Server as SocketIOServer } from 'socket.io';
 import type { Logger } from 'pino';
 import { AwarenessService, type UserAwareness } from '../services/awareness';
+import type { MetricsCollector } from '../metrics';
 
 export interface PresenceInfo {
   documentId: string;
@@ -11,10 +12,12 @@ export interface PresenceInfo {
 export class PresenceHandler {
   private awareness: AwarenessService;
   private logger: Logger;
+  private metrics?: MetricsCollector;
 
-  constructor(awareness: AwarenessService, logger: Logger) {
+  constructor(awareness: AwarenessService, logger: Logger, metrics?: MetricsCollector) {
     this.awareness = awareness;
     this.logger = logger;
+    this.metrics = metrics;
   }
 
   getDocumentPresence(documentId: string): PresenceInfo {
@@ -61,10 +64,6 @@ export class PresenceHandler {
             reason: 'idle_timeout',
           });
           evictedSocket.leave(room);
-          evictedSocket.to(room).emit('user-left', {
-            socketId: entry.socketId,
-            userId: entry.userId,
-          });
         }
 
         this.logger.info(
@@ -72,6 +71,26 @@ export class PresenceHandler {
           'stale_user_removed_from_presence',
         );
       }
+
+      const emittedUserLeft = new Set<string>();
+      for (const entry of removed) {
+        const userLeftKey = `${entry.documentId}:${entry.userId}`;
+        if (
+          !this.awareness.hasUser(entry.documentId, entry.userId) &&
+          !emittedUserLeft.has(userLeftKey)
+        ) {
+          emittedUserLeft.add(userLeftKey);
+          io.to(`doc:${entry.documentId}`).emit('user-left', {
+            socketId: entry.socketId,
+            userId: entry.userId,
+          });
+        }
+      }
+
+      if (removed.length > 0 && this.metrics) {
+        this.metrics.activePresenceUsers.set(this.awareness.getTotalUniqueUserCount());
+      }
+
       for (const documentId of affectedDocuments) {
         this.broadcastPresenceUpdate(io, documentId);
         // Trigger document cleanup if no users remain

@@ -15,7 +15,10 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { CollaborativeEditor } from "@/components/editor/collaborative-editor";
-import { UserPresenceAvatars } from "@/components/editor/user-presence-avatars";
+import {
+  UserPresenceAvatars,
+  deduplicateCollaborators,
+} from "@/components/editor/user-presence-avatars";
 import { PageLoader } from "@/components/ui/loading-spinner";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { documentsApi } from "@/lib/api";
@@ -114,6 +117,7 @@ function DocumentEditorContent() {
   }
 
   const displayTitle = isTitleEditing ? title : document.title;
+  const uniqueCollaborators = deduplicateCollaborators(document.collaborators ?? []);
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
@@ -171,8 +175,8 @@ function DocumentEditorContent() {
 
         <div className="flex items-center gap-3">
           {/* Collaborators */}
-          {(document.collaborators ?? []).length > 0 && (
-            <UserPresenceAvatars collaborators={document.collaborators} />
+          {uniqueCollaborators.length > 0 && (
+            <UserPresenceAvatars collaborators={uniqueCollaborators} />
           )}
 
           <div className="flex items-center gap-2">
@@ -214,7 +218,7 @@ function DocumentEditorContent() {
         </span>
         <span className="flex items-center gap-1">
           <Users size={12} />
-          {(document.collaborators ?? []).filter((c) => c.isOnline).length} online
+          {uniqueCollaborators.filter((c) => c.isOnline).length} online
         </span>
         {document.wordCount > 0 && (
           <span>{document.wordCount} words</span>

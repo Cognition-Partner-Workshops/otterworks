@@ -7,14 +7,32 @@ interface UserPresenceAvatarsProps {
   maxVisible?: number;
 }
 
+export function deduplicateCollaborators(collaborators: Collaborator[]): Collaborator[] {
+  const byUserId = new Map<string, Collaborator>();
+  for (const collaborator of collaborators) {
+    const existing = byUserId.get(collaborator.userId);
+    if (!existing) {
+      byUserId.set(collaborator.userId, collaborator);
+    } else if (!existing.isOnline && collaborator.isOnline) {
+      byUserId.set(collaborator.userId, {
+        ...existing,
+        ...collaborator,
+        isOnline: true,
+      });
+    }
+  }
+  return Array.from(byUserId.values());
+}
+
 export function UserPresenceAvatars({
   collaborators,
   maxVisible = 5,
 }: UserPresenceAvatarsProps) {
-  const visible = collaborators.slice(0, maxVisible);
-  const remaining = collaborators.length - maxVisible;
+  const uniqueCollaborators = deduplicateCollaborators(collaborators);
+  const visible = uniqueCollaborators.slice(0, maxVisible);
+  const remaining = uniqueCollaborators.length - maxVisible;
 
-  if (collaborators.length === 0) return null;
+  if (uniqueCollaborators.length === 0) return null;
 
   return (
     <div className="flex items-center gap-2">
@@ -44,7 +62,7 @@ export function UserPresenceAvatars({
         )}
       </div>
       <span className="text-xs text-gray-500">
-        {collaborators.filter((c) => c.isOnline).length} online
+        {uniqueCollaborators.filter((c) => c.isOnline).length} online
       </span>
     </div>
   );
