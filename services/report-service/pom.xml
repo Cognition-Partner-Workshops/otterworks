@@ -44,12 +44,6 @@
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>com.teradata.jdbc</groupId>
-            <artifactId>terajdbc</artifactId>
-            <version>20.00.00.33</version>
-            <scope>runtime</scope>
-        </dependency>
         <!-- Spring Boot starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

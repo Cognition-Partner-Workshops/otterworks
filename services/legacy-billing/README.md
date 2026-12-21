@@ -73,20 +73,18 @@ Separate repository owned by **@otterworks/legacy-billing**. The default-on
 FINANCE_WAREHOUSE_ENABLED flag exposes /finance/ar-aging as JSON, or
 ?format=html as an escaped table. Invalid formats return 400; disabled returns
 404, warehouse failures a sanitized 503. Startup opens no warehouse connection.
-The fake plaintext DSN in app/finance_warehouse.ini uses svc_legacy_billing
-against TDPROD / SFX_BILLING; FINANCE_WAREHOUSE_DSN can override it.
+Set `FINANCE_WAREHOUSE_URL` to select the billing lakehouse gateway
+(default `http://127.0.0.1:8765`).
 
 The query reads V_ACCOUNT_INVOICES (CUSTOMER_ID, INVOICE_ID, INVOICE_DT,
 CURRENCY_CD, TOTAL_AMOUNT), CUSTOMER_ACCOUNT (CUSTOMER_ID, ACCOUNT_NUMBER,
 ACCOUNT_NAME), and PAYMENT (INVOICE_ID, AMOUNT). All tables/views are in
-SFX_BILLING, overlapping the service account's DBQL view.
+the billing lakehouse.
 There is no due-date column; net-30 terms derive DUE_DT = INVOICE_DT + 30.
 Open balance subtracts all payments from invoice totals, then groups by account
 and currency into current, 1–30, 31–60, 61–90 and over-90 buckets.
 Up to 100 accounts are ordered by open balance, account number and currency.
 Empty results are an empty list/table. No FX conversion is performed.
-SQL retains SEL, TOP 100, ZEROIFNULL, NULLIFZERO, integer date arithmetic,
-the 1200101 floor and DATE FORMAT cast. Driver import is lazy.
 
 ```sh
 pip install -r requirements-dev.txt

@@ -1,0 +1,6 @@
+# User crontab on the UTC batch host after the gateway and daily Delta feed are available.
+# Create /var/lib/otterworks/billing-exports with permissions for the batch user first.
+PATH=/usr/local/bin:/usr/bin:/bin
+FINANCE_WAREHOUSE_URL=http://127.0.0.1:8765
+15 2 * * * cd /opt/otterworks && bash consumers/partner-extract/bin/nightly_extract.sh "$(date -u -d yesterday +\%F)" "/var/lib/otterworks/billing-exports/partner-invoices-$(date -u -d yesterday +\%F).csv"
+15 2 * * * cd /opt/otterworks && python3 warehouse/lakehouse/export.py account_status "$(date -u -d yesterday +\%F)" "/var/lib/otterworks/billing-exports/account_status_$(date -u -d yesterday +\%Y\%m\%d).psv"

@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe FinanceWarehouse::DashboardQueries do
   subject(:queries) { described_class.new(client: client) }
 
-  let(:client) { instance_double(FinanceWarehouse::TeradataClient) }
+  let(:client) { instance_double(FinanceWarehouse::LakehouseClient) }
   let(:summary) { { 'DSO' => '27.00', 'AR_OPEN_BALANCE' => '45000.00', 'COLLECTIONS_30_DAYS' => '32000.00' } }
   let(:account) do
     {
@@ -14,8 +14,8 @@ RSpec.describe FinanceWarehouse::DashboardQueries do
 
   before do
     allow(described_class).to receive(:enabled?).and_return(true)
-    allow(client).to receive(:query).with(described_class::SUMMARY_SQL).and_return([summary])
-    allow(client).to receive(:query).with(described_class::OVERDUE_SQL).and_return([account])
+    allow(client).to receive(:query).with('admin_summary').and_return([summary])
+    allow(client).to receive(:query).with('admin_overdue').and_return([account])
   end
 
   it 'maps summary amounts and overdue account values' do
@@ -28,10 +28,10 @@ RSpec.describe FinanceWarehouse::DashboardQueries do
   end
 
   it 'returns an empty account list and zero summary for an empty warehouse' do
-    allow(client).to receive(:query).with(described_class::SUMMARY_SQL).and_return([
+    allow(client).to receive(:query).with('admin_summary').and_return([
       { 'DSO' => 0, 'AR_OPEN_BALANCE' => 0, 'COLLECTIONS_30_DAYS' => 0 }
     ])
-    allow(client).to receive(:query).with(described_class::OVERDUE_SQL).and_return([])
+    allow(client).to receive(:query).with('admin_overdue').and_return([])
     expect(queries.call).to eq(
       dso: '0.0', ar_open_balance: '0.0', collections_30_days: '0.0', top_overdue_accounts: []
     )
@@ -44,8 +44,8 @@ RSpec.describe FinanceWarehouse::DashboardQueries do
   end
 
   it 'propagates warehouse errors' do
-    allow(client).to receive(:query).and_raise(FinanceWarehouse::TeradataClient::Unavailable)
-    expect { queries.call }.to raise_error(FinanceWarehouse::TeradataClient::Unavailable)
+    allow(client).to receive(:query).and_raise(FinanceWarehouse::LakehouseClient::Unavailable)
+    expect { queries.call }.to raise_error(FinanceWarehouse::LakehouseClient::Unavailable)
   end
 
   it 'refreshes the cache and reuses the dashboard cache' do

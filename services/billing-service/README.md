@@ -55,10 +55,10 @@ app or shared-infrastructure deployment is provided for this fixture.
 ## Finance warehouse consumer
 
 Owned by **@otterworks/billing** as a separate repository. The nightly invoice
-export reads TDPROD / SFX_BILLING as svc_billing_export; scheduling is external.
-Fake plaintext DSN: app/warehouse/config.toml (override FINANCE_WAREHOUSE_DSN).
-The default-on FINANCE_WAREHOUSE_ENABLED flag gates exports. Driver import and
-connections are lazy; HTTP startup opens no warehouse connection.
+export reads the billing lakehouse; scheduling is external. Set
+`FINANCE_WAREHOUSE_URL` for the gateway (default `http://127.0.0.1:8765`).
+The default-on FINANCE_WAREHOUSE_ENABLED flag gates exports. HTTP startup
+opens no warehouse connection.
 
 ```sh
 uv run python -m app.export_invoices --date 2026-11-10 --out invoices.csv
@@ -71,8 +71,6 @@ CUSTOMER_ACCOUNT.ACCOUNT_NAME/ACCOUNT_NUMBER joined on CUSTOMER_ID.
 INVOICE_HDR supplies BILL_DT, INVOICE_DT, CURRENCY_CD, TOTAL_AMOUNT and TAX_AMOUNT.
 PAYMENT (INVOICE_ID, AMOUNT) is aggregated across all dates and subtracted for
 open balance. This is not a historical snapshot or FX-normalized report.
-SQL keeps SEL, TOP 100001, ZEROIFNULL, integer date arithmetic, 1200101 and
-FORMAT date/amount casts. The account's DBQL inventory also reads headers/payments.
 
 An empty export writes only the CSV header. Atomic output replacement preserves
 prior files on failure. Above 100000 invoices the export fails rather than truncates.

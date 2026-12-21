@@ -3,7 +3,7 @@
 ## Finance warehouse consumer
 
 Treat this consumer as a separate repository owned by **@otterworks/finance-reporting**.
-It reads TDPROD / SFX_BILLING using Teradata account `svc_report_recon`, on demand
+It reads the billing lakehouse on demand
 (and is intended for daily 06:00 invocation by an external scheduler; none is installed here).
 
 `GET /api/v1/reports/finance-reconciliation?period=202611` returns JSON with
@@ -11,14 +11,12 @@ It reads TDPROD / SFX_BILLING using Teradata account `svc_report_recon`, on dema
 `unreconciledInvoices`. Period must be YYYYMM. Invalid input returns 400;
 warehouse failures return 503. Set `finance.warehouse.enabled=false` to remove
 the endpoint and warehouse bean. The flag defaults on; creating the Spring
-context does not open a warehouse connection. Fake TD connection settings live in
-`src/main/resources/com/otterworks/report/financewarehouse/teradata.properties`;
-override with Spring properties for deployment. Runtime driver:
-`com.teradata.jdbc.TeraDriver` through JDBC service discovery.
+context does not open a warehouse connection. Set `FINANCE_WAREHOUSE_URL`
+to select the gateway (default `http://127.0.0.1:8765`).
 
 ### Schema and reconciliation
 This is a monthly **activity** reconciliation, not a cumulative AR aging report.
-All tables below are in SFX_BILLING:
+All tables below are in the billing lakehouse:
 - INVOICE_HDR: INVOICE_ID, CUSTOMER_ID, INVOICE_NUMBER, INVOICE_DT, TOTAL_AMOUNT
   (invoice total including tax).
 - PAYMENT: INVOICE_ID, PAYMENT_DT, AMOUNT (all payments in the selected month,
@@ -37,7 +35,7 @@ contract aggregates are mechanical control totals, not an FX-normalized ledger.
 The unrelated migration ledger in the existing `reconciliation` package is unchanged.
 
 The second query lists up to 25 underpaid invoices from the selected invoice month,
-with all-date payment totals. SFX_BILLING has no due-date column: this report uses
+with all-date payment totals. There is no due-date column: this report uses
 a **net-30 policy**, due date = INVOICE_DT + 30 days. Invoices must be more than
 30 days past that derived due date. The API retains its existing invoiceNo,
 accountNo, invoiceDate, daysOverdue, amountDue and paid fields, mapped from
@@ -45,9 +43,7 @@ INVOICE_NUMBER, ACCOUNT_NUMBER, formatted INVOICE_DT, derived days overdue,
 TOTAL_AMOUNT and summed AMOUNT. Ordering is days overdue descending, then INVOICE_ID.
 An empty result is an empty list. No CSV endpoint is provided.
 
-SQL retains LOCKING ROW FOR ACCESS, SEL, TOP 25, ZEROIFNULL, EXTRACT, integer
-date arithmetic (`CURRENT_DATE - 30`), a 1200101 date floor (2020-01-01), and
-DATE FORMAT casts. The account's DBQL report inventory also reads INVOICE_HDR.
+Invoice dates before 2020-01-01 are excluded.
 
 ### Checks
 

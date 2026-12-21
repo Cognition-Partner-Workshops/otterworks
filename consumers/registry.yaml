@@ -2,63 +2,58 @@ run: sfx-d1110
 consumers:
   - name: report-service
     path: services/report-service
+    source: databricks-delta
     team: "@otterworks/finance-reporting"
-    teradata_service_account: svc_report_recon
     cadence: "on demand endpoint + daily 06:00"
     entrypoint: "GET /api/v1/reports/finance-reconciliation?period=YYYYMM"
-    tables: ["SFX_BILLING.CUSTOMER_ACCOUNT","SFX_BILLING.GL_ACCOUNT","SFX_BILLING.GL_JOURNAL_LINE","SFX_BILLING.INVOICE_HDR","SFX_BILLING.PAYMENT"]
-    teradata_constructs: ["LOCKING ROW FOR ACCESS","SEL","TOP 25","ZEROIFNULL","CURRENT_DATE - 30","1YYMMDD","FORMAT","EXTRACT"]
+    tables: ["billing.CUSTOMER_ACCOUNT","billing.GL_ACCOUNT","billing.GL_JOURNAL_LINE","billing.INVOICE_HDR","billing.PAYMENT"]
     unit_test: "cd services/report-service && mvn -B test"
   - name: analytics-service
     path: services/analytics-service
+    source: databricks-delta
     team: "@otterworks/analytics"
-    teradata_service_account: svc_analytics_dash
     cadence: "dashboard on request, cached 15m"
     entrypoint: "GET /api/v1/analytics/finance/rollups?status=&plan="
-    tables: ["SFX_BILLING.CUSTOMER_ACCOUNT","SFX_BILLING.SUBSCRIPTION","SFX_BILLING.PLAN_CATALOG","SFX_BILLING.INVOICE_HDR","SFX_BILLING.PAYMENT"]
-    teradata_constructs: ["SEL","TOP 12","ZEROIFNULL","ADD_MONTHS","CURRENT_DATE integer arithmetic","FORMAT","EXTRACT"]
+    tables: ["billing.CUSTOMER_ACCOUNT","billing.SUBSCRIPTION","billing.PLAN_CATALOG","billing.INVOICE_HDR","billing.PAYMENT"]
     unit_test: "cd services/analytics-service && sbt compile test"
   - name: billing-service
     path: services/billing-service
+    source: databricks-delta
     team: "@otterworks/billing"
-    teradata_service_account: svc_billing_export
     cadence: "nightly invoice export CLI"
     entrypoint: "python -m app.export_invoices --date YYYY-MM-DD --out invoices.csv"
-    tables: ["SFX_BILLING.CUSTOMER_ACCOUNT","SFX_BILLING.INVOICE_HDR","SFX_BILLING.PAYMENT"]
-    teradata_constructs: ["SEL","TOP 100001","ZEROIFNULL","CURRENT_DATE - 1","1YYMMDD","FORMAT"]
+    tables: ["billing.CUSTOMER_ACCOUNT","billing.INVOICE_HDR","billing.PAYMENT"]
     unit_test: "cd services/billing-service && pytest"
   - name: legacy-billing
     path: services/legacy-billing
+    source: databricks-delta
     team: "@otterworks/legacy-billing"
-    teradata_service_account: svc_legacy_billing
     cadence: "on request (Flask page/JSON)"
     entrypoint: "GET /finance/ar-aging"
-    tables: ["SFX_BILLING.V_ACCOUNT_INVOICES","SFX_BILLING.CUSTOMER_ACCOUNT","SFX_BILLING.PAYMENT"]
-    teradata_constructs: ["SEL","TOP 100","ZEROIFNULL","NULLIFZERO","CURRENT_DATE - DUE_DT","1YYMMDD","FORMAT"]
+    tables: ["billing.V_ACCOUNT_INVOICES","billing.CUSTOMER_ACCOUNT","billing.PAYMENT"]
     unit_test: "cd services/legacy-billing && pytest"
   - name: admin-service
     path: services/admin-service
+    source: databricks-delta
     team: "@otterworks/finance-ops"
-    teradata_service_account: svc_admin_fin
     cadence: "rake task hourly + dashboard endpoint"
     entrypoint: "GET /api/v1/admin/finance/dashboard; bundle exec rake finance:refresh_dashboard"
-    tables: ["SFX_BILLING.GL_JOURNAL_LINE","SFX_BILLING.GL_ACCOUNT","SFX_BILLING.CREDIT_NOTE","SFX_BILLING.INVOICE_HDR","SFX_BILLING.PAYMENT","SFX_BILLING.CUSTOMER_ACCOUNT"]
-    teradata_constructs: ["SEL","TOP 10","ZEROIFNULL","NULLIFZERO","CURRENT_DATE - 30","1YYMMDD","FORMAT","QUALIFY ROW_NUMBER"]
+    tables: ["billing.GL_JOURNAL_LINE","billing.GL_ACCOUNT","billing.CREDIT_NOTE","billing.INVOICE_HDR","billing.PAYMENT","billing.CUSTOMER_ACCOUNT"]
     unit_test: "cd services/admin-service && bundle exec rails db:schema:load && bundle exec rspec"
   - name: partner-extract
     path: consumers/partner-extract
+    source: databricks-delta
     team: "@otterworks/partner-integrations"
-    teradata_service_account: svc_partner_sftp
     cadence: "nightly 02:15"
     entrypoint: "bin/nightly_extract.sh [YYYY-MM-DD] [output.csv]"
-    tables: ["SFX_BILLING.V_INVOICE_BASE","SFX_BILLING.INVOICE_HDR","SFX_BILLING.CUSTOMER_ACCOUNT","SFX_BILLING.PAYMENT"]
-    teradata_constructs: [".LOGON",".SET SEPARATOR",".EXPORT","LOCKING ROW FOR ACCESS","SEL","ZEROIFNULL","FORMAT","1YYMMDD","CURRENT_DATE - 1"]
+    tables: ["billing.V_INVOICE_BASE","billing.INVOICE_HDR","billing.CUSTOMER_ACCOUNT","billing.PAYMENT"]
     unit_test: "cd consumers/partner-extract && bash tests/run.sh"
     workflow: .github/workflows/consumer-partner-extract.yml
   - name: finance-account-workbook
     path: consumers/bi
+    source: databricks-delta
     team: "@otterworks/bi"
     cadence: "nightly file; workbook refresh on demand"
     entrypoint: "Excel account-status query"
-    input: "warehouse/exports/account_status_YYYYMMDD.psv"
-    tables: ["SFX_BILLING.CUSTOMER_ACCOUNT_HIST"]
+    input: "Delta-generated account_status_YYYYMMDD.psv (headerless)"
+    tables: ["billing.CUSTOMER_ACCOUNT_HIST"]

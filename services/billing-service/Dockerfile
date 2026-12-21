@@ -7,8 +7,7 @@ RUN pip install --no-cache-dir \
     "uvicorn[standard]>=0.29,<1" \
     "pydantic>=2.6,<3" \
     "pydantic-settings>=2.2,<3" \
-    "psycopg[binary]>=3.2,<4" \
-    "teradatasql>=20,<21"
+    "psycopg[binary]>=3.2,<4"
 COPY app ./app
 COPY db ./db
 COPY scripts ./scripts

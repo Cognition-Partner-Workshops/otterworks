@@ -1,23 +1,18 @@
 package com.otterworks.report.financewarehouse;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
-import java.sql.ResultSet;
 import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,24 +20,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class FinanceWarehouseTest {
     @Test
     public void dalBindsPeriodAndMapsDecimals() throws Exception {
-        JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        ResultSet rs = mock(ResultSet.class);
-        when(rs.getInt("PERIOD_ID")).thenReturn(202601);
-        when(rs.getBigDecimal("INVOICED_TOTAL")).thenReturn(new BigDecimal("18250.75"));
-        when(rs.getBigDecimal("PAID_TOTAL")).thenReturn(new BigDecimal("12000.25"));
-        when(rs.getBigDecimal("AR_GL_BALANCE")).thenReturn(new BigDecimal("6250.50"));
-        when(rs.getString("INVOICE_NUMBER")).thenReturn("INV-2026-004812");
-        when(rs.getString("ACCOUNT_NUMBER")).thenReturn("ACC-0000012");
-        when(rs.getString("INVOICE_DATE")).thenReturn("2026-01-05");
-        when(rs.getInt("DAYS_OVERDUE")).thenReturn(65);
-        when(rs.getBigDecimal("TOTAL_AMOUNT")).thenReturn(new BigDecimal("4800.00"));
-        when(rs.getBigDecimal("PAID")).thenReturn(new BigDecimal("1200.00"));
-        when(jdbc.query(eq(TeradataFinanceWarehouse.UNRECONCILED_SQL), any(RowMapper.class), eq(202601)))
-                .thenAnswer(call -> Collections.singletonList(((RowMapper<?>) call.getArgument(1)).mapRow(rs, 0)));
-        when(jdbc.queryForObject(eq(TeradataFinanceWarehouse.SQL), any(RowMapper.class),
-                eq(202601), eq(202601), eq(202601), eq(202601)))
-                .thenAnswer(call -> ((RowMapper<?>) call.getArgument(1)).mapRow(rs, 0));
-        FinanceReconciliation result = new TeradataFinanceWarehouse(jdbc).reconcile(202601);
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode summary = mapper.readTree("[{\"PERIOD_ID\":\"202601\",\"INVOICED_TOTAL\":\"18250.75\","
+                + "\"PAID_TOTAL\":\"12000.25\",\"AR_GL_BALANCE\":\"6250.50\"}]");
+        JsonNode overdue = mapper.readTree("[{\"INVOICE_NUMBER\":\"INV-2026-004812\","
+                + "\"ACCOUNT_NUMBER\":\"ACC-0000012\",\"INVOICE_DATE\":\"2026-01-05\","
+                + "\"DAYS_OVERDUE\":\"65\",\"TOTAL_AMOUNT\":\"4800.00\",\"PAID\":\"1200.00\"}]");
+        FinanceReconciliation result = new LakehouseFinanceWarehouse((query, period) -> {
+            assertEquals(Integer.valueOf(202601), period);
+            if ("report_summary".equals(query)) {
+                return summary;
+            }
+            assertEquals("report_overdue", query);
+            return overdue;
+        }).reconcile(202601);
         assertEquals(new BigDecimal("0.00"), result.variance);
         assertEquals(new BigDecimal("18250.75"), result.invoicedTotal);
         assertEquals(1, result.unreconciledInvoices.size());
