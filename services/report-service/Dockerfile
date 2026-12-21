@@ -11,7 +11,7 @@ RUN mvn package -DskipTests -B
 FROM eclipse-temurin:17.0.21.1_2-jre-resolute
 
 RUN apt-get update \
-    && apt-get install -y --only-upgrade libc6 libc-bin perl-base \
+    && apt-get install -y --only-upgrade libc6 libc-bin login.defs passwd perl-base \
     && apt-get install -y curl \
     && rm -rf /var/lib/apt/lists/*
 
