@@ -10,4 +10,5 @@ apache-airflow-providers-postgres==7.0.1
 # Test / lint toolchain (versions from the same constraints file)
 pytest==9.1.1
 moto[s3,sqs,dynamodb]==5.2.3
+pandas==3.0.5
 ruff==0.16.6

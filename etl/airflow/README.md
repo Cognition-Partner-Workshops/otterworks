@@ -9,7 +9,7 @@ Airflow replacement for the legacy cron scripts in `etl/scripts/`, following
 | `analytics_daily.py`         | `otterworks_analytics_etl`         | migrated |
 | `audit_archive_weekly.py`    | `otterworks_audit_archive`         | pending  |
 | `search_reindex_weekly.py`   | `otterworks_search_reindex`        | pending  |
-| `user_activity_daily.py`     | `otterworks_user_activity_report`  | pending  |
+| `user_activity_daily.py`     | `otterworks_user_activity_report`  | migrated; cutover pending |
 
 ## Layout
 
@@ -19,8 +19,10 @@ dags/
     common.py                      Connection/Variable ids, DEFAULT_ARGS (retries + backoff), logging
     storage_cleanup_transforms.py  pure functions: key formats, orphan detection, report math
     analytics_transforms.py        pure functions: key formats, SQL, aggregation, report
+    user_activity_transforms.py    pure functions: SQL, partition parsing, report
   otterworks_storage_cleanup.py    DAG: S3Hook + DynamoDBHook
   otterworks_analytics_etl.py      DAG: SqsHook + DynamoDBHook + S3Hook + PostgresHook
+  otterworks_user_activity_report.py DAG: PostgresHook + S3Hook
 tests/                             pytest parity tests (legacy_reference.py = verbatim legacy pandas code)
 docker-compose.yml                 local Airflow 3.3.1 (LocalExecutor)
 requirements.txt                   pinned Airflow + providers + test toolchain
@@ -35,18 +37,25 @@ Credentials live in Airflow **Connections**, config in Airflow **Variables** —
 |------------|-------------------------------------------|----------------------------------|
 | Connection | `aws_default`                             | S3Hook, SqsHook, DynamoDBHook    |
 | Connection | `otterworks_postgres`                     | PostgresHook (`analytics_daily_summary`) |
-| Variable   | `otterworks_data_lake_bucket`             | both DAGs (reports, data lake)   |
+| Variable   | `otterworks_data_lake_bucket`             | all DAGs (reports, data lake)    |
 | Variable   | `otterworks_file_storage_bucket`          | storage cleanup                  |
 | Variable   | `otterworks_quarantine_bucket`            | storage cleanup                  |
 | Variable   | `otterworks_file_metadata_table`          | storage cleanup                  |
-| Variable   | `otterworks_analytics_prefix`             | analytics                        |
+| Variable   | `otterworks_analytics_prefix`             | analytics, user activity        |
 | Variable   | `otterworks_analytics_sqs_queue_url`      | analytics                        |
 | Variable   | `otterworks_analytics_events_table`       | analytics                        |
 | Variable   | `otterworks_analytics_sqs_max_messages`   | analytics (legacy: 10000)        |
 
-Both DAGs accept a `report_date` param (`YYYY-MM-DD`) for manual runs / backfills;
+All DAGs accept a `report_date` param (`YYYY-MM-DD`) for manual runs / backfills;
 scheduled runs derive it from `data_interval_end`, which with the preserved cron
 schedules is the same UTC calendar day the legacy scripts used.
+
+Keep the user activity DAG paused until cutover; the legacy 05:00 UTC cron
+entry remains in place. The DAG requires all 30 gzip partitions, including
+the report date. A valid empty gzip partition means no user activity; a missing
+or corrupt one fails before publication. Analytics currently skips writing
+partitions when it finds no events, so verify upstream readiness and explicit
+empty-day partitions before cutover. Manual runs also update the `latest` report.
 
 ## Run locally
 
@@ -65,3 +74,7 @@ pip install -r requirements.txt \
 pytest
 ruff check dags tests && ruff format --check dags tests
 ```
+
+The user activity parity test starts a disposable PostgreSQL 16 container on a
+loopback port and uses Moto for S3. Run it with Docker available; no AWS or
+external database credentials are needed.
