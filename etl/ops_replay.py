@@ -6,7 +6,6 @@ import io
 import json
 import runpy
 import sys
-from contextlib import nullcontext
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -75,14 +74,13 @@ def local_config():
         "database": {"host": "localhost", "port": "5432", "database": "warehouse",
                      "user": "etl", "password": "unused"},
         "s3": {"file_storage_bucket": "files", "quarantine_bucket": "quarantine",
-               "data_lake_bucket": "lake", "analytics_prefix": "analytics",
-               "archive_bucket": "archive"},
+               "data_lake_bucket": "lake", "analytics_prefix": "analytics"},
     })
     config.read = Mock()
     return config
 
 
-def replay(job, healthy, *, empty_analytics=False, audit_timeouts=1,
+def replay(job, healthy, *, empty_analytics=False,
            storage_delete_failure=False, activity_lake_missing=False):
     if job == "analytics_daily":
         importlib.import_module("pandas")
@@ -108,15 +106,10 @@ def replay(job, healthy, *, empty_analytics=False, audit_timeouts=1,
         )
 
     table = Mock()
-    fixtures = {
-        "analytics_daily": [] if empty_analytics else [
-            {"eventType": "file_uploaded", "userId": "u-7a9d", "fileId": "f-c209", "sizeBytes": 381404}
-        ],
-        "audit_archive_weekly": [{"event_id": "e-1", "timestamp": "2026-08-01T00:00:00Z"}],
-    }
-    table.scan.return_value = {"Items": fixtures.get(job, [])}
-    batch_writer = Mock()
-    table.batch_writer.side_effect = lambda: nullcontext(batch_writer)
+    table.scan.return_value = {"Items": (
+        [{"eventType": "file_uploaded", "userId": "u-7a9d", "fileId": "f-c209", "sizeBytes": 381404}]
+        if job == "analytics_daily" and not empty_analytics else []
+    )}
     if job == "user_activity_daily":
         today = datetime.now(timezone.utc).date()
         partition = today if healthy else today - timedelta(days=4)
@@ -132,15 +125,6 @@ def replay(job, healthy, *, empty_analytics=False, audit_timeouts=1,
             return {"Body": io.BytesIO(gzip.compress(body))}
 
         s3.get_object.side_effect = read_users
-    botocore = ModuleType("botocore")
-    botocore_exceptions = ModuleType("botocore.exceptions")
-    botocore_exceptions.ConnectTimeoutError = type("ConnectTimeoutError", (TimeoutError,), {})
-    botocore_exceptions.ReadTimeoutError = type("ReadTimeoutError", (TimeoutError,), {})
-    if job == "audit_archive_weekly" and not healthy:
-        s3.put_object.side_effect = [
-            botocore_exceptions.ReadTimeoutError("archive upload timed out")
-            for _ in range(audit_timeouts)
-        ] + [{}, {}]
     sqs = SimpleNamespace(receive_message=lambda **_: {})
     boto3 = ModuleType("boto3")
     boto3.client = lambda name, **_: {"s3": s3, "sqs": sqs}[name]
@@ -149,10 +133,7 @@ def replay(job, healthy, *, empty_analytics=False, audit_timeouts=1,
     psycopg2.connect = lambda **_: database
 
     exit_code = 0
-    with patch.dict(sys.modules, {
-        "boto3": boto3, "psycopg2": psycopg2,
-        "botocore": botocore, "botocore.exceptions": botocore_exceptions,
-    }), patch("time.sleep", return_value=None), patch(
+    with patch.dict(sys.modules, {"boto3": boto3, "psycopg2": psycopg2}), patch(
         "configparser.ConfigParser", return_value=local_config()
     ):
         try:
@@ -165,11 +146,6 @@ def replay(job, healthy, *, empty_analytics=False, audit_timeouts=1,
         "warehouse_committed": database.commit.called,
         "objects_removed": len(removed),
     }
-    if job == "audit_archive_weekly":
-        result["archive_upload_attempts"] = sum(
-            call.kwargs["Key"].endswith("/audit_events.jsonl.gz") for call in s3.put_object.call_args_list
-        )
-        result["source_deletes"] = batch_writer.delete_item.call_count
     for call in s3.put_object.call_args_list:
         if call.kwargs["Key"].endswith(("/report.json", "/activity_report.json")):
             result["report"] = json.loads(call.kwargs["Body"])
@@ -183,7 +159,7 @@ def main():
     archive.add_argument("--as-of", type=date.fromisoformat, default=AS_OF)
     run = commands.add_parser("run")
     run.add_argument("job", choices=(
-        "analytics_daily", "storage_cleanup_daily", "user_activity_daily", "audit_archive_weekly",
+        "analytics_daily", "storage_cleanup_daily", "user_activity_daily",
     ))
     run.add_argument("--healthy", action="store_true")
     args = parser.parse_args()

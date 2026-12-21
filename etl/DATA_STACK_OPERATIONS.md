@@ -34,7 +34,6 @@ Run the jobs from the repo root with Python 3 and pandas installed. The replay r
 python etl/ops_replay.py run analytics_daily
 python etl/ops_replay.py run storage_cleanup_daily
 python etl/ops_replay.py run user_activity_daily
-python etl/ops_replay.py run audit_archive_weekly
 python -m unittest discover -s etl -p 'test_ops_replay.py'
 ```
 

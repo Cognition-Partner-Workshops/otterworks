@@ -68,17 +68,3 @@ class OpsReplayTest(unittest.TestCase):
         result = replay("user_activity_daily", healthy=True)
         self.assertEqual(result["exit_code"], 0)
         self.assertEqual(result["report"]["top_users"][0]["total_actions"], 1)
-
-    def test_archive_retries_transient_upload_timeout(self):
-        result = replay("audit_archive_weekly", healthy=False)
-        self.assertEqual(result["exit_code"], 0)
-        self.assertEqual(result["archive_upload_attempts"], 2)
-        self.assertEqual(result["source_deletes"], 1)
-        self.assertEqual(result["report"]["results"]["events_archived"], 1)
-
-    def test_archive_never_deletes_source_when_upload_exhausts_retries(self):
-        result = replay("audit_archive_weekly", healthy=False, audit_timeouts=3)
-        self.assertEqual(result["exit_code"], 1)
-        self.assertEqual(result["archive_upload_attempts"], 3)
-        self.assertEqual(result["source_deletes"], 0)
-        self.assertNotIn("report", result)

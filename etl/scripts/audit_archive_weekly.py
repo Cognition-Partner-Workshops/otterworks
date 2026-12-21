@@ -14,24 +14,10 @@ import gzip
 import io
 import json
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import boto3
-from botocore.exceptions import ConnectTimeoutError, ReadTimeoutError
-
-
-def upload_archive(s3_client, *, bucket, key, body):
-    for attempt in range(1, 4):
-        try:
-            s3_client.put_object(Bucket=bucket, Key=key, Body=body, StorageClass="GLACIER")
-            return
-        except (ConnectTimeoutError, ReadTimeoutError):
-            if attempt == 3:
-                raise
-            print("WARNING: Archive upload timed out on attempt %d; retrying" % attempt)
-            time.sleep(attempt)
 
 
 class DecimalEncoder(json.JSONEncoder):
@@ -131,7 +117,12 @@ def main():
         region_name=aws_region,
     )
 
-    upload_archive(s3_client, bucket=archive_bucket, key=archive_key, body=buf.getvalue())
+    s3_client.put_object(
+        Bucket=archive_bucket,
+        Key=archive_key,
+        Body=buf.getvalue(),
+        StorageClass="GLACIER",
+    )
 
     print("[%s] Archived to s3://%s/%s (GLACIER)" % (
         datetime.now().strftime("%Y-%m-%d %H:%M:%S"), archive_bucket, archive_key
