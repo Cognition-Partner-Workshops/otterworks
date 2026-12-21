@@ -11,7 +11,6 @@ from pathlib import Path
 import sys
 
 import psycopg
-from psycopg import sql as pg_sql
 from pyspark.sql import functions as F
 
 from billing_lakehouse.config import LakehouseConfig
@@ -89,28 +88,24 @@ def run_parity_checks(
     try:
         with conn.cursor() as cur:
             # 1. Core table row counts (13 tables)
-            core_tables = (
-                "CUSTOMER_ACCOUNT",
-                "CUSTOMER_ACCOUNT_HIST",
-                "PLAN_CATALOG",
-                "SUBSCRIPTION",
-                "INVOICE_HDR",
-                "INVOICE_LINE",
-                "PAYMENT",
-                "CREDIT_NOTE",
-                "TAX_RATE",
-                "USAGE_DAILY",
-                "BILLING_ADJ",
-                "GL_ACCOUNT",
-                "GL_JOURNAL_LINE",
+            core_table_queries = (
+                ("CUSTOMER_ACCOUNT", "SELECT COUNT(*) FROM sfx_billing.customer_account"),
+                ("CUSTOMER_ACCOUNT_HIST", "SELECT COUNT(*) FROM sfx_billing.customer_account_hist"),
+                ("PLAN_CATALOG", "SELECT COUNT(*) FROM sfx_billing.plan_catalog"),
+                ("SUBSCRIPTION", "SELECT COUNT(*) FROM sfx_billing.subscription"),
+                ("INVOICE_HDR", "SELECT COUNT(*) FROM sfx_billing.invoice_hdr"),
+                ("INVOICE_LINE", "SELECT COUNT(*) FROM sfx_billing.invoice_line"),
+                ("PAYMENT", "SELECT COUNT(*) FROM sfx_billing.payment"),
+                ("CREDIT_NOTE", "SELECT COUNT(*) FROM sfx_billing.credit_note"),
+                ("TAX_RATE", "SELECT COUNT(*) FROM sfx_billing.tax_rate"),
+                ("USAGE_DAILY", "SELECT COUNT(*) FROM sfx_billing.usage_daily"),
+                ("BILLING_ADJ", "SELECT COUNT(*) FROM sfx_billing.billing_adj"),
+                ("GL_ACCOUNT", "SELECT COUNT(*) FROM sfx_billing.gl_account"),
+                ("GL_JOURNAL_LINE", "SELECT COUNT(*) FROM sfx_billing.gl_journal_line"),
             )
             mismatches = []
-            for tbl in core_tables:
-                cur.execute(
-                    pg_sql.SQL("SELECT COUNT(*) FROM sfx_billing.{}").format(
-                        pg_sql.Identifier(tbl.lower())
-                    )
-                )
+            for tbl, count_sql in core_table_queries:
+                cur.execute(count_sql)
                 td_cnt = cur.fetchone()[0]
                 lh_cnt = read_delta(spark, cfg, "silver", tbl).count()
                 if td_cnt != lh_cnt:
@@ -118,8 +113,8 @@ def run_parity_checks(
             checks.append(ParityCheck(
                 name="core_table_row_counts",
                 passed=not mismatches,
-                legacy_summary=f"{len(core_tables)} tables",
-                lakehouse_summary=f"{len(core_tables) - len(mismatches)}/{len(core_tables)} matched",
+                legacy_summary=f"{len(core_table_queries)} tables",
+                lakehouse_summary=f"{len(core_table_queries) - len(mismatches)}/{len(core_table_queries)} matched",
                 detail="; ".join(mismatches),
             ))
 
