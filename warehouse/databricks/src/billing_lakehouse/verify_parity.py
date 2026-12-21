@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 
 import psycopg
+from psycopg import sql as pg_sql
 from pyspark.sql import functions as F
 
 from billing_lakehouse.config import LakehouseConfig
@@ -105,7 +106,11 @@ def run_parity_checks(
             )
             mismatches = []
             for tbl in core_tables:
-                cur.execute(f"SELECT COUNT(*) FROM sfx_billing.{tbl.lower()}")
+                cur.execute(
+                    pg_sql.SQL("SELECT COUNT(*) FROM sfx_billing.{}").format(
+                        pg_sql.Identifier(tbl.lower())
+                    )
+                )
                 td_cnt = cur.fetchone()[0]
                 lh_cnt = read_delta(spark, cfg, "silver", tbl).count()
                 if td_cnt != lh_cnt:
