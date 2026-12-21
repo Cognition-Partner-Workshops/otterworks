@@ -159,3 +159,49 @@ class TestAnalyticsEndpoint:
         assert "zero_result_queries" in data
         assert "total_searches" in data
         assert "avg_results_per_query" in data
+
+
+class TestAutocompleteMetricsScoping:
+    """Verify search_service_requests_total separates autocomplete from other endpoints."""
+
+    @staticmethod
+    def _counter_value(method: str, endpoint: str, status: int) -> float:
+        from app.api.health import REQUEST_COUNT
+
+        return REQUEST_COUNT.labels(method=method, endpoint=endpoint, status=status)._value.get()
+
+    def test_suggest_chaos_500_increments_suggest_endpoint_only(self, app, mock_meilisearch_client):
+        """Unhandled KeyError from suggest_500 chaos increments /api/v1/search/suggest 500s."""
+        from unittest.mock import patch
+
+        app.config["TESTING"] = False
+        client = app.test_client()
+
+        before_suggest_500 = self._counter_value("GET", "/api/v1/search/suggest", 500)
+        before_search_500 = self._counter_value("GET", "/api/v1/search/", 500)
+
+        with patch("app.api.search._chaos_active", return_value=True):
+            response = client.get("/api/v1/search/suggest?q=te")
+
+        assert response.status_code == 500
+        assert self._counter_value("GET", "/api/v1/search/suggest", 500) == before_suggest_500 + 1
+        assert self._counter_value("GET", "/api/v1/search/", 500) == before_search_500
+
+    def test_unrelated_search_errors_do_not_increment_suggest_500(self, client, mock_meilisearch_client):
+        """5xx responses on non-autocomplete endpoints never touch /api/v1/search/suggest."""
+        mock_meilisearch_client.index.return_value.search.side_effect = RuntimeError("backend failure")
+        mock_meilisearch_client.health.side_effect = RuntimeError("meilisearch down")
+
+        before_suggest_500 = self._counter_value("GET", "/api/v1/search/suggest", 500)
+        before_search_500 = self._counter_value("GET", "/api/v1/search/", 500)
+        before_advanced_500 = self._counter_value("POST", "/api/v1/search/advanced", 500)
+        before_ready_503 = self._counter_value("GET", "/health/ready", 503)
+
+        assert client.get("/api/v1/search/?q=report").status_code == 500
+        assert client.post("/api/v1/search/advanced", json={"q": "report"}).status_code == 500
+        assert client.get("/health/ready").status_code == 503
+
+        assert self._counter_value("GET", "/api/v1/search/", 500) == before_search_500 + 1
+        assert self._counter_value("POST", "/api/v1/search/advanced", 500) == before_advanced_500 + 1
+        assert self._counter_value("GET", "/health/ready", 503) == before_ready_503 + 1
+        assert self._counter_value("GET", "/api/v1/search/suggest", 500) == before_suggest_500
