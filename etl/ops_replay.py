@@ -1,5 +1,8 @@
 import argparse
 import configparser
+import gzip
+import importlib
+import io
 import json
 import runpy
 import sys
@@ -77,15 +80,27 @@ def local_config():
     return config
 
 
-def replay(job, healthy):
+def replay(job, healthy, *, empty_analytics=False,
+           storage_delete_failure=False, activity_lake_missing=False):
+    if job == "analytics_daily":
+        importlib.import_module("pandas")
     s3, database = Mock(), Mock()
     object_key = "files/February_design_review.zip"
     paginator = SimpleNamespace(paginate=lambda **_: [{
         "Contents": [{"Key": object_key, "Size": GIB, "LastModified": datetime.now(timezone.utc)}],
     }])
     s3.get_paginator.return_value = paginator
-    if not healthy:
+    removed = []
+
+    def delete_object(*, Bucket, Key):
+        if storage_delete_failure:
+            raise RuntimeError("503 SlowDown")
+        removed.append(Key)
+
+    s3.delete_object.side_effect = delete_object
+    if job == "storage_cleanup_daily" and not healthy:
         s3.copy_object.side_effect = RuntimeError("503 SlowDown")
+    if job == "analytics_daily" and not healthy:
         database.cursor.return_value.execute.side_effect = RuntimeError(
             'column "bytes_uploaded" of relation "analytics_daily_summary" does not exist'
         )
@@ -93,8 +108,23 @@ def replay(job, healthy):
     table = Mock()
     table.scan.return_value = {"Items": (
         [{"eventType": "file_uploaded", "userId": "u-7a9d", "fileId": "f-c209", "sizeBytes": 381404}]
-        if job == "analytics_daily" else []
+        if job == "analytics_daily" and not empty_analytics else []
     )}
+    if job == "user_activity_daily":
+        today = datetime.now(timezone.utc).date()
+        partition = today if healthy else today - timedelta(days=4)
+        database.cursor.return_value.fetchall.return_value = [
+            (partition, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 381404),
+        ]
+        user_key = today.strftime("analytics/year=%Y/month=%m/day=%d/top_users.jsonl.gz")
+
+        def read_users(*, Bucket, Key):
+            if Key != user_key or activity_lake_missing:
+                raise FileNotFoundError(Key)
+            body = b'{"user_id": "u-7a9d", "total": 1, "actions": {"file_uploaded": 1}}\n'
+            return {"Body": io.BytesIO(gzip.compress(body))}
+
+        s3.get_object.side_effect = read_users
     sqs = SimpleNamespace(receive_message=lambda **_: {})
     boto3 = ModuleType("boto3")
     boto3.client = lambda name, **_: {"s3": s3, "sqs": sqs}[name]
@@ -114,10 +144,10 @@ def replay(job, healthy):
     result = {
         "exit_code": exit_code,
         "warehouse_committed": database.commit.called,
-        "objects_removed": s3.delete_object.call_count,
+        "objects_removed": len(removed),
     }
     for call in s3.put_object.call_args_list:
-        if call.kwargs["Key"].endswith("/report.json"):
+        if call.kwargs["Key"].endswith(("/report.json", "/activity_report.json")):
             result["report"] = json.loads(call.kwargs["Body"])
     return result
 
@@ -128,7 +158,9 @@ def main():
     archive = commands.add_parser("history")
     archive.add_argument("--as-of", type=date.fromisoformat, default=AS_OF)
     run = commands.add_parser("run")
-    run.add_argument("job", choices=("analytics_daily", "storage_cleanup_daily"))
+    run.add_argument("job", choices=(
+        "analytics_daily", "storage_cleanup_daily", "user_activity_daily",
+    ))
     run.add_argument("--healthy", action="store_true")
     args = parser.parse_args()
     if args.command == "history":

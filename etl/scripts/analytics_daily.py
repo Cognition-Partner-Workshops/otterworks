@@ -146,8 +146,7 @@ def main():
     print("[%s] Total events to process: %d" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), len(all_events)))
 
     if len(all_events) == 0:
-        print("[%s] WARNING: No events found, exiting" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        sys.exit(0)
+        raise RuntimeError("No analytics events found for %s; no partition published" % ds)
 
     # ---- Transform and aggregate using pandas ----
     # TODO ETL-155: This pandas approach is slow for large datasets, consider PySpark (2020-03-22)
@@ -342,6 +341,7 @@ def main():
 
     conn = None
     cursor = None
+    warehouse_error = None
     try:
         conn = psycopg2.connect(
             host=db_host,
@@ -393,10 +393,10 @@ def main():
         conn.commit()
         print("[%s] Updated PostgreSQL daily aggregates for %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), ds))
     except Exception as e:
+        warehouse_error = e
         print("[%s] ERROR: PostgreSQL update failed: %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), str(e)))
         if conn:
             conn.rollback()
-        # don't exit -- still try to generate report
     finally:
         if cursor:
             cursor.close()
@@ -441,6 +441,8 @@ def main():
         summary["total_events"],
         summary["active_users"],
     ))
+    if warehouse_error is not None:
+        raise RuntimeError("Warehouse partition %s was not committed" % ds) from warehouse_error
     print("[%s] analytics_daily.py completed successfully" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 

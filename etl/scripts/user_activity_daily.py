@@ -37,6 +37,7 @@ def main():
     db_password = config.get("database", "password")
 
     data_lake_bucket = config.get("s3", "data_lake_bucket")
+    analytics_prefix = config.get("s3", "analytics_prefix")
 
     ds = datetime.now(tz=timezone.utc).strftime("%Y-%m-%d")
     lookback_days = 30
@@ -121,6 +122,9 @@ def main():
         if conn:
             conn.close()
 
+    if not any(record["report_date"] == ds for record in daily_summaries):
+        raise RuntimeError("Missing today's warehouse analytics partition: %s" % ds)
+
     # ---- Read per-user activity data from S3 ----
     print("[%s] Reading per-user activity data from S3 (lookback: %d days)..." % (
         datetime.now().strftime("%Y-%m-%d %H:%M:%S"), lookback_days
@@ -141,7 +145,7 @@ def main():
         year = check_date.strftime("%Y")
         month = check_date.strftime("%m")
         day = check_date.strftime("%d")
-        key = "analytics/daily/year=%s/month=%s/day=%s/top_users.jsonl.gz" % (year, month, day)
+        key = "%s/year=%s/month=%s/day=%s/top_users.jsonl.gz" % (analytics_prefix, year, month, day)
 
         try:
             response = s3_client.get_object(Bucket=data_lake_bucket, Key=key)
@@ -170,7 +174,9 @@ def main():
                     prev = user_totals[uid]["actions_by_type"].get(action_type, 0)
                     user_totals[uid]["actions_by_type"][action_type] = prev + count
 
-        except:
+        except Exception:
+            if day_offset == 0:
+                raise
             # S3 key might not exist for every day -- silently skip
             # TODO ETL-098: Log missing days for debugging
             pass
