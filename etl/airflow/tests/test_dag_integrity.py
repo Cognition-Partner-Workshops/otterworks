@@ -1,4 +1,4 @@
-"""DAG integrity: both DAGs import cleanly and expose the guide's task graph."""
+"""DAG integrity: DAGs import cleanly and expose the guide's task graph."""
 
 from __future__ import annotations
 
@@ -17,7 +17,11 @@ def dagbag() -> DagBag:
 
 def test_dags_import_without_errors(dagbag):
     assert dagbag.import_errors == {}
-    assert set(dagbag.dag_ids) == {"otterworks_storage_cleanup", "otterworks_analytics_etl"}
+    assert set(dagbag.dag_ids) == {
+        "otterworks_storage_cleanup",
+        "otterworks_analytics_etl",
+        "otterworks_user_activity_report",
+    }
 
 
 @pytest.mark.parametrize(
@@ -48,6 +52,16 @@ def test_dags_import_without_errors(dagbag):
                 "load_to_data_lake": {"generate_report"},
                 "update_postgres_aggregates": {"generate_report"},
                 "generate_report": set(),
+            },
+        ),
+        (
+            "otterworks_user_activity_report",
+            "0 5 * * *",
+            {
+                "query_analytics_aggregates": {"generate_user_reports"},
+                "query_per_user_activity": {"generate_user_reports"},
+                "generate_user_reports": {"store_reports_to_s3"},
+                "store_reports_to_s3": set(),
             },
         ),
     ],
