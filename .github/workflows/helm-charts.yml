@@ -1,0 +1,153 @@
+name: Service Helm Charts
+
+# Lints and renders every service Helm chart registered in the delivery catalog
+# (platform/delivery/services.json) using one matrix worker per chart, followed
+# by a single gate job suitable for branch protection.
+
+on:
+  pull_request:
+    branches: [main, workshop, 'review-base-**', 'demo-**']
+  push:
+    branches: [main]
+    paths:
+      - 'infrastructure/helm/**'
+      - 'platform/delivery/services.json'
+      - 'platform/delivery/catalog.sh'
+      - '.github/workflows/helm-charts.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: helm-charts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  plan:
+    name: Plan service charts
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      charts: ${{ steps.catalog.outputs.charts }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Detect chart-related changes
+        if: github.event_name == 'pull_request'
+        id: changes
+        uses: dorny/paths-filter@d1c1ffe0248fe513906c8e24db8ea791d46f8590 # v3
+        with:
+          filters: |
+            charts:
+              - 'infrastructure/helm/**'
+              - 'platform/delivery/services.json'
+              - 'platform/delivery/catalog.sh'
+              - '.github/workflows/helm-charts.yml'
+
+      - name: Decide whether to run chart workers
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGED: ${{ steps.changes.outputs.charts }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" != "pull_request" || "${CHANGED}" == "true" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read service charts from the delivery catalog
+        id: catalog
+        run: |
+          set -euo pipefail
+          source platform/delivery/catalog.sh
+          charts="$(delivery_matrix | jq -ce 'map(.name)')"
+          echo "charts=${charts}" >> "$GITHUB_OUTPUT"
+
+  chart:
+    name: Chart (${{ matrix.chart }})
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chart: ${{ fromJSON(needs.plan.outputs.charts) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: azure/setup-helm@fe7b79cd5ee1e45176fcad797de68ecaf3ca4814 # v4.2.0
+
+      - name: Lint and render chart
+        env:
+          CHART: ${{ matrix.chart }}
+        run: |
+          set -euo pipefail
+          chart_dir="infrastructure/helm/${CHART}"
+          image_repo="example.invalid/otterworks/${CHART}"
+          rendered="$(mktemp)"
+          trap 'rm -f "${rendered}"' EXIT
+
+          check_render() {
+            local label="$1"
+            shift
+            echo "==> Linting ${label}"
+            helm lint "${chart_dir}" --strict \
+              --set "image.repository=${image_repo}" \
+              --set "image.tag=ci" \
+              "$@"
+
+            echo "==> Rendering ${label}"
+            helm template "${CHART}" "${chart_dir}" \
+              --namespace otterworks-ci \
+              --set "image.repository=${image_repo}" \
+              --set "image.tag=ci" \
+              "$@" > "${rendered}"
+
+            if [[ ! -s "${rendered}" ]]; then
+              echo "::error::Rendered manifest for ${label} is empty"
+              exit 1
+            fi
+            if command -v yq >/dev/null 2>&1; then
+              yq eval-all '.' "${rendered}" > /dev/null
+            fi
+          }
+
+          check_render "${CHART} (default values)"
+
+          shopt -s nullglob
+          for overlay in infrastructure/helm/tenant-values/*/"${CHART}.yaml"; do
+            check_render "${CHART} (${overlay})" -f "${overlay}"
+          done
+
+  helm-charts-gate:
+    name: Helm charts gate
+    needs: [plan, chart]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify service Helm chart checks
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          CHART_RESULT: ${{ needs.chart.result }}
+          SHOULD_RUN: ${{ needs.plan.outputs.run }}
+        run: |
+          set -euo pipefail
+          echo "plan=${PLAN_RESULT} chart=${CHART_RESULT} run=${SHOULD_RUN}"
+          if [[ "${PLAN_RESULT}" != "success" ]]; then
+            echo "::error::Plan job did not succeed (${PLAN_RESULT})"
+            exit 1
+          fi
+          if [[ "${SHOULD_RUN}" == "true" ]]; then
+            if [[ "${CHART_RESULT}" != "success" ]]; then
+              echo "::error::One or more service Helm chart checks failed (${CHART_RESULT})"
+              exit 1
+            fi
+          elif [[ "${CHART_RESULT}" != "skipped" ]]; then
+            echo "::error::Unexpected chart job result (${CHART_RESULT})"
+            exit 1
+          fi
+          echo "Service Helm chart gate passed."
