@@ -2,6 +2,12 @@
 warehouse/landing/
 warehouse/.venv/
 warehouse/exports/
+warehouse/databricks/.venv/
+warehouse/databricks/.local-lakehouse/
+warehouse/databricks/exports/
+warehouse/databricks/spark-warehouse/
+warehouse/databricks/metastore_db/
+warehouse/databricks/derby.log
 .DS_Store
 Thumbs.db
 

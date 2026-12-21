@@ -40,6 +40,25 @@ sfx-teradata-test: sfx-teradata-validate warehouse/.venv/.requirements ## Test t
 sfx-teradata-down: sfx-teradata-validate ## Stop the warehouse and remove its volume (NS required)
 	$(SFX_TD_ENV) warehouse/teradata/bin/compose down -v
 
+.PHONY: sfx-databricks-run sfx-databricks-verify sfx-databricks-test
+SFX_DBX_JAVA_HOME ?= $(if $(wildcard /usr/lib/jvm/java-17-openjdk-amd64),/usr/lib/jvm/java-17-openjdk-amd64,$(JAVA_HOME))
+SFX_DBX_PY = warehouse/databricks/.venv/bin/python
+SFX_DBX_ENV = JAVA_HOME="$(SFX_DBX_JAVA_HOME)" PYTHONPATH="$(abspath warehouse/databricks/src)"
+
+warehouse/databricks/.venv/.requirements: warehouse/databricks/requirements.txt
+	$(SFX_TD_PYTHON) -m venv warehouse/databricks/.venv
+	$(SFX_DBX_PY) -m pip install -r warehouse/databricks/requirements.txt
+	@touch $@
+
+sfx-databricks-run: warehouse/databricks/.venv/.requirements ## Run the Databricks Lakehouse billing marts locally (PySpark + Delta Lake)
+	$(SFX_DBX_ENV) $(SFX_DBX_PY) -m billing_lakehouse.pipeline --business-date "$(BUSINESS_DATE)"
+
+sfx-databricks-verify: sfx-teradata-validate warehouse/databricks/.venv/.requirements ## Verify numeric and row-level parity against the running Teradata oracle (NS required)
+	$(SFX_DBX_ENV) TD_PG_PORT="$(TD_PG_PORT)" $(SFX_DBX_PY) -m billing_lakehouse.verify_parity --business-date "$(BUSINESS_DATE)"
+
+sfx-databricks-test: warehouse/databricks/.venv/.requirements ## Run the Databricks Lakehouse billing pytest suite (pass NS=<id> to include live Teradata oracle parity)
+	$(SFX_DBX_ENV) $(if $(NS),TD_PG_PORT="$(TD_PG_PORT)",) $(SFX_DBX_PY) -m pytest -v warehouse/databricks/tests
+
 .PHONY: sfx-spark-up sfx-spark-run sfx-spark-test sfx-spark-down
 ROWS_PER_TABLE ?= 200000
 SPARK_JOBS ?= 30

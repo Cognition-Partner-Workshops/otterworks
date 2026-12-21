@@ -1,0 +1,169 @@
+resources:
+  jobs:
+    billing_nightly_marts:
+      name: "[${bundle.target}] OtterWorks Billing Warehouse Marts (Nightly)"
+      description: >
+        Medallion Delta Lake pipeline migrating SFX_BILLING warehouse marts,
+        SCD Type 2 account history, monthly invoice/GL posting, period close,
+        and nightly PSV extracts off Teradata onto Databricks.
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 15 1 * * ?"
+        timezone_id: UTC
+        pause_status: ${var.schedule_pause_status}
+
+      parameters:
+        - name: business_date
+          default: ${var.business_date}
+
+      environments:
+        - environment_key: billing_serverless
+          spec:
+            client: "1"
+            dependencies:
+              - ./dist/*.whl
+
+      tasks:
+        - task_key: bronze_ingest
+          description: Ingest 12 billing PSV feeds and documents STORAGE_USAGE_DAILY into bronze Delta tables.
+          environment_key: billing_serverless
+          max_retries: 2
+          min_retry_interval_millis: 30000
+          python_wheel_task:
+            package_name: billing_lakehouse
+            entry_point: billing-lakehouse-run
+            parameters:
+              - --stage
+              - bronze_ingest
+              - --business-date
+              - "{{job.parameters.business_date}}"
+              - --landing-dir
+              - ${var.landing_path}
+              - --export-dir
+              - ${var.export_path}
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${var.bronze_schema}
+              - --silver-schema
+              - ${var.silver_schema}
+              - --gold-schema
+              - ${var.gold_schema}
+              - --use-unity-catalog
+
+        - task_key: silver_account_history
+          description: Maintain SCD Type 2 customer_account_hist with out-of-order guard and idempotent replay.
+          depends_on:
+            - task_key: bronze_ingest
+          environment_key: billing_serverless
+          max_retries: 2
+          min_retry_interval_millis: 30000
+          python_wheel_task:
+            package_name: billing_lakehouse
+            entry_point: billing-lakehouse-run
+            parameters:
+              - --stage
+              - silver_account_history
+              - --business-date
+              - "{{job.parameters.business_date}}"
+              - --landing-dir
+              - ${var.landing_path}
+              - --export-dir
+              - ${var.export_path}
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${var.bronze_schema}
+              - --silver-schema
+              - ${var.silver_schema}
+              - --gold-schema
+              - ${var.gold_schema}
+              - --use-unity-catalog
+
+        - task_key: silver_core_load
+          description: Load core billing Delta tables and snapshot pre-monthly invoice_hdr state.
+          depends_on:
+            - task_key: bronze_ingest
+          environment_key: billing_serverless
+          max_retries: 2
+          min_retry_interval_millis: 30000
+          python_wheel_task:
+            package_name: billing_lakehouse
+            entry_point: billing-lakehouse-run
+            parameters:
+              - --stage
+              - silver_core_load
+              - --business-date
+              - "{{job.parameters.business_date}}"
+              - --landing-dir
+              - ${var.landing_path}
+              - --export-dir
+              - ${var.export_path}
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${var.bronze_schema}
+              - --silver-schema
+              - ${var.silver_schema}
+              - --gold-schema
+              - ${var.gold_schema}
+              - --use-unity-catalog
+
+        - task_key: silver_monthly_invoice
+          description: Compute monthly storage/subscription/adjustment lines, invoice totals, period close, and balanced GL journal postings.
+          depends_on:
+            - task_key: silver_core_load
+          environment_key: billing_serverless
+          max_retries: 2
+          min_retry_interval_millis: 30000
+          python_wheel_task:
+            package_name: billing_lakehouse
+            entry_point: billing-lakehouse-run
+            parameters:
+              - --stage
+              - silver_monthly_invoice
+              - --business-date
+              - "{{job.parameters.business_date}}"
+              - --landing-dir
+              - ${var.landing_path}
+              - --export-dir
+              - ${var.export_path}
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${var.bronze_schema}
+              - --silver-schema
+              - ${var.silver_schema}
+              - --gold-schema
+              - ${var.gold_schema}
+              - --use-unity-catalog
+
+        - task_key: gold_marts
+          description: Materialize gold billing marts/views and emit nightly PSV extracts for BI and partner consumers.
+          depends_on:
+            - task_key: silver_account_history
+            - task_key: silver_monthly_invoice
+          environment_key: billing_serverless
+          max_retries: 2
+          min_retry_interval_millis: 30000
+          python_wheel_task:
+            package_name: billing_lakehouse
+            entry_point: billing-lakehouse-run
+            parameters:
+              - --stage
+              - gold_marts
+              - --business-date
+              - "{{job.parameters.business_date}}"
+              - --landing-dir
+              - ${var.landing_path}
+              - --export-dir
+              - ${var.export_path}
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${var.bronze_schema}
+              - --silver-schema
+              - ${var.silver_schema}
+              - --gold-schema
+              - ${var.gold_schema}
+              - --use-unity-catalog
