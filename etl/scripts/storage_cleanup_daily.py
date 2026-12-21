@@ -130,6 +130,8 @@ def main():
 
     moved_count = 0
     failed_count = 0
+    quarantine_bytes_written = 0
+    source_bytes_removed = 0
 
     for obj in orphaned:
         source_key = obj["key"]
@@ -142,7 +144,9 @@ def main():
                 CopySource={"Bucket": file_storage_bucket, "Key": source_key},
                 MetadataDirective="COPY",
             )
+            quarantine_bytes_written += obj["size"]
             s3_client.delete_object(Bucket=file_storage_bucket, Key=source_key)
+            source_bytes_removed += obj["size"]
             moved_count += 1
         except Exception as e:
             print("[%s] WARNING: Failed to quarantine %s: %s" % (
@@ -158,8 +162,8 @@ def main():
         ))
 
     # ---- Generate storage cleanup report ----
-    savings_gb = orphaned_bytes / (1024 ** 3)
-    estimated_monthly_savings = round(savings_gb * 0.023, 4)
+    orphaned_gb = orphaned_bytes / (1024 ** 3)
+    source_removed_gb = source_bytes_removed / (1024 ** 3)
 
     report = {
         "report_type": "storage_cleanup",
@@ -173,7 +177,7 @@ def main():
         "orphans": {
             "orphaned_objects": orphaned_count,
             "orphaned_bytes": orphaned_bytes,
-            "orphaned_size_gb": round(savings_gb, 4),
+            "orphaned_size_gb": round(orphaned_gb, 4),
             "orphan_percentage": round(
                 (orphaned_count / total_objects * 100) if total_objects else 0, 2
             ),
@@ -182,10 +186,11 @@ def main():
             "objects_quarantined": moved_count,
             "objects_failed": failed_count,
             "quarantine_bucket": quarantine_bucket,
+            "quarantine_bytes_written": quarantine_bytes_written,
         },
         "savings": {
-            "storage_freed_gb": round(savings_gb, 4),
-            "estimated_monthly_savings_usd": estimated_monthly_savings,
+            "storage_freed_gb": round(source_removed_gb, 4),
+            "estimated_monthly_savings_usd": 0.0,
         },
     }
 
@@ -202,10 +207,12 @@ def main():
         Body=json.dumps(report, indent=2).encode("utf-8"),
     )
 
-    print("[%s] Storage cleanup report: %d orphans quarantined, %.4f GB freed, ~$%.4f/month saved" % (
+    print("[%s] Storage cleanup report: %d orphans quarantined, %.4f GiB removed from source, %d bytes written to quarantine" % (
         datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        moved_count, savings_gb, estimated_monthly_savings,
+        moved_count, source_removed_gb, quarantine_bytes_written,
     ))
+    if failed_count:
+        raise RuntimeError("Failed to quarantine %d of %d orphaned objects" % (failed_count, orphaned_count))
     print("[%s] storage_cleanup_daily.py completed successfully" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
