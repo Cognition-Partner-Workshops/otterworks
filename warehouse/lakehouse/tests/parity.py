@@ -89,6 +89,13 @@ def check_exports(runner, work, url, as_of):
     assert actual.read_bytes() == (work / f"account_status_{business_date}.psv").read_bytes()
     print(f"PASS finance-account-workbook: {len(actual.read_text().splitlines())} rows (PSV)", flush=True)
 
+    invalid_url = subprocess.run(
+        [sys.executable, ROOT / "warehouse/lakehouse/export.py", "account_status", as_of.isoformat(), actual],
+        env={**env, "FINANCE_WAREHOUSE_URL": work.as_uri()}, capture_output=True, text=True,
+    )
+    assert invalid_url.returncode != 0 and "must be an HTTP(S) base URL" in invalid_url.stderr
+    assert actual.read_bytes() == (work / f"account_status_{business_date}.psv").read_bytes()
+
 
 def verify(runner, work, url, as_of):
     period = 202601

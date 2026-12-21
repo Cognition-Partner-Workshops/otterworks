@@ -3,9 +3,20 @@ import os
 from pathlib import Path
 
 import psycopg
-from psycopg import sql
 
 from gateway import TABLES, spark_session
+
+READ_TABLES = {
+    "customer_account": "SELECT * FROM sfx_billing.customer_account",
+    "customer_account_hist": "SELECT * FROM sfx_billing.customer_account_hist",
+    "invoice_hdr": "SELECT * FROM sfx_billing.invoice_hdr",
+    "payment": "SELECT * FROM sfx_billing.payment",
+    "credit_note": "SELECT * FROM sfx_billing.credit_note",
+    "gl_account": "SELECT * FROM sfx_billing.gl_account",
+    "gl_journal_line": "SELECT * FROM sfx_billing.gl_journal_line",
+    "subscription": "SELECT * FROM sfx_billing.subscription",
+    "plan_catalog": "SELECT * FROM sfx_billing.plan_catalog",
+}
 
 
 def emulator_connection():
@@ -36,13 +47,12 @@ def seed(spark, connection, root):
             StructField(name.upper(), DecimalType(precision, scale) if kind == "numeric" else types[kind]())
             for name, kind, precision, scale in columns
         ])
-        fields = [
-            sql.SQL("rtrim({})").format(sql.Identifier(name)) if kind == "character" else sql.Identifier(name)
-            for name, kind, _, _ in columns
+        fixed_width = [kind == "character" for _, kind, _, _ in columns]
+        rows = [
+            tuple(value.rstrip(" ") if trim and value is not None else value
+                  for value, trim in zip(row, fixed_width, strict=True))
+            for row in connection.execute(READ_TABLES[table])
         ]
-        rows = connection.execute(sql.SQL("SELECT {} FROM sfx_billing.{}").format(
-            sql.SQL(", ").join(fields), sql.Identifier(table)
-        )).fetchall()
         frame = spark.createDataFrame(rows, schema)
         frame.coalesce(1).write.format("delta").mode("overwrite").save(str(root / table))
 

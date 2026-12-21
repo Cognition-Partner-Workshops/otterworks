@@ -2,11 +2,12 @@ import argparse
 import csv
 import json
 import os
+from contextlib import closing
 from datetime import date
+from http.client import HTTPConnection, HTTPSConnection
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.parse import urlencode, urlsplit
 
 EXPORTS = {
     "partner": ("extract_date", ",", (
@@ -19,12 +20,24 @@ EXPORTS = {
 }
 
 
+def fetch_rows(name, parameter, day):
+    endpoint = urlsplit(os.environ.get("FINANCE_WAREHOUSE_URL", "http://127.0.0.1:8765"))
+    if (endpoint.scheme not in {"http", "https"} or not endpoint.hostname
+            or endpoint.username is not None or endpoint.query or endpoint.fragment):
+        raise ValueError("FINANCE_WAREHOUSE_URL must be an HTTP(S) base URL")
+    connect = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
+    query = urlencode({parameter: day.isoformat()})
+    with closing(connect(endpoint.hostname, endpoint.port, timeout=60)) as connection:
+        connection.request("GET", f"{endpoint.path.rstrip('/')}/queries/{name}?{query}")
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise RuntimeError("finance warehouse unavailable")
+            return json.load(response)
+
+
 def export(name, day, output):
     parameter, delimiter, columns = EXPORTS[name]
-    url = os.environ.get("FINANCE_WAREHOUSE_URL", "http://127.0.0.1:8765").rstrip("/")
-    query = urlencode({parameter: day.isoformat()})
-    with urlopen(f"{url}/queries/{name}?{query}", timeout=60) as response:
-        rows = json.load(response)
+    rows = fetch_rows(name, parameter, day)
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", newline="", encoding="utf-8", dir=output.parent, delete=False) as stream:
