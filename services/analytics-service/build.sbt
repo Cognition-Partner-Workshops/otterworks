@@ -33,14 +33,14 @@ lazy val root = project
       "org.flywaydb" % "flyway-core" % "9.22.3",
 
       // AWS SDK
-      "software.amazon.awssdk" % "s3" % "2.60.4",
-      "software.amazon.awssdk" % "sqs" % "2.60.4",
+      "software.amazon.awssdk" % "s3" % "2.61.4",
+      "software.amazon.awssdk" % "sqs" % "2.61.4",
 
       // Configuration
       "com.typesafe" % "config" % "1.4.10",
 
       // Logging
-      "ch.qos.logback" % "logback-classic" % "1.6.8",
+      "ch.qos.logback" % "logback-classic" % "1.6.10",
       "net.logstash.logback" % "logstash-logback-encoder" % "7.4",
       "org.slf4j" % "slf4j-api" % "2.0.20",
 
@@ -62,8 +62,8 @@ lazy val root = project
     dependencyOverrides ++= Seq(
       "com.fasterxml.jackson.core" % "jackson-core" % "2.23.1",
       "com.fasterxml.jackson.core" % "jackson-databind" % "2.23.1",
-      "tools.jackson.core" % "jackson-core" % "3.2.3",
-      "tools.jackson.core" % "jackson-databind" % "3.2.3",
+      "tools.jackson.core" % "jackson-core" % "3.2.4",
+      "tools.jackson.core" % "jackson-databind" % "3.2.4",
     ),
     assembly / assemblyMergeStrategy := {
       // Preserve ServiceLoader registrations (Flyway discovers its database

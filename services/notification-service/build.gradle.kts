@@ -20,11 +20,11 @@ val ktorVersion = "2.3.13"
 val awsSdkVersion = "1.2.56"
 val coroutinesVersion = "1.8.1"
 val koinVersion = "3.5.6"
-val micrometerVersion = "1.17.3"
+val micrometerVersion = "1.17.4"
 val commonsTextVersion = "1.9"
 
 dependencies {
-    implementation(platform("io.netty:netty-bom:4.1.141.Final"))
+    implementation(platform("io.netty:netty-bom:4.1.142.Final"))
     implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.1"))
     implementation("org.apache.commons:commons-lang3:3.20.0")
     implementation("org.json:json:20260719")
@@ -64,15 +64,15 @@ dependencies {
     implementation("io.insert-koin:koin-logger-slf4j:$koinVersion")
 
     // Logging
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("net.logstash.logback:logstash-logback-encoder:7.4")
     implementation("io.github.microutils:kotlin-logging-jvm:3.0.5")
 
     // Metrics & Tracing
     implementation("io.micrometer:micrometer-registry-prometheus-simpleclient:$micrometerVersion")
-    implementation("io.opentelemetry:opentelemetry-api:1.69.0")
-    implementation("io.opentelemetry:opentelemetry-sdk:1.69.0")
-    implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.69.0")
+    implementation("io.opentelemetry:opentelemetry-api:1.69.1")
+    implementation("io.opentelemetry:opentelemetry-sdk:1.69.1")
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.69.1")
 
     // Redis (chaos flag checks)
     implementation("redis.clients:jedis:5.2.0")
