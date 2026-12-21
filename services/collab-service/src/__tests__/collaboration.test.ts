@@ -69,7 +69,7 @@ describe('CollaborationManager', () => {
 
     metrics = new MetricsCollector();
     awareness = new AwarenessService(mockLogger);
-    presenceHandler = new PresenceHandler(awareness, mockLogger);
+    presenceHandler = new PresenceHandler(awareness, mockLogger, metrics);
     documentStore = new DocumentStore(mockRedis, mockLogger);
 
     manager = new CollaborationManager({
@@ -409,6 +409,140 @@ describe('CollaborationManager', () => {
 
       client1.disconnect();
       client2.disconnect();
+    });
+  });
+
+  describe('Multi-tab Presence Deduplication', () => {
+    it('should deduplicate presence-update and avoid duplicate user-joined/premature user-left for same user in two tabs', async () => {
+      const documentId = 'doc-multitab-test';
+      const observer = await connectClient('user-multitab-observer', 'Bob');
+      const tab1 = await connectClient('user-multitab-same', 'Alice');
+      const tab2 = await connectClient('user-multitab-same', 'Alice');
+
+      const joinEvents: Array<{ userId: string }> = [];
+      const leftEvents: Array<{ userId: string }> = [];
+      const presenceUpdates: Array<{
+        documentId: string;
+        users: Array<{ userId: string; color: string }>;
+        count: number;
+      }> = [];
+
+      try {
+        await new Promise<void>((resolve) => {
+          observer.emit('join-document', { documentId }, () => resolve());
+        });
+
+        observer.on('user-joined', (data) => joinEvents.push(data));
+        observer.on('user-left', (data) => leftEvents.push(data));
+        observer.on('presence-update', (data) => presenceUpdates.push(data));
+
+        // Tab 1 joins -> 0 -> 1 transition for Alice
+        await new Promise<void>((resolve) => {
+          tab1.emit('join-document', { documentId }, () => resolve());
+        });
+        await new Promise((r) => setTimeout(r, 50));
+
+        expect(joinEvents.filter((e) => e.userId === 'user-multitab-same')).toHaveLength(
+          1,
+        );
+        const afterTab1 = presenceUpdates[presenceUpdates.length - 1];
+        expect(afterTab1.count).toBe(2);
+        expect(
+          afterTab1.users.filter((u) => u.userId === 'user-multitab-same'),
+        ).toHaveLength(1);
+        const aliceColor = afterTab1.users.find(
+          (u) => u.userId === 'user-multitab-same',
+        )?.color;
+
+        // Tab 2 joins for the same user -> 1 -> 2, should NOT emit user-joined or duplicate roster entry
+        await new Promise<void>((resolve) => {
+          tab2.emit('join-document', { documentId }, () => resolve());
+        });
+        await new Promise((r) => setTimeout(r, 50));
+
+        expect(joinEvents.filter((e) => e.userId === 'user-multitab-same')).toHaveLength(
+          1,
+        );
+        const afterTab2 = presenceUpdates[presenceUpdates.length - 1];
+        expect(afterTab2.count).toBe(2);
+        expect(
+          afterTab2.users.filter((u) => u.userId === 'user-multitab-same'),
+        ).toHaveLength(1);
+        expect(
+          afterTab2.users.find((u) => u.userId === 'user-multitab-same')?.color,
+        ).toBe(aliceColor);
+
+        const metricsOutput = await metrics.getMetrics();
+        expect(metricsOutput).toContain('collab_active_presence_users');
+
+        // Tab 1 leaves -> 2 -> 1, should NOT emit user-left and Alice stays in roster
+        tab1.emit('leave-document', { documentId });
+        await new Promise((r) => setTimeout(r, 50));
+
+        expect(leftEvents.filter((e) => e.userId === 'user-multitab-same')).toHaveLength(
+          0,
+        );
+        const afterTab1Leave = presenceUpdates[presenceUpdates.length - 1];
+        expect(afterTab1Leave.count).toBe(2);
+        expect(
+          afterTab1Leave.users.filter((u) => u.userId === 'user-multitab-same'),
+        ).toHaveLength(1);
+
+        // Tab 2 disconnects -> 1 -> 0, should emit user-left once and remove Alice from roster
+        const leftPromise = new Promise<{ userId: string }>((resolve) => {
+          observer.once('user-left', (data) => resolve(data));
+        });
+        tab2.disconnect();
+
+        const leftData = await leftPromise;
+        expect(leftData.userId).toBe('user-multitab-same');
+        await new Promise((r) => setTimeout(r, 50));
+
+        expect(leftEvents.filter((e) => e.userId === 'user-multitab-same')).toHaveLength(
+          1,
+        );
+        const afterTab2Disconnect = presenceUpdates[presenceUpdates.length - 1];
+        expect(afterTab2Disconnect.count).toBe(1);
+        expect(
+          afterTab2Disconnect.users.filter((u) => u.userId === 'user-multitab-same'),
+        ).toHaveLength(0);
+      } finally {
+        observer.disconnect();
+        tab1.disconnect();
+        tab2.disconnect();
+      }
+    });
+
+    it('should report count 1 when only a single user has two tabs open', async () => {
+      const documentId = 'doc-multitab-solo';
+      const tab1 = await connectClient('user-solo', 'Solo');
+      const tab2 = await connectClient('user-solo', 'Solo');
+
+      const presenceUpdates: Array<{
+        documentId: string;
+        users: Array<{ userId: string }>;
+        count: number;
+      }> = [];
+
+      try {
+        tab1.on('presence-update', (data) => presenceUpdates.push(data));
+
+        await new Promise<void>((resolve) => {
+          tab1.emit('join-document', { documentId }, () => resolve());
+        });
+        await new Promise<void>((resolve) => {
+          tab2.emit('join-document', { documentId }, () => resolve());
+        });
+        await new Promise((r) => setTimeout(r, 50));
+
+        const latest = presenceUpdates[presenceUpdates.length - 1];
+        expect(latest.count).toBe(1);
+        expect(latest.users).toHaveLength(1);
+        expect(latest.users[0].userId).toBe('user-solo');
+      } finally {
+        tab1.disconnect();
+        tab2.disconnect();
+      }
     });
   });
 });

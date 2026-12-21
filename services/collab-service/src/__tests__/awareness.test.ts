@@ -200,5 +200,116 @@ describe('AwarenessService', () => {
       expect(removed).toHaveLength(0);
       expect(awareness.getDocumentUserCount('doc-1')).toBe(1);
     });
+
+    it('should evict only an idle tab while keeping an active tab for the same user', () => {
+      const nowSpy = jest.spyOn(Date, 'now');
+      try {
+        nowSpy.mockReturnValue(1_000_000);
+        awareness.addUser('doc-1', 'tab-1', 'u1', 'Alice', 'a@t.com');
+
+        nowSpy.mockReturnValue(1_350_000);
+        awareness.addUser('doc-1', 'tab-2', 'u1', 'Alice', 'a@t.com');
+        awareness.updateCursor('tab-2', { index: 25, length: 0 }, null);
+
+        const removed = awareness.cleanupStaleUsers(300_000);
+
+        expect(removed).toEqual([
+          { socketId: 'tab-1', documentId: 'doc-1', userId: 'u1' },
+        ]);
+        expect(awareness.hasUser('doc-1', 'u1')).toBe(true);
+        expect(awareness.getUserSocketCount('doc-1', 'u1')).toBe(1);
+        expect(awareness.getDocumentUserCount('doc-1')).toBe(1);
+        expect(awareness.getDocumentUsers('doc-1')).toHaveLength(1);
+        expect(awareness.getDocumentUsers('doc-1')[0].cursor).toEqual({
+          index: 25,
+          length: 0,
+        });
+      } finally {
+        nowSpy.mockRestore();
+      }
+    });
+  });
+
+  describe('multi-tab deduplication', () => {
+    it('should reuse color and deduplicate users across multiple sockets in the same document', () => {
+      const tab1 = awareness.addUser('doc-1', 's1', 'u1', 'Alice', 'a@t.com');
+      const tab2 = awareness.addUser('doc-1', 's2', 'u1', 'Alice', 'a@t.com');
+      const other = awareness.addUser('doc-1', 's3', 'u2', 'Bob', 'b@t.com');
+
+      expect(tab2.color).toBe(tab1.color);
+      expect(other.color).not.toBe(tab1.color);
+      expect(awareness.getDocumentUserCount('doc-1')).toBe(2);
+      expect(awareness.getUserSocketCount('doc-1', 'u1')).toBe(2);
+      expect(awareness.hasUser('doc-1', 'u1')).toBe(true);
+      expect(awareness.getTotalUniqueUserCount()).toBe(2);
+
+      const users = awareness.getDocumentUsers('doc-1');
+      expect(users).toHaveLength(2);
+      expect(users.map((u) => u.userId).sort()).toEqual(['u1', 'u2']);
+    });
+
+    it('should merge typing state and pick cursor, selection, displayName, and email from the most recently active socket', () => {
+      const nowSpy = jest.spyOn(Date, 'now');
+      try {
+        nowSpy.mockReturnValue(1000);
+        awareness.addUser('doc-1', 's1', 'u1', 'Alice Old', 'old@t.com');
+
+        nowSpy.mockReturnValue(2000);
+        awareness.addUser('doc-1', 's2', 'u1', 'Alice New', 'new@t.com');
+
+        nowSpy.mockReturnValue(2500);
+        awareness.setTyping('s1', true);
+        awareness.updateCursor('s1', { index: 5, length: 0 }, { index: 5, length: 2 });
+
+        nowSpy.mockReturnValue(3000);
+        awareness.updateCursor('s2', { index: 42, length: 0 }, { index: 42, length: 4 });
+
+        const users = awareness.getDocumentUsers('doc-1');
+        expect(users).toHaveLength(1);
+        expect(users[0]).toMatchObject({
+          userId: 'u1',
+          displayName: 'Alice New',
+          email: 'new@t.com',
+          isTyping: true,
+          lastActive: 3000,
+          cursor: { index: 42, length: 0 },
+          selection: { index: 42, length: 4 },
+        });
+      } finally {
+        nowSpy.mockRestore();
+      }
+    });
+
+    it('should keep the user present when removing 1 of 2 tabs and remove them when both close', () => {
+      awareness.addUser('doc-1', 's1', 'u1', 'Alice', 'a@t.com');
+      awareness.addUser('doc-1', 's2', 'u1', 'Alice', 'a@t.com');
+
+      awareness.removeUser('s1');
+      expect(awareness.hasUser('doc-1', 'u1')).toBe(true);
+      expect(awareness.getUserSocketCount('doc-1', 'u1')).toBe(1);
+      expect(awareness.getDocumentUserCount('doc-1')).toBe(1);
+      expect(awareness.getActiveDocumentIds()).toContain('doc-1');
+      expect(awareness.getTotalUniqueUserCount()).toBe(1);
+
+      awareness.removeUser('s2');
+      expect(awareness.hasUser('doc-1', 'u1')).toBe(false);
+      expect(awareness.getUserSocketCount('doc-1', 'u1')).toBe(0);
+      expect(awareness.getDocumentUserCount('doc-1')).toBe(0);
+      expect(awareness.getActiveDocumentIds()).not.toContain('doc-1');
+      expect(awareness.getTotalUniqueUserCount()).toBe(0);
+    });
+
+    it('should keep the user in the original document when 1 of 2 tabs moves to another document', () => {
+      awareness.addUser('doc-1', 's1', 'u1', 'Alice', 'a@t.com');
+      awareness.addUser('doc-1', 's2', 'u1', 'Alice', 'a@t.com');
+
+      awareness.addUser('doc-2', 's2', 'u1', 'Alice', 'a@t.com');
+
+      expect(awareness.hasUser('doc-1', 'u1')).toBe(true);
+      expect(awareness.getDocumentUserCount('doc-1')).toBe(1);
+      expect(awareness.hasUser('doc-2', 'u1')).toBe(true);
+      expect(awareness.getDocumentUserCount('doc-2')).toBe(1);
+      expect(awareness.getTotalUniqueUserCount()).toBe(1);
+    });
   });
 });

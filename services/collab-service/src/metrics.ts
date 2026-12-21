@@ -4,6 +4,7 @@ export class MetricsCollector {
   readonly registry: Registry;
   readonly activeConnections: Gauge;
   readonly activeRooms: Gauge;
+  readonly activePresenceUsers: Gauge;
   readonly messagesTotal: Counter;
   readonly documentUpdatesTotal: Counter;
   readonly documentSyncDuration: Histogram;
@@ -27,6 +28,12 @@ export class MetricsCollector {
     this.activeRooms = new Gauge({
       name: 'collab_active_rooms',
       help: 'Number of active document rooms',
+      registers: [this.registry],
+    });
+
+    this.activePresenceUsers = new Gauge({
+      name: 'collab_active_presence_users',
+      help: 'Number of unique active users in document presence',
       registers: [this.registry],
     });
 

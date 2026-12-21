@@ -113,7 +113,7 @@ const documentStore = new DocumentStore(redisAdapter, logger, {
 });
 
 const awareness = new AwarenessService(logger);
-const presenceHandler = new PresenceHandler(awareness, logger);
+const presenceHandler = new PresenceHandler(awareness, logger, metrics);
 
 // Setup collaboration handlers
 const collabManager = setupCollaborationHandlers(
