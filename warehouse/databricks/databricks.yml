@@ -1,0 +1,58 @@
+bundle:
+  name: otterworks-billing-lakehouse
+
+include:
+  - resources/*.yml
+
+artifacts:
+  billing_lakehouse_whl:
+    type: whl
+    build: python -m build --wheel
+    path: .
+
+variables:
+  workspace_host:
+    description: Databricks workspace URL (set via --var or environment once connected)
+    default: https://dbc-placeholder.cloud.databricks.com
+  catalog:
+    description: Unity Catalog name for the billing lakehouse
+    default: otterworks_billing
+  bronze_schema:
+    description: Bronze schema for raw billing landing feeds
+    default: bronze_billing
+  silver_schema:
+    description: Silver schema for core billing tables, SCD2 history, and GL journals
+    default: silver_billing
+  gold_schema:
+    description: Gold schema for billing marts and reporting views
+    default: gold_billing
+  landing_path:
+    description: Root path containing billing/<TABLE>/<BUSINESS_DATE>.psv and documents/STORAGE_USAGE_DAILY/<BUSINESS_DATE>.psv
+    default: /Volumes/otterworks_billing/landing/raw
+  export_path:
+    description: Output directory or UC Volume path for nightly PSV extracts
+    default: /Volumes/otterworks_billing/exports/nightly
+  business_date:
+    description: Nightly business date in YYYYMMDD format
+    default: "20261109"
+  schedule_pause_status:
+    description: Nightly schedule state (PAUSED until cutover, UNPAUSED in production)
+    default: PAUSED
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      host: ${var.workspace_host}
+    variables:
+      catalog: otterworks_billing_dev
+      schedule_pause_status: PAUSED
+
+  prod:
+    mode: production
+    workspace:
+      host: ${var.workspace_host}
+    variables:
+      catalog: otterworks_billing
+      schedule_pause_status: UNPAUSED
