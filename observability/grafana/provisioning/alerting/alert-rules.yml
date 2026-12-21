@@ -9,7 +9,7 @@ groups:
 
       # -----------------------------------------------------------------------
       # Search Service: Autocomplete suggest endpoint returning 500s
-      # Fires when the search-service 5xx rate exceeds 5% over a 1-minute window.
+      # Fires when the search-service /api/v1/search/suggest 5xx rate exceeds 5% over a 1-minute window.
       # Triggered by chaos flag: chaos:search-service:suggest_500
       # -----------------------------------------------------------------------
       - uid: search-suggest-errors
@@ -23,9 +23,9 @@ groups:
             datasourceUid: Prometheus
             model:
               expr: >-
-                sum(rate(search_service_requests_total{job="search-service",status=~"5.."}[1m]))
+                sum(rate(search_service_requests_total{job="search-service",endpoint="/api/v1/search/suggest",status=~"5.."}[1m]))
                 /
-                sum(rate(search_service_requests_total{job="search-service"}[1m]))
+                sum(rate(search_service_requests_total{job="search-service",endpoint="/api/v1/search/suggest"}[1m]))
               instant: false
               intervalMs: 15000
               maxDataPoints: 43200
@@ -90,13 +90,13 @@ groups:
           team: otterworks
           affected_service: search-service
         annotations:
-          summary: "High 5xx error rate on search-service"
+          summary: "High 5xx error rate on search-service /api/v1/search/suggest"
           description: >-
-            The search-service is returning more than 5% server errors.
-            The /suggest endpoint is likely crashing with a KeyError in the
-            ranking-score enrichment step — check app logs for TypeError or
-            KeyError in suggest(). Possible regression in the autocomplete
-            ranking pipeline introduced in a recent deployment.
+            The search-service /api/v1/search/suggest (autocomplete) endpoint is
+            returning more than 5% server errors. The /suggest endpoint is likely
+            crashing with a KeyError in the ranking-score enrichment step — check
+            app logs for TypeError or KeyError in suggest(). Possible regression
+            in the autocomplete ranking pipeline introduced in a recent deployment.
 
       # -----------------------------------------------------------------------
       # File Service: Uploads failing with S3 errors

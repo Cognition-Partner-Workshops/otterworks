@@ -92,7 +92,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(search_service_requests_total{status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total[1m])) > 0.05",
+          "expr": "sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\",status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\"}[1m])) > 0.05",
           "legendFormat": "Chaos Active"
         }
       ],
@@ -361,7 +361,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(search_service_requests_total{status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total[1m]))",
+          "expr": "sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\",status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\"}[1m]))",
           "legendFormat": "5xx rate"
         }
       ],
@@ -827,7 +827,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(search_service_requests_total{status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total[1m])) > 0.05",
+          "expr": "sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\",status=~\"5..\"}[1m])) / sum(rate(search_service_requests_total{endpoint=\"/api/v1/search/suggest\"}[1m])) > 0.05",
           "legendFormat": "Alert State"
         }
       ],
