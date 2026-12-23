@@ -1,0 +1,64 @@
+# Run from observability/prometheus; promtool expects the CRD's spec as a rule file:
+#   scratch=$(mktemp -d)
+#   sed '1,/^spec:$/d; s/^  //' clickstack-crashloop.yaml > "$scratch/clickstack-crashloop.rules.yaml"
+#   cp clickstack-crashloop-test.yaml "$scratch/"
+#   promtool test rules "$scratch/clickstack-crashloop-test.yaml"
+rule_files:
+  - clickstack-crashloop.rules.yaml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="clickstack-abc",container="clickstack",reason="CrashLoopBackOff"}'
+        values: '1 1 stale _ 1 1 1 1 1 stale'
+      - series: 'kube_pod_container_status_ready{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="clickstack-abc",container="clickstack"}'
+        values: '0+0x8 1'
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: ClickStackCrashLooping
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: ClickStackCrashLooping
+        exp_alerts:
+          - exp_labels:
+              job: kube-state-metrics
+              namespace: otterworks-clickhouse
+              pod: clickstack-abc
+              container: clickstack
+              reason: CrashLoopBackOff
+              severity: critical
+              page: devin
+            exp_annotations:
+              summary: ClickStack pod clickstack-abc is crash-looping
+              description: >-
+                Container clickstack in otterworks-clickhouse/clickstack-abc
+                has been unready with recent CrashLoopBackOff for at least 2 minutes.
+                Check previous container logs and pod events.
+              runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping/
+      - eval_time: 2m15s
+        alertname: ClickStackCrashLooping
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="clickstack-blip",container="clickstack",reason="CrashLoopBackOff"}'
+        values: '1+0x3 stale'
+      - series: 'kube_pod_container_status_ready{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="clickstack-blip",container="clickstack"}'
+        values: '0+0x3 1+0x8'
+      - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="other-abc",container="worker",reason="CrashLoopBackOff"}'
+        values: '1+0x12'
+      - series: 'kube_pod_container_status_ready{job="kube-state-metrics",namespace="otterworks-clickhouse",pod="other-abc",container="worker"}'
+        values: '0+0x12'
+      - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics",namespace="other",pod="clickstack-abc",container="clickstack",reason="CrashLoopBackOff"}'
+        values: '1+0x12'
+      - series: 'kube_pod_container_status_ready{job="kube-state-metrics",namespace="other",pod="clickstack-abc",container="clickstack"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ClickStackCrashLooping
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ClickStackCrashLooping
+        exp_alerts: []
