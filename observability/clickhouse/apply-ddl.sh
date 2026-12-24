@@ -48,8 +48,8 @@ declare -A DEFAULT_TTL_EXPR=(
 # ClickHouse 26.10 system.*_log MergeTree tables that ship unbounded (no TTL)
 # and can be safely altered within default max_query_size.
 # - system.processors_profile_log already has 30d TTL (left untouched).
-# - system.metric_log is unbounded (>600 KB metadata exceeds default
-#   max_query_size on ALTER) and is left untouched.
+# - system.metric_log is configured in XML only (>600 KB metadata exceeds
+#   default max_query_size on ALTER).
 SYSTEM_LOG_TABLES=(
   asynchronous_metric_log
   part_log
