@@ -71,13 +71,15 @@ All 10 live `default.*` MergeTree/SummingMergeTree tables already carry `toInter
 | Table | Engine | Live Rows | On-Disk Size | Live TTL Clause | Policy / Action |
 |---|---|---:|---:|---|---|
 | `system.asynchronous_metric_log` | `MergeTree` | 1,143,083 | 947.10 KiB | *None (unbounded)* | Set to **`30 DAY`** (`config.d` XML + guarded `apply-ddl.sh`) |
-| `system.metric_log` | `MergeTree` | 3,779 | 1.06 MiB | *None (unbounded)* | **Left unbounded** (>600 KB metadata exceeds default 262 KB `max_query_size` on `ALTER`) |
+| `system.metric_log` | `MergeTree` | 3,779 | 1.06 MiB | *None (unbounded)* | Set to **`30 DAY`** via `config.d` XML only (>600 KB metadata exceeds default 262 KB `max_query_size` on `ALTER`) |
 | `system.part_log` | `MergeTree` | 8,989 | 772.76 KiB | *None (unbounded)* | Set to **`30 DAY`** (`config.d` XML + guarded `apply-ddl.sh`) |
 | `system.processors_profile_log` | `MergeTree` | 7,301 | 204.91 KiB | `TTL event_date + toIntervalDay(30)` | **Untouched** (`>= 30d`) |
 | `system.query_log` | `MergeTree` | 2,594 | 456.21 KiB | *None (unbounded)* | Set to **`30 DAY`** (`config.d` XML + guarded `apply-ddl.sh`) |
 | `system.query_views_log` | `MergeTree` | 162 | 23.65 KiB | *None (unbounded)* | Set to **`30 DAY`** (`config.d` XML + guarded `apply-ddl.sh`) |
 | `system.trace_log` | `MergeTree` | 87,288 | 2.30 MiB | *None (unbounded)* | Set to **`30 DAY`** (`config.d` XML + guarded `apply-ddl.sh`) |
 | `system.user_query_log` | `SystemUserQueryLog` | — | — | N/A (non-MergeTree) | N/A |
+
+On rollout, ClickHouse can rotate the old `system.metric_log` to `system.metric_log_<n>` and write new samples to the TTL-managed table. The rotated table stops receiving samples but is not expired by the new TTL. Check rotated tables separately when accounting for disk usage.
 
 ## 4. Storage Headroom at 30-Day Retention (vs 68 GiB Free)
 

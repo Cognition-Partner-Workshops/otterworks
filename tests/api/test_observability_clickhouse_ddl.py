@@ -2,6 +2,11 @@
 
 from pathlib import Path
 import re
+import shutil
+import subprocess
+from xml.etree import ElementTree
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CANONICAL_DDL_DIR = REPO_ROOT / "observability" / "clickhouse"
@@ -57,6 +62,30 @@ def test_no_ddl_or_chart_file_sets_ttl_under_30_days():
             assert hours >= MIN_CLICKHOUSE_TTL_DAYS * 24, (
                 f"{path.relative_to(REPO_ROOT)} sets a {hours}-hour TTL (< {MIN_CLICKHOUSE_TTL_DAYS * 24}h)"
             )
+
+
+@pytest.mark.parametrize("render_chart", [False, True], ids=["template", "rendered"])
+def test_metric_log_has_bounded_ttl(render_chart):
+    template = "templates/clickhouse-schema.yaml"
+    if render_chart:
+        helm = shutil.which("helm")
+        if helm is None:
+            pytest.skip("Helm is required to check rendered ClickHouse config")
+        config = subprocess.run(
+            [
+                helm, "template", "observability-baseline", str(CHART_DIR),
+                "--namespace", "otterworks-clickhouse", "--show-only", template,
+            ],
+            check=True, capture_output=True, text=True,
+        ).stdout
+    else:
+        config = (CHART_DIR / template).read_text()
+
+    xml = re.search(r"(?m)^  otterworks-system-log-ttl\.xml: \|\n((?:^    .+\n?)+)", config)
+    assert xml is not None, "Missing ClickHouse system-log configuration"
+    system_logs = ElementTree.fromstring(xml.group(1).strip())
+    assert system_logs.tag == "clickhouse"
+    assert system_logs.findtext("metric_log/ttl") == "event_date + INTERVAL 30 DAY DELETE"
 
 
 def test_apply_ddl_enforces_non_shortening_30d_guard():
