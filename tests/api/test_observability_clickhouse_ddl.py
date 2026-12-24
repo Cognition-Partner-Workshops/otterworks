@@ -15,6 +15,7 @@ EXPECTED_DDL_FILES = [
     "004_compliance_log_retention.sql",
     "005_run_log_lookup_indexes.sql",
     "006_metric_name_time_projection.sql",
+    "007_otel_traces_span_panel_projection.sql",
     "apply-ddl.sh",
 ]
 
@@ -113,4 +114,16 @@ def test_metric_window_projection_covers_the_alert_and_existing_parts():
         " AggregationTemporality, Value ORDER BY (MetricName, TimeUnix) )"
         " WITH SETTINGS (index_granularity = 256)",
         "ALTER TABLE default.otel_metrics_sum MATERIALIZE PROJECTION metric_name_time_window",
+    ]
+
+
+def test_span_panel_projection_covers_latency_and_count_queries_and_existing_parts():
+    sql = (CANONICAL_DDL_DIR / "007_otel_traces_span_panel_projection.sql").read_text()
+    statements = re.sub(r"(?m)^--.*$", "", sql).split(";")
+    assert [" ".join(statement.split()) for statement in statements if statement.strip()] == [
+        "ALTER TABLE default.otel_traces ADD PROJECTION IF NOT EXISTS span_panel_service_kind_time ("
+        " SELECT Timestamp, ServiceName, SpanKind, ParentSpanId, Duration"
+        " ORDER BY ServiceName, SpanKind, Timestamp )",
+        "ALTER TABLE default.otel_traces MATERIALIZE PROJECTION span_panel_service_kind_time"
+        " SETTINGS mutations_sync = 1",
     ]
