@@ -3,10 +3,10 @@ flask-restful==0.3.10
 flask-cors==6.0.5
 marshmallow==3.26.2
 meilisearch==0.43.2
-boto3==1.45.5
+boto3==1.45.8
 gunicorn==22.0.0
 requests==2.34.2
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 structlog==24.4.0
 prometheus-client==0.27.0
 opentelemetry-api==1.46.2
