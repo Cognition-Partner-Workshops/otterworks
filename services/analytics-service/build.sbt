@@ -33,8 +33,8 @@ lazy val root = project
       "org.flywaydb" % "flyway-core" % "9.22.3",
 
       // AWS SDK
-      "software.amazon.awssdk" % "s3" % "2.61.4",
-      "software.amazon.awssdk" % "sqs" % "2.61.4",
+      "software.amazon.awssdk" % "s3" % "2.61.7",
+      "software.amazon.awssdk" % "sqs" % "2.61.7",
 
       // Configuration
       "com.typesafe" % "config" % "1.4.10",

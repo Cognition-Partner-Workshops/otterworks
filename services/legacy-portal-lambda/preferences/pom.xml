@@ -14,7 +14,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <aws.lambda.version>1.4.1</aws.lambda.version>
         <aws.lambda.events.version>3.17.0</aws.lambda.events.version>
-        <aws.sdk.version>2.61.4</aws.sdk.version>
+        <aws.sdk.version>2.61.7</aws.sdk.version>
         <jackson.version>2.23.1</jackson.version>
         <junit.version>5.14.5</junit.version>
     </properties>

@@ -9,7 +9,7 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <aws.sdk.version>2.61.4</aws.sdk.version>
+        <aws.sdk.version>2.61.7</aws.sdk.version>
         <jackson.version>2.23.1</jackson.version>
         <junit.version>5.14.5</junit.version>
     </properties>
