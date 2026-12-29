@@ -2,6 +2,10 @@ terraform {
   required_version = ">= 1.7.0"
 
   required_providers {
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.40"
@@ -159,7 +163,7 @@ resource "aws_ebs_volume" "data" { # nosemgrep: terraform.aws.security.aws-ebs-v
 # direct web ingress afterwards. Only 80/443 are open; administration is via SSM.
 resource "aws_instance" "node" { # nosemgrep: terraform.aws.security.aws-ec2-has-public-ip.aws-ec2-has-public-ip
   ami                         = data.aws_ssm_parameter.ami.value
-  instance_type               = "m6a.2xlarge"
+  instance_type               = "m6a.xlarge"
   subnet_id                   = data.aws_subnet.public.id
   associate_public_ip_address = true
   vpc_security_group_ids      = [aws_security_group.node.id]
