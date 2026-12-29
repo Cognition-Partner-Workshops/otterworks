@@ -181,19 +181,22 @@ jobs:
           echo "exit_code=${rc}" >> "$GITHUB_OUTPUT"
 
       - name: Run full Trivy scan
-        id: trivy
         run: |
-          set +e
           trivy fs . --severity CRITICAL,HIGH \
             --skip-dirs services/report-service \
             --ignorefile .trivyignore \
             --offline-scan \
-            --format json --output trivy.json
-          rc=$?
-          set -e
-          count="$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json 2>/dev/null || echo 0)"
+            --format json --output "$RUNNER_TEMP/trivy.json"
+          jq 'del(.Results[]?.Secrets)' "$RUNNER_TEMP/trivy.json" > trivy-filesystem.json
+          count="$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy-filesystem.json)"
           echo "### Trivy full baseline: ${count} findings" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Dependency report: `trivy-filesystem.json` (excludes `services/report-service`).' >> "$GITHUB_STEP_SUMMARY"
           if [[ "$count" -gt 0 ]]; then
             echo "::warning::Trivy full baseline found ${count} findings"
           fi
-          echo "exit_code=${rc}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: trivy-filesystem
+          path: trivy-filesystem.json
+          if-no-files-found: error

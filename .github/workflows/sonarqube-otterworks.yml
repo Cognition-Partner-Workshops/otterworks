@@ -1,0 +1,44 @@
+name: SonarQube OtterWorks export
+
+on:
+  schedule:
+    - cron: '30 6 * * 1' # Weekly Monday 6:30AM UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install exporter dependency
+        run: python3 -m pip install requests==2.32.5
+
+      - name: Start local SonarQube
+        run: docker compose -f security/ingest/docker-compose.sonarqube.yml -p sonar-otterworks up -d sonarqube
+
+      - name: Scan the checked-out revision and export SARIF
+        run: |
+          python3 security/ingest/scan_repositories.py \
+            --repos '["Cognition-Partner-Workshops/otterworks"]' \
+            --checkout . --out sonarqube-otterworks.sarif
+          {
+            echo "### SonarQube OtterWorks (${GITHUB_REF_NAME})"
+            jq -r '.runs[] | "- Project: \(.properties.sonarProjectKey)\n- Revision: \(.versionControlProvenance[0].revisionId)\n- Findings: \(.results | length)"' sonarqube-otterworks.sarif
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sonarqube-otterworks
+          path: sonarqube-otterworks.sarif
+          if-no-files-found: error
+
+      - name: Remove local SonarQube
+        if: always()
+        run: docker compose -f security/ingest/docker-compose.sonarqube.yml -p sonar-otterworks down -v

@@ -1,4 +1,4 @@
-"""Scan public repositories on main: --repos JSON_ARRAY --out report.sarif --work DIR."""
+"""Scan public repositories on main or export a scan of an existing checkout."""
 
 import argparse
 import hashlib
@@ -29,11 +29,31 @@ def validate_repositories(repos):
         raise ValueError("repos must not contain duplicate entries")
 
 
+def scan_checkout(path, key, sha, host, token, use_repo_settings):
+    scanner_args = [
+        f"-Dsonar.projectKey={key}", f"-Dsonar.scm.revision={sha}",
+        "-Dsonar.working.directory=/tmp/scannerwork",
+        "-Dsonar.scm.disabled=true", "-Dsonar.qualitygate.wait=false",
+    ]
+    if not use_repo_settings:
+        scanner_args += [
+            "-Dsonar.sources=.", "-Dsonar.java.binaries=/tmp",
+            "-Dsonar.exclusions=**/node_modules/**,**/vendor/**,**/build/**,**/target/**,**/*.min.js,**/generated/**",
+            "-Dsonar.cpd.exclusions=**/*",
+        ]
+    subprocess.run([
+        "docker", "run", "--rm", "--network", "host", "-e", "SONAR_TOKEN", "-e", "SONAR_HOST_URL",
+        "-v", f"{path}:/usr/src:ro", "sonarsource/sonar-scanner-cli:12.3.1.4302_8.3.1", *scanner_args,
+    ], check=True, env={**os.environ, "SONAR_TOKEN": token, "SONAR_HOST_URL": host})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repos", required=True, help="JSON array of owner/repository names")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--work", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--work", type=Path, help="Directory to clone the listed repositories into")
+    source.add_argument("--checkout", type=Path, help="Scan this existing checkout of the one listed repository")
     args = parser.parse_args()
     repos = json.loads(args.repos)
     if not isinstance(repos, list) or not repos or any(not isinstance(r, str) or not re.fullmatch(r"[\w.-]+/[\w.-]+", r) for r in repos):
@@ -42,6 +62,8 @@ def main():
         validate_repositories(repos)
     except ValueError as error:
         parser.error(str(error))
+    if args.checkout and len(repos) != 1:
+        parser.error("--checkout requires exactly one repository")
     host = os.environ.get("SONAR_HOST_URL", "http://localhost:9000")
     for _ in range(120):
         try:
@@ -61,21 +83,19 @@ def main():
                              data={"name": "local-scan"}, timeout=30)
     response.raise_for_status()
     token = response.json()["token"]
-    args.work.mkdir(parents=True, exist_ok=True)
+    if args.work:
+        args.work.mkdir(parents=True, exist_ok=True)
     runs = []
     for repo in repos:
         key = project_key(repo)
-        path = args.work.resolve() / key
-        run("git", "clone", "--depth", "1", "--branch", "main", f"https://github.com/{repo}.git", str(path))
+        if args.checkout:
+            path = args.checkout.resolve()
+        else:
+            path = args.work.resolve() / key
+            run("git", "clone", "--depth", "1", "--branch", "main", f"https://github.com/{repo}.git", str(path))
         sha = run("git", "rev-parse", "HEAD", cwd=path)
         print(f"{repo}@{sha}", flush=True)
-        subprocess.run(["docker", "run", "--rm", "--network", "host", "-e", "SONAR_TOKEN", "-e", "SONAR_HOST_URL",
-            "-v", f"{path}:/usr/src:ro", "sonarsource/sonar-scanner-cli:12.3.1.4302_8.3.1",
-            f"-Dsonar.projectKey={key}", "-Dsonar.sources=.", "-Dsonar.java.binaries=/tmp",
-            "-Dsonar.working.directory=/tmp/scannerwork", "-Dsonar.scm.disabled=true",
-            "-Dsonar.exclusions=**/node_modules/**,**/vendor/**,**/build/**,**/target/**,**/*.min.js,**/generated/**",
-            "-Dsonar.cpd.exclusions=**/*", "-Dsonar.qualitygate.wait=false"], check=True,
-            env={**os.environ, "SONAR_TOKEN": token, "SONAR_HOST_URL": host})
+        scan_checkout(path, key, sha, host, token, use_repo_settings=args.checkout is not None)
         for _ in range(240):
             response = requests.get(f"{host}/api/ce/component", auth=(token, ""), params={"component": key}, timeout=30)
             response.raise_for_status()
@@ -89,6 +109,7 @@ def main():
             raise RuntimeError(f"Analysis timed out: {key}")
         rows, rules = collect(host, token, key)
         runs.append(build_run(repo, sha, rows, rules))
+        runs[-1]["properties"]["sonarProjectKey"] = key
         print(f"{repo}: {len(runs[-1]['results'])}", flush=True)
     args.out.write_text(json.dumps(document(runs), indent=2))
 

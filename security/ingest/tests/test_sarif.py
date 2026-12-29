@@ -154,3 +154,36 @@ def test_repository_keys_are_unambiguous_and_duplicates_rejected():
     assert first.startswith("team_a_b_") and second.startswith("team_a_b_")
     with pytest.raises(ValueError, match="duplicate"):
         sr.validate_repositories(["team/a_b", "team/a_b"])
+
+
+def test_export_existing_checkout(monkeypatch, tmp_path, fixture):
+    repo = "owner/repo"
+    checkout = tmp_path / "sources"
+    output = tmp_path / "report.sarif"
+    monkeypatch.setattr(sys, "argv", [
+        "scan_repositories", "--repos", json.dumps([repo]),
+        "--checkout", str(checkout), "--out", str(output),
+    ])
+    get = Mock(side_effect=[
+        Mock(**{"json.return_value": {"status": "UP"}}),
+        Mock(**{"json.return_value": {"current": {"status": "SUCCESS"}}}),
+    ])
+    monkeypatch.setattr(sr.requests, "get", get)
+    monkeypatch.setattr(sr.requests, "post", Mock(return_value=Mock(**{"json.return_value": {"token": "local"}})))
+    git = Mock(return_value="checked-out-sha")
+    monkeypatch.setattr(sr, "run", git)
+    docker = Mock()
+    monkeypatch.setattr(sr.subprocess, "run", docker)
+    monkeypatch.setattr(sr, "collect", Mock(return_value=(fixture["rows"], fixture["rules"])))
+
+    sr.main()
+
+    git.assert_called_once_with("git", "rev-parse", "HEAD", cwd=checkout)
+    command = docker.call_args.args[0]
+    assert f"{checkout}:/usr/src:ro" in command
+    assert "-Dsonar.scm.revision=checked-out-sha" in command
+    assert not any(arg.startswith(("-Dsonar.sources=", "-Dsonar.exclusions=")) for arg in command)
+    report = json.loads(output.read_text())["runs"][0]
+    assert report["properties"]["sonarProjectKey"] == sr.project_key(repo)
+    assert report["versionControlProvenance"][0]["revisionId"] == "checked-out-sha"
+    assert len(report["results"]) == 4
