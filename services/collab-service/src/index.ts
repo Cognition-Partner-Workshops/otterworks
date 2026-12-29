@@ -1,14 +1,17 @@
 import express from 'express';
-import { createServer } from 'http';
+import { createServer, STATUS_CODES, type IncomingMessage } from 'http';
+import type { Duplex } from 'stream';
 import { Server as SocketIOServer } from 'socket.io';
-import { WebSocketServer } from 'ws';
-import jwt from 'jsonwebtoken';
+import { WebSocketServer, type WebSocket } from 'ws';
 import cors from 'cors';
 import helmet from 'helmet';
 import pino from 'pino';
 import { loadConfig } from './config';
 import { MetricsCollector } from './metrics';
-import { createAuthMiddleware } from './middleware/auth';
+import { createAuthMiddleware, type AuthenticatedUser } from './middleware/auth';
+import { DocumentAccessService } from './services/document-access';
+import { createPresenceRouter } from './handlers/presence-routes';
+import { authorizeYjsUpgrade } from './handlers/yjs-upgrade';
 import { RedisAdapter } from './services/redis-adapter';
 import { DocumentStore } from './services/document-store';
 import { AwarenessService } from './services/awareness';
@@ -32,6 +35,14 @@ const logger = pino({
 const app = express();
 const httpServer = createServer(app);
 const metrics = new MetricsCollector();
+const documentAccess = new DocumentAccessService(
+  {
+    baseUrl: config.documentService.url,
+    timeoutMs: config.documentService.timeoutMs,
+    cacheTtlMs: config.documentService.accessCacheTtlMs,
+  },
+  logger,
+);
 
 // Middleware
 app.use(helmet());
@@ -68,19 +79,6 @@ app.get('/metrics', async (_req, res) => {
   }
 });
 
-// Presence endpoint
-app.get('/api/v1/collab/documents/:id/presence', (req, res) => {
-  const documentId = req.params.id;
-  const presence = presenceHandler.getDocumentPresence(documentId);
-  res.json(presence);
-});
-
-// Active documents listing
-app.get('/api/v1/collab/documents', (_req, res) => {
-  const activeDocuments = presenceHandler.getActiveDocuments();
-  res.json({ documents: activeDocuments, count: activeDocuments.length });
-});
-
 // Socket.IO server
 const io = new SocketIOServer(httpServer, {
   cors: {
@@ -115,6 +113,16 @@ const documentStore = new DocumentStore(redisAdapter, logger, {
 const awareness = new AwarenessService(logger);
 const presenceHandler = new PresenceHandler(awareness, logger);
 
+app.use(
+  '/api/v1/collab',
+  createPresenceRouter({
+    presenceHandler,
+    documentAccess,
+    jwtSecret: config.jwt.secret,
+    logger,
+  }),
+);
+
 // Setup collaboration handlers
 const collabManager = setupCollaborationHandlers(
   io,
@@ -123,16 +131,60 @@ const collabManager = setupCollaborationHandlers(
   presenceHandler,
   metrics,
   logger,
+  documentAccess,
   config.persistence.intervalMs,
   config.persistence.snapshotIntervalMs,
 );
 
 // y-websocket server for TipTap/Yjs collaborative editing
+interface AuthorizedUpgradeRequest extends IncomingMessage {
+  user?: AuthenticatedUser;
+  documentRoom?: string;
+}
+
 const wss = new WebSocketServer({ noServer: true });
-wss.on('connection', (conn, req) => {
-  setupWSConnection(conn, req);
-  logger.info({ url: req.url }, 'y-websocket_client_connected');
+wss.on('connection', (conn, req: AuthorizedUpgradeRequest) => {
+  if (!req.user || !req.documentRoom) {
+    conn.close(1008, 'Unauthorized');
+    return;
+  }
+  (conn as WebSocket & { user?: AuthenticatedUser }).user = req.user;
+  setupWSConnection(conn, req, { docName: req.documentRoom });
+  logger.info(
+    { documentRoom: req.documentRoom, userId: req.user.userId },
+    'y-websocket_client_connected',
+  );
 });
+
+function rejectUpgrade(socket: Duplex, status: number, reason: string): void {
+  logger.warn({ status }, `y-websocket_connection_rejected: ${reason}`);
+  socket.write(`HTTP/1.1 ${status} ${STATUS_CODES[status]}\r\nConnection: close\r\n\r\n`);
+  socket.destroy();
+}
+
+async function handleYjsUpgrade(
+  request: AuthorizedUpgradeRequest,
+  socket: Duplex,
+  head: Buffer,
+): Promise<void> {
+  const auth = await authorizeYjsUpgrade(
+    request.url,
+    request.headers,
+    config.jwt.secret,
+    documentAccess,
+  );
+  if (!auth.ok) {
+    rejectUpgrade(socket, auth.status, auth.reason);
+    return;
+  }
+  if (socket.destroyed) return;
+
+  request.user = auth.user;
+  request.documentRoom = auth.documentRoom;
+  wss.handleUpgrade(request, socket, head, (ws) => {
+    wss.emit('connection', ws, request);
+  });
+}
 
 // Route WebSocket upgrades: Socket.IO paths go to Socket.IO, all others to y-websocket
 httpServer.on('upgrade', (request, socket, head) => {
@@ -141,30 +193,9 @@ httpServer.on('upgrade', (request, socket, head) => {
     return;
   }
 
-  // JWT authentication for y-websocket connections
-  const url = new URL(request.url || '', `http://${request.headers.host}`);
-  const token =
-    url.searchParams.get('token') ||
-    request.headers.authorization?.replace('Bearer ', '');
-
-  if (!token) {
-    logger.warn('y-websocket_connection_rejected: no token');
-    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-    socket.destroy();
-    return;
-  }
-
-  try {
-    jwt.verify(token, config.jwt.secret);
-  } catch {
-    logger.warn('y-websocket_connection_rejected: invalid token');
-    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-    socket.destroy();
-    return;
-  }
-
-  wss.handleUpgrade(request, socket, head, (ws) => {
-    wss.emit('connection', ws, request);
+  handleYjsUpgrade(request, socket, head).catch((err) => {
+    logger.error({ err }, 'y-websocket_upgrade_failed');
+    if (!socket.destroyed) rejectUpgrade(socket, 500, 'internal error');
   });
 });
 
