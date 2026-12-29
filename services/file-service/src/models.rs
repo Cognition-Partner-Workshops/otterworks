@@ -62,6 +62,21 @@ pub struct FileShare {
     pub created_at: DateTime<Utc>,
 }
 
+/// UUIDv5 namespace for share row keys.
+const FILE_SHARE_ID_NAMESPACE: Uuid = Uuid::from_u128(0x5d2f_6a8e_3c41_4b7a_9e0f_1a2b_3c4d_5e6f);
+
+impl FileShare {
+    /// The one share row key for a (file, recipient) pair. Every writer for the
+    /// same pair targets the same DynamoDB item, so concurrent shares converge
+    /// on a single row instead of creating duplicates.
+    pub fn id_for(file_id: &Uuid, shared_with: &Uuid) -> Uuid {
+        let mut name = [0u8; 32];
+        name[..16].copy_from_slice(file_id.as_bytes());
+        name[16..].copy_from_slice(shared_with.as_bytes());
+        Uuid::new_v5(&FILE_SHARE_ID_NAMESPACE, &name)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum SharePermission {
@@ -199,4 +214,41 @@ pub struct ActivityQuery {
 #[derive(Debug, Serialize)]
 pub struct ActivityResponse {
     pub items: Vec<ActivityItem>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_share_id_is_deterministic_per_file_and_recipient() {
+        let file = Uuid::new_v4();
+        let user = Uuid::new_v4();
+        assert_eq!(
+            FileShare::id_for(&file, &user),
+            FileShare::id_for(&file, &user)
+        );
+        assert_ne!(
+            FileShare::id_for(&file, &user),
+            FileShare::id_for(&file, &Uuid::new_v4())
+        );
+        assert_ne!(
+            FileShare::id_for(&file, &user),
+            FileShare::id_for(&Uuid::new_v4(), &user)
+        );
+        assert_ne!(
+            FileShare::id_for(&file, &user),
+            FileShare::id_for(&user, &file)
+        );
+    }
+
+    #[test]
+    fn test_share_id_is_stable_across_releases() {
+        let file = Uuid::parse_str("c03d63b8-7e68-43aa-96d6-8c815b1a7d9b").unwrap();
+        let user = Uuid::parse_str("00000000-0000-0000-0000-000000000001").unwrap();
+        assert_eq!(
+            FileShare::id_for(&file, &user).to_string(),
+            "eb3218e6-1f98-5b68-845c-73b89453feca"
+        );
+    }
 }
