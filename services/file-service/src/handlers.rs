@@ -497,46 +497,66 @@ pub async fn share_file(
     // Ensure file exists
     let file = meta.get_file(&file_id).await?;
 
-    // Check if share already exists for this file + user
-    if let Some(existing) = meta
-        .find_existing_share(&file_id, &body.shared_with)
-        .await?
-    {
-        // Update permission if different, otherwise return existing
-        if existing.permission != body.permission {
-            let updated = FileShare {
-                id: existing.id,
-                file_id,
-                shared_with: body.shared_with,
-                permission: body.permission.clone(),
-                shared_by: body.shared_by,
-                created_at: existing.created_at,
-            };
-            meta.put_share(&updated).await?;
-            tracing::info!(file_id = %file_id, shared_with = %body.shared_with, "File share updated");
-            return Ok(HttpResponse::Ok().json(ShareFileResponse { share: updated }));
+    // One row per (file, recipient): every request for the pair writes the same
+    // key, and only one conditional create can succeed.
+    let share_id = FileShare::id_for(&file_id, &body.shared_with);
+    let mut shares = meta.find_shares(&file_id, &body.shared_with).await?;
+    if shares.is_empty() {
+        let share = FileShare {
+            id: share_id,
+            file_id,
+            shared_with: body.shared_with,
+            permission: body.permission.clone(),
+            shared_by: body.shared_by,
+            created_at: Utc::now(),
+        };
+        // When a concurrent request created the row first, treat it as the
+        // existing share; if it was also revoked in between, write ours.
+        let created = meta.create_share(&share).await?;
+        let existing = if created {
+            None
+        } else {
+            meta.get_share(&share_id).await?
+        };
+        match existing {
+            Some(existing) => shares.push(existing),
+            None => {
+                if !created {
+                    meta.put_share(&share).await?;
+                }
+                let _ = events
+                    .file_shared(&file_id, &file.owner_id, &body.shared_with)
+                    .await;
+
+                tracing::info!(file_id = %file_id, shared_with = %body.shared_with, "File shared");
+                return Ok(HttpResponse::Created().json(ShareFileResponse { share }));
+            }
         }
+    }
+
+    let existing = shares.swap_remove(0);
+    let has_stray_rows = existing.id != share_id || !shares.is_empty();
+    if !has_stray_rows && existing.permission == body.permission {
         tracing::info!(file_id = %file_id, shared_with = %body.shared_with, "File already shared");
         return Ok(HttpResponse::Ok().json(ShareFileResponse { share: existing }));
     }
 
-    let share = FileShare {
-        id: Uuid::new_v4(),
+    // Update the permission and fold any older duplicate rows into the canonical one.
+    let updated = FileShare {
+        id: share_id,
         file_id,
         shared_with: body.shared_with,
         permission: body.permission.clone(),
         shared_by: body.shared_by,
-        created_at: Utc::now(),
+        created_at: existing.created_at,
     };
-
-    meta.put_share(&share).await?;
-
-    let _ = events
-        .file_shared(&file_id, &file.owner_id, &body.shared_with)
-        .await;
-
-    tracing::info!(file_id = %file_id, shared_with = %body.shared_with, "File shared");
-    Ok(HttpResponse::Created().json(ShareFileResponse { share }))
+    meta.put_share(&updated).await?;
+    if has_stray_rows {
+        meta.delete_shares(&file_id, &body.shared_with, Some(&share_id))
+            .await?;
+    }
+    tracing::info!(file_id = %file_id, shared_with = %body.shared_with, "File share updated");
+    Ok(HttpResponse::Ok().json(ShareFileResponse { share: updated }))
 }
 
 pub async fn remove_share(
@@ -554,13 +574,10 @@ pub async fn remove_share(
     // Ensure file exists
     let _file = meta.get_file(&file_id).await?;
 
-    // Find the existing share
-    let share = meta
-        .find_existing_share(&file_id, &user_id)
-        .await?
-        .ok_or_else(|| ServiceError::ShareNotFound("Share not found".into()))?;
-
-    meta.delete_share(&share.id).await?;
+    // Remove every row for this recipient, so no duplicate keeps access alive.
+    if meta.delete_shares(&file_id, &user_id, None).await? == 0 {
+        return Err(ServiceError::ShareNotFound("Share not found".into()));
+    }
 
     tracing::info!(file_id = %file_id, user_id = %user_id, "File share removed");
     Ok(HttpResponse::NoContent().finish())

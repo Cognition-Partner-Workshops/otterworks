@@ -501,34 +501,12 @@ impl MetadataClient {
 
     // -- File Shares --
 
+    /// Writes (creates or overwrites) the share row keyed by `share.id`.
     pub async fn put_share(&self, share: &FileShare) -> Result<(), ServiceError> {
-        let mut item = std::collections::HashMap::new();
-        item.insert("id".into(), AttributeValue::S(share.id.to_string()));
-        item.insert(
-            "file_id".into(),
-            AttributeValue::S(share.file_id.to_string()),
-        );
-        item.insert(
-            "shared_with".into(),
-            AttributeValue::S(share.shared_with.to_string()),
-        );
-        item.insert(
-            "permission".into(),
-            AttributeValue::S(share.permission.to_string()),
-        );
-        item.insert(
-            "shared_by".into(),
-            AttributeValue::S(share.shared_by.to_string()),
-        );
-        item.insert(
-            "created_at".into(),
-            AttributeValue::S(share.created_at.to_rfc3339()),
-        );
-
         self.client
             .put_item()
             .table_name(&self.shares_table)
-            .set_item(Some(item))
+            .set_item(Some(share_item(share)))
             .send()
             .await
             .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
@@ -536,11 +514,49 @@ impl MetadataClient {
         Ok(())
     }
 
-    pub async fn find_existing_share(
+    /// Creates the share row only if no row with `share.id` exists yet.
+    /// Returns `false` when another writer already created it.
+    pub async fn create_share(&self, share: &FileShare) -> Result<bool, ServiceError> {
+        match self
+            .client
+            .put_item()
+            .table_name(&self.shares_table)
+            .set_item(Some(share_item(share)))
+            .condition_expression("attribute_not_exists(id)")
+            .send()
+            .await
+        {
+            Ok(_) => Ok(true),
+            Err(e) if is_conditional_check_failed(&e) => Ok(false),
+            Err(e) => Err(ServiceError::DynamoError(e.to_string())),
+        }
+    }
+
+    pub async fn get_share(&self, share_id: &Uuid) -> Result<Option<FileShare>, ServiceError> {
+        let result = self
+            .client
+            .get_item()
+            .table_name(&self.shares_table)
+            .key("id", AttributeValue::S(share_id.to_string()))
+            .consistent_read(true)
+            .send()
+            .await
+            .map_err(|e| ServiceError::DynamoError(e.to_string()))?;
+
+        result.item().map(parse_file_share).transpose()
+    }
+
+    /// Every share row for a (file, recipient) pair: the canonical row keyed by
+    /// `FileShare::id_for` (read consistently) first, then any rows written
+    /// under other keys before share keys were deterministic.
+    pub async fn find_shares(
         &self,
         file_id: &Uuid,
         shared_with: &Uuid,
-    ) -> Result<Option<FileShare>, ServiceError> {
+    ) -> Result<Vec<FileShare>, ServiceError> {
+        let canonical_id = FileShare::id_for(file_id, shared_with);
+        let mut shares: Vec<FileShare> = self.get_share(&canonical_id).await?.into_iter().collect();
+
         let mut paginator = self
             .client
             .scan()
@@ -552,11 +568,33 @@ impl MetadataClient {
             .items()
             .send();
 
-        if let Some(item) = paginator.next().await {
+        while let Some(item) = paginator.next().await {
             let item = item.map_err(|e| ServiceError::DynamoError(e.to_string()))?;
-            return Ok(Some(parse_file_share(&item)?));
+            let share = parse_file_share(&item)?;
+            if share.id != canonical_id {
+                shares.push(share);
+            }
         }
-        Ok(None)
+        Ok(shares)
+    }
+
+    /// Deletes every share row for a (file, recipient) pair except `keep`.
+    /// Returns how many rows were deleted.
+    pub async fn delete_shares(
+        &self,
+        file_id: &Uuid,
+        shared_with: &Uuid,
+        keep: Option<&Uuid>,
+    ) -> Result<usize, ServiceError> {
+        let mut deleted = 0;
+        for share in self.find_shares(file_id, shared_with).await? {
+            if Some(&share.id) == keep {
+                continue;
+            }
+            self.delete_share(&share.id).await?;
+            deleted += 1;
+        }
+        Ok(deleted)
     }
 
     pub async fn list_shares_for_user(
@@ -747,6 +785,32 @@ fn parse_file_version(
         created_by: parse_uuid(&get_s(item, "created_by")?)?,
         created_at: parse_datetime(&get_s(item, "created_at")?)?,
     })
+}
+
+fn share_item(share: &FileShare) -> std::collections::HashMap<String, AttributeValue> {
+    let mut item = std::collections::HashMap::new();
+    item.insert("id".into(), AttributeValue::S(share.id.to_string()));
+    item.insert(
+        "file_id".into(),
+        AttributeValue::S(share.file_id.to_string()),
+    );
+    item.insert(
+        "shared_with".into(),
+        AttributeValue::S(share.shared_with.to_string()),
+    );
+    item.insert(
+        "permission".into(),
+        AttributeValue::S(share.permission.to_string()),
+    );
+    item.insert(
+        "shared_by".into(),
+        AttributeValue::S(share.shared_by.to_string()),
+    );
+    item.insert(
+        "created_at".into(),
+        AttributeValue::S(share.created_at.to_rfc3339()),
+    );
+    item
 }
 
 fn parse_file_share(
