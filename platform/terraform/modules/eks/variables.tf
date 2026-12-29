@@ -19,6 +19,12 @@ variable "cluster_version" {
   default     = "1.32"
 }
 
+variable "public_access_cidrs" {
+  description = "CIDR blocks allowed to reach the public EKS API endpoint"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
 variable "public_subnet_ids" {
   description = "Public subnet IDs for the EKS cluster"
   type        = list(string)

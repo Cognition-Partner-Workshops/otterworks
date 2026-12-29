@@ -1,0 +1,14 @@
+control: aws-ecr-repository-posture
+owner: null
+evidence:
+  read: security/exports/2026-w50-aws-estate.json#/ecr
+before:
+  result: fail
+  reference: Sixteen repositories are mutable and one has scan-on-push disabled.
+after:
+  result: not-run
+  reference: No registry changes applied; ownership and intentional tag exceptions unverified.
+approved_path:
+  result: not-run
+  reference: Verify approved publishing, runtime pulls, and rollback by digest.
+status: amber

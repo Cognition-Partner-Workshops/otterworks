@@ -1,0 +1,14 @@
+control: aws-iam-admin-users-and-keys
+owner: null
+evidence:
+  read: security/exports/2026-w50-aws-estate.json#/iam
+before:
+  result: fail
+  reference: Administrator users own eight active keys older than 90 days.
+after:
+  result: not-run
+  reference: No credential rotation or privilege restriction applied.
+approved_path:
+  result: not-run
+  reference: Verify each approved admin workflow with scoped federation before revoking access.
+status: amber

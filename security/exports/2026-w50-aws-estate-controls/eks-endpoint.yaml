@@ -1,0 +1,14 @@
+control: aws-eks-endpoint
+owner: null
+evidence:
+  read: security/exports/2026-w50-aws-estate.json#/eks
+before:
+  result: fail
+  reference: The public endpoint allows all IPv4 addresses.
+after:
+  result: not-run
+  reference: The Terraform input keeps the existing default; no restrictive candidate applied.
+approved_path:
+  result: not-run
+  reference: Verify deployment, reaper, and operator access from approved networks.
+status: amber

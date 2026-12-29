@@ -1,0 +1,14 @@
+control: aws-security-groups-admin-ingress
+owner: null
+evidence:
+  read: security/exports/2026-w50-aws-estate.json#/security_groups
+before:
+  result: fail
+  reference: Four security groups permit world access to admin ports; no attached interfaces were visible.
+after:
+  result: not-run
+  reference: No ingress changes applied; group ownership unverified.
+approved_path:
+  result: not-run
+  reference: Verify approved management access survives while disallowed origins cannot connect.
+status: amber
