@@ -50,6 +50,8 @@ const mockLogger = {
   level: 'info',
 } as never;
 
+const documentAccess = { check: jest.fn().mockResolvedValue('allowed') };
+
 describe('CollaborationManager', () => {
   let io: SocketIOServer;
   let httpServer: ReturnType<typeof createServer>;
@@ -79,6 +81,7 @@ describe('CollaborationManager', () => {
       presenceHandler,
       metrics,
       logger: mockLogger,
+      documentAccess,
       persistIntervalMs: 600000, // long interval so it doesn't fire during tests
       snapshotIntervalMs: 600000,
     });
@@ -409,6 +412,69 @@ describe('CollaborationManager', () => {
 
       client1.disconnect();
       client2.disconnect();
+    });
+  });
+
+  describe('Document Authorization', () => {
+    it('should reject a join the document-access check denies', async () => {
+      documentAccess.check.mockResolvedValueOnce('forbidden');
+      const client = await connectClient('user-authz-1', 'Mallory');
+      const joined = jest.fn();
+      client.on('sync-document', joined);
+
+      const response = await new Promise<{ success: boolean; error?: string }>(
+        (resolve) => {
+          client.emit('join-document', { documentId: 'doc-authz-test' }, resolve);
+        },
+      );
+
+      expect(response).toEqual({ success: false, error: 'Access denied' });
+      expect(documentAccess.check).toHaveBeenCalledWith(
+        'doc-authz-test',
+        expect.objectContaining({ userId: 'user-authz-1' }),
+        expect.any(String),
+      );
+      await new Promise((r) => setTimeout(r, 100));
+      expect(joined).not.toHaveBeenCalled();
+      expect(presenceHandler.getDocumentPresence('doc-authz-test').count).toBe(0);
+      client.disconnect();
+    });
+
+    it('should not relay events for documents the socket has not joined', async () => {
+      const victim = await connectClient('user-authz-victim', 'Alice');
+      const attacker = await connectClient('user-authz-attacker', 'Mallory');
+
+      await new Promise<void>((resolve) => {
+        victim.emit('join-document', { documentId: 'doc-authz-victim' }, () => resolve());
+      });
+
+      const received = jest.fn();
+      victim.on('document-update', received);
+      victim.on('comment-added', received);
+      const denied = new Promise<{ event: string }>((resolve) => {
+        attacker.on('access-denied', resolve);
+      });
+
+      const tempDoc = new Y.Doc();
+      tempDoc.getText('content').insert(0, 'injected');
+      attacker.emit('document-update', {
+        documentId: 'doc-authz-victim',
+        update: Buffer.from(Y.encodeStateAsUpdate(tempDoc)).toString('base64'),
+      });
+      attacker.emit('comment-add', {
+        documentId: 'doc-authz-victim',
+        comment: { id: 'c1', threadId: 't1', content: 'x', rangeStart: 0, rangeEnd: 1 },
+      });
+
+      expect((await denied).event).toBe('document-update');
+      await new Promise((r) => setTimeout(r, 100));
+      expect(received).not.toHaveBeenCalled();
+      expect(manager.getDocument('doc-authz-victim')?.getText('content').toString()).toBe(
+        '',
+      );
+
+      victim.disconnect();
+      attacker.disconnect();
     });
   });
 });

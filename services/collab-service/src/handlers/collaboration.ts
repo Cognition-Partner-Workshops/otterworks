@@ -3,7 +3,8 @@ import type { Logger } from 'pino';
 import * as Y from 'yjs';
 import { DocumentStore } from '../services/document-store';
 import { AwarenessService, type CursorPosition } from '../services/awareness';
-import { extractUserFromSocket } from '../middleware/auth';
+import { extractUserFromSocket, type AuthenticatedSocket } from '../middleware/auth';
+import type { DocumentAccessChecker } from '../services/document-access';
 import { MetricsCollector } from '../metrics';
 import { PresenceHandler } from './presence';
 
@@ -26,6 +27,7 @@ export interface CollaborationDeps {
   presenceHandler: PresenceHandler;
   metrics: MetricsCollector;
   logger: Logger;
+  documentAccess: DocumentAccessChecker;
   persistIntervalMs: number;
   snapshotIntervalMs: number;
 }
@@ -92,14 +94,69 @@ export class CollaborationManager {
   private registerSocketHandlers(socket: Socket): void {
     socket.on('join-document', (data, ack) => this.handleJoinDocument(socket, data, ack));
     socket.on('leave-document', (data) => this.handleLeaveDocument(socket, data));
-    socket.on('document-update', (data) => this.handleDocumentUpdate(socket, data));
-    socket.on('cursor-update', (data) => this.handleCursorUpdate(socket, data));
-    socket.on('typing-indicator', (data) => this.handleTypingIndicator(socket, data));
-    socket.on('comment-add', (data) => this.handleCommentAdd(socket, data));
-    socket.on('comment-update', (data) => this.handleCommentUpdate(socket, data));
-    socket.on('comment-delete', (data) => this.handleCommentDelete(socket, data));
-    socket.on('request-snapshot', (data) => this.handleRequestSnapshot(socket, data));
-    socket.on('request-history', (data) => this.handleRequestHistory(socket, data));
+    this.onJoinedDocument(
+      socket,
+      'document-update',
+      this.handleDocumentUpdate.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'cursor-update',
+      this.handleCursorUpdate.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'typing-indicator',
+      this.handleTypingIndicator.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'comment-add',
+      this.handleCommentAdd.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'comment-update',
+      this.handleCommentUpdate.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'comment-delete',
+      this.handleCommentDelete.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'request-snapshot',
+      this.handleRequestSnapshot.bind(this, socket),
+    );
+    this.onJoinedDocument(
+      socket,
+      'request-history',
+      this.handleRequestHistory.bind(this, socket),
+    );
+  }
+
+  /**
+   * Registers a per-document event handler that only runs for documents the socket has
+   * joined; joining is the only place document access is authorized.
+   */
+  private onJoinedDocument<T extends { documentId: string }>(
+    socket: Socket,
+    event: string,
+    handler: (data: T) => unknown,
+  ): void {
+    socket.on(event, (data: T) => {
+      const documentId = data?.documentId;
+      if (typeof documentId !== 'string' || !socket.rooms.has(`doc:${documentId}`)) {
+        this.deps.logger.warn(
+          { event, documentId, socketId: socket.id },
+          'event_rejected_document_not_joined',
+        );
+        socket.emit('access-denied', { event, documentId, error: 'Document not joined' });
+        return;
+      }
+      handler(data);
+    });
   }
 
   private async handleJoinDocument(
@@ -107,10 +164,25 @@ export class CollaborationManager {
     data: { documentId: string },
     ack?: (response: { success: boolean; error?: string }) => void,
   ): Promise<void> {
-    const { documentId } = data;
-    const { io, awareness, presenceHandler, metrics, logger } = this.deps;
+    const documentId = data?.documentId;
+    const { io, awareness, presenceHandler, metrics, logger, documentAccess } = this.deps;
     const user = extractUserFromSocket(socket);
     const room = `doc:${documentId}`;
+
+    const token = (socket as AuthenticatedSocket).accessToken;
+    const decision =
+      typeof documentId === 'string' && token
+        ? await documentAccess.check(documentId, user, token)
+        : 'invalid';
+    if (decision !== 'allowed') {
+      logger.warn(
+        { documentId, userId: user.userId, socketId: socket.id, decision },
+        'join_document_denied',
+      );
+      metrics.connectionErrors.inc({ reason: 'join_denied' });
+      if (typeof ack === 'function') ack({ success: false, error: 'Access denied' });
+      return;
+    }
 
     try {
       // If socket is already in another document, leave it first
@@ -581,6 +653,7 @@ export function setupCollaborationHandlers(
   presenceHandler: PresenceHandler,
   metrics: MetricsCollector,
   logger: Logger,
+  documentAccess: DocumentAccessChecker,
   persistIntervalMs = 30000,
   snapshotIntervalMs = 300000,
 ): CollaborationManager {
@@ -591,6 +664,7 @@ export function setupCollaborationHandlers(
     presenceHandler,
     metrics,
     logger,
+    documentAccess,
     persistIntervalMs,
     snapshotIntervalMs,
   });
