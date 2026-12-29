@@ -483,19 +483,42 @@ pub async fn restore_file(
     Ok(HttpResponse::Ok().json(file))
 }
 
+/// The authenticated caller, from the `X-User-ID` header the api-gateway sets
+/// from the validated JWT.
+fn authenticated_user_id(req: &HttpRequest) -> Result<Uuid, ServiceError> {
+    req.headers()
+        .get("X-User-ID")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<Uuid>().ok())
+        .ok_or_else(|| ServiceError::Unauthorized("missing or invalid X-User-ID header".into()))
+}
+
+/// Only the file owner may create, change or remove its shares. Other callers
+/// get the same 404 as for a missing file, so file IDs from other users or
+/// tenants are not confirmed.
+fn authorize_share_management(file: &FileMetadata, actor: &Uuid) -> Result<(), ServiceError> {
+    if file.owner_id == *actor {
+        Ok(())
+    } else {
+        Err(ServiceError::FileNotFound(file.id.to_string()))
+    }
+}
+
 pub async fn share_file(
+    req: HttpRequest,
     meta: web::Data<MetadataClient>,
     events: web::Data<EventPublisher>,
     path: web::Path<String>,
     body: web::Json<ShareFileRequest>,
 ) -> Result<HttpResponse, ServiceError> {
+    let actor = authenticated_user_id(&req)?;
     let file_id: Uuid = path
         .into_inner()
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid file id: {e}")))?;
 
-    // Ensure file exists
     let file = meta.get_file(&file_id).await?;
+    authorize_share_management(&file, &actor)?;
 
     // Check if share already exists for this file + user
     if let Some(existing) = meta
@@ -509,7 +532,7 @@ pub async fn share_file(
                 file_id,
                 shared_with: body.shared_with,
                 permission: body.permission.clone(),
-                shared_by: body.shared_by,
+                shared_by: actor,
                 created_at: existing.created_at,
             };
             meta.put_share(&updated).await?;
@@ -525,7 +548,7 @@ pub async fn share_file(
         file_id,
         shared_with: body.shared_with,
         permission: body.permission.clone(),
-        shared_by: body.shared_by,
+        shared_by: actor,
         created_at: Utc::now(),
     };
 
@@ -540,9 +563,11 @@ pub async fn share_file(
 }
 
 pub async fn remove_share(
+    req: HttpRequest,
     meta: web::Data<MetadataClient>,
     path: web::Path<(String, String)>,
 ) -> Result<HttpResponse, ServiceError> {
+    let actor = authenticated_user_id(&req)?;
     let (file_id_str, user_id_str) = path.into_inner();
     let file_id: Uuid = file_id_str
         .parse()
@@ -551,8 +576,8 @@ pub async fn remove_share(
         .parse()
         .map_err(|e| ServiceError::BadRequest(format!("invalid user id: {e}")))?;
 
-    // Ensure file exists
-    let _file = meta.get_file(&file_id).await?;
+    let file = meta.get_file(&file_id).await?;
+    authorize_share_management(&file, &actor)?;
 
     // Find the existing share
     let share = meta
@@ -721,5 +746,69 @@ mod tests {
     async fn test_metrics_endpoint() {
         let resp = metrics().await;
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+    }
+
+    fn file_owned_by(owner_id: Uuid) -> FileMetadata {
+        FileMetadata {
+            id: Uuid::new_v4(),
+            name: "private.txt".into(),
+            mime_type: "text/plain".into(),
+            size_bytes: 1,
+            s3_key: "files/private.txt".into(),
+            folder_id: None,
+            owner_id,
+            version: 1,
+            is_trashed: false,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn test_authenticated_user_id_requires_header() {
+        let req = actix_web::test::TestRequest::default().to_http_request();
+        assert!(matches!(
+            authenticated_user_id(&req),
+            Err(ServiceError::Unauthorized(_))
+        ));
+
+        let req = actix_web::test::TestRequest::default()
+            .insert_header(("X-User-ID", "not-a-uuid"))
+            .to_http_request();
+        assert!(matches!(
+            authenticated_user_id(&req),
+            Err(ServiceError::Unauthorized(_))
+        ));
+
+        let user = Uuid::new_v4();
+        let req = actix_web::test::TestRequest::default()
+            .insert_header(("X-User-ID", user.to_string()))
+            .to_http_request();
+        assert_eq!(authenticated_user_id(&req).unwrap(), user);
+    }
+
+    #[test]
+    fn test_owner_may_manage_shares() {
+        let owner = Uuid::new_v4();
+        assert!(authorize_share_management(&file_owned_by(owner), &owner).is_ok());
+    }
+
+    #[test]
+    fn test_non_owner_may_not_manage_shares() {
+        let file = file_owned_by(Uuid::new_v4());
+        assert!(matches!(
+            authorize_share_management(&file, &Uuid::new_v4()),
+            Err(ServiceError::FileNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn test_share_request_shared_by_is_optional() {
+        let body: ShareFileRequest = serde_json::from_value(serde_json::json!({
+            "shared_with": Uuid::new_v4(),
+            "permission": "viewer",
+        }))
+        .unwrap();
+        assert!(body.shared_by.is_none());
     }
 }

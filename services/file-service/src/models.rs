@@ -168,7 +168,11 @@ pub struct RenameFileRequest {
 pub struct ShareFileRequest {
     pub shared_with: Uuid,
     pub permission: SharePermission,
-    pub shared_by: Uuid,
+    /// Ignored: the server records the authenticated caller as `shared_by`.
+    /// Kept optional so existing clients that still send it keep working.
+    #[serde(default)]
+    #[allow(dead_code)]
+    pub shared_by: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize)]
