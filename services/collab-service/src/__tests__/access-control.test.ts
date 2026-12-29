@@ -127,6 +127,41 @@ describe('presence routes', () => {
     expect(owner.body.documents).toEqual([{ documentId: OWNED_DOC, userCount: 1 }]);
   });
 
+  it('rate-limits each user', async () => {
+    const app = express();
+    app.use(
+      '/api/v1/collab',
+      createPresenceRouter({
+        presenceHandler: new PresenceHandler(
+          new AwarenessService(mockLogger),
+          mockLogger,
+        ),
+        documentAccess,
+        jwtSecret: JWT_SECRET,
+        logger: mockLogger,
+        rateLimit: { windowMs: 60_000, limit: 2 },
+      }),
+    );
+    const limited = createServer(app).listen(0);
+    await new Promise((r) => limited.once('listening', r));
+    const addr = limited.address();
+    const url = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}/api/v1/collab/documents`;
+    const call = (bearer: string) =>
+      fetch(url, { headers: { Authorization: `Bearer ${bearer}` } }).then(
+        (r) => r.status,
+      );
+    try {
+      expect([
+        await call(otherToken),
+        await call(otherToken),
+        await call(otherToken),
+      ]).toEqual([200, 200, 429]);
+      expect(await call(ownerToken)).toBe(200);
+    } finally {
+      await new Promise((r) => limited.close(r));
+    }
+  });
+
   it('shows every active room to admins', async () => {
     const res = await get('/api/v1/collab/documents', adminToken);
     expect(res.body.documents).toEqual([{ documentId: OWNED_DOC, userCount: 1 }]);
