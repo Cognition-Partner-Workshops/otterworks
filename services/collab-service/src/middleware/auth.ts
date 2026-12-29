@@ -108,11 +108,9 @@ export function createHttpAuthMiddleware(jwtSecret: string, logger: Logger) {
       return;
     }
     try {
-      const locals: HttpAuthLocals = {
-        user: verifyAccessToken(token, jwtSecret),
-        accessToken: token,
-      };
-      Object.assign(res.locals, locals);
+      const locals = res.locals as HttpAuthLocals;
+      locals.user = verifyAccessToken(token, jwtSecret);
+      locals.accessToken = token;
       next();
     } catch (err) {
       logger.warn(
