@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "allowed_passed": 9,
+    "allowed_failed": 0,
+    "denied_passed": 6,
+    "denied_failed": 0
+  },
+  "checks": [
+    {
+      "category": "deny-no-mfa",
+      "action": "ec2:RunInstances",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "deny-no-mfa",
+      "action": "s3:DeleteBucket",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "deny-no-mfa",
+      "action": "eks:UpdateClusterConfig",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "deny-no-mfa",
+      "action": "iam:CreateUser",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "deny-no-mfa",
+      "action": "iam:CreateAccessKey",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "deny-no-mfa",
+      "action": "iam:DeactivateMFADevice",
+      "verified_session": false,
+      "expected": "deny",
+      "actual": "deny",
+      "passed": true
+    },
+    {
+      "category": "approved-self-service-no-mfa",
+      "action": "iam:CreateVirtualMFADevice",
+      "verified_session": false,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-self-service-no-mfa",
+      "action": "iam:EnableMFADevice",
+      "verified_session": false,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-self-service-no-mfa",
+      "action": "iam:ListMFADevices",
+      "verified_session": false,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-self-service-no-mfa",
+      "action": "iam:ChangePassword",
+      "verified_session": false,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-self-service-no-mfa",
+      "action": "sts:GetSessionToken",
+      "verified_session": false,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-admin-with-mfa",
+      "action": "eks:UpdateClusterConfig",
+      "verified_session": true,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-admin-with-mfa",
+      "action": "iam:CreateAccessKey",
+      "verified_session": true,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-admin-with-mfa",
+      "action": "iam:DeleteAccessKey",
+      "verified_session": true,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    },
+    {
+      "category": "approved-admin-with-mfa",
+      "action": "iam:DeactivateMFADevice",
+      "verified_session": true,
+      "expected": "allow",
+      "actual": "allow",
+      "passed": true
+    }
+  ]
+}
